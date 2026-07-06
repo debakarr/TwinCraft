@@ -1,0 +1,152 @@
+import { useAppStore } from "@/stores/appStore";
+import { getComparisonTypeInfo } from "@/components/comparisonTypes";
+import { PathPicker } from "@/components/PathPicker";
+import { Home as HomeIcon, Moon, Sun, RefreshCw } from "lucide-react";
+import type { ComparisonType } from "@/types";
+import { clsx } from "clsx";
+import { useCallback } from "react";
+
+interface ComparisonShellProps {
+  type: ComparisonType;
+  leftPath: string;
+  rightPath: string;
+  onLeftPathChange: (v: string) => void;
+  onRightPathChange: (v: string) => void;
+  onRefresh: () => void;
+  toolbar?: React.ReactNode;
+  basePath?: string;
+  onBasePathChange?: (v: string) => void;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+  loading?: boolean;
+}
+
+export function ComparisonShell({
+  type,
+  leftPath,
+  rightPath,
+  onLeftPathChange,
+  onRightPathChange,
+  onRefresh,
+  toolbar,
+  basePath,
+  onBasePathChange,
+  children,
+  footer,
+  loading,
+}: ComparisonShellProps) {
+  const { theme, toggleTheme, closeComparison } = useAppStore();
+  const info = getComparisonTypeInfo(type);
+  const Icon = info.icon;
+  const isFolder = type === "folder" || type === "sync";
+  const pickerType = isFolder ? "folder" : "file";
+
+  const handleHome = useCallback(() => {
+    closeComparison();
+  }, [closeComparison]);
+
+  return (
+    <div className="flex flex-col h-full bg-bc-bg text-bc-text">
+      {/* Top bar */}
+      <div className="flex items-center gap-2 px-3 py-1.5 border-b border-bc-border bg-bc-panel">
+        <button
+          onClick={handleHome}
+          className="toolbar-btn rounded-md p-1.5 text-bc-text-muted"
+          title="Home"
+        >
+          <HomeIcon size={16} />
+        </button>
+        <div className="flex items-center gap-1.5 px-2">
+          <Icon size={16} className={info.color} />
+          <span className="text-sm font-medium">{info.label}</span>
+        </div>
+        <div className="h-4 w-px bg-bc-border" />
+        <div className="flex-1 flex gap-2 min-w-0">
+          <PathPicker
+            label="Left"
+            value={leftPath}
+            onChange={onLeftPathChange}
+            type={pickerType}
+          />
+          {onBasePathChange && (
+            <PathPicker
+              label="Base"
+              value={basePath ?? ""}
+              onChange={onBasePathChange}
+              type={pickerType}
+            />
+          )}
+          <PathPicker
+            label="Right"
+            value={rightPath}
+            onChange={onRightPathChange}
+            type={pickerType}
+          />
+        </div>
+        <button
+          onClick={onRefresh}
+          disabled={loading}
+          className="toolbar-btn rounded-md p-1.5 text-bc-text-muted disabled:opacity-50"
+          title="Refresh comparison"
+        >
+          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+        </button>
+        <button
+          onClick={toggleTheme}
+          className="toolbar-btn rounded-md p-1.5 text-bc-text-muted"
+          title="Toggle theme"
+        >
+          {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
+        </button>
+      </div>
+
+      {/* Toolbar */}
+      {toolbar && (
+        <div className="flex items-center gap-1 px-3 py-1 border-b border-bc-border bg-bc-panel">
+          {toolbar}
+        </div>
+      )}
+
+      {/* Content */}
+      <div className="flex-1 overflow-hidden relative">{children}</div>
+
+      {/* Footer */}
+      {footer && (
+        <div className="border-t border-bc-border bg-bc-panel px-3 py-1 text-xs text-bc-text-muted">
+          {footer}
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface ToolButtonProps {
+  onClick: () => void;
+  disabled?: boolean;
+  active?: boolean;
+  title: string;
+  children: React.ReactNode;
+}
+
+export function ToolButton({ onClick, disabled, active, title, children }: ToolButtonProps) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      className={clsx(
+        "toolbar-btn rounded px-2 py-1 text-sm flex items-center gap-1",
+        active ? "text-bc-blue bg-blue-50 dark:bg-blue-950/30" : "text-bc-text-muted",
+        disabled && "opacity-40 cursor-not-allowed"
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+interface ToolSeparatorProps {}
+
+export function ToolSeparator({}: ToolSeparatorProps) {
+  return <div className="h-5 w-px bg-bc-border mx-1" />;
+}
