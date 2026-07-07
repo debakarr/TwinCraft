@@ -30,6 +30,11 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "Beyond Compare Clone",
+    "category": "Utility",
+    "shortDescription": "Cross-platform file and folder comparison tool",
+    "longDescription": "A modern cross-platform file and folder comparison tool inspired by Beyond Compare 5.2.3. Compare text, folders, hex, images, tables, media, versions, registry, and patches.",
+    "copyright": "MIT License",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
