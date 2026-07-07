@@ -1,5 +1,3 @@
-import { invoke } from "@tauri-apps/api/core";
-import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import type {
   CompareResult,
   TextCompareOptions,
@@ -15,13 +13,40 @@ import type {
   MergeResult,
   PatchResult,
 } from "@/types";
+import { isTauri } from "./isTauri";
+import {
+  browserCompareText,
+  browserCompareTextFiles,
+  browserReadTextFile,
+  browserWriteTextFile,
+  browserMergeFiles,
+  browserMergeThreeWay,
+  browserCompareFolders,
+  browserCopyToSide,
+  browserDeleteEntry,
+  browserSyncFolders,
+  browserCompareHexFiles,
+  browserCompareHex,
+  browserCompareTableFiles,
+  browserCompareImages,
+  browserCompareMedia,
+  browserCompareVersions,
+  browserCompareRegistry,
+  browserParsePatch,
+  browserApplyPatch,
+} from "./browserCompare";
+import { browserPickFile, browserPickFolder, browserPickSaveFile } from "./browserPicker";
 
 export async function compareTextFiles(
   leftPath: string,
   rightPath: string,
   options?: TextCompareOptions
 ): Promise<CompareResult> {
-  return invoke("compare_text_files", { leftPath, rightPath, options });
+  if (isTauri()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke("compare_text_files", { leftPath, rightPath, options });
+  }
+  return browserCompareTextFiles(leftPath, rightPath, options);
 }
 
 export async function compareText(
@@ -29,15 +54,27 @@ export async function compareText(
   right: string,
   options?: TextCompareOptions
 ): Promise<CompareResult> {
-  return invoke("compare_text", { left, right, options });
+  if (isTauri()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke("compare_text", { left, right, options });
+  }
+  return browserCompareText(left, right, options);
 }
 
 export async function readTextFile(path: string): Promise<string> {
-  return invoke("read_text_file", { path });
+  if (isTauri()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke("read_text_file", { path });
+  }
+  return browserReadTextFile(path);
 }
 
 export async function writeTextFile(path: string, content: string): Promise<void> {
-  return invoke("write_text_file", { path, content });
+  if (isTauri()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke("write_text_file", { path, content });
+  }
+  return browserWriteTextFile(path, content);
 }
 
 export async function mergeFiles(
@@ -45,7 +82,11 @@ export async function mergeFiles(
   rightPath: string,
   basePath?: string
 ): Promise<MergeResult> {
-  return invoke("merge_files", { leftPath, rightPath, basePath });
+  if (isTauri()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke("merge_files", { leftPath, rightPath, basePath });
+  }
+  return browserMergeFiles(leftPath, rightPath, basePath);
 }
 
 export async function mergeThreeWay(
@@ -53,7 +94,11 @@ export async function mergeThreeWay(
   right: string,
   base: string
 ): Promise<MergeResult> {
-  return invoke("merge_three_way", { left, right, base });
+  if (isTauri()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke("merge_three_way", { left, right, base });
+  }
+  return browserMergeThreeWay(left, right, base);
 }
 
 export async function compareFolders(
@@ -61,7 +106,11 @@ export async function compareFolders(
   rightPath: string,
   options?: FolderCompareOptions
 ): Promise<FolderCompareResult> {
-  return invoke("compare_folders", { leftPath, rightPath, options });
+  if (isTauri()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke("compare_folders", { leftPath, rightPath, options });
+  }
+  return browserCompareFolders(leftPath, rightPath, options);
 }
 
 export async function copyToSide(
@@ -70,11 +119,19 @@ export async function copyToSide(
   isDirectory: boolean,
   overwrite: boolean
 ): Promise<void> {
-  return invoke("copy_to_side", { sourcePath, targetPath, isDirectory, overwrite });
+  if (isTauri()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke("copy_to_side", { sourcePath, targetPath, isDirectory, overwrite });
+  }
+  return browserCopyToSide(sourcePath, targetPath, isDirectory, overwrite);
 }
 
 export async function deleteEntry(path: string, isDirectory: boolean): Promise<void> {
-  return invoke("delete_entry", { path, isDirectory });
+  if (isTauri()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke("delete_entry", { path, isDirectory });
+  }
+  return browserDeleteEntry(path, isDirectory);
 }
 
 export async function syncFolders(
@@ -82,7 +139,11 @@ export async function syncFolders(
   rightPath: string,
   direction: string
 ): Promise<void> {
-  return invoke("sync_folders", { leftPath, rightPath, direction });
+  if (isTauri()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke("sync_folders", { leftPath, rightPath, direction });
+  }
+  return browserSyncFolders(leftPath, rightPath, direction);
 }
 
 export async function compareHexFiles(
@@ -90,7 +151,24 @@ export async function compareHexFiles(
   rightPath: string,
   maxBytes?: number
 ): Promise<HexCompareResult> {
-  return invoke("compare_hex_files", { leftPath, rightPath, maxBytes });
+  if (isTauri()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke("compare_hex_files", { leftPath, rightPath, maxBytes });
+  }
+  return browserCompareHexFiles(leftPath, rightPath, maxBytes);
+}
+
+export async function compareHex(
+  left: number[],
+  right: number[],
+  leftSize?: number,
+  rightSize?: number
+): Promise<HexCompareResult> {
+  if (isTauri()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke("compare_hex", { left, right, leftSize, rightSize });
+  }
+  return browserCompareHex(left, right, leftSize, rightSize);
 }
 
 export async function compareTableFiles(
@@ -98,7 +176,11 @@ export async function compareTableFiles(
   rightPath: string,
   options?: TableCompareOptions
 ): Promise<TableCompareResult> {
-  return invoke("compare_table_files", { leftPath, rightPath, options });
+  if (isTauri()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke("compare_table_files", { leftPath, rightPath, options });
+  }
+  return browserCompareTableFiles(leftPath, rightPath, options);
 }
 
 export async function compareImages(
@@ -106,68 +188,93 @@ export async function compareImages(
   rightPath: string,
   tolerance?: number
 ): Promise<ImageCompareResult> {
-  return invoke("compare_images", { leftPath, rightPath, tolerance });
+  if (isTauri()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke("compare_images", { leftPath, rightPath, tolerance });
+  }
+  return browserCompareImages(leftPath, rightPath, tolerance);
 }
 
 export async function compareMedia(
   leftPath: string,
   rightPath: string
 ): Promise<MediaCompareResult> {
-  return invoke("compare_media", { leftPath, rightPath });
+  if (isTauri()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke("compare_media", { leftPath, rightPath });
+  }
+  return browserCompareMedia(leftPath, rightPath);
 }
 
 export async function compareVersions(
   leftPath: string,
   rightPath: string
 ): Promise<VersionCompareResult> {
-  return invoke("compare_versions", { leftPath, rightPath });
+  if (isTauri()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke("compare_versions", { leftPath, rightPath });
+  }
+  return browserCompareVersions(leftPath, rightPath);
 }
 
 export async function compareRegistry(
   leftPath: string,
   rightPath: string
 ): Promise<RegistryCompareResult> {
-  return invoke("compare_registry", { leftPath, rightPath });
+  if (isTauri()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke("compare_registry", { leftPath, rightPath });
+  }
+  return browserCompareRegistry(leftPath, rightPath);
 }
 
 export async function parsePatch(patchContent: string): Promise<PatchResult> {
-  return invoke("parse_patch", { patchContent });
+  if (isTauri()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke("parse_patch", { patchContent });
+  }
+  return browserParsePatch(patchContent);
 }
 
 export async function applyPatch(
   originalContent: string,
   patchContent: string
 ): Promise<string> {
-  return invoke("apply_patch", { originalContent, patchContent });
+  if (isTauri()) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    return invoke("apply_patch", { originalContent, patchContent });
+  }
+  return browserApplyPatch(originalContent, patchContent);
 }
 
 export async function pickFile(title = "Select File"): Promise<string | null> {
-  const result = await openDialog({
-    title,
-    multiple: false,
-    directory: false,
-  });
-  return result as string | null;
+  if (isTauri()) {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const result = await open({ title, multiple: false, directory: false });
+    return result as string | null;
+  }
+  return browserPickFile(title);
 }
 
 export async function pickFolder(title = "Select Folder"): Promise<string | null> {
-  const result = await openDialog({
-    title,
-    multiple: false,
-    directory: true,
-  });
-  return result as string | null;
+  if (isTauri()) {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const result = await open({ title, multiple: false, directory: true });
+    return result as string | null;
+  }
+  return browserPickFolder(title);
 }
 
 export async function pickSaveFile(
   title = "Save File",
   defaultName = "untitled"
 ): Promise<string | null> {
-  const result = await saveDialog({
-    title,
-    defaultPath: defaultName,
-  });
-  return result as string | null;
+  if (isTauri()) {
+    const { save } = await import("@tauri-apps/plugin-dialog");
+    const result = await save({ title, defaultPath: defaultName });
+    return result as string | null;
+  }
+  return browserPickSaveFile(title, defaultName);
 }
 
 export function formatBytes(bytes: number | null | undefined): string {

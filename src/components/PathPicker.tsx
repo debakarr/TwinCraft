@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import { FolderOpen, FileText } from "lucide-react";
 import { clsx } from "clsx";
 import { pickFile, pickFolder } from "@/lib/api";
+import { isStoredKey, displayName } from "@/lib/fileStore";
 
 interface PathPickerProps {
   label?: string;
@@ -13,6 +14,7 @@ interface PathPickerProps {
 
 export function PathPicker({ label, value, onChange, type, placeholder }: PathPickerProps) {
   const [focused, setFocused] = useState(false);
+  const displayValue = isStoredKey(value) ? displayName(value) : value;
 
   const handleBrowse = useCallback(async () => {
     if (type === "folder") {
@@ -44,7 +46,7 @@ export function PathPicker({ label, value, onChange, type, placeholder }: PathPi
         )}
         <input
           type="text"
-          value={value}
+          value={displayValue}
           onChange={(e) => onChange(e.target.value)}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}

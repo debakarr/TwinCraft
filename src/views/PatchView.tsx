@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { parsePatch, applyPatch, readTextFile, pickFile, writeTextFile, pickSaveFile } from "@/lib/api";
 import { useAppStore } from "@/stores/appStore";
@@ -15,6 +15,15 @@ export function PatchView() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [output, setOutput] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (rightPath) {
+      readTextFile(rightPath).then((c) => {
+        setPatchContent(c);
+        parsePatch(c).then(setResult).catch((e) => setError(String(e)));
+      }).catch((e) => setError(String(e)));
+    }
+  }, []);
 
   const handleLoadPatch = useCallback(async () => {
     const path = await pickFile("Select patch file");
