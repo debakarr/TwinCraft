@@ -1,0 +1,5 @@
+strictDepBuilds: false
+allowBuilds:
+  electron: true
+  electron-winstaller: set this to true or false
+  esbuild: true

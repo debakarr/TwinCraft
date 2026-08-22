@@ -1,0 +1,10 @@
+name = app-right
+version = 1.5.0
+
+dependencies:
+  - core
+  - cli-extra
+  - gui
+
+license = Apache-2.0
+maintainers: alice

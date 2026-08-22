@@ -1,0 +1,4 @@
+# Release notes
+Version 1.0 shipped with the folder compare engine.
+Known issues: none.
+The end.

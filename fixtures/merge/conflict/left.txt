@@ -1,0 +1,12 @@
+name = app-left
+version = 2.0.0
+
+dependencies:
+  - core
+  - cli
+  - extra-left
+
+license = MIT
+maintainers: alice, bob
+
+notes: rewritten by left side completely

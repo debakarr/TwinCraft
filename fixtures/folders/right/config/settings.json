@@ -1,0 +1,5 @@
+{
+  "theme": "light",
+  "retries": 5,
+  "features": ["diff", "merge", "sync"]
+}

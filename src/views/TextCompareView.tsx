@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { readFileText, diffText, saveTextToFile, defaultTextOptions } from "@/lib/api";
+import { copyBlock, copyAll, type CopyDirection } from "@/lib/textOps";
 import { displayName } from "@/lib/fileStore";
 import { useAppStore } from "@/stores/appStore";
 import type { CompareResult, TextCompareOptions, DiffLine, InlineDiff } from "@/types";
@@ -14,6 +15,8 @@ import {
   CaseSensitive,
   Space,
   AlignJustify,
+  ChevronsLeft,
+  ChevronsRight,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -137,39 +140,36 @@ export function TextCompareView() {
   }, []);
 
   const handleCopyBlock = useCallback(
-    (dir: "left-to-right" | "right-to-left") => {
+    (dir: CopyDirection) => {
       const group = diffGroups.find((g) => g.includes(currentDiff));
       if (!group || !result) return;
       setResult((prev) => {
         if (!prev) return prev;
-        const newLines = [...prev.lines];
-        let stats = { ...prev.stats };
-        for (const rowIdx of group) {
-          const line = newLines[rowIdx];
-          if (line.change_type === "equal") continue;
-          const src = dir === "left-to-right" ? line.left_content : line.right_content;
-          const dstContent = dir === "left-to-right" ? line.right_content : line.left_content;
-          if (src === null) continue;
-          if (dstContent === null) {
-            if (dir === "left-to-right") stats.inserted_lines--;
-            else stats.deleted_lines--;
-            stats.equal_lines++;
-          }
-          const updated: DiffLine = {
-            ...line,
-            right_content: dir === "left-to-right" ? src : line.right_content,
-            left_content: dir === "right-to-left" ? src : line.left_content,
-            change_type: "equal",
-            inline_diffs: [],
-          };
-          newLines[rowIdx] = updated;
-        }
-        return { lines: newLines, stats };
+        return copyBlock(prev.lines, group, prev.stats, dir);
       });
       setDirty(true);
       setStatusMsg("Block copied. Save the modified side to persist.");
     },
     [diffGroups, currentDiff, result]
+  );
+
+  const handleCopyAll = useCallback(
+    (dir: CopyDirection) => {
+      if (!result) return;
+      setResult((prev) => {
+        if (!prev) return prev;
+        return copyAll(prev.lines, prev.stats, dir);
+      });
+      if (dir === "left-to-right") trailingRef.current.right = trailingRef.current.left;
+      else trailingRef.current.left = trailingRef.current.right;
+      setDirty(true);
+      setStatusMsg(
+        dir === "left-to-right"
+          ? "Whole file copied left → right. Save right to persist."
+          : "Whole file copied right → left. Save left to persist."
+      );
+    },
+    [result]
   );
 
   const reconstruct = useCallback(
@@ -249,6 +249,19 @@ export function TextCompareView() {
             disabled={currentDiff < 0}
           >
             <ArrowLeft size={16} />
+          </ToolButton>
+          <ToolSeparator />
+          <ToolButton
+            title="Copy whole file left to right"
+            onClick={() => handleCopyAll("left-to-right")}
+          >
+            <ChevronsRight size={16} /> All
+          </ToolButton>
+          <ToolButton
+            title="Copy whole file right to left"
+            onClick={() => handleCopyAll("right-to-left")}
+          >
+            All <ChevronsLeft size={16} />
           </ToolButton>
           <ToolSeparator />
           <ToolButton title="Toggle word wrap" active={wordWrap} onClick={() => setWordWrap((w) => !w)}>

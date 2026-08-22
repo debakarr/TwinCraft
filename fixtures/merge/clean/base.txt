@@ -1,0 +1,9 @@
+# Config
+port = 8080
+host = localhost
+debug = false
+
+[logging]
+level = info
+
+[end]

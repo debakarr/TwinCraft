@@ -38,4 +38,46 @@ test.describe("Text Compare", () => {
     const nextBtn = page.locator("button[title^='Next difference']");
     await nextBtn.click();
   });
+
+  test("copy current block left to right, then save right writes merged file", async ({ page }) => {
+    await openTextCompare(page, "L1\nL2\nL3", "R1\nL2\nR3");
+
+    await expect(page.locator("text=/differences/")).toBeVisible({ timeout: 10000 });
+
+    // first diff block is auto-selected; copy it L→R
+    await page.locator("button[title='Copy current block left to right']").click();
+    await expect(page.locator("text=Block copied")).toBeVisible();
+
+    // save right side and inspect the written file
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.locator("button[title='Save right']").click(),
+    ]);
+    expect(download.suggestedFilename()).toBe("right.txt");
+    const os = await import("node:os");
+    const fs = await import("node:fs");
+    const file = os.tmpdir() + "/" + download.suggestedFilename();
+    await download.saveAs(file);
+    expect(fs.readFileSync(file, "utf8")).toBe("L1\nL2\nR3");
+  });
+
+  test("copy whole file left to right makes sides identical and saves exact copy", async ({ page }) => {
+    const leftContent = "alpha\nbeta one\ngamma\nextra-left";
+    await openTextCompare(page, leftContent, "alpha\nbeta TWO\ndelta");
+
+    await expect(page.locator("text=/differences/")).toBeVisible({ timeout: 10000 });
+
+    await page.locator("button[title='Copy whole file left to right']").click();
+    await expect(page.locator("text=Whole file copied left")).toBeVisible();
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.locator("button[title='Save right']").click(),
+    ]);
+    const os = await import("node:os");
+    const fs = await import("node:fs");
+    const file = os.tmpdir() + "/copyall-" + download.suggestedFilename();
+    await download.saveAs(file);
+    expect(fs.readFileSync(file, "utf8")).toBe(leftContent);
+  });
 });

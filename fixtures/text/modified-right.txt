@@ -1,0 +1,5 @@
+# Release notes
+Version 2.0 shipped with the brand new merge engine.
+Known issues: scrolling on huge files.
+Fixed: sync no longer clobbers newer files.
+The end.

@@ -1,0 +1,9 @@
+# Config
+port = 8080
+host = example.com
+debug = false
+
+[logging]
+level = debug
+
+[end]

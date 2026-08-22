@@ -1,0 +1,12 @@
+# Config
+port = 9090
+host = localhost
+debug = false
+
+[logging]
+level = info
+
+[tuning]
+cache = on
+
+[end]
