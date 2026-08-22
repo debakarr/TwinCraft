@@ -28,6 +28,12 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Lint
+        run: pnpm lint
+
+      - name: Unit tests (engines)
+        run: pnpm test:unit
+
       - name: Build frontend
         run: pnpm build
 
@@ -35,7 +41,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run UI tests
-        run: pnpm test
+        run: pnpm test:e2e
 
       - name: Upload test results
         if: always()
@@ -44,20 +50,3 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
-
-  cargo-check:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-
-      - name: Install Rust stable
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cargo check
-        working-directory: src-tauri
-        run: cargo check

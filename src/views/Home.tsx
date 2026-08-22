@@ -15,7 +15,7 @@ export function Home() {
 
   const info = getComparisonTypeInfo(selectedType);
   const needsBase = selectedType === "merge";
-  const isFolder = selectedType === "folder" || selectedType === "sync";
+  const isFolder = selectedType === "folder";
   const pickerType = isFolder ? "folder" : "file";
 
   const handleOpen = () => {

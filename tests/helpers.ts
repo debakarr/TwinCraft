@@ -143,7 +143,7 @@ interface MockEntry {
  * Read a fixture file from the tests/fixtures directory via Node's fs.
  * This is used in the test files to load fixture content for mocking.
  */
-export function loadFixture(filename: string): string {
+export function loadFixture(_filename: string): string {
   // This function is a placeholder — tests should use fs.readFileSync
   // or import the fixture content directly. Provided for documentation.
   return "";

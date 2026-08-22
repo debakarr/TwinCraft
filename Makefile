@@ -1,20 +1,9 @@
-# Makefile for Beyond Compare Clone (Tauri 2 + React 19 + TypeScript + Vite)
-#
-# Usage:
-#   make              # Run default target (dev-browser)
-#   make <target>     # Run a specific target
-#   make help         # Show all available targets
-#
-# Requirements:
-#   - Node.js + pnpm (all targets)
-#   - Rust + Cargo (only for native targets: dev-native, build-native, install-all)
-#   - make (Unix: built-in; Windows: Git Bash, MSYS2, or WSL)
+# Makefile for Beyond Compare Clone (React 19 + TypeScript + Vite)
 
-DEFAULT := dev-browser
+DEFAULT := dev
 .DEFAULT_GOAL := $(DEFAULT)
 
-.PHONY: help dev-browser dev-native build-browser build-native \
-        typecheck lint test test-ui install install-all clean
+.PHONY: help dev build preview typecheck lint test test-unit test-e2e install clean
 
 ## Help
 help: ## Show this help
@@ -24,18 +13,15 @@ help: ## Show this help
 	@awk 'BEGIN {FS = "## "} /^[a-zA-Z_-]+:.*## / {sub(/:.*/, "", $$1); printf "  %-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 ## Development
-dev-browser: ## Start Vite dev server (browser only, no Rust needed)
+dev: ## Start Vite dev server on http://localhost:1420
 	pnpm dev
 
-dev-native: ## Start Tauri desktop app in dev mode (requires Rust)
-	pnpm tauri:dev
+preview: ## Preview the production build
+	pnpm preview
 
 ## Build
-build-browser: ## Build web frontend only (output to dist/)
+build: ## Typecheck + production build to dist/
 	pnpm build
-
-build-native: ## Build native desktop app (installers in src-tauri/target/release/bundle/)
-	pnpm tauri:build
 
 ## Quality
 typecheck: ## Run TypeScript type checking
@@ -45,19 +31,19 @@ lint: ## Run ESLint
 	pnpm lint
 
 ## Testing
-test: ## Run Playwright UI tests
-	pnpm test
+test: ## Run unit tests + Playwright UI tests
+	pnpm test:unit && pnpm test:e2e
 
-test-ui: test ## Alias for test
+test-unit: ## Run engine unit tests only (vitest)
+	pnpm test:unit
+
+test-e2e: ## Run Playwright UI tests only
+	pnpm test:e2e
 
 ## Setup
 install: ## Install Node.js dependencies
 	pnpm install
 
-install-all: ## Install Node.js and Rust dependencies
-	pnpm install
-	cd src-tauri && cargo fetch
-
 ## Maintenance
-clean: ## Remove build artifacts (dist/, node_modules/.vite/, src-tauri/target/)
-	rm -rf dist node_modules/.vite src-tauri/target
+clean: ## Remove build artifacts
+	rm -rf dist node_modules/.vite test-results playwright-report

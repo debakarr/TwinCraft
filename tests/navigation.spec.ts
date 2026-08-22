@@ -4,19 +4,19 @@ import { mockFilePicker } from "./helpers";
 test.describe("Navigation", () => {
   test("navigates to a comparison view and back to home", async ({ page }) => {
     await mockFilePicker(page, [
-      { name: "left.bin", content: "AAAA", type: "application/octet-stream" },
-      { name: "right.bin", content: "ABAA", type: "application/octet-stream" },
+      { name: "left.txt", content: "AAA\nBBB" },
+      { name: "right.txt", content: "ABA\nBBB" },
     ]);
 
     await page.goto("/");
     await expect(page.locator("text=NEW COMPARISON")).toBeVisible();
 
-    await page.getByRole("button", { name: /Hex Compare/ }).click();
+    await page.getByRole("button", { name: /Text Compare/ }).click();
     await page.locator("button[title='Browse...']").first().click();
     await page.locator("button[title='Browse...']").nth(1).click();
     await page.getByRole("button", { name: "Compare", exact: true }).click();
 
-    await expect(page.locator("text=Hex Compare")).toBeVisible({ timeout: 5000 });
+    await expect(page.locator("text=Text Compare")).toBeVisible({ timeout: 5000 });
 
     const homeBtn = page.locator("button[title='Home']");
     await homeBtn.click();
@@ -30,10 +30,10 @@ test.describe("Navigation", () => {
     await page.getByRole("button", { name: /Text Compare/ }).click();
     await expect(page.locator("h3", { hasText: "Text Compare" })).toBeVisible();
 
-    await page.getByRole("button", { name: /Table Compare/ }).click();
-    await expect(page.locator("h3", { hasText: "Table Compare" })).toBeVisible();
+    await page.getByRole("button", { name: /Folder Compare/ }).click();
+    await expect(page.locator("h3", { hasText: "Folder Compare" })).toBeVisible();
 
-    await page.getByRole("button", { name: /Picture Compare/ }).click();
-    await expect(page.locator("h3", { hasText: "Picture Compare" })).toBeVisible();
+    await page.getByRole("button", { name: /Text Merge/ }).click();
+    await expect(page.locator("h3", { hasText: "Text Merge" })).toBeVisible();
   });
 });

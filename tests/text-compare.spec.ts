@@ -35,7 +35,7 @@ test.describe("Text Compare", () => {
 
     await expect(page.locator("text=/differences/")).toBeVisible({ timeout: 10000 });
 
-    const nextBtn = page.locator("button[title='Next difference']");
+    const nextBtn = page.locator("button[title^='Next difference']");
     await nextBtn.click();
   });
 });

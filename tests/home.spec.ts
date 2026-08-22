@@ -6,10 +6,10 @@ test.describe("Home View", () => {
     await expect(page).toHaveTitle("Beyond Compare");
   });
 
-  test("displays all 11 comparison type buttons", async ({ page }) => {
+  test("displays all 3 comparison type buttons", async ({ page }) => {
     await page.goto("/");
     const typeButtons = page.locator(".grid button");
-    await expect(typeButtons).toHaveCount(11);
+    await expect(typeButtons).toHaveCount(3);
   });
 
   test("clicking a comparison type selects it", async ({ page }) => {

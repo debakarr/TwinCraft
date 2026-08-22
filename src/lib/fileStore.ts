@@ -1,58 +1,55 @@
-export type StoredFileEntry =
-  | { kind: "file"; file: File }
-  | { kind: "dir"; handle: FileSystemDirectoryHandle; files: Map<string, File> };
+export type StoredEntry =
+  | {
+      kind: "file";
+      name: string;
+      file: File;
+      handle?: FileSystemFileHandle;
+    }
+  | {
+      kind: "dir";
+      name: string;
+      files: Map<string, File>;
+      handle?: FileSystemDirectoryHandle;
+    };
 
-const store = new Map<string, StoredFileEntry>();
+const store = new Map<string, StoredEntry>();
 let counter = 0;
 
-export function storeFile(file: File): string {
-  const key = `file://${file.name}`;
-  store.set(key, { kind: "file", file });
+export function storeFile(file: File, handle?: FileSystemFileHandle): string {
+  counter += 1;
+  const key = `mem://f${counter}/${file.name}`;
+  store.set(key, { kind: "file", name: file.name, file, handle });
   return key;
 }
 
 export function storeDirectory(
-  handle: FileSystemDirectoryHandle,
-  files: Map<string, File>
+  name: string,
+  files: Map<string, File>,
+  handle?: FileSystemDirectoryHandle
 ): string {
-  const key = `dir://${handle.name}`;
-  store.set(key, { kind: "dir", handle, files });
+  counter += 1;
+  const key = `mem://d${counter}/${name}`;
+  store.set(key, { kind: "dir", name, files, handle });
   return key;
 }
 
-export function getStoredEntry(key: string): StoredFileEntry | undefined {
+export function getStoredEntry(key: string): StoredEntry | undefined {
   return store.get(key);
 }
 
-export function getStoredFile(key: string): File | undefined {
-  const entry = store.get(key);
-  if (entry && entry.kind === "file") return entry.file;
-  return undefined;
-}
-
-export function getStoredDirFiles(key: string): Map<string, File> | undefined {
-  const entry = store.get(key);
-  if (entry && entry.kind === "dir") return entry.files;
-  return undefined;
-}
-
 export function isStoredKey(key: string): boolean {
-  return key.startsWith("file://") || key.startsWith("dir://");
+  return typeof key === "string" && key.startsWith("mem://");
+}
+
+export function getStoredFile(key: string): File | undefined {
+  const e = store.get(key);
+  return e?.kind === "file" ? e.file : undefined;
 }
 
 export function displayName(key: string): string {
-  if (key.startsWith("file://")) return key.slice(7);
-  if (key.startsWith("dir://")) return key.slice(7);
-  return key;
-}
-
-export function nextTempKey(): string {
-  counter += 1;
-  return `temp://${counter}`;
-}
-
-export function storeTempFile(file: File): string {
-  const key = nextTempKey();
-  store.set(key, { kind: "file", file });
+  if (key.startsWith("mem://")) {
+    const idx = key.indexOf("/", 6);
+    return idx >= 0 ? key.slice(idx + 1) : key;
+  }
   return key;
 }

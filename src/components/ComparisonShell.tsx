@@ -38,7 +38,7 @@ export function ComparisonShell({
   const { theme, toggleTheme, closeComparison } = useAppStore();
   const info = getComparisonTypeInfo(type);
   const Icon = info.icon;
-  const isFolder = type === "folder" || type === "sync";
+  const isFolder = type === "folder";
   const pickerType = isFolder ? "folder" : "file";
 
   const handleHome = useCallback(() => {
@@ -145,8 +145,6 @@ export function ToolButton({ onClick, disabled, active, title, children }: ToolB
   );
 }
 
-interface ToolSeparatorProps {}
-
-export function ToolSeparator({}: ToolSeparatorProps) {
+export function ToolSeparator() {
   return <div className="h-5 w-px bg-bc-border mx-1" />;
 }

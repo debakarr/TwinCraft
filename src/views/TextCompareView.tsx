@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
-import { compareTextFiles, writeTextFile } from "@/lib/api";
+import { readFileText, diffText, saveTextToFile, defaultTextOptions } from "@/lib/api";
+import { displayName } from "@/lib/fileStore";
 import { useAppStore } from "@/stores/appStore";
-import type { CompareResult, TextCompareOptions, DiffLine } from "@/types";
+import type { CompareResult, TextCompareOptions, DiffLine, InlineDiff } from "@/types";
 import {
   ChevronUp,
   ChevronDown,
@@ -12,6 +13,7 @@ import {
   ArrowRight,
   CaseSensitive,
   Space,
+  AlignJustify,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -23,14 +25,12 @@ export function TextCompareView() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [currentDiff, setCurrentDiff] = useState(-1);
-  const [options, setOptions] = useState<TextCompareOptions>({
-    ignore_whitespace: false,
-    ignore_case: false,
-    ignore_blank_lines: false,
-    word_wrap: false,
-    tab_size: 4,
-  });
+  const [dirty, setDirty] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [wordWrap, setWordWrap] = useState(false);
+  const [options, setOptions] = useState<TextCompareOptions>(defaultTextOptions);
 
+  const trailingRef = useRef({ left: false, right: false });
   const leftScrollRef = useRef<HTMLDivElement>(null);
   const rightScrollRef = useRef<HTMLDivElement>(null);
   const syncing = useRef(false);
@@ -39,12 +39,20 @@ export function TextCompareView() {
     if (!leftPath || !rightPath) return;
     setLoading(true);
     setError(null);
+    setStatusMsg(null);
     try {
-      const r = await compareTextFiles(leftPath, rightPath, options);
+      const [leftRaw, rightRaw] = await Promise.all([
+        readFileText(leftPath),
+        readFileText(rightPath),
+      ]);
+      trailingRef.current = { left: leftRaw.endsWith("\n"), right: rightRaw.endsWith("\n") };
+      const r = diffText(leftRaw, rightRaw, options);
       setResult(r);
-      setCurrentDiff(-1);
+      setDirty(false);
+      const first = r.lines.findIndex((l) => l.change_type !== "equal");
+      setCurrentDiff(first);
     } catch (e) {
-      setError(String(e));
+      setError(e instanceof Error ? e.message : String(e));
       setResult(null);
     } finally {
       setLoading(false);
@@ -55,51 +63,64 @@ export function TextCompareView() {
     if (leftPath && rightPath) runCompare();
   }, [runCompare]);
 
-  const diffIndices = useMemo(() => {
-    if (!result) return [];
-    return result.lines
-      .map((l, i) => (l.change_type !== "equal" ? i : -1))
-      .filter((i) => i >= 0);
-  }, [result]);
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.altKey && e.key === "ArrowDown") {
+        e.preventDefault();
+        goToDiff("next");
+      } else if (e.altKey && e.key === "ArrowUp") {
+        e.preventDefault();
+        goToDiff("prev");
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  });
 
   const diffGroups = useMemo(() => {
-    if (diffIndices.length === 0) return [];
+    if (!result) return [];
     const groups: number[][] = [];
-    let current: number[] = [diffIndices[0]];
-    for (let i = 1; i < diffIndices.length; i++) {
-      if (diffIndices[i] === diffIndices[i - 1] + 1) {
-        current.push(diffIndices[i]);
-      } else {
-        groups.push(current);
-        current = [diffIndices[i]];
+    let current: number[] | null = null;
+    result.lines.forEach((l, i) => {
+      if (l.change_type !== "equal") {
+        if (current && i === current[current.length - 1] + 1) current.push(i);
+        else {
+          current = [i];
+          groups.push(current);
+        }
       }
-    }
-    groups.push(current);
+    });
     return groups;
-  }, [diffIndices]);
+  }, [result]);
 
   const goToDiff = useCallback(
     (dir: "next" | "prev") => {
-      if (!result || diffGroups.length === 0) return;
+      if (diffGroups.length === 0) return;
+      const flat = diffGroups.map((g) => g[0]);
+      let idx: number;
       if (dir === "next") {
-        const next = diffGroups.findIndex((g) => g[0] > currentDiff);
-        const idx = next >= 0 ? diffGroups[next][0] : diffGroups[0][0];
-        setCurrentDiff(idx);
+        idx = flat.find((s) => s > currentDiff) ?? flat[0];
       } else {
-        const prev = [...diffGroups].reverse().find((g) => g[0] < currentDiff);
-        const idx = prev ? prev[0] : diffGroups[diffGroups.length - 1][0];
-        setCurrentDiff(idx);
+        idx = [...flat].reverse().find((s) => s < currentDiff) ?? flat[flat.length - 1];
       }
+      setCurrentDiff(idx);
+      scrollToRow(idx);
     },
-    [result, diffGroups, currentDiff]
+    [diffGroups, currentDiff]
   );
 
-  useEffect(() => {
-    if (currentDiff >= 0 && leftScrollRef.current) {
-      const lineHeight = fontSize * 1.5;
-      leftScrollRef.current.scrollTop = currentDiff * lineHeight - leftScrollRef.current.clientHeight / 3;
-    }
-  }, [currentDiff, fontSize]);
+  const rowRefs = useRef<Map<number, HTMLDivElement | null>>(new Map());
+  const scrollToRow = (rowIndex: number) => {
+    requestAnimationFrame(() => {
+      const el = rowRefs.current.get(rowIndex);
+      const sc = leftScrollRef.current;
+      if (el && sc) {
+        const top = el.offsetTop;
+        sc.scrollTop = top - sc.clientHeight / 3;
+        if (rightScrollRef.current) rightScrollRef.current.scrollTop = sc.scrollTop;
+      }
+    });
+  };
 
   const handleSyncScroll = useCallback((side: "left" | "right") => {
     if (syncing.current) return;
@@ -115,42 +136,80 @@ export function TextCompareView() {
     });
   }, []);
 
-  const handleSave = useCallback(async (side: "left" | "right") => {
-    if (!result) return;
-    const path = side === "left" ? leftPath : rightPath;
-    if (!path) return;
-    const lines = result.lines
-      .map((l) => {
-        if (side === "left") {
-          if (l.change_type === "inserted") return null;
-          return l.content;
-        } else {
-          if (l.change_type === "deleted") return null;
-          return l.content;
+  const handleCopyBlock = useCallback(
+    (dir: "left-to-right" | "right-to-left") => {
+      const group = diffGroups.find((g) => g.includes(currentDiff));
+      if (!group || !result) return;
+      setResult((prev) => {
+        if (!prev) return prev;
+        const newLines = [...prev.lines];
+        let stats = { ...prev.stats };
+        for (const rowIdx of group) {
+          const line = newLines[rowIdx];
+          if (line.change_type === "equal") continue;
+          const src = dir === "left-to-right" ? line.left_content : line.right_content;
+          const dstContent = dir === "left-to-right" ? line.right_content : line.left_content;
+          if (src === null) continue;
+          if (dstContent === null) {
+            if (dir === "left-to-right") stats.inserted_lines--;
+            else stats.deleted_lines--;
+            stats.equal_lines++;
+          }
+          const updated: DiffLine = {
+            ...line,
+            right_content: dir === "left-to-right" ? src : line.right_content,
+            left_content: dir === "right-to-left" ? src : line.left_content,
+            change_type: "equal",
+            inline_diffs: [],
+          };
+          newLines[rowIdx] = updated;
         }
-      })
-      .filter((l): l is string => l !== null);
-    const content = lines.join("\n");
-    await writeTextFile(path, content);
-  }, [result, leftPath, rightPath]);
+        return { lines: newLines, stats };
+      });
+      setDirty(true);
+      setStatusMsg("Block copied. Save the modified side to persist.");
+    },
+    [diffGroups, currentDiff, result]
+  );
 
-  const handleCopyLine = useCallback(async (dir: "left-to-right" | "right-to-left") => {
-    if (!result || currentDiff < 0) return;
-    setResult((prev) => {
-      if (!prev) return prev;
-      const newLines = [...prev.lines];
-      const target = newLines[currentDiff];
-      if (dir === "left-to-right" && target.change_type !== "equal") {
-        newLines[currentDiff] = {
-          ...target,
-          content: target.content,
-          change_type: "equal",
-          inline_diffs: [],
-        };
+  const reconstruct = useCallback(
+    (side: "left" | "right"): string | null => {
+      if (!result) return null;
+      const parts: string[] = [];
+      for (const line of result.lines) {
+        const c = side === "left" ? line.left_content : line.right_content;
+        if (c !== null) parts.push(c);
       }
-      return { ...prev, lines: newLines };
-    });
-  }, [result, currentDiff]);
+      const trailing = side === "left" ? trailingRef.current.left : trailingRef.current.right;
+      return parts.join("\n") + (trailing && parts.length > 0 ? "\n" : "");
+    },
+    [result]
+  );
+
+  const handleSave = useCallback(
+    async (side: "left" | "right") => {
+      const pathKey = side === "left" ? leftPath : rightPath;
+      const content = reconstruct(side);
+      if (!pathKey || content === null) return;
+      try {
+        const name = displayName(pathKey);
+        const res = await saveTextToFile(pathKey, name, content);
+        setStatusMsg(
+          res.mode === "download"
+            ? `Downloaded ${name}`
+            : `Saved ${name}${dirty ? "" : ""}`
+        );
+        if (res.key) {
+          if (side === "left") setLeftPath(res.key);
+          else setRightPath(res.key);
+          setDirty(false);
+        }
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+      }
+    },
+    [leftPath, rightPath, reconstruct, dirty]
+  );
 
   const stats = result?.stats;
 
@@ -165,36 +224,34 @@ export function TextCompareView() {
       loading={loading}
       toolbar={
         <>
-          <ToolButton title="Previous difference" onClick={() => goToDiff("prev")}>
+          <ToolButton title="Previous difference (Alt+↑)" onClick={() => goToDiff("prev")}>
             <ChevronUp size={16} />
           </ToolButton>
-          <ToolButton title="Next difference" onClick={() => goToDiff("next")}>
+          <ToolButton title="Next difference (Alt+↓)" onClick={() => goToDiff("next")}>
             <ChevronDown size={16} />
           </ToolButton>
           <span className="text-xs text-bc-text-muted px-1">
-            {diffGroups.length > 0 ? `${diffGroups.length} differences` : "No differences"}
+            {diffGroups.length > 0
+              ? `${diffGroups.findIndex((g) => g.includes(currentDiff)) >= 0 ? diffGroups.findIndex((g) => g.includes(currentDiff)) + 1 : "–"}/${diffGroups.length} differences`
+              : "No differences"}
           </span>
           <ToolSeparator />
           <ToolButton
-            title="Copy line left to right"
-            onClick={() => handleCopyLine("left-to-right")}
+            title="Copy current block left to right"
+            onClick={() => handleCopyBlock("left-to-right")}
             disabled={currentDiff < 0}
           >
             <ArrowRight size={16} />
           </ToolButton>
           <ToolButton
-            title="Copy line right to left"
-            onClick={() => handleCopyLine("right-to-left")}
+            title="Copy current block right to left"
+            onClick={() => handleCopyBlock("right-to-left")}
             disabled={currentDiff < 0}
           >
             <ArrowLeft size={16} />
           </ToolButton>
           <ToolSeparator />
-          <ToolButton
-            title="Toggle word wrap"
-            active={options.word_wrap}
-            onClick={() => setOptions((o) => ({ ...o, word_wrap: !o.word_wrap }))}
-          >
+          <ToolButton title="Toggle word wrap" active={wordWrap} onClick={() => setWordWrap((w) => !w)}>
             <WrapText size={16} />
           </ToolButton>
           <ToolButton
@@ -211,12 +268,19 @@ export function TextCompareView() {
           >
             <CaseSensitive size={16} />
           </ToolButton>
-          <ToolSeparator />
-          <ToolButton title="Save left" onClick={() => handleSave("left")}>
-            <Save size={16} /> L
+          <ToolButton
+            title="Ignore blank lines"
+            active={options.ignore_blank_lines}
+            onClick={() => setOptions((o) => ({ ...o, ignore_blank_lines: !o.ignore_blank_lines }))}
+          >
+            <AlignJustify size={16} />
           </ToolButton>
-          <ToolButton title="Save right" onClick={() => handleSave("right")}>
-            <Save size={16} /> R
+          <ToolSeparator />
+          <ToolButton title="Save left" onClick={() => handleSave("left")} disabled={!dirty}>
+            <Save size={16} /> L{dirty ? " •" : ""}
+          </ToolButton>
+          <ToolButton title="Save right" onClick={() => handleSave("right")} disabled={!dirty}>
+            <Save size={16} /> R{dirty ? " •" : ""}
           </ToolButton>
         </>
       }
@@ -228,9 +292,12 @@ export function TextCompareView() {
               <span className="text-bc-diff">Modified: {stats.modified_lines}</span>
               <span className="text-bc-equal">Added: {stats.inserted_lines}</span>
               <span className="text-bc-left">Deleted: {stats.deleted_lines}</span>
-              <span>Lines: {stats.total_left} / {stats.total_right}</span>
+              <span>
+                Lines: {stats.total_left} / {stats.total_right}
+              </span>
             </>
           )}
+          {statusMsg && <span className="text-bc-equal">{statusMsg}</span>}
           {error && <span className="text-bc-diff">Error: {error}</span>}
         </div>
       }
@@ -251,9 +318,9 @@ export function TextCompareView() {
             scrollRef={leftScrollRef}
             onScroll={() => handleSyncScroll("left")}
             fontSize={fontSize}
-            wordWrap={options.word_wrap}
-            currentDiff={currentDiff}
-            diffGroups={diffGroups}
+            wordWrap={wordWrap}
+            currentGroup={diffGroups.find((g) => g.includes(currentDiff)) ?? null}
+            registerRef={(i, el) => rowRefs.current.set(i, el)}
           />
           <div className="w-1 bg-bc-border shrink-0" />
           <DiffPane
@@ -262,9 +329,9 @@ export function TextCompareView() {
             scrollRef={rightScrollRef}
             onScroll={() => handleSyncScroll("right")}
             fontSize={fontSize}
-            wordWrap={options.word_wrap}
-            currentDiff={currentDiff}
-            diffGroups={diffGroups}
+            wordWrap={wordWrap}
+            currentGroup={diffGroups.find((g) => g.includes(currentDiff)) ?? null}
+            registerRef={(i, el) => rowRefs.current.set(i, el)}
           />
         </div>
       )}
@@ -279,8 +346,8 @@ interface DiffPaneProps {
   onScroll: () => void;
   fontSize: number;
   wordWrap: boolean;
-  currentDiff: number;
-  diffGroups: number[][];
+  currentGroup: number[] | null;
+  registerRef: (index: number, el: HTMLDivElement | null) => void;
 }
 
 function DiffPane({
@@ -290,38 +357,14 @@ function DiffPane({
   onScroll,
   fontSize,
   wordWrap,
-  currentDiff,
-  diffGroups,
+  currentGroup,
+  registerRef,
 }: DiffPaneProps) {
   const lineHeight = fontSize * 1.5;
   const gutterWidth = 48;
 
-  const renderContent = (line: DiffLine) => {
-    if (side === "left") {
-      if (line.change_type === "inserted") {
-        return null;
-      }
-      if (line.change_type === "modified" && line.inline_diffs.length > 0) {
-        return renderInlineDiff(line.content, line.inline_diffs, "left");
-      }
-      return line.content;
-    } else {
-      if (line.change_type === "deleted") {
-        return null;
-      }
-      if (line.change_type === "modified" && line.inline_diffs.length > 0) {
-        return renderInlineDiff(line.content, line.inline_diffs, "right");
-      }
-      return line.content;
-    }
-  };
-
-  const isLineVisible = (line: DiffLine) => {
-    if (side === "left") {
-      return line.change_type !== "inserted";
-    }
-    return line.change_type !== "deleted";
-  };
+  const visible = (line: DiffLine) =>
+    side === "left" ? line.change_type !== "inserted" : line.change_type !== "deleted";
 
   return (
     <div
@@ -332,99 +375,103 @@ function DiffPane({
     >
       <div style={{ minWidth: wordWrap ? "auto" : "max-content" }}>
         {lines.map((line, i) => {
-          const visible = isLineVisible(line);
-          const lineNo = side === "left" ? line.line_number_left : line.line_number_right;
-          const isDiff = line.change_type !== "equal";
-          const inCurrentDiff = diffGroups.some(
-            (g) => i >= g[0] && i <= g[g.length - 1] && g.includes(currentDiff)
-          );
-
-          let bgClass = "";
-          if (line.change_type === "modified") bgClass = "diff-modified-left";
-          else if (side === "right" && line.change_type === "inserted") bgClass = "diff-added-right";
-          else if (side === "left" && line.change_type === "deleted") bgClass = "diff-deleted-left";
-
-          if (!visible) {
+          if (!visible(line)) {
             return (
               <div
                 key={i}
-                className="flex items-center"
+                ref={(el) => registerRef(i, el)}
+                className="flex items-center bg-bc-bg/60"
                 style={{ height: lineHeight }}
               >
                 <div
                   className="shrink-0 text-right pr-2 text-bc-text-muted/30 select-none border-r border-bc-border"
-                  style={{ width: gutterWidth, fontSize: fontSize * 0.8 }}
+                  style={{ width: gutterWidth, fontSize: fontSize * 0.8, lineHeight: `${lineHeight}px` }}
                 >
-                  ~
+                  ·
                 </div>
                 <div
-                  className="flex-1 px-2"
-                  style={{ height: lineHeight, fontSize }}
+                  className="flex-1 px-2 text-bc-text-muted/20 select-none"
+                  style={{ fontSize, lineHeight: `${lineHeight}px` }}
                 >
-                  <span className="text-bc-text-muted/20">~</span>
+                  ·
                 </div>
               </div>
             );
           }
 
+          const lineNo = side === "left" ? line.line_number_left : line.line_number_right;
+          const content = side === "left" ? line.left_content : line.right_content;
+          const inCurrent = currentGroup?.includes(i) ?? false;
+
+          let bgClass = "";
+          if (line.change_type === "modified")
+            bgClass = side === "left" ? "diff-modified-left" : "diff-modified-right";
+          else if (line.change_type === "inserted") bgClass = "diff-added-right";
+          else if (line.change_type === "deleted") bgClass = "diff-deleted-left";
+
           return (
             <div
               key={i}
+              ref={(el) => registerRef(i, el)}
               className={clsx(
                 "flex items-start",
                 bgClass,
-                inCurrentDiff && "ring-1 ring-inset ring-bc-blue/40"
+                inCurrent && "ring-1 ring-inset ring-bc-blue/50"
               )}
               style={{ minHeight: lineHeight }}
             >
               <div
-                className="shrink-0 text-right pr-2 text-bc-text-muted select-none border-r border-bc-border sticky left-0 bg-inherit"
-                style={{ width: gutterWidth, fontSize: fontSize * 0.8, lineHeight: `${lineHeight}px` }}
+                className="shrink-0 text-right pr-2 text-bc-text-muted select-none border-r border-bc-border sticky left-0"
+                style={{
+                  width: gutterWidth,
+                  fontSize: fontSize * 0.8,
+                  lineHeight: `${lineHeight}px`,
+                  backgroundColor: "inherit",
+                }}
               >
                 {lineNo ?? ""}
               </div>
               <div
                 className={clsx("flex-1 px-2 whitespace-pre", wordWrap && "whitespace-pre-wrap break-all")}
-                style={{ fontSize, lineHeight: `${lineHeight}px`, color: isDiff ? undefined : undefined }}
+                style={{ fontSize, lineHeight: `${lineHeight}px` }}
               >
-                {renderContent(line) || "\u00a0"}
+                {content === null
+                  ? "\u00a0"
+                  : line.inline_diffs.length > 0 && line.change_type === "modified"
+                    ? renderInline(content, line.inline_diffs, side)
+                    : content}
               </div>
             </div>
           );
         })}
-        {lines.length === 0 && (
-          <div className="p-4 text-bc-text-muted text-sm">Empty file</div>
-        )}
+        {lines.length === 0 && <div className="p-4 text-bc-text-muted text-sm">Empty file</div>}
       </div>
     </div>
   );
 }
 
-function renderInlineDiff(content: string, diffs: { left_start: number; left_end: number; right_start: number; right_end: number; left_text: string; right_text: string }[], side: "left" | "right") {
-  const chars = Array.from(content);
-  const ranges =
-    side === "left"
-      ? diffs.map((d) => ({ start: d.left_start, end: d.left_end }))
-      : diffs.map((d) => ({ start: d.right_start, end: d.right_end }));
-
-  if (ranges.length === 0) return content;
-
-  const result: React.ReactNode[] = [];
+function renderInline(
+  content: string,
+  diffs: InlineDiff[],
+  side: "left" | "right"
+): React.ReactNode {
+  const startKey = side === "left" ? "left_start" : "right_start";
+  const endKey = side === "left" ? "left_end" : "right_end";
+  const pieces: React.ReactNode[] = [];
   let pos = 0;
-  const sorted = [...ranges].sort((a, b) => a.start - b.start);
-  for (const r of sorted) {
-    if (r.start > pos) {
-      result.push(chars.slice(pos, r.start).join(""));
+  diffs.forEach((d, di) => {
+    const s = d[startKey] as number;
+    const e = d[endKey] as number;
+    if (s > pos) pieces.push(<span key={`t${di}`}>{content.slice(pos, s)}</span>);
+    if (e > s) {
+      pieces.push(
+        <mark key={`d${di}`} className="diff-inline-highlight">
+          {content.slice(s, e)}
+        </mark>
+      );
     }
-    result.push(
-      <span key={r.start} className="diff-inline-highlight">
-        {chars.slice(r.start, r.end).join("")}
-      </span>
-    );
-    pos = Math.max(pos, r.end);
-  }
-  if (pos < chars.length) {
-    result.push(chars.slice(pos).join(""));
-  }
-  return <>{result}</>;
+    pos = Math.max(pos, e);
+  });
+  if (pos < content.length) pieces.push(<span key="tail">{content.slice(pos)}</span>);
+  return <>{pieces}</>;
 }

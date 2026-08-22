@@ -2,40 +2,37 @@
 
 ## Project Overview
 - **Name**: beyond-compare-clone
-- **Purpose**: A modern cross-platform file/folder comparison tool inspired by Beyond Compare 5.2.3
-- **Location**: C:\Source\beyond-compare-clone
-- **GitHub**: Private repo under debakarr account
+- **Purpose**: Cross-platform file/folder comparison tool inspired by Beyond Compare
+- **Status (2026-08)**: Revamped to web-first architecture after the original Tauri dual-engine version failed
 
-## Tech Stack Decisions
-- **Tauri 2.11** (not Electron) — lighter weight, Rust backend, modern
-- **React 19.2** + **TypeScript 6.0** — latest frontend
-- **Vite 8.1** (Rolldown/Oxc) — latest build tool, uses `oxc` minifier not `esbuild`
-- **Tailwind CSS 4.3** — uses `@import "tailwindcss"` syntax (v4)
-- **similar 3.1** crate — Rust diff engine. API: `TextDiff::configure().algorithm(Algorithm::Myers).diff_slices(&left, &right)`. DiffOp fields: `Equal{old_index, new_index, len}`, `Delete{old_index, old_len, new_index}`, `Insert{old_index, new_index, new_len}`, `Replace{old_index, old_len, new_index, new_len}`
-- **Zustand 5** for state management with localStorage persistence
+## History: why v1 failed and what changed
+- v1 had TWO comparison engines (Rust/Tauri commands + a TS browser fallback) behind an `isTauri()` dispatch. They diverged silently: fake size-only "CRC" in TS vs real CRC32 in Rust, different statuses for identical inputs, merge semantics that silently reverted left edits.
+- Deep audit found ~25 concrete bugs (filter `return` instead of `continue` emptied results; mirror sync never copied left-only files; merge indexed the LEFT file with BASE coordinates so "take left" pasted wrong lines).
+- **Decision**: delete src-tauri entirely, keep ONE TypeScript engine, reduce scope from 11 comparison types to 3 done well (Folder Compare, Text Compare, Text Merge).
 
-## Key Learnings
-- TypeScript 6.0: `baseUrl` is deprecated; `paths` works standalone relative to tsconfig
-- Vite 8: `esbuild` minifier deprecated, use `"oxc"` instead
-- similar 3.x: `from_vec` doesn't exist, use `from_slices` or `configure().diff_slices()`
-- similar 3.x: `algorithm()` on TextDiff is a getter (0 args); setter is on config builder
-- Tauri 2: requires icon files in `src-tauri/icons/` (at least `icon.ico` for Windows)
-- lucide-react: use `FileCheck`/`FolderCheck` not `FileEqual`/`FolderEqual`
+## Tech Stack (current)
+- React 19.2.8 + TypeScript 6 + Vite 8 (NOTE: react/react-dom MUST be exact same version — 19.x hard-errors on patch mismatch)
+- jsdiff (`diff` v9): `diffArrays` with custom comparators drives line diff + merge hunks; `diffWordsWithSpace` drives inline highlights
+- Zustand 5 persisted store; Tailwind 4; Vitest 4 + Playwright
+- File System Access API: `showDirectoryPicker`/`showOpenFilePicker`/`showSaveFilePicker` (Chromium), `<input webkitdirectory>` fallback (read-only everywhere else)
 
-## Features Implemented (11 comparison types)
-1. Folder Compare (tree, CRC, filters, copy/delete)
-2. Text Compare (inline word diff, sync scroll, word wrap)
-3. Text Merge (3-way, conflict resolution)
-4. Folder Sync (L→R, R→L, mirror)
-5. Table Compare (CSV, key column, multi-sheet)
-6. Hex Compare (byte-level, hex+ASCII)
-7. Picture Compare (pixel diff, tolerance, zoom)
-8. Media Compare (ID3 tags, format detection)
-9. Version Compare (PE/ELF/Mach-O headers)
-10. Registry Compare (.reg files)
-11. Text Patch (parse/apply .patch/.diff)
+## Key implementation facts
+- Engine entry points: `src/lib/textDiff.ts` (diffText → aligned DiffLine rows with left/right content), `src/lib/merge3.ts` (mergeThreeWay → MergeSegment[]; auto-resolves one-sided/same changes, conflicts expose all three versions), `src/lib/folderOps.ts` (SHA-256 via crypto.subtle when compare_contents, size+mtime otherwise; glob filters match full relpath OR basename)
+- Folder statuses roll up bottom-up (folder_equal/folder_different/folder_left_only/folder_right_only) — never hardcoded anymore
+- Sync direction rules: L→R copies unless right_only/right_newer (those are conflicts); mirror = right becomes replica of left (deletes right_only); writes go through retained FileSystemDirectoryHandle handles; without handles the UI is read-only with a hint
+- fileStore keys: `mem://f<counter>/<name>` — unique per pick, displayName strips prefix
+- Empty directories are invisible in browser mode (webkitdirectory only yields files) — accepted limitation
+- Trailing-newline preservation: views remember `endsWith("\n")` before diffing and restore on save
 
-## Build Verification
-- `pnpm typecheck` — passes clean
-- `pnpm build` — passes (Vite + tsc)
-- `cargo check` — passes with minor warnings only
+## Environment (this machine)
+- Node 22 user-local at `~/.local/node` (added to ~/.bashrc PATH); pnpm via corepack
+- No Rust toolchain — do not reintroduce Tauri without asking
+- Playwright chromium-headless-shell installed at ~/.cache/ms-playwright
+
+## Build verification (all green as of revamp)
+- `pnpm typecheck`, `pnpm lint`, `pnpm test:unit` (32 engine tests incl. regression tests for every v1 bug class), `pnpm build`, `pnpm test:e2e` (15 UI tests with mocked FS Access API)
+
+## Gotchas learned during revamp
+- vitest config lives IN vite.config.ts via `defineConfig` from `vitest/config` with `test.include: ["src/**/*.test.*"]` (otherwise it tries to run Playwright specs)
+- ESLint 9 needs flat config `eslint.config.js`; drop `--ext` from the lint script
+- Playwright strict mode: text selectors that appear in multiple panes must use `.first()` or role-scoped locators

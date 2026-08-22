@@ -4,12 +4,10 @@ import {
   FileDiff,
   FileMinus,
   FilePlus,
-  ArrowLeftRight,
   FolderCheck,
   FolderX,
   FolderMinus,
   FolderPlus,
-  AlertTriangle,
   Clock,
 } from "lucide-react";
 import { clsx } from "clsx";
@@ -21,18 +19,15 @@ const iconMap: Record<EntryStatus, { icon: React.ElementType; color: string; lab
   right_only: { icon: FilePlus, color: "text-bc-right", label: "Right Only" },
   left_newer: { icon: Clock, color: "text-bc-newer", label: "Left Newer" },
   right_newer: { icon: Clock, color: "text-bc-newer", label: "Right Newer" },
-  left_orphan: { icon: FileMinus, color: "text-bc-left", label: "Left Orphan" },
-  right_orphan: { icon: FilePlus, color: "text-bc-right", label: "Right Orphan" },
   folder_equal: { icon: FolderCheck, color: "text-bc-equal", label: "Folder Equal" },
   folder_different: { icon: FolderX, color: "text-bc-diff", label: "Folder Different" },
   folder_left_only: { icon: FolderMinus, color: "text-bc-left", label: "Folder Left Only" },
   folder_right_only: { icon: FolderPlus, color: "text-bc-right", label: "Folder Right Only" },
-  skipped: { icon: ArrowLeftRight, color: "text-bc-text-muted", label: "Skipped" },
-  error: { icon: AlertTriangle, color: "text-bc-conflict", label: "Error" },
 };
 
 export function StatusIcon({ status, size = 16 }: { status: EntryStatus; size?: number }) {
-  const { icon: Icon, color, label } = iconMap[status] ?? iconMap.error;
+  const entry = iconMap[status] ?? { icon: FileDiff, color: "text-bc-text-muted", label: "Unknown" };
+  const { icon: Icon, color, label } = entry;
   return (
     <span className={clsx("inline-flex items-center justify-center", color)} title={label}>
       <Icon size={size} />
