@@ -3,6 +3,7 @@ import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/Compari
 import { StatusIcon } from "@/components/StatusIcon";
 import { compareFolders, copyToSide, deleteEntry, syncFolders, canWrite, defaultFolderOptions, type SyncDirection, type SyncOutcome } from "@/lib/api";
 import { formatBytes, formatTimestamp } from "@/lib/format";
+import { getDirFile, storeFile } from "@/lib/fileStore";
 import { useAppStore } from "@/stores/appStore";
 import type { FolderCompareResult, FolderEntry, FolderCompareOptions } from "@/types";
 import {
@@ -25,7 +26,7 @@ type DisplayFilter = "all" | "diffs" | "left" | "right";
 type SortKey = "name" | "status" | "left_size" | "right_size" | "left_modified" | "right_modified";
 
 export function FolderCompareView() {
-  const { activeParams } = useAppStore();
+  const { activeParams, openComparison } = useAppStore();
   const [leftPath, setLeftPath] = useState(activeParams?.left ?? "");
   const [rightPath, setRightPath] = useState(activeParams?.right ?? "");
   const [result, setResult] = useState<FolderCompareResult | null>(null);
@@ -76,6 +77,20 @@ export function FolderCompareView() {
   useEffect(() => {
     if (leftPath && rightPath) runCompare();
   }, [runCompare]);
+
+  const handleOpenInDiff = useCallback(
+    (entry: FolderEntry) => {
+      if (entry.is_directory) return;
+      const hasLeft = entry.status !== "right_only" && entry.status !== "folder_right_only";
+      const hasRight = entry.status !== "left_only" && entry.status !== "folder_left_only";
+      if (!hasLeft || !hasRight) return;
+      const lf = getDirFile(leftPath, entry.relative_path);
+      const rf = getDirFile(rightPath, entry.relative_path);
+      if (!lf || !rf) return;
+      openComparison("text", { left: storeFile(lf), right: storeFile(rf) });
+    },
+    [leftPath, rightPath, openComparison]
+  );
 
   const toggleExpand = (path: string) => {
     setExpanded((prev) => {
@@ -391,6 +406,7 @@ export function FolderCompareView() {
                   onSelect={() => setSelected(entry.relative_path)}
                   onCopy={(dir) => handleCopy(entry, dir)}
                   onDelete={(side) => setConfirmDelete({ side, entry })}
+                  onOpen={() => handleOpenInDiff(entry)}
                   writable={writable}
                 />
               ))}
@@ -485,6 +501,7 @@ interface FolderRowProps {
   onSelect: () => void;
   onCopy: (dir: "left-to-right" | "right-to-left") => void;
   onDelete: (side: "left" | "right") => void;
+  onOpen: () => void;
   writable: boolean;
 }
 
@@ -497,11 +514,13 @@ function FolderRow({
   onSelect,
   onCopy,
   onDelete,
+  onOpen,
   writable,
 }: FolderRowProps) {
   const [hovered, setHovered] = useState(false);
   const hasLeft = entry.status !== "right_only" && entry.status !== "folder_right_only";
   const hasRight = entry.status !== "left_only" && entry.status !== "folder_left_only";
+  const canOpenInDiff = !entry.is_directory && hasLeft && hasRight;
 
   return (
     <tr
@@ -510,6 +529,8 @@ function FolderRow({
         selected && "bg-blue-50 dark:bg-blue-950/30"
       )}
       onClick={onSelect}
+      onDoubleClick={onOpen}
+      title={canOpenInDiff ? "Double-click to open in Text Compare" : undefined}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >

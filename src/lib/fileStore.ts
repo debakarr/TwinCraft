@@ -46,6 +46,16 @@ export function getStoredFile(key: string): File | undefined {
   return e?.kind === "file" ? e.file : undefined;
 }
 
+export function getDirFile(dirKey: string, relPath: string): File | undefined {
+  const e = store.get(dirKey);
+  if (!e || e.kind !== "dir") return undefined;
+  const direct = e.files.get(relPath);
+  if (direct) return direct;
+  const lower = relPath.toLowerCase();
+  for (const [k, f] of e.files) if (k.toLowerCase() === lower) return f;
+  return undefined;
+}
+
 export function displayName(key: string): string {
   if (key.startsWith("mem://")) {
     const idx = key.indexOf("/", 6);

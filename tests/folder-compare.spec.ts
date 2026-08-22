@@ -40,4 +40,20 @@ test.describe("Folder Compare", () => {
     const footer = await page.locator(".border-t").textContent();
     expect(footer).toContain("Equal:");
   });
+
+  test("double-click opens file pair in Text Compare", async ({ page }) => {
+    await openFolderCompare(page,
+      { "report.txt": "left report line\nshared tail" },
+      { "report.txt": "right report line\nshared tail" }
+    );
+
+    await expect(page.locator("text=/Equal:/")).toBeVisible({ timeout: 10000 });
+
+    const row = page.locator("tr", { hasText: "report.txt" }).first();
+    await row.dblclick();
+
+    await expect(page.locator("text=/Modified:/")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText("left report line")).toBeVisible();
+    await expect(page.getByText("right report line")).toBeVisible();
+  });
 });
