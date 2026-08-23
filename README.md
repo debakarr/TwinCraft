@@ -13,13 +13,14 @@ After an earlier attempt at a Tauri + Rust dual-engine app proved unmaintainable
 | Styling | Tailwind CSS 4 |
 | State | Zustand 5 (persisted) |
 | Diff engine | jsdiff (`diff` v9) + custom diff3 merge |
+| Desktop | Electron 43 + electron-builder 26 (optional) |
 | Testing | Vitest (engine unit tests) + Playwright (UI) |
 
 ## Features
 
 ### Comparison Types (3 — done properly)
 
-1. **Folder Compare** — recursive tree with real SHA-256 content comparison, rolled-up folder statuses, include/exclude glob filters, hidden-file handling, sortable columns, display filters (all/diffs/left/right), copy/delete with confirmation, and mirror sync
+1. **Folder Compare** — recursive tree with real SHA-256 content comparison, rolled-up folder statuses, `depth × 20px` indented tree, collapsed by default (Expand All / Collapse All), include/exclude glob filters, hidden-file handling, **.gitignore** support (greyed `gitignored` badge, stays collapsed), right-click **Exclude**, sortable columns, display filters (all/diffs/left/right — diffs keeps containers with visible descendants), copy/delete with confirmation, and mirror sync; double-click a file opens Text Compare and **Back (← / Alt+←)** returns to the folder view
 2. **Text Compare** — aligned side-by-side view, word-level inline highlighting, synchronized scrolling, diff navigation (Alt+↑/↓), ignore whitespace/case/blank-lines options, block copy-to-side, save back to disk
 3. **Text Merge** — true three-way diff3: auto-resolves one-sided edits and identical changes, detects conflicts (including insert/insert and modify/delete), four-pane view (Left/Base/Right/Output), per-conflict Take Left/Base/Right/Both resolution
 
@@ -34,19 +35,71 @@ After an earlier attempt at a Tauri + Rust dual-engine app proved unmaintainable
 ```bash
 pnpm install
 pnpm dev          # http://localhost:1420
+# or
+make dev          # same, via Makefile
 ```
 
 > Requires Node 20+ (a user-local Node 22 works fine: see `.bashrc`).
+
+### All commands (pnpm ↔ make)
+
+| Task | pnpm | make |
+|------|------|------|
+| Dev server | `pnpm dev` | `make dev` |
+| Electron dev (needs dev server) | `pnpm dev:electron` | `make dev-electron` |
+| Electron run built | `pnpm start` | `make start` |
+| Production build | `pnpm build` | `make build` |
+| Native package (current OS) | `pnpm dist` | `make dist` |
+| Linux AppImage + deb | `pnpm dist:linux` | `make dist-linux` |
+| macOS dmg | `pnpm dist:mac` | `make dist-mac` |
+| Regenerate icons | `pnpm icons` | `make icons` |
+| Typecheck | `pnpm typecheck` | `make typecheck` |
+| Lint | `pnpm lint` | `make lint` |
+| All tests | `pnpm test && pnpm test:unit && pnpm test:e2e` | `make test` |
+| Unit only | `pnpm test:unit` | `make test-unit` |
+| e2e only | `pnpm test:e2e` | `make test-e2e` |
+| Install | `pnpm install` | `make install` |
+| Clean | — | `make clean` |
+| Help | — | `make help` |
 
 ### Quality gates
 
 ```bash
 pnpm typecheck    # tsc --noEmit
 pnpm lint         # eslint
-pnpm test:unit    # vitest — engine correctness (32 tests)
+pnpm test:unit    # vitest — engine correctness (50 tests)
 pnpm test:e2e     # playwright — UI flows (15 tests)
 pnpm build        # typecheck + production build
+
+# same via make:
+make typecheck && make lint && make test-unit && make build
 ```
+
+## Desktop (Electron) — Native Packages
+
+The web build runs inside a secure Electron shell (`electron/main.mjs` + `preload.cjs`: `contextIsolation`, `sandbox`, native menu, `hiddenInset` title bar on macOS). Icons are generated from `public/beyond-compare.svg` without native deps (`pnpm icons` → `build/icon.png` 512/1024).
+
+`electron-builder.yml` targets:
+- **Linux** `AppImage` + `deb` (`x64` + `arm64`) — category `Utility`, maintainer `Beyond Compare Clone Contributors <beyond-compare-clone@example.com>`
+- **macOS** `dmg` (`x64` + `arm64`, `identity: null` for local unsigned builds; set `CSC_LINK`/`APPLE_ID` to sign)
+
+```bash
+# Linux — produces release/Beyond Compare-*.AppImage + release/beyond-compare-clone_*_amd64.deb
+pnpm dist:linux
+# or
+make dist-linux
+
+# macOS — produces release/Beyond Compare-*.dmg (run on macOS, requires hdiutil)
+pnpm dist:mac
+# or
+make dist-mac
+
+# Any OS — builds for current OS only
+pnpm dist
+make dist
+```
+
+Prebuilt Linux packages are attached to [Releases](https://github.com/debakarr/beyond-compare-clone/releases) (v1.1.0: `Beyond Compare-1.0.0.AppImage` 123 MB + `beyond-compare-clone_1.0.0_amd64.deb` 97 MB). macOS `dmg` must be built on macOS.
 
 ## Architecture
 
@@ -56,17 +109,27 @@ src/
 │   ├── textDiff.ts           # Line diff → aligned rows + word-level inline diffs
 │   ├── merge3.ts             # Hunk-based diff3 three-way merge
 │   ├── folderOps.ts          # Folder scan, SHA-256 status, filters, FSAA mutations
+│   ├── gitignore.ts          # .gitignore parser + matcher (node_modules/, *.log, **)
 │   ├── browserPicker.ts      # showDirectoryPicker / webkitdirectory pickers
 │   ├── fileStore.ts          # In-memory session store for picked files/folders
 │   └── api.ts                # Thin facade over the above (no dispatch layers)
 ├── views/
 │   ├── Home.tsx              # Launcher grid + session history
-│   ├── FolderCompareView.tsx
+│   ├── FolderCompareView.tsx # Tree with indent, filters, gitignore, exclude, Back
 │   ├── TextCompareView.tsx
 │   └── TextMergeView.tsx
-├── components/               # Shell, path picker, status icons, theme
-├── stores/appStore.ts        # Zustand store (theme, sessions, routing)
+├── components/               # Shell (Home + Back ←), path picker, status icons, theme
+│   └── ComparisonShell.tsx
+├── stores/appStore.ts        # Zustand store (theme, sessions, routing + comparisonStack for Back)
 └── types/index.ts            # Shared result/option types
+
+electron/
+├── main.mjs                  # Secure BrowserWindow, menu, file:// + VITE_DEV_SERVER_URL
+└── preload.cjs               # Sandboxed contextBridge (bcDesktop)
+
+build/icon.png                # Generated from public/beyond-compare.svg (scripts/make-icons.mjs)
+electron-builder.yml          # AppImage/deb + dmg targets
+scripts/make-icons.mjs        # Pure-Node PNG encoder (no native deps)
 
 src/lib/__tests__/            # Engine unit tests (the bug class that killed v1)
 tests/                        # Playwright UI tests with mocked FS Access API
@@ -77,3 +140,4 @@ tests/                        # Playwright UI tests with mocked FS Access API
 - **One engine.** The original project had parallel Rust and TypeScript implementations that diverged silently — same inputs produced different verdicts. There is now exactly one implementation per operation.
 - **Engines are pure functions** over strings/maps, so they're unit-testable without a DOM. Every historical bug class (fake CRC, base-coordinate indexing in merges, filter early-returns) has a regression test.
 - **Sync is conservative.** Sync never clobbers a newer file backwards and never deletes without confirmation; one-sided deletions under directional sync surface as skipped conflicts instead of data loss.
+- **Back stack.** `comparisonStack` in `stores/appStore.ts:15` preserves folder → file navigation so Back (←) restores the folder view; Home clears the stack.

@@ -3,7 +3,7 @@
 DEFAULT := dev
 .DEFAULT_GOAL := $(DEFAULT)
 
-.PHONY: help dev build preview typecheck lint test test-unit test-e2e install clean
+.PHONY: help dev build preview typecheck lint test test-unit test-e2e install clean dev-electron start dist dist-linux dist-mac icons
 
 ## Help
 help: ## Show this help
@@ -40,10 +40,29 @@ test-unit: ## Run engine unit tests only (vitest)
 test-e2e: ## Run Playwright UI tests only
 	pnpm test:e2e
 
+## Desktop (Electron)
+dev-electron: ## Run Electron against Vite dev server (run `make dev` in another terminal first)
+	VITE_DEV_SERVER_URL=http://localhost:1420 pnpm start
+
+start: ## Run Electron against built dist/ (needs `make build` first)
+	pnpm start
+
+dist: ## Build web + native package for current OS (AppImage/deb on Linux, dmg on macOS)
+	pnpm dist
+
+dist-linux: ## Build Linux AppImage + deb (run on Linux)
+	pnpm dist:linux
+
+dist-mac: ## Build macOS dmg (run on macOS)
+	pnpm dist:mac
+
+icons: ## Regenerate app icons from public/beyond-compare.svg
+	pnpm icons
+
 ## Setup
 install: ## Install Node.js dependencies
 	pnpm install
 
 ## Maintenance
 clean: ## Remove build artifacts
-	rm -rf dist node_modules/.vite test-results playwright-report
+	rm -rf dist node_modules/.vite test-results playwright-report release

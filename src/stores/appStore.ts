@@ -14,8 +14,10 @@ interface AppState {
 
   activeComparison: ComparisonType | null;
   activeParams: { left: string; right: string; base?: string } | null;
+  comparisonStack: Array<{ type: ComparisonType; params: { left: string; right: string; base?: string } }>;
   openComparison: (type: ComparisonType, params: { left: string; right: string; base?: string }) => void;
   closeComparison: () => void;
+  goBack: () => void;
 
   fontSize: number;
   setFontSize: (n: number) => void;
@@ -38,9 +40,29 @@ export const useAppStore = create<AppState>()(
 
       activeComparison: null,
       activeParams: null,
+      comparisonStack: [],
       openComparison: (type, params) =>
-        set({ activeComparison: type, activeParams: params }),
-      closeComparison: () => set({ activeComparison: null, activeParams: null }),
+        set((state) => ({
+          comparisonStack:
+            state.activeComparison && state.activeParams
+              ? [...state.comparisonStack, { type: state.activeComparison, params: state.activeParams }]
+              : state.comparisonStack,
+          activeComparison: type,
+          activeParams: params,
+        })),
+      closeComparison: () => set({ activeComparison: null, activeParams: null, comparisonStack: [] }),
+      goBack: () =>
+        set((state) => {
+          if (state.comparisonStack.length === 0) {
+            return { activeComparison: null, activeParams: null } as Partial<AppState>;
+          }
+          const prev = state.comparisonStack[state.comparisonStack.length - 1];
+          return {
+            activeComparison: prev.type,
+            activeParams: prev.params,
+            comparisonStack: state.comparisonStack.slice(0, -1),
+          } as Partial<AppState>;
+        }),
 
       fontSize: 14,
       setFontSize: (n) => set({ fontSize: Math.max(8, Math.min(32, n)) }),

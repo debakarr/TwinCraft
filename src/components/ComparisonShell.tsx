@@ -1,10 +1,10 @@
 import { useAppStore } from "@/stores/appStore";
 import { getComparisonTypeInfo } from "@/components/comparisonTypes";
 import { PathPicker } from "@/components/PathPicker";
-import { Home as HomeIcon, Moon, Sun, RefreshCw } from "lucide-react";
+import { Home as HomeIcon, Moon, Sun, RefreshCw, ArrowLeft } from "lucide-react";
 import type { ComparisonType } from "@/types";
 import { clsx } from "clsx";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 
 interface ComparisonShellProps {
   type: ComparisonType;
@@ -35,7 +35,7 @@ export function ComparisonShell({
   footer,
   loading,
 }: ComparisonShellProps) {
-  const { theme, toggleTheme, closeComparison } = useAppStore();
+  const { theme, toggleTheme, closeComparison, goBack, comparisonStack } = useAppStore();
   const info = getComparisonTypeInfo(type);
   const Icon = info.icon;
   const isFolder = type === "folder";
@@ -45,10 +45,36 @@ export function ComparisonShell({
     closeComparison();
   }, [closeComparison]);
 
+  const handleBack = useCallback(() => {
+    goBack();
+  }, [goBack]);
+
+  const canGoBack = comparisonStack.length > 0;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey && e.key === "ArrowLeft" && canGoBack) {
+        e.preventDefault();
+        goBack();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [canGoBack, goBack]);
+
   return (
     <div className="flex flex-col h-full bg-bc-bg text-bc-text">
       {/* Top bar */}
       <div className="flex items-center gap-2 px-3 py-1.5 border-b border-bc-border bg-bc-panel">
+        {canGoBack && (
+          <button
+            onClick={handleBack}
+            className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+            title="Back to previous comparison (Alt+←)"
+          >
+            <ArrowLeft size={16} />
+          </button>
+        )}
         <button
           onClick={handleHome}
           className="toolbar-btn rounded-md p-1.5 text-bc-text-muted"
