@@ -20,6 +20,7 @@ asar: true
 linux:
   icon: build/icon.png
   category: Utility
+  maintainer: Beyond Compare Clone Contributors <beyond-compare-clone@example.com>
   target:
     - target: AppImage
       arch: [x64, arm64]

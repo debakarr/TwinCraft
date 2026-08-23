@@ -5,7 +5,8 @@
   "type": "module",
   "description": "A modern cross-platform file and folder comparison tool inspired by Beyond Compare 5.2.3",
   "author": {
-    "name": "Beyond Compare Clone Contributors"
+    "name": "Beyond Compare Clone Contributors",
+    "email": "beyond-compare-clone@example.com"
   },
   "main": "electron/main.mjs",
   "scripts": {
