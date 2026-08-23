@@ -51,7 +51,9 @@ make dev          # same, via Makefile
 | Production build | `pnpm build` | `make build` |
 | Native package (current OS) | `pnpm dist` | `make dist` |
 | Linux AppImage + deb | `pnpm dist:linux` | `make dist-linux` |
-| macOS dmg | `pnpm dist:mac` | `make dist-mac` |
+| macOS dmg+zip | `pnpm dist:mac` | `make dist-mac` |
+| macOS build+open | — | `make dist-mac-open` |
+| Build+run (no installer) | `pnpm build && pnpm start` | `make open` |
 | Regenerate icons | `pnpm icons` | `make icons` |
 | Typecheck | `pnpm typecheck` | `make typecheck` |
 | Lint | `pnpm lint` | `make lint` |
@@ -81,7 +83,7 @@ The web build runs inside a secure Electron shell (`electron/main.mjs` + `preloa
 
 `electron-builder.yml` targets:
 - **Linux** `AppImage` + `deb` (`x64` + `arm64`) — category `Utility`, maintainer `Beyond Compare Clone Contributors <beyond-compare-clone@example.com>`
-- **macOS** `dmg` (`x64` + `arm64`, `identity: null` for local unsigned builds; set `CSC_LINK`/`APPLE_ID` to sign)
+- **macOS** `dmg` + `zip` (`x64` + `arm64`, `identity: null` for local unsigned builds; set `CSC_LINK`/`APPLE_ID` to sign) — `zip` is portable, no install needed
 
 ```bash
 # Linux — produces release/Beyond Compare-*.AppImage + release/beyond-compare-clone_*_amd64.deb
@@ -89,17 +91,27 @@ pnpm dist:linux
 # or
 make dist-linux
 
-# macOS — produces release/Beyond Compare-*.dmg (run on macOS, requires hdiutil)
+# macOS — produces release/Beyond Compare-*.dmg + release/*.zip (both x64+arm64, requires hdiutil)
 pnpm dist:mac
 # or
 make dist-mac
+
+# macOS — build and open immediately (no install: opens .dmg or unpacked .app)
+make dist-mac-open   # pnpm dist:mac && open release/*.dmg
+
+# Any OS — run without installer (fastest, no packaging)
+pnpm build && pnpm start
+# or
+make open
 
 # Any OS — builds for current OS only
 pnpm dist
 make dist
 ```
 
-Prebuilt Linux packages are attached to [Releases](https://github.com/debakarr/beyond-compare-clone/releases) (v1.1.0: `Beyond Compare-1.0.0.AppImage` 123 MB + `beyond-compare-clone_1.0.0_amd64.deb` 97 MB). macOS `dmg` must be built on macOS.
+No-install on macOS: after `make dist-mac` unzip `release/Beyond Compare-*.zip` → double-click `Beyond Compare.app`. If Gatekeeper blocks unsigned build: `xattr -cr "/path/Beyond Compare.app"` or Right-click → Open. The `dmg` can also be double-clicked without dragging to `/Applications`.
+
+Prebuilt Linux packages are attached to [Releases](https://github.com/debakarr/beyond-compare-clone/releases) (v1.1.1: `Beyond Compare-1.1.1.AppImage` 123 MB + `beyond-compare-clone_1.1.1_amd64.deb` 97 MB, plus v1.1.0/v1.0.0). macOS `dmg`/`zip` must be built on macOS (`make dist-mac` on a Mac).
 
 ## Architecture
 
@@ -128,7 +140,7 @@ electron/
 └── preload.cjs               # Sandboxed contextBridge (bcDesktop)
 
 build/icon.png                # Generated from public/beyond-compare.svg (scripts/make-icons.mjs)
-electron-builder.yml          # AppImage/deb + dmg targets
+electron-builder.yml          # AppImage/deb + dmg+zip targets
 scripts/make-icons.mjs        # Pure-Node PNG encoder (no native deps)
 
 src/lib/__tests__/            # Engine unit tests (the bug class that killed v1)
