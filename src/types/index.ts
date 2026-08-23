@@ -61,6 +61,7 @@ export interface FolderEntry {
   left_modified: number | null;
   right_modified: number | null;
   children: FolderEntry[];
+  is_ignored?: boolean;
 }
 
 export interface FolderCompareOptions {
@@ -70,6 +71,7 @@ export interface FolderCompareOptions {
   file_filter: string;
   exclude_filter: string;
   respect_case: boolean;
+  respect_gitignore?: boolean;
 }
 
 export interface FolderCompareResult {

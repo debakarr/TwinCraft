@@ -1,0 +1,40 @@
+appId: com.beyondcompare.clone
+productName: Beyond Compare
+
+directories:
+  buildResources: build
+  output: release
+
+# The renderer is fully bundled by Vite into dist/, and the Electron main +
+# preload use only Node built-ins, so no node_modules are needed at runtime.
+files:
+  - dist/**
+  - electron/**
+  - "!node_modules/**"
+  - "!src/**"
+  - "!tests/**"
+  - "!release/**"
+
+asar: true
+
+linux:
+  icon: build/icon.png
+  category: Utility
+  target:
+    - target: AppImage
+      arch: [x64, arm64]
+    - target: deb
+      arch: [x64, arm64]
+
+mac:
+  icon: build/icon.png
+  category: public.app-category.utilities
+  target:
+    - target: dmg
+      arch: [x64, arm64]
+  # Local/unpublished builds stay unsigned; set CSC_LINK/CSC_KEY_PASSWORD
+  # (and notarization creds) to sign for distribution.
+  identity: null
+
+dmg:
+  title: ${productName} ${version}

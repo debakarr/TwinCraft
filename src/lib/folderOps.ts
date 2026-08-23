@@ -1,4 +1,5 @@
 import { getStoredEntry } from "./fileStore";
+import { buildMatchers, isIgnored } from "./gitignore";
 import type {
   FolderCompareOptions,
   FolderCompareResult,
@@ -13,6 +14,7 @@ export const defaultFolderOptions: FolderCompareOptions = {
   file_filter: "",
   exclude_filter: "",
   respect_case: false,
+  respect_gitignore: true,
 };
 
 interface DirData {
@@ -152,6 +154,16 @@ export async function compareFolders(
   for (const k of leftFiles.keys()) displayByNorm.set(norm(k), k);
   for (const k of rightFiles.keys()) if (!displayByNorm.has(norm(k))) displayByNorm.set(norm(k), k);
 
+  // Build gitignore matchers from the *original* file maps so .gitignore is
+  // available even when hidden files are excluded from the comparison.
+  const respectGitIgnore = options.respect_gitignore !== false;
+  const leftMatchers = respectGitIgnore ? await buildMatchers(leftData.files) : [];
+  const rightMatchers = respectGitIgnore ? await buildMatchers(rightData.files) : [];
+
+  const isPathIgnored = (displayPath: string, isDir: boolean): boolean =>
+    isIgnored(displayPath, isDir, leftMatchers) ||
+    isIgnored(displayPath, isDir, rightMatchers);
+
   type Node = { name: string; children: Map<string, Node>; entry?: FolderEntry };
   const root: Node = { name: "", children: new Map() };
 
@@ -225,19 +237,22 @@ export async function compareFolders(
       left_modified: l ? (l.lastModified ?? null) : null,
       right_modified: r ? (r.lastModified ?? null) : null,
       children: [],
+      is_ignored: isPathIgnored(displayPath, false),
     };
   }
 
-  const buildTree = (node: Node): FolderEntry[] => {
+  const buildTree = (node: Node, prefix: string): FolderEntry[] => {
     const entries: FolderEntry[] = [];
     for (const child of node.children.values()) {
       if (child.entry) {
         entries.push(child.entry);
       } else {
-        const children = buildTree(child);
+        const fullPath = prefix ? `${prefix}/${child.name}` : child.name;
+        const children = buildTree(child, fullPath);
+        const ignored = isPathIgnored(fullPath, true);
         entries.push({
           name: child.name,
-          relative_path: child.name,
+          relative_path: fullPath,
           is_directory: true,
           status: folderStatusFrom(aggregate(children)),
           left_size: null,
@@ -245,6 +260,7 @@ export async function compareFolders(
           left_modified: null,
           right_modified: null,
           children,
+          is_ignored: ignored,
         });
         stats.folders_compared++;
       }
@@ -255,7 +271,7 @@ export async function compareFolders(
     return entries;
   };
 
-  const entries = buildTree(root);
+  const entries = buildTree(root, "");
   return { entries, stats };
 }
 

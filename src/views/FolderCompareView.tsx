@@ -1,7 +1,16 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { StatusIcon } from "@/components/StatusIcon";
-import { compareFolders, copyToSide, deleteEntry, syncFolders, canWrite, defaultFolderOptions, type SyncDirection, type SyncOutcome } from "@/lib/api";
+import {
+  compareFolders,
+  copyToSide,
+  deleteEntry,
+  syncFolders,
+  canWrite,
+  defaultFolderOptions,
+  type SyncDirection,
+  type SyncOutcome,
+} from "@/lib/api";
 import { formatBytes, formatTimestamp } from "@/lib/format";
 import { getDirFile, storeFile } from "@/lib/fileStore";
 import { useAppStore } from "@/stores/appStore";
@@ -19,6 +28,9 @@ import {
   Hash,
   Filter,
   Play,
+  Ban,
+  GitBranch,
+  XCircle,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -41,11 +53,10 @@ export function FolderCompareView() {
   const [options, setOptions] = useState<FolderCompareOptions>(defaultFolderOptions);
   const [displayFilter, setDisplayFilter] = useState<DisplayFilter>("all");
   const [showFilters, setShowFilters] = useState(false);
+  const [excludedPaths, setExcludedPaths] = useState<Set<string>>(new Set());
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; entry: FolderEntry } | null>(null);
 
-  const writable = useMemo(
-    () => !!(leftPath && rightPath && canWrite(leftPath, rightPath)),
-    [leftPath, rightPath]
-  );
+  const writable = useMemo(() => !!(leftPath && rightPath && canWrite(leftPath, rightPath)), [leftPath, rightPath]);
 
   const runCompare = useCallback(async () => {
     if (!leftPath || !rightPath) return;
@@ -55,17 +66,10 @@ export function FolderCompareView() {
     try {
       const r = await compareFolders(leftPath, rightPath, options);
       setResult(r);
-      const initExpanded = new Set<string>();
-      const collectDirs = (entries: FolderEntry[]) => {
-        for (const e of entries) {
-          if (e.is_directory) {
-            initExpanded.add(e.relative_path);
-            collectDirs(e.children);
-          }
-        }
-      };
-      collectDirs(r.entries);
-      setExpanded(initExpanded);
+      // Collapsed by default — user expands as needed. Previously all folders
+      // were expanded which was overwhelming for large trees and for git-ignored
+      // folders that should stay collapsed.
+      setExpanded(new Set());
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setResult(null);
@@ -77,6 +81,21 @@ export function FolderCompareView() {
   useEffect(() => {
     if (leftPath && rightPath) runCompare();
   }, [runCompare]);
+
+  // Close context menu on outside click / Escape
+  useEffect(() => {
+    if (!contextMenu) return;
+    const onClick = () => setContextMenu(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setContextMenu(null);
+    };
+    window.addEventListener("click", onClick);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("click", onClick);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [contextMenu]);
 
   const handleOpenInDiff = useCallback(
     (entry: FolderEntry) => {
@@ -100,6 +119,32 @@ export function FolderCompareView() {
       return next;
     });
   };
+
+  const handleExclude = useCallback((entry: FolderEntry) => {
+    const path = entry.relative_path;
+    // View-level exclusion (immediate) — hides folder and all descendants
+    setExcludedPaths((prev) => {
+      const next = new Set(prev);
+      next.add(path);
+      return next;
+    });
+    // Also persist into the engine's exclude filter so the next re-compare keeps it
+    setOptions((o) => {
+      const parts = o.exclude_filter
+        .split(/[;|]/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const toAdd = [path, `${path}/**`];
+      for (const p of toAdd) if (!parts.includes(p)) parts.push(p);
+      return { ...o, exclude_filter: parts.join("; ") };
+    });
+    setContextMenu(null);
+  }, []);
+
+  const clearExcluded = useCallback(() => {
+    setExcludedPaths(new Set());
+    setOptions((o) => ({ ...o, exclude_filter: "" }));
+  }, []);
 
   const handleCopy = useCallback(
     async (entry: FolderEntry, dir: "left-to-right" | "right-to-left") => {
@@ -148,39 +193,50 @@ export function FolderCompareView() {
 
   const flatEntries = useMemo(() => {
     if (!result) return [];
-    const flat: { entry: FolderEntry; depth: number }[] = [];
-    const matchesFilter = (e: FolderEntry): boolean => {
+    const isExcluded = (rel: string): boolean => {
+      for (const ex of excludedPaths) {
+        if (rel === ex || rel.startsWith(ex + "/")) return true;
+      }
+      return false;
+    };
+
+    const entryMatchesFilter = (e: FolderEntry): boolean => {
+      if (isExcluded(e.relative_path)) return false;
       switch (displayFilter) {
         case "diffs":
           return e.status !== "equal" && e.status !== "folder_equal";
         case "left":
-          return (
-            e.status === "left_only" ||
-            e.status === "folder_left_only" ||
-            e.is_directory
-          );
+          return e.status === "left_only" || e.status === "folder_left_only";
         case "right":
-          return (
-            e.status === "right_only" ||
-            e.status === "folder_right_only" ||
-            e.is_directory
-          );
+          return e.status === "right_only" || e.status === "folder_right_only";
         default:
           return true;
       }
     };
-    const walk = (entries: FolderEntry[], depth: number) => {
+
+    const filterTree = (entries: FolderEntry[]): FolderEntry[] => {
+      const out: FolderEntry[] = [];
       for (const e of entries) {
-        const show = matchesFilter(e);
-        if (show) flat.push({ entry: e, depth });
-        if (e.is_directory && expanded.has(e.relative_path)) {
-          walk(e.children, depth + 1);
+        if (isExcluded(e.relative_path)) continue;
+        if (e.is_directory) {
+          const filteredChildren = filterTree(e.children);
+          const selfMatches = entryMatchesFilter(e);
+          // Keep directory if it matches itself or contains any visible descendant
+          if (selfMatches || filteredChildren.length > 0) {
+            out.push({ ...e, children: filteredChildren });
+          } else if (displayFilter === "all") {
+            // For "all" filter, selfMatches is always true, so this branch not reached.
+            // Keep empty directories in "all" mode even if filteredChildren empty but dir itself matches.
+            // entryMatches for dirs in "all" returns true, so already handled above.
+          }
+        } else {
+          if (entryMatchesFilter(e)) out.push(e);
         }
       }
+      return out;
     };
-    const sorted = sortEntries(result.entries, sortKey, sortAsc);
-    walk(sorted, 0);
-    return flat;
+
+    const filtered = filterTree(result.entries);
 
     function sortEntries(entries: FolderEntry[], key: SortKey, asc: boolean): FolderEntry[] {
       const dir = asc ? 1 : -1;
@@ -210,7 +266,26 @@ export function FolderCompareView() {
         return cmp * dir;
       });
     }
-  }, [result, expanded, displayFilter, sortKey, sortAsc]);
+
+    const sortRecursive = (entries: FolderEntry[]): FolderEntry[] => {
+      const sorted = sortEntries(entries, sortKey, sortAsc);
+      return sorted.map((e) => (e.is_directory ? { ...e, children: sortRecursive(e.children) } : e));
+    };
+
+    const sortedFiltered = sortRecursive(filtered);
+
+    const flat: { entry: FolderEntry; depth: number }[] = [];
+    const walk = (entries: FolderEntry[], depth: number) => {
+      for (const e of entries) {
+        flat.push({ entry: e, depth });
+        if (e.is_directory && expanded.has(e.relative_path)) {
+          walk(e.children, depth + 1);
+        }
+      }
+    };
+    walk(sortedFiltered, 0);
+    return flat;
+  }, [result, expanded, displayFilter, sortKey, sortAsc, excludedPaths]);
 
   const findSelectedEntry = useCallback((): FolderEntry | null => {
     if (!result || !selected) return null;
@@ -228,6 +303,10 @@ export function FolderCompareView() {
     !!findSelectedEntry() &&
     findSelectedEntry()!.status !== "left_only" &&
     findSelectedEntry()!.status !== "right_only";
+
+  const gitToggleTitle = options.respect_gitignore
+    ? "Respect .gitignore (grey out ignored, collapsed by default)"
+    : "Ignore .gitignore";
 
   return (
     <ComparisonShell
@@ -254,9 +333,21 @@ export function FolderCompareView() {
           >
             {options.include_hidden ? <Eye size={16} /> : <EyeOff size={16} />}
           </ToolButton>
+          <ToolButton
+            title={gitToggleTitle}
+            active={!!options.respect_gitignore}
+            onClick={() => setOptions((o) => ({ ...o, respect_gitignore: !o.respect_gitignore }))}
+          >
+            <GitBranch size={16} /> Git
+          </ToolButton>
           <ToolButton title="Filename filters" active={showFilters} onClick={() => setShowFilters((s) => !s)}>
             <Filter size={16} />
           </ToolButton>
+          {excludedPaths.size > 0 && (
+            <ToolButton title={`Clear ${excludedPaths.size} excluded folder(s)`} onClick={clearExcluded}>
+              <XCircle size={16} /> Clear excludes
+            </ToolButton>
+          )}
           <ToolSeparator />
           <ToolButton
             title="Copy selected to right"
@@ -334,6 +425,7 @@ export function FolderCompareView() {
               <span className="text-bc-left">Left only: {stats.left_only}</span>
               <span className="text-bc-right">Right only: {stats.right_only}</span>
               <span>Folders: {stats.folders_compared}</span>
+              {excludedPaths.size > 0 && <span className="text-bc-text-muted">Excluded: {excludedPaths.size}</span>}
             </>
           )}
           {!writable && result && (
@@ -384,14 +476,12 @@ export function FolderCompareView() {
           <table className="w-full text-sm" style={{ tableLayout: "fixed" }}>
             <thead className="sticky top-0 bg-bc-panel border-b border-bc-border z-10">
               <tr>
-                <th className="w-8"></th>
-                <th className="w-8"></th>
-                <SortHeader label="Name" k="name" {...{ sortKey, sortAsc, setSortKey, setSortAsc }} align="left" />
-                <SortHeader label="Size (L)" k="left_size" {...{ sortKey, sortAsc, setSortKey, setSortAsc }} align="right" />
-                <SortHeader label="Modified (L)" k="left_modified" {...{ sortKey, sortAsc, setSortKey, setSortAsc }} align="right" />
-                <SortHeader label="Size (R)" k="right_size" {...{ sortKey, sortAsc, setSortKey, setSortAsc }} align="right" />
-                <SortHeader label="Modified (R)" k="right_modified" {...{ sortKey, sortAsc, setSortKey, setSortAsc }} align="right" />
-                <th className="px-2 py-1.5 font-medium w-24 text-center">Actions</th>
+                <SortHeader label="Name" k="name" sortKey={sortKey} sortAsc={sortAsc} setSortKey={setSortKey} setSortAsc={setSortAsc} align="left" />
+                <SortHeader label="Size (L)" k="left_size" sortKey={sortKey} sortAsc={sortAsc} setSortKey={setSortKey} setSortAsc={setSortAsc} align="right" />
+                <SortHeader label="Modified (L)" k="left_modified" sortKey={sortKey} sortAsc={sortAsc} setSortKey={setSortKey} setSortAsc={setSortAsc} align="right" />
+                <SortHeader label="Size (R)" k="right_size" sortKey={sortKey} sortAsc={sortAsc} setSortKey={setSortKey} setSortAsc={setSortAsc} align="right" />
+                <SortHeader label="Modified (R)" k="right_modified" sortKey={sortKey} sortAsc={sortAsc} setSortKey={setSortKey} setSortAsc={setSortAsc} align="right" />
+                <th className="px-2 py-1.5 font-medium w-28 text-center">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -407,12 +497,17 @@ export function FolderCompareView() {
                   onCopy={(dir) => handleCopy(entry, dir)}
                   onDelete={(side) => setConfirmDelete({ side, entry })}
                   onOpen={() => handleOpenInDiff(entry)}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setSelected(entry.relative_path);
+                    setContextMenu({ x: e.clientX, y: e.clientY, entry });
+                  }}
                   writable={writable}
                 />
               ))}
               {flatEntries.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="text-center text-bc-text-muted py-8">
+                  <td colSpan={6} className="text-center text-bc-text-muted py-8">
                     No items to display
                   </td>
                 </tr>
@@ -421,29 +516,45 @@ export function FolderCompareView() {
           </table>
         </div>
       )}
+      {contextMenu && (
+        <div
+          className="fixed z-50 rounded-md border border-bc-border bg-bc-panel shadow-xl py-1 min-w-[180px] text-sm"
+          style={{ left: contextMenu.x, top: contextMenu.y }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="px-3 py-1 text-xs font-semibold text-bc-text-muted uppercase tracking-wide flex items-center gap-1.5">
+            {contextMenu.entry.is_directory ? "Folder" : "File"}: {contextMenu.entry.name}
+          </div>
+          <div className="border-t border-bc-border my-1" />
+          <button
+            className="w-full text-left px-3 py-1.5 hover:bg-bc-bg flex items-center gap-2 text-bc-text"
+            onClick={() => handleExclude(contextMenu.entry)}
+            title={contextMenu.entry.is_directory ? "Hide this folder and its contents" : "Hide this file"}
+          >
+            <Ban size={14} /> Exclude {contextMenu.entry.is_directory ? "folder" : "file"}
+          </button>
+          <button
+            className="w-full text-left px-3 py-1.5 hover:bg-bc-bg flex items-center gap-2 text-bc-text-muted"
+            onClick={() => setContextMenu(null)}
+          >
+            Cancel
+          </button>
+        </div>
+      )}
       {confirmDelete && (
         <div className="absolute inset-0 bg-black/40 flex items-center justify-center z-30">
           <div className="bg-bc-panel border border-bc-border rounded-lg p-4 max-w-md shadow-xl">
             <h3 className="font-semibold mb-2">Confirm delete</h3>
             <p className="text-sm text-bc-text-muted mb-4">
-              Permanently delete{" "}
-              <span className="text-bc-text font-mono">
-                {confirmDelete.side === "left" ? "LEFT" : "RIGHT"}
-              </span>{" "}
+              Permanently delete <span className="text-bc-text font-mono">{confirmDelete.side === "left" ? "LEFT" : "RIGHT"}</span>{" "}
               <span className="text-bc-text font-mono">{confirmDelete.entry.relative_path}</span>
               {confirmDelete.entry.is_directory ? " and everything inside it?" : "?"}
             </p>
             <div className="flex justify-end gap-2">
-              <button
-                onClick={() => setConfirmDelete(null)}
-                className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm"
-              >
+              <button onClick={() => setConfirmDelete(null)} className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm">
                 Cancel
               </button>
-              <button
-                onClick={handleDeleteConfirmed}
-                className="rounded-md bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 text-sm font-medium"
-              >
+              <button onClick={handleDeleteConfirmed} className="rounded-md bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 text-sm font-medium">
                 Delete
               </button>
             </div>
@@ -502,93 +613,72 @@ interface FolderRowProps {
   onCopy: (dir: "left-to-right" | "right-to-left") => void;
   onDelete: (side: "left" | "right") => void;
   onOpen: () => void;
+  onContextMenu: (e: React.MouseEvent) => void;
   writable: boolean;
 }
 
-function FolderRow({
-  entry,
-  depth,
-  expanded,
-  onToggle,
-  selected,
-  onSelect,
-  onCopy,
-  onDelete,
-  onOpen,
-  writable,
-}: FolderRowProps) {
+function FolderRow({ entry, depth, expanded, onToggle, selected, onSelect, onCopy, onDelete, onOpen, onContextMenu, writable }: FolderRowProps) {
   const [hovered, setHovered] = useState(false);
   const hasLeft = entry.status !== "right_only" && entry.status !== "folder_right_only";
   const hasRight = entry.status !== "left_only" && entry.status !== "folder_left_only";
   const canOpenInDiff = !entry.is_directory && hasLeft && hasRight;
+  const ignored = !!entry.is_ignored;
 
   return (
     <tr
       className={clsx(
         "tree-row border-b border-bc-border/30 cursor-pointer",
-        selected && "bg-blue-50 dark:bg-blue-950/30"
+        selected && "bg-blue-50 dark:bg-blue-950/30",
+        ignored && "opacity-60"
       )}
       onClick={onSelect}
       onDoubleClick={onOpen}
-      title={canOpenInDiff ? "Double-click to open in Text Compare" : undefined}
+      onContextMenu={onContextMenu}
+      title={canOpenInDiff ? "Double-click to open in Text Compare" : ignored ? "Ignored by .gitignore — right-click to exclude" : undefined}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <td className="px-1 py-1 text-center">
-        {entry.is_directory && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggle();
-            }}
-            className="text-bc-text-muted hover:text-bc-text"
-          >
-            {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          </button>
-        )}
-      </td>
-      <td className="px-1 py-1 text-center">
-        <StatusIcon status={entry.status} size={14} />
-      </td>
       <td className="px-2 py-1 truncate">
-        <div className="flex items-center gap-1.5" style={{ paddingLeft: depth * 16 }}>
-          <span className={entry.is_directory ? "font-medium" : ""}>{entry.name}</span>
+        <div className="flex items-center gap-1.5" style={{ paddingLeft: depth * 20 }}>
+          {entry.is_directory ? (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggle();
+              }}
+              className="shrink-0 rounded p-0.5 text-bc-text-muted hover:text-bc-text hover:bg-bc-border/50"
+            >
+              {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            </button>
+          ) : (
+            <span className="w-[18px] shrink-0" />
+          )}
+          <StatusIcon status={entry.status} size={14} />
+          <span className={clsx("truncate", entry.is_directory ? "font-medium" : "", ignored && "italic text-bc-text-muted")}>
+            {entry.name}
+          </span>
+          {ignored && <span className="shrink-0 rounded bg-bc-panel border border-bc-border px-1 py-0 text-[10px] leading-3 text-bc-text-muted flex items-center gap-0.5" title="Matched .gitignore — not expanded by default"><GitBranch size={10} />gitignored</span>}
         </div>
       </td>
-      <td className="px-2 py-1 text-right text-xs text-bc-text-muted tabular-nums">
-        {formatBytes(entry.left_size)}
-      </td>
-      <td className="px-2 py-1 text-right text-xs text-bc-text-muted">
-        {entry.left_modified !== null ? formatTimestamp(entry.left_modified) : ""}
-      </td>
-      <td className="px-2 py-1 text-right text-xs text-bc-text-muted tabular-nums">
-        {formatBytes(entry.right_size)}
-      </td>
-      <td className="px-2 py-1 text-right text-xs text-bc-text-muted">
-        {entry.right_modified !== null ? formatTimestamp(entry.right_modified) : ""}
-      </td>
+      <td className="px-2 py-1 text-right text-xs text-bc-text-muted tabular-nums">{formatBytes(entry.left_size)}</td>
+      <td className="px-2 py-1 text-right text-xs text-bc-text-muted">{entry.left_modified !== null ? formatTimestamp(entry.left_modified) : ""}</td>
+      <td className="px-2 py-1 text-right text-xs text-bc-text-muted tabular-nums">{formatBytes(entry.right_size)}</td>
+      <td className="px-2 py-1 text-right text-xs text-bc-text-muted">{entry.right_modified !== null ? formatTimestamp(entry.right_modified) : ""}</td>
       <td className="px-1 py-1 text-center">
-        {hovered && writable && (
+        {hovered && writable ? (
           <div className="flex items-center justify-center gap-0.5">
             {!entry.is_directory && hasLeft && (
               <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onCopy("left-to-right");
-                }}
+                onClick={(e) => { e.stopPropagation(); onCopy("left-to-right"); }}
                 className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-right"
                 title="Copy to right"
-                disabled={!hasRight}
               >
                 <ArrowRight size={12} />
               </button>
             )}
             {!entry.is_directory && hasRight && (
               <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onCopy("right-to-left");
-                }}
+                onClick={(e) => { e.stopPropagation(); onCopy("right-to-left"); }}
                 className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-left"
                 title="Copy to left"
               >
@@ -597,10 +687,7 @@ function FolderRow({
             )}
             {hasLeft && (
               <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete("left");
-                }}
+                onClick={(e) => { e.stopPropagation(); onDelete("left"); }}
                 className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-diff"
                 title="Delete left"
               >
@@ -609,10 +696,7 @@ function FolderRow({
             )}
             {hasRight && (
               <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete("right");
-                }}
+                onClick={(e) => { e.stopPropagation(); onDelete("right"); }}
                 className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-diff"
                 title="Delete right"
               >
@@ -620,7 +704,9 @@ function FolderRow({
               </button>
             )}
           </div>
-        )}
+        ) : hovered ? (
+          <span className="text-[10px] text-bc-text-muted">Right-click to exclude</span>
+        ) : null}
       </td>
     </tr>
   );
