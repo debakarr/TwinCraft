@@ -1,8 +1,9 @@
 import { useAppStore } from "@/stores/appStore";
 import { getComparisonTypeInfo } from "@/components/comparisonTypes";
 import { PathPicker } from "@/components/PathPicker";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { isMac } from "@/lib/platform";
-import { Home as HomeIcon, Moon, Sun, RefreshCw, ArrowLeft } from "lucide-react";
+import { Home as HomeIcon, RefreshCw, ArrowLeft } from "lucide-react";
 import type { ComparisonType } from "@/types";
 import { clsx } from "clsx";
 import { useCallback, useEffect } from "react";
@@ -36,7 +37,7 @@ export function ComparisonShell({
   footer,
   loading,
 }: ComparisonShellProps) {
-  const { theme, toggleTheme, closeComparison, goBack, comparisonStack } = useAppStore();
+  const { closeComparison, goBack, comparisonStack } = useAppStore();
   const info = getComparisonTypeInfo(type);
   const Icon = info.icon;
   const isFolder = type === "folder";
@@ -66,10 +67,10 @@ export function ComparisonShell({
 
   return (
     <div className="flex flex-col h-full bg-bc-bg text-bc-text">
-      {/* Top bar — whole bar is a drag region; only interactive controls opt out */}
+      {/* Top bar — glass drag region; only interactive controls opt out */}
       <div
         className={clsx(
-          "app-drag flex items-center gap-2 px-3 py-1.5 border-b border-bc-border bg-bc-panel select-none",
+          "app-drag flex items-center gap-2 border-b border-bc-border bg-bc-panel/80 px-3 py-1.5 backdrop-blur-xl select-none",
           mac && "pl-[76px]"
         )}
       >
@@ -89,9 +90,9 @@ export function ComparisonShell({
         >
           <HomeIcon size={16} />
         </button>
-        <div className="flex items-center gap-1.5 px-2">
-          <Icon size={16} className={info.color} />
-          <span className="text-sm font-medium">{info.label}</span>
+        <div className="flex items-center gap-1.5 rounded-full border border-bc-border bg-bc-panel px-2.5 py-0.5 shadow-sm">
+          <Icon size={14} className={info.color} />
+          <span className="text-xs font-semibold tracking-tight">{info.label}</span>
         </div>
         <div className="h-4 w-px bg-bc-border" />
         <div className="app-no-drag flex-1 flex gap-2 min-w-0">
@@ -124,18 +125,12 @@ export function ComparisonShell({
         >
           <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
         </button>
-        <button
-          onClick={toggleTheme}
-          className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted"
-          title="Toggle theme"
-        >
-          {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
-        </button>
+        <ThemeToggle size={16} />
       </div>
 
       {/* Toolbar */}
       {toolbar && (
-        <div className="flex items-center gap-1 px-3 py-1 border-b border-bc-border bg-bc-panel">
+        <div className="flex items-center gap-1 border-b border-bc-border bg-bc-panel/50 px-3 py-1 backdrop-blur-sm">
           {toolbar}
         </div>
       )}
@@ -145,7 +140,7 @@ export function ComparisonShell({
 
       {/* Footer */}
       {footer && (
-        <div className="border-t border-bc-border bg-bc-panel px-3 py-1 text-xs text-bc-text-muted">
+        <div className="border-t border-bc-border bg-bc-panel/60 px-3 py-1 text-xs text-bc-text-muted backdrop-blur-sm">
           {footer}
         </div>
       )}
@@ -168,9 +163,11 @@ export function ToolButton({ onClick, disabled, active, title, children }: ToolB
       disabled={disabled}
       title={title}
       className={clsx(
-        "toolbar-btn rounded px-2 py-1 text-sm flex items-center gap-1",
-        active ? "text-bc-blue bg-blue-50 dark:bg-blue-950/30" : "text-bc-text-muted",
-        disabled && "opacity-40 cursor-not-allowed"
+        "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium",
+        active
+          ? "bg-bc-blue/10 text-bc-blue shadow-sm shadow-bc-blue/10 ring-1 ring-bc-blue/20"
+          : "text-bc-text-muted hover:text-bc-text",
+        disabled && "cursor-not-allowed opacity-40"
       )}
     >
       {children}
@@ -179,5 +176,5 @@ export function ToolButton({ onClick, disabled, active, title, children }: ToolB
 }
 
 export function ToolSeparator() {
-  return <div className="h-5 w-px bg-bc-border mx-1" />;
+  return <div className="mx-1 h-5 w-px bg-bc-border" />;
 }

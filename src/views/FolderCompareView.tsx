@@ -379,18 +379,20 @@ export function FolderCompareView() {
             <Play size={14} /> Mirror →
           </ToolButton>
           <ToolSeparator />
-          <ToolButton title="Show all" active={displayFilter === "all"} onClick={() => setDisplayFilter("all")}>
-            All
-          </ToolButton>
-          <ToolButton title="Show differences only" active={displayFilter === "diffs"} onClick={() => setDisplayFilter("diffs")}>
-            Diffs
-          </ToolButton>
-          <ToolButton title="Show left-only files" active={displayFilter === "left"} onClick={() => setDisplayFilter("left")}>
-            <ArrowLeft size={16} /> Left
-          </ToolButton>
-          <ToolButton title="Show right-only files" active={displayFilter === "right"} onClick={() => setDisplayFilter("right")}>
-            <ArrowRight size={16} /> Right
-          </ToolButton>
+          <div className="segmented">
+            <ToolButton title="Show all" active={displayFilter === "all"} onClick={() => setDisplayFilter("all")}>
+              All
+            </ToolButton>
+            <ToolButton title="Show differences only" active={displayFilter === "diffs"} onClick={() => setDisplayFilter("diffs")}>
+              Diffs
+            </ToolButton>
+            <ToolButton title="Show left-only files" active={displayFilter === "left"} onClick={() => setDisplayFilter("left")}>
+              <ArrowLeft size={16} /> Left
+            </ToolButton>
+            <ToolButton title="Show right-only files" active={displayFilter === "right"} onClick={() => setDisplayFilter("right")}>
+              <ArrowRight size={16} /> Right
+            </ToolButton>
+          </div>
           <ToolSeparator />
           <ToolButton
             title="Expand all"
@@ -474,7 +476,7 @@ export function FolderCompareView() {
       ) : (
         <div className="h-full overflow-auto">
           <table className="w-full text-sm" style={{ tableLayout: "fixed" }}>
-            <thead className="sticky top-0 bg-bc-panel border-b border-bc-border z-10">
+            <thead className="sticky top-0 z-10 border-b border-bc-border bg-bc-panel/90 backdrop-blur-sm">
               <tr>
                 <SortHeader label="Name" k="name" sortKey={sortKey} sortAsc={sortAsc} setSortKey={setSortKey} setSortAsc={setSortAsc} align="left" />
                 <SortHeader label="Size (L)" k="left_size" sortKey={sortKey} sortAsc={sortAsc} setSortKey={setSortKey} setSortAsc={setSortAsc} align="right" />

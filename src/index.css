@@ -1,34 +1,39 @@
 @import "tailwindcss";
 
+/* Class-based dark mode so `dark:` utilities follow the in-app toggle,
+   not the OS preference. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
-  --color-bc-blue: #1e6fd0;
-  --color-bc-blue-dark: #1557a8;
-  --color-bc-equal: #5fd16a;
-  --color-bc-diff: #ff6b6b;
-  --color-bc-newer: #ffc857;
-  --color-bc-left: #ff9d4d;
-  --color-bc-right: #4db8ff;
-  --color-bc-bg: #ffffff;
-  --color-bc-bg-dark: #1e1e2e;
-  --color-bc-panel: #f5f6f8;
-  --color-bc-panel-dark: #181828;
-  --color-bc-border: #d4d8e0;
-  --color-bc-border-dark: #2a2a3e;
-  --color-bc-text: #1a1a2e;
-  --color-bc-text-dark: #e0e0e8;
+  --color-bc-blue: #3b82f6;
+  --color-bc-blue-dark: #2563eb;
+  --color-bc-accent: #8b5cf6;
+  --color-bc-equal: #22c55e;
+  --color-bc-diff: #ef4444;
+  --color-bc-newer: #f59e0b;
+  --color-bc-left: #f97316;
+  --color-bc-right: #38bdf8;
+  --color-bc-bg: #f6f7f9;
+  --color-bc-bg-dark: #0e1016;
+  --color-bc-panel: #ffffff;
+  --color-bc-panel-dark: #151a26;
+  --color-bc-border: #e4e8ef;
+  --color-bc-border-dark: #262d3f;
+  --color-bc-text: #111827;
+  --color-bc-text-dark: #e5e7ef;
   --color-bc-text-muted: #6b7280;
-  --color-bc-text-muted-dark: #8888a0;
-  --color-bc-diff-bg: #fff0f0;
-  --color-bc-diff-bg-dark: #3a1a1a;
-  --color-bc-add-bg: #f0fff0;
-  --color-bc-add-bg-dark: #1a3a1a;
-  --color-bc-del-bg: #f0f0ff;
-  --color-bc-del-bg-dark: #1a1a3a;
-  --color-bc-inline-diff: #ffe0a0;
-  --color-bc-inline-diff-dark: #5a4a1a;
-  --color-bc-conflict: #ff4444;
-  --color-bc-conflict-bg: #ffe0e0;
-  --color-bc-conflict-bg-dark: #4a1a1a;
+  --color-bc-text-muted-dark: #8b91a5;
+  --color-bc-diff-bg: #fef1f1;
+  --color-bc-diff-bg-dark: #33191c;
+  --color-bc-add-bg: #effdf3;
+  --color-bc-add-bg-dark: #12291c;
+  --color-bc-del-bg: #f0f2ff;
+  --color-bc-del-bg-dark: #1a1c33;
+  --color-bc-inline-diff: #fde68a;
+  --color-bc-inline-diff-dark: #6b5518;
+  --color-bc-conflict: #ef4444;
+  --color-bc-conflict-bg: #fee2e2;
+  --color-bc-conflict-bg-dark: #451a1a;
   --font-mono: "Cascadia Code", "JetBrains Mono", "Fira Code", "Consolas", monospace;
 }
 
@@ -47,13 +52,19 @@ html, body, #root {
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow: hidden;
+  background: var(--color-bc-bg);
+  transition: background-color 0.2s ease;
 }
 
-/* Custom scrollbar */
+:root.dark body {
+  background: var(--color-bc-bg-dark);
+}
+
+/* Custom scrollbar — slim, theme-aware */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
@@ -62,22 +73,27 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(128, 128, 128, 0.3);
-  border-radius: 5px;
+  background: color-mix(in srgb, var(--color-bc-text) 18%, transparent);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(128, 128, 128, 0.5);
+  background: color-mix(in srgb, var(--color-bc-text) 32%, transparent);
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 
 /* Selection */
 ::selection {
-  background: rgba(30, 111, 208, 0.25);
+  background: color-mix(in srgb, var(--color-bc-blue) 25%, transparent);
 }
 
 /* Focus outline */
 :focus-visible {
   outline: 2px solid var(--color-bc-blue);
   outline-offset: -1px;
+  border-radius: 4px;
 }
 
 /* Animations */
@@ -89,11 +105,18 @@ body {
   from { transform: translateY(-8px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
+@keyframes popIn {
+  from { transform: scale(0.96); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
 .animate-fade-in {
   animation: fadeIn 0.15s ease-out;
 }
 .animate-slide-in {
   animation: slideIn 0.2s ease-out;
+}
+.animate-pop-in {
+  animation: popIn 0.18s ease-out;
 }
 
 /* Diff line backgrounds */
@@ -126,7 +149,8 @@ body {
 }
 .diff-inline-highlight {
   background: var(--color-bc-inline-diff);
-  border-radius: 2px;
+  border-radius: 3px;
+  padding: 0 1px;
 }
 :root.dark .diff-inline-highlight {
   background: var(--color-bc-inline-diff-dark);
@@ -147,13 +171,14 @@ body {
 
 /* Toolbar button hover */
 .toolbar-btn {
-  transition: background 0.12s ease, color 0.12s ease;
+  transition: background 0.12s ease, color 0.12s ease, transform 0.1s ease, box-shadow 0.12s ease;
 }
 .toolbar-btn:hover {
-  background: rgba(128, 128, 128, 0.15);
+  background: color-mix(in srgb, var(--color-bc-text) 7%, transparent);
 }
 .toolbar-btn:active {
-  background: rgba(128, 128, 128, 0.25);
+  background: color-mix(in srgb, var(--color-bc-text) 12%, transparent);
+  transform: scale(0.97);
 }
 
 /* Tree row */
@@ -161,13 +186,78 @@ body {
   transition: background 0.1s ease;
 }
 .tree-row:hover {
-  background: rgba(128, 128, 128, 0.1);
+  background: color-mix(in srgb, var(--color-bc-text) 4%, transparent);
 }
 
-/* Electron frameless-drag regions (inert in browsers) */
-.app-drag {
-  -webkit-app-region: drag;
+/* ---- Modern UI helpers ---- */
+
+/* Elevated card with hover lift */
+.card-lift {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
 }
-.app-no-drag {
-  -webkit-app-region: no-drag;
+.card-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px -14px rgb(0 0 0 / 0.28);
+}
+
+:root.dark .card-lift:hover {
+  box-shadow: 0 10px 28px -12px rgb(0 0 0 / 0.6);
+}
+
+/* Gradient accent text */
+.gradient-text {
+  background: linear-gradient(92deg, var(--color-bc-blue) 10%, var(--color-bc-accent) 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Primary action button */
+.btn-primary {
+  background: linear-gradient(135deg, var(--color-bc-blue), var(--color-bc-blue-dark));
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 6px 16px -6px color-mix(in srgb, var(--color-bc-blue) 55%, transparent);
+  transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 8px 22px -6px color-mix(in srgb, var(--color-bc-blue) 65%, transparent);
+}
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+.btn-primary:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* Segmented control container */
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 10px;
+  padding: 2px;
+  background: color-mix(in srgb, var(--color-bc-text) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-bc-border) 70%, transparent);
+}
+:root.dark .segmented {
+  background: rgb(255 255 255 / 0.05);
+}
+
+/* Theme toggle icon cross-fade */
+.theme-icon {
+  transition: opacity 0.22s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.theme-icon-hidden {
+  opacity: 0;
+  transform: rotate(-120deg) scale(0.4);
+}
+.theme-icon-visible {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
 }

@@ -2,13 +2,20 @@ import { useState } from "react";
 import { useAppStore } from "@/stores/appStore";
 import { comparisonTypes, getComparisonTypeInfo } from "@/components/comparisonTypes";
 import { PathPicker } from "@/components/PathPicker";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { isMac } from "@/lib/platform";
-import { Moon, Sun, Star, Clock, X, ArrowRight } from "lucide-react";
+import { Star, Clock, X, ArrowRight } from "lucide-react";
 import { clsx } from "clsx";
 import type { ComparisonType } from "@/types";
 
+const tileBg: Record<ComparisonType, string> = {
+  folder: "bg-bc-blue/10 text-bc-blue",
+  text: "bg-bc-equal/10 text-bc-equal",
+  merge: "bg-bc-diff/10 text-bc-diff",
+};
+
 export function Home() {
-  const { theme, toggleTheme, sessions, openComparison, addSession, removeSession } = useAppStore();
+  const { sessions, openComparison, addSession, removeSession } = useAppStore();
   const [selectedType, setSelectedType] = useState<ComparisonType>("folder");
   const [left, setLeft] = useState("");
   const [right, setRight] = useState("");
@@ -50,31 +57,35 @@ export function Home() {
       {/* Top bar — drag region on macOS, inset for traffic lights */}
       <div
         className={clsx(
-          "app-drag flex items-center justify-between px-4 py-2 border-b border-bc-border bg-bc-panel select-none",
+          "app-drag flex items-center justify-between px-4 py-2 border-b border-bc-border bg-bc-panel/80 backdrop-blur-xl select-none",
           isMac() && "pl-[76px]"
         )}
       >
-        <div className="flex items-center gap-2">
-          <img src="/beyond-compare.svg" alt="logo" className="w-7 h-7" />
-          <span className="text-base font-semibold">Beyond Compare</span>
-          <span className="text-xs text-bc-text-muted">v1.1.4</span>
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-bc-blue to-bc-accent shadow-md shadow-bc-blue/30">
+            <img src="./beyond-compare.svg" alt="logo" className="w-6 h-6 rounded-md" />
+          </div>
+          <span className="text-[15px] font-semibold tracking-tight">Beyond Compare</span>
+          <span className="rounded-full border border-bc-border bg-bc-panel px-2 py-0.5 text-[10px] font-medium text-bc-text-muted">
+            v1.1.5
+          </span>
         </div>
-        <button
-          onClick={toggleTheme}
-          className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted"
-          title="Toggle theme"
-        >
-          {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
-        </button>
+        <ThemeToggle size={18} />
       </div>
 
       <div className="flex flex-1 overflow-hidden">
-        {/* Left: Comparison types grid */}
-        <div className="flex-1 overflow-auto p-6">
-          <h2 className="text-sm font-semibold text-bc-text-muted uppercase tracking-wide mb-4">
-            New Comparison
-          </h2>
-          <div className="grid grid-cols-3 gap-3 mb-6">
+        {/* Left: hero + comparison types + paths */}
+        <div className="flex-1 overflow-auto p-8">
+          <div className="max-w-2xl animate-slide-in">
+            <h1 className="text-2xl font-bold tracking-tight">
+              New <span className="gradient-text">Comparison</span>
+            </h1>
+            <p className="mt-1 text-sm text-bc-text-muted">
+              Pick what you want to compare — folders, files, or a three-way merge.
+            </p>
+          </div>
+
+          <div className="mt-6 grid max-w-2xl grid-cols-3 gap-3">
             {comparisonTypes.map((c) => {
               const Icon = c.icon;
               const isActive = selectedType === c.type;
@@ -83,56 +94,48 @@ export function Home() {
                   key={c.type}
                   onClick={() => setSelectedType(c.type)}
                   className={clsx(
-                    "flex flex-col items-center gap-2 rounded-lg border p-4 transition-all",
+                    "card-lift flex flex-col items-start gap-3 rounded-xl border p-4 text-left",
                     isActive
-                      ? "border-bc-blue bg-blue-50 dark:bg-blue-950/30"
-                      : "border-bc-border hover:border-bc-blue/50 hover:bg-bc-panel"
+                      ? "border-bc-blue/50 bg-bc-blue/5 ring-2 ring-bc-blue/20"
+                      : "border-bc-border bg-bc-panel/60 hover:border-bc-blue/40"
                   )}
                 >
-                  <Icon size={32} className={clsx(c.color)} />
-                  <span className="text-sm font-medium">{c.label}</span>
-                  <span className="text-xs text-bc-text-muted text-center">{c.description}</span>
+                  <div
+                    className={clsx(
+                      "flex h-10 w-10 items-center justify-center rounded-lg transition-transform group-hover:scale-105",
+                      tileBg[c.type]
+                    )}
+                  >
+                    <Icon size={20} />
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold">{c.label}</div>
+                    <div className="mt-0.5 text-xs leading-snug text-bc-text-muted">{c.description}</div>
+                  </div>
                 </button>
               );
             })}
           </div>
 
           {/* Path inputs */}
-          <div className="rounded-lg border border-bc-border bg-bc-panel p-4 space-y-3">
-            <h3 className="text-sm font-semibold flex items-center gap-2">
-              <info.icon size={16} className={info.color} />
-              {info.label}
-            </h3>
-            <div className="flex gap-2">
-              <PathPicker
-                label="Left"
-                value={left}
-                onChange={setLeft}
-                type={pickerType}
-              />
-            </div>
-            {needsBase && (
-              <div className="flex gap-2">
-                <PathPicker
-                  label="Base"
-                  value={base}
-                  onChange={setBase}
-                  type={pickerType}
-                />
+          <div className="mt-5 max-w-2xl rounded-xl border border-bc-border bg-bc-panel/60 p-5 shadow-sm">
+            <div className="mb-4 flex items-center gap-2">
+              <div className={clsx("flex h-7 w-7 items-center justify-center rounded-md", tileBg[selectedType])}>
+                <info.icon size={15} />
               </div>
-            )}
-            <div className="flex gap-2">
-              <PathPicker
-                label="Right"
-                value={right}
-                onChange={setRight}
-                type={pickerType}
-              />
+              <h3 className="text-sm font-semibold">{info.label}</h3>
+            </div>
+            <div className="space-y-2.5">
+              <PathPicker label="Left" value={left} onChange={setLeft} type={pickerType} />
+              {needsBase && (
+                <PathPicker label="Base" value={base} onChange={setBase} type={pickerType} />
+              )}
+              <PathPicker label="Right" value={right} onChange={setRight} type={pickerType} />
             </div>
             <button
               onClick={handleOpen}
               disabled={!left && !right}
-              className="flex items-center gap-2 rounded-md bg-bc-blue px-4 py-2 text-sm font-medium text-white hover:bg-bc-blue-dark disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="btn-primary mt-4 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white"
             >
               Compare <ArrowRight size={16} />
             </button>
@@ -140,13 +143,15 @@ export function Home() {
         </div>
 
         {/* Right: Saved & recent sessions */}
-        <div className="w-72 border-l border-bc-border bg-bc-panel overflow-auto p-4 space-y-4">
+        <div className="w-72 shrink-0 space-y-5 overflow-auto border-l border-bc-border bg-bc-panel/40 p-4 backdrop-blur-sm">
           <div>
-            <h3 className="text-xs font-semibold text-bc-text-muted uppercase tracking-wide mb-2 flex items-center gap-1.5">
+            <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bc-text-muted">
               <Star size={12} /> Saved Sessions
             </h3>
             {favoriteSessions.length === 0 ? (
-              <p className="text-xs text-bc-text-muted italic">No saved sessions yet</p>
+              <p className="rounded-lg border border-dashed border-bc-border px-3 py-4 text-center text-xs italic text-bc-text-muted">
+                No saved sessions yet
+              </p>
             ) : (
               <div className="space-y-1">
                 {favoriteSessions.map((s) => {
@@ -155,22 +160,22 @@ export function Home() {
                   return (
                     <div
                       key={s.id}
-                      className="group flex items-center gap-2 rounded px-2 py-1.5 hover:bg-bc-bg cursor-pointer"
+                      className="group flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-bc-border hover:bg-bc-panel"
                       onClick={() => handleOpenSession(s)}
                     >
-                      <Icon size={14} className={Info.color} />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-medium truncate">{s.name}</div>
-                        <div className="text-[10px] text-bc-text-muted truncate">
-                          {s.left_path || "—"}
-                        </div>
+                      <div className={clsx("flex h-6 w-6 shrink-0 items-center justify-center rounded-md", tileBg[s.type])}>
+                        <Icon size={13} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-xs font-medium">{s.name}</div>
+                        <div className="truncate text-[10px] text-bc-text-muted">{s.left_path || "—"}</div>
                       </div>
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
                           removeSession(s.id);
                         }}
-                        className="opacity-0 group-hover:opacity-100 text-bc-text-muted hover:text-bc-diff"
+                        className="rounded p-0.5 text-bc-text-muted opacity-0 transition-opacity hover:text-bc-diff group-hover:opacity-100"
                       >
                         <X size={12} />
                       </button>
@@ -182,11 +187,13 @@ export function Home() {
           </div>
 
           <div>
-            <h3 className="text-xs font-semibold text-bc-text-muted uppercase tracking-wide mb-2 flex items-center gap-1.5">
+            <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bc-text-muted">
               <Clock size={12} /> Recent
             </h3>
             {recentSessions.length === 0 ? (
-              <p className="text-xs text-bc-text-muted italic">No recent comparisons</p>
+              <p className="rounded-lg border border-dashed border-bc-border px-3 py-4 text-center text-xs italic text-bc-text-muted">
+                No recent comparisons
+              </p>
             ) : (
               <div className="space-y-1">
                 {recentSessions.slice(0, 6).map((s) => {
@@ -195,11 +202,13 @@ export function Home() {
                   return (
                     <div
                       key={s.id}
-                      className="flex items-center gap-2 rounded px-2 py-1 hover:bg-bc-bg cursor-pointer"
+                      className="flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-bc-border hover:bg-bc-panel"
                       onClick={() => handleOpenSession(s)}
                     >
-                      <Icon size={12} className={Info.color} />
-                      <span className="text-xs truncate flex-1">{s.name}</span>
+                      <div className={clsx("flex h-5 w-5 shrink-0 items-center justify-center rounded", tileBg[s.type])}>
+                        <Icon size={11} />
+                      </div>
+                      <span className="flex-1 truncate text-xs">{s.name}</span>
                       <span className="text-[10px] text-bc-text-muted">
                         {new Date(s.modified).toLocaleDateString()}
                       </span>
