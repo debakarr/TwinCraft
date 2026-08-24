@@ -1,6 +1,7 @@
 import { useAppStore } from "@/stores/appStore";
 import { getComparisonTypeInfo } from "@/components/comparisonTypes";
 import { PathPicker } from "@/components/PathPicker";
+import { isMac } from "@/lib/platform";
 import { Home as HomeIcon, Moon, Sun, RefreshCw, ArrowLeft } from "lucide-react";
 import type { ComparisonType } from "@/types";
 import { clsx } from "clsx";
@@ -50,11 +51,7 @@ export function ComparisonShell({
   }, [goBack]);
 
   const canGoBack = comparisonStack.length > 0;
-  const isMac =
-    typeof navigator !== "undefined" &&
-    (navigator.platform.toLowerCase().includes("mac") ||
-      // @ts-expect-error bcDesktop injected by preload
-      window.bcDesktop?.platform === "darwin");
+  const mac = isMac();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -69,35 +66,35 @@ export function ComparisonShell({
 
   return (
     <div className="flex flex-col h-full bg-bc-bg text-bc-text">
-      {/* Top bar — draggable on macOS, inset for traffic lights */}
+      {/* Top bar — whole bar is a drag region; only interactive controls opt out */}
       <div
-        className="flex items-center gap-2 px-3 py-1.5 border-b border-bc-border bg-bc-panel select-none"
-        style={{ WebkitAppRegion: "drag", paddingLeft: isMac ? 76 : undefined } as React.CSSProperties}
+        className={clsx(
+          "app-drag flex items-center gap-2 px-3 py-1.5 border-b border-bc-border bg-bc-panel select-none",
+          mac && "pl-[76px]"
+        )}
       >
         {canGoBack && (
           <button
             onClick={handleBack}
-            className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+            className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
             title="Back to previous comparison (Alt+←)"
-            style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
           >
             <ArrowLeft size={16} />
           </button>
         )}
         <button
           onClick={handleHome}
-          className="toolbar-btn rounded-md p-1.5 text-bc-text-muted"
+          className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted"
           title="Home"
-          style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
         >
           <HomeIcon size={16} />
         </button>
-        <div className="flex items-center gap-1.5 px-2" style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}>
+        <div className="flex items-center gap-1.5 px-2">
           <Icon size={16} className={info.color} />
           <span className="text-sm font-medium">{info.label}</span>
         </div>
-        <div className="h-4 w-px bg-bc-border" style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties} />
-        <div className="flex-1 flex gap-2 min-w-0" style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}>
+        <div className="h-4 w-px bg-bc-border" />
+        <div className="app-no-drag flex-1 flex gap-2 min-w-0">
           <PathPicker
             label="Left"
             value={leftPath}
@@ -122,23 +119,14 @@ export function ComparisonShell({
         <button
           onClick={onRefresh}
           disabled={loading}
-          className="toolbar-btn rounded-md p-1.5 text-bc-text-muted disabled:opacity-50"
+          className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted disabled:opacity-50"
           title="Refresh comparison"
-          style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
         >
           <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
         </button>
         <button
           onClick={toggleTheme}
-          className="toolbar-btn rounded-md p-1.5 text-bc-text-muted"
-          title="Toggle theme"
-          style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
-        >
-          {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
-        </button>
-        <button
-          onClick={toggleTheme}
-          className="toolbar-btn rounded-md p-1.5 text-bc-text-muted"
+          className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted"
           title="Toggle theme"
         >
           {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}

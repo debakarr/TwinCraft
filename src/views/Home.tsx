@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useAppStore } from "@/stores/appStore";
 import { comparisonTypes, getComparisonTypeInfo } from "@/components/comparisonTypes";
 import { PathPicker } from "@/components/PathPicker";
+import { isMac } from "@/lib/platform";
 import { Moon, Sun, Star, Clock, X, ArrowRight } from "lucide-react";
 import { clsx } from "clsx";
 import type { ComparisonType } from "@/types";
@@ -46,16 +47,21 @@ export function Home() {
 
   return (
     <div className="flex flex-col h-full bg-bc-bg text-bc-text">
-      {/* Top bar */}
-      <div className="flex items-center justify-between px-4 py-2 border-b border-bc-border bg-bc-panel">
+      {/* Top bar — drag region on macOS, inset for traffic lights */}
+      <div
+        className={clsx(
+          "app-drag flex items-center justify-between px-4 py-2 border-b border-bc-border bg-bc-panel select-none",
+          isMac() && "pl-[76px]"
+        )}
+      >
         <div className="flex items-center gap-2">
           <img src="/beyond-compare.svg" alt="logo" className="w-7 h-7" />
           <span className="text-base font-semibold">Beyond Compare</span>
-          <span className="text-xs text-bc-text-muted">v1.0.0</span>
+          <span className="text-xs text-bc-text-muted">v1.1.4</span>
         </div>
         <button
           onClick={toggleTheme}
-          className="toolbar-btn rounded-md p-1.5 text-bc-text-muted"
+          className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted"
           title="Toggle theme"
         >
           {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
