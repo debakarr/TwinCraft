@@ -1,8 +1,12 @@
-# Beyond Compare Clone
+# Diverge
 
-A cross-platform file and folder comparison tool inspired by **Beyond Compare**, built as a web-first app with a single TypeScript comparison engine.
+**See exactly where your files diverge.**
 
-After an earlier attempt at a Tauri + Rust dual-engine app proved unmaintainable, this revamp strips the project down to a **single code path**: everything runs in TypeScript in the browser, using the File System Access API for local files/folders.
+A modern cross-platform file and folder comparison & three-way merge tool, built as a web-first app with a single TypeScript comparison engine — shipped in the browser and as native desktop apps via Electron.
+
+> Formerly `beyond-compare-clone`. Renamed to **Diverge** (v1.2.0) — a diff tool that shows you precisely where two files, folders, or branches diverge, and helps you merge them back.
+
+![Diverge icon](public/diverge.svg)
 
 ## Tech Stack
 
@@ -13,14 +17,14 @@ After an earlier attempt at a Tauri + Rust dual-engine app proved unmaintainable
 | Styling | Tailwind CSS 4 |
 | State | Zustand 5 (persisted) |
 | Diff engine | jsdiff (`diff` v9) + custom diff3 merge |
-| Desktop | Electron 43 + electron-builder 26 (optional) |
+| Desktop | Electron 43 + electron-builder 26 |
 | Testing | Vitest (engine unit tests) + Playwright (UI) |
 
 ## Features
 
 ### Comparison Types (3 — done properly)
 
-1. **Folder Compare** — recursive tree with real SHA-256 content comparison, rolled-up folder statuses, `depth × 20px` indented tree, collapsed by default (Expand All / Collapse All), include/exclude glob filters, hidden-file handling, **.gitignore** support (greyed `gitignored` badge, stays collapsed), right-click **Exclude**, sortable columns, display filters (all/diffs/left/right — diffs keeps containers with visible descendants), copy/delete with confirmation, and mirror sync; double-click a file opens Text Compare and **Back (← / Alt+←)** returns to the folder view
+1. **Folder Compare** — recursive tree with real SHA-256 content comparison, rolled-up folder statuses, `depth × 20px` indented tree, collapsed by default (Expand All / Collapse All), include/exclude glob filters, hidden-file handling, **.gitignore** support (greyed `gitignored` badge, stays collapsed), right-click **Exclude**, sortable columns, display filters (all/diffs/left/right — diffs keeps containers with visible descendants), copy/delete with confirmation, and mirror sync; double-click a file opens Text Compare and **Back (← / Alt+←)** returns to the folder view with filter, expansion and results restored instantly
 2. **Text Compare** — aligned side-by-side view, word-level inline highlighting, synchronized scrolling, diff navigation (Alt+↑/↓), ignore whitespace/case/blank-lines options, block copy-to-side, save back to disk
 3. **Text Merge** — true three-way diff3: auto-resolves one-sided edits and identical changes, detects conflicts (including insert/insert and modify/delete), four-pane view (Left/Base/Right/Output), per-conflict Take Left/Base/Right/Both resolution
 
@@ -28,7 +32,7 @@ After an earlier attempt at a Tauri + Rust dual-engine app proved unmaintainable
 
 - **Folder picking & reading** works in all modern browsers (`showDirectoryPicker` on Chromium, `webkitdirectory` fallback elsewhere)
 - **Writing** (copy/sync/save-through-handle) requires a Chromium-based browser; other browsers fall back to file downloads
-- Dark/light theme, saved sessions, and preferences persist via localStorage
+- Dark/light theme (animated toggle), saved sessions, and preferences persist via localStorage
 
 ## Getting Started
 
@@ -48,13 +52,14 @@ make dev          # same, via Makefile
 | Dev server | `pnpm dev` | `make dev` |
 | Electron dev (needs dev server) | `pnpm dev:electron` | `make dev-electron` |
 | Electron run built | `pnpm start` | `make start` |
+| Build + run (no installer) | `pnpm build && pnpm start` | `make open` |
 | Production build | `pnpm build` | `make build` |
 | Native package (current OS) | `pnpm dist` | `make dist` |
 | Linux AppImage + deb | `pnpm dist:linux` | `make dist-linux` |
-| macOS dmg+zip | `pnpm dist:mac` | `make dist-mac` |
-| macOS build+open | — | `make dist-mac-open` |
-| Build+run (no installer) | `pnpm build && pnpm start` | `make open` |
+| macOS dmg + zip | `pnpm dist:mac` | `make dist-mac` |
+| macOS build + open | — | `make dist-mac-open` |
 | Regenerate icons | `pnpm icons` | `make icons` |
+| Electron sanity probe | — | `make probe` |
 | Typecheck | `pnpm typecheck` | `make typecheck` |
 | Lint | `pnpm lint` | `make lint` |
 | All tests | `pnpm test && pnpm test:unit && pnpm test:e2e` | `make test` |
@@ -70,7 +75,7 @@ make dev          # same, via Makefile
 pnpm typecheck    # tsc --noEmit
 pnpm lint         # eslint
 pnpm test:unit    # vitest — engine correctness (50 tests)
-pnpm test:e2e     # playwright — UI flows (15 tests)
+pnpm test:e2e     # playwright — UI flows (18 tests)
 pnpm build        # typecheck + production build
 
 # same via make:
@@ -79,39 +84,32 @@ make typecheck && make lint && make test-unit && make build
 
 ## Desktop (Electron) — Native Packages
 
-The web build runs inside a secure Electron shell (`electron/main.mjs` + `preload.cjs`: `contextIsolation`, `sandbox`, native menu, `hiddenInset` title bar on macOS). Icons are generated from `public/beyond-compare.svg` without native deps (`pnpm icons` → `build/icon.png` 512/1024).
+The web build runs inside a secure Electron shell (`electron/main.mjs` + `preload.cjs`: `contextIsolation`, `sandbox`, native menu, draggable custom title bar with `hiddenInset` on macOS). The icon — a prism splitting a beam into the diff-status spectrum — is generated from scratch by a pure-Node PNG encoder (`pnpm icons` → `build/icon.png` 512/1024), no native image tooling required.
 
 `electron-builder.yml` targets:
-- **Linux** `AppImage` + `deb` (`x64` + `arm64`) — category `Utility`, maintainer `Beyond Compare Clone Contributors <beyond-compare-clone@example.com>`
+- **Linux** `AppImage` + `deb` (`x64` + `arm64`) — `Diverge-*.AppImage`, `diverge_*_amd64.deb`, maintainer `Diverge Contributors <diverge@example.com>`
 - **macOS** `dmg` + `zip` (`x64` + `arm64`, `identity: null` for local unsigned builds; set `CSC_LINK`/`APPLE_ID` to sign) — `zip` is portable, no install needed
 
 ```bash
-# Linux — produces release/Beyond Compare-*.AppImage + release/beyond-compare-clone_*_amd64.deb
-pnpm dist:linux
-# or
-make dist-linux
+# Linux — produces release/Diverge-*.AppImage + release/diverge_*_amd64.deb
+pnpm dist:linux          # or: make dist-linux
 
-# macOS — produces release/Beyond Compare-*.dmg + release/*.zip (both x64+arm64, requires hdiutil)
-pnpm dist:mac
-# or
-make dist-mac
+# macOS — produces release/Diverge-*.dmg + release/*.zip (requires hdiutil)
+pnpm dist:mac            # or: make dist-mac
 
-# macOS — build and open immediately (no install: opens .dmg or unpacked .app)
-make dist-mac-open   # pnpm dist:mac && open release/*.dmg
+# macOS — build and open immediately (no install)
+make dist-mac-open
 
-# Any OS — run without installer (fastest, no packaging)
-pnpm build && pnpm start
-# or
+# Any OS — run without installer (fastest)
 make open
 
 # Any OS — builds for current OS only
-pnpm dist
-make dist
+pnpm dist                # or: make dist
 ```
 
-No-install on macOS: after `make dist-mac` unzip `release/Beyond Compare-*.zip` → double-click `Beyond Compare.app`. If Gatekeeper blocks unsigned build: `xattr -cr "/path/Beyond Compare.app"` or Right-click → Open. The `dmg` can also be double-clicked without dragging to `/Applications`.
+No-install on macOS: after `make dist-mac` unzip `release/Diverge-*.zip` → double-click `Diverge.app`. If Gatekeeper blocks the unsigned build: `xattr -cr "/path/Diverge.app"` or Right-click → Open. The `dmg` can also be run directly without dragging to `/Applications`.
 
-Prebuilt Linux packages are attached to [Releases](https://github.com/debakarr/beyond-compare-clone/releases) (v1.1.1: `Beyond Compare-1.1.1.AppImage` 123 MB + `beyond-compare-clone_1.1.1_amd64.deb` 97 MB, plus v1.1.0/v1.0.0). macOS `dmg`/`zip` must be built on macOS (`make dist-mac` on a Mac).
+Prebuilt Linux packages are attached to [Releases](https://github.com/debakarr/beyond-compare-clone/releases). macOS `dmg`/`zip` must be built on macOS (`make dist-mac` on a Mac).
 
 ## Architecture
 
@@ -122,6 +120,7 @@ src/
 │   ├── merge3.ts             # Hunk-based diff3 three-way merge
 │   ├── folderOps.ts          # Folder scan, SHA-256 status, filters, FSAA mutations
 │   ├── gitignore.ts          # .gitignore parser + matcher (node_modules/, *.log, **)
+│   ├── platform.ts           # isMac() etc. (Electron preload or navigator)
 │   ├── browserPicker.ts      # showDirectoryPicker / webkitdirectory pickers
 │   ├── fileStore.ts          # In-memory session store for picked files/folders
 │   └── api.ts                # Thin facade over the above (no dispatch layers)
@@ -130,18 +129,22 @@ src/
 │   ├── FolderCompareView.tsx # Tree with indent, filters, gitignore, exclude, Back
 │   ├── TextCompareView.tsx
 │   └── TextMergeView.tsx
-├── components/               # Shell (Home + Back ←), path picker, status icons, theme
-│   └── ComparisonShell.tsx
-├── stores/appStore.ts        # Zustand store (theme, sessions, routing + comparisonStack for Back)
+├── components/               # Shell (Home + Back ←), ThemeToggle, pickers, icons
+│   ├── ComparisonShell.tsx
+│   └── ThemeToggle.tsx
+├── stores/appStore.ts        # Zustand store (theme, sessions, routing + comparisonStack,
+│                             #   folder UI state + result cache for instant Back)
 └── types/index.ts            # Shared result/option types
 
 electron/
 ├── main.mjs                  # Secure BrowserWindow, menu, file:// + VITE_DEV_SERVER_URL
 └── preload.cjs               # Sandboxed contextBridge (bcDesktop)
 
-build/icon.png                # Generated from public/beyond-compare.svg (scripts/make-icons.mjs)
-electron-builder.yml          # AppImage/deb + dmg+zip targets
-scripts/make-icons.mjs        # Pure-Node PNG encoder (no native deps)
+public/diverge.svg            # Flat vector logo (header + favicon)
+build/icon.png                # Generated prism icon (scripts/make-icons.mjs)
+electron-builder.yml          # AppImage/deb + dmg/zip targets
+scripts/make-icons.mjs        # Pure-Node PNG encoder (gradients, polygons, glow)
+scripts/electron-probe.mjs    # Headless Electron sanity probe (make probe)
 
 src/lib/__tests__/            # Engine unit tests (the bug class that killed v1)
 tests/                        # Playwright UI tests with mocked FS Access API
@@ -152,4 +155,11 @@ tests/                        # Playwright UI tests with mocked FS Access API
 - **One engine.** The original project had parallel Rust and TypeScript implementations that diverged silently — same inputs produced different verdicts. There is now exactly one implementation per operation.
 - **Engines are pure functions** over strings/maps, so they're unit-testable without a DOM. Every historical bug class (fake CRC, base-coordinate indexing in merges, filter early-returns) has a regression test.
 - **Sync is conservative.** Sync never clobbers a newer file backwards and never deletes without confirmation; one-sided deletions under directional sync surface as skipped conflicts instead of data loss.
-- **Back stack.** `comparisonStack` in `stores/appStore.ts:15` preserves folder → file navigation so Back (←) restores the folder view; Home clears the stack.
+- **Back stack.** `comparisonStack` in `stores/appStore.ts` preserves folder → file navigation so Back (←) restores the folder view; folder filter/options/expansion live in the store too, with a result cache keyed by paths+options so Back is instant.
+- **Drag regions are load-bearing.** The `.app-drag`/`.app-no-drag` classes in `index.css` power the custom title bar — never remove them (see `make probe` to verify).
+
+## Name history
+
+- **v1 (dead)**: Tauri + Rust dual-engine — unmaintainable, deleted.
+- **v1.x**: `beyond-compare-clone` — web-first single-engine revamp.
+- **v1.2.0+**: **Diverge** — renamed; the localStorage key and internal `bc-*` CSS tokens are kept for backwards compatibility.

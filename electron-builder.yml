@@ -1,5 +1,5 @@
-appId: com.beyondcompare.clone
-productName: Beyond Compare
+appId: com.diverge.app
+productName: Diverge
 
 directories:
   buildResources: build
@@ -20,7 +20,7 @@ asar: true
 linux:
   icon: build/icon.png
   category: Utility
-  maintainer: Beyond Compare Clone Contributors <beyond-compare-clone@example.com>
+  maintainer: Diverge Contributors <diverge@example.com>
   target:
     - target: AppImage
       arch: [x64, arm64]

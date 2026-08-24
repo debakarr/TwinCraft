@@ -1,4 +1,4 @@
-# Makefile for Beyond Compare Clone (React 19 + TypeScript + Vite)
+# Makefile for Diverge (React 19 + TypeScript + Vite + Electron)
 
 DEFAULT := dev
 .DEFAULT_GOAL := $(DEFAULT)

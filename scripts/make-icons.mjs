@@ -1,5 +1,8 @@
-// Rasterizes the brand icon (see public/beyond-compare.svg) to PNGs for
-// electron-builder, without requiring any native image tooling.
+// Rasterizes the Diverge brand icon to PNGs for electron-builder, without
+// requiring any native image tooling.
+// Design: dark indigo→violet gradient squircle; a white beam enters from the
+// left, hits a prism, and exits right as a fan of diff-status colored rays
+// (red / orange / yellow / green / blue).
 // Usage: node scripts/make-icons.mjs
 import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -52,7 +55,7 @@ const hex = (h) => [
   parseInt(h.slice(5, 7), 16),
 ];
 
-// Signed distance functions; negative = inside.
+// Signed distance helpers; negative = inside.
 const sdRoundRect = (px, py, cx, cy, hw, hh, r) => {
   const qx = Math.abs(px - cx) - (hw - r);
   const qy = Math.abs(py - cy) - (hh - r);
@@ -64,35 +67,106 @@ const sdSegment = (px, py, ax, ay, bx, by) => {
   const vx = bx - ax;
   const vy = by - ay;
   const t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy)));
-  return Math.hypot(px - (ax + t * vx), py - (ay + t * vy));
+  return Math.hypot(px - (ax + t * vx), py - (ay + t * vy)) - 0;
 };
+// Signed distance to a CONVEX polygon (any winding). Inside is negative;
+// outside approximates the distance to the nearest edge (fine for AA).
+const sdConvexPoly = (px, py, verts) => {
+  const n = verts.length;
+  const cx = verts.reduce((s, v) => s + v[0], 0) / n;
+  const cy = verts.reduce((s, v) => s + v[1], 0) / n;
+  let maxD = -Infinity;
+  let minSeg = Infinity;
+  for (let i = 0; i < n; i++) {
+    const a = verts[i];
+    const b = verts[(i + 1) % n];
+    const ex = b[0] - a[0];
+    const ey = b[1] - a[1];
+    const elen = Math.hypot(ex, ey) || 1;
+    // Edge normal, oriented AWAY from the centroid (winding-independent).
+    let nx = ey / elen;
+    let ny = -ex / elen;
+    if ((cx - a[0]) * nx + (cy - a[1]) * ny > 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    maxD = Math.max(maxD, (px - a[0]) * nx + (py - a[1]) * ny);
+    const t = Math.max(0, Math.min(1, ((px - a[0]) * ex + (py - a[1]) * ey) / (elen * elen)));
+    minSeg = Math.min(minSeg, Math.hypot(px - (a[0] + t * ex), py - (a[1] + t * ey)));
+  }
+  return maxD <= 0 ? maxD : minSeg;
+};
+/** Linear gradient evaluation for a shape at sample point (x, y in 64-grid). */
+function shapeColor(shape, x, y) {
+  if (!shape.grad) return shape.color;
+  const { x0, y0, c0, x1, y1, c1 } = shape.grad;
+  const vx = x1 - x0;
+  const vy = y1 - y0;
+  const len2 = vx * vx + vy * vy || 1;
+  let t = ((x - x0) * vx + (y - y0) * vy) / len2;
+  t = Math.max(0, Math.min(1, t));
+  return [
+    c0[0] + (c1[0] - c0[0]) * t,
+    c0[1] + (c1[1] - c0[1]) * t,
+    c0[2] + (c1[2] - c0[2]) * t,
+  ];
+}
 
 /**
- * Renders the 64x64 viewBox SVG at an arbitrary scale with 4x4 supersampling.
- * Shape list mirrors public/beyond-compare.svg exactly (painter's order).
+ * Renders the 64x64 viewBox design at an arbitrary size with 4x4
+ * supersampling. Shapes are painter-ordered; `alpha` scales coverage.
  */
 function render(size) {
   const s = size / 64;
+
+  // Spectrum fan: exits the prism's right face and spreads to the right edge.
+  const rayColors = ["#f87171", "#fb923c", "#facc15", "#4ade80", "#38bdf8"];
+  const rayYs = [15, 23.5, 32, 40.5, 49];
+  const rays = rayColors.map((c, i) => ({
+    kind: "line",
+    ax: 34.5,
+    ay: 29 + i * 1.4,
+    bx: 61,
+    by: rayYs[i],
+    w: 1.5,
+    color: hex(c),
+    alpha: 0.95,
+  }));
+  const rayGlows = rays.map((r) => ({ ...r, w: 3.4, alpha: 0.22 }));
+
   const shapes = [
-    // Blue rounded-square background
-    { kind: "rect", cx: 32, cy: 32, hw: 32, hh: 32, r: 12, color: hex("#1e6fd0") },
-    // Three white rows
-    ...[20, 32, 44].map((y) => ({
-      kind: "line", ax: 16, ay: y, bx: 48, by: y, w: 1.5, color: hex("#ffffff"),
-    })),
-    // Status dots (drawn over the row starts)
-    { kind: "circle", cx: 22, cy: 20, r: 3, color: hex("#5fd16a") },
-    { kind: "circle", cx: 22, cy: 32, r: 3, color: hex("#ff6b6b") },
-    { kind: "circle", cx: 22, cy: 44, r: 3, color: hex("#ffc857") },
-    // Light-blue accents at row ends
-    ...[20, 32, 44].map((y) => ({
-      kind: "line", ax: 40, ay: y, bx: 48, by: y, w: 1, color: hex("#aac8f0"),
-    })),
+    // Gradient squircle background (indigo → violet)
+    {
+      kind: "rect",
+      cx: 32,
+      cy: 32,
+      hw: 32,
+      hh: 32,
+      r: 14.5,
+      grad: { x0: 6, y0: 6, c0: hex("#312e81"), x1: 58, y1: 58, c1: hex("#8b5cf6") },
+    },
+    // Incoming white beam (glow + core) — ends behind the prism
+    { kind: "line", ax: 4, ay: 32, bx: 27, by: 32, w: 4.6, color: hex("#ffffff"), alpha: 0.2 },
+    { kind: "line", ax: 4, ay: 32, bx: 27, by: 32, w: 2.1, color: hex("#ffffff"), alpha: 0.95 },
+    // Spectrum rays (glow + core) — start hidden behind the prism
+    ...rayGlows,
+    ...rays,
+    // The prism (apex up), white → ice-blue gradient
+    {
+      kind: "poly",
+      verts: [
+        [32, 13.5],
+        [45.5, 46.5],
+        [18.5, 46.5],
+      ],
+      grad: { x0: 32, y0: 13, c0: hex("#ffffff"), x1: 32, y1: 47, c1: hex("#bfdbfe") },
+      alpha: 0.96,
+    },
+    // Prism edge highlight
+    { kind: "line", ax: 32, ay: 15, bx: 43.5, by: 45, w: 0.7, color: hex("#ffffff"), alpha: 0.85 },
   ];
 
-  const px = Buffer.alloc(size * size * 4);
-  const dist = (shape, x, y) => {
-    const [X, Y] = [x / s, y / s];
+  const dist = (shape, X, Y) => {
     switch (shape.kind) {
       case "rect":
         return sdRoundRect(X, Y, shape.cx, shape.cy, shape.hw, shape.hh, shape.r);
@@ -100,12 +174,12 @@ function render(size) {
         return Math.hypot(X - shape.cx, Y - shape.cy) - shape.r;
       case "line":
         return sdSegment(X, Y, shape.ax, shape.ay, shape.bx, shape.by) - shape.w;
+      case "poly":
+        return sdConvexPoly(X, Y, shape.verts);
     }
   };
-  // Per-shape opacity from the source SVG (fill-opacity/stroke-opacity all 1,
-  // but the accents read better slightly translucent over white).
-  const alpha = (shape) => (shape.color === undefined ? 1 : 255);
 
+  const px = Buffer.alloc(size * size * 4);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       let r = 0;
@@ -117,14 +191,15 @@ function render(size) {
         for (let sx = 0; sx < 4; sx++) {
           const sampleX = x + (sx + 0.5) / 4;
           const sampleY = y + (sy + 0.5) / 4;
+          const gx = sampleX / s;
+          const gy = sampleY / s;
           for (const shape of shapes) {
-            const d = dist(shape, sampleX, sampleY);
+            const d = dist(shape, gx, gy);
             if (d <= 0) {
-              const cov = Math.min(1, -d * s + 0.5); // soften sub-pixel edges
-              const sa = (cov * alpha(shape)) / 255;
-              const sr = shape.color[0];
-              const sg = shape.color[1];
-              const sb = shape.color[2];
+              const cov = Math.min(1, -d * s + 0.5);
+              const shapeAlpha = shape.alpha ?? 1;
+              const sa = cov * shapeAlpha;
+              const [sr, sg, sb] = shapeColor(shape, gx, gy);
               r = sr * sa + r * (1 - sa);
               g = sg * sa + g * (1 - sa);
               b = sb * sa + b * (1 - sa);

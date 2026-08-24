@@ -64,11 +64,11 @@ export function Home() {
       >
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-bc-blue to-bc-accent shadow-md shadow-bc-blue/30">
-            <img src="./beyond-compare.svg" alt="logo" className="w-6 h-6 rounded-md" />
+            <img src="./diverge.svg" alt="logo" className="w-6 h-6 rounded-md" />
           </div>
-          <span className="text-[15px] font-semibold tracking-tight">Beyond Compare</span>
+          <span className="text-[15px] font-semibold tracking-tight">Diverge</span>
           <span className="rounded-full border border-bc-border bg-bc-panel px-2 py-0.5 text-[10px] font-medium text-bc-text-muted">
-            v1.1.7
+            v1.2.0
           </span>
         </div>
         <ThemeToggle size={18} />

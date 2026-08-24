@@ -1,8 +1,8 @@
-# MEMORY.md - Project Memory for beyond-compare-clone
+# MEMORY.md - Project Memory for Diverge (formerly beyond-compare-clone)
 
 ## Project Overview
-- **Name**: beyond-compare-clone
-- **Purpose**: Cross-platform file/folder comparison tool inspired by Beyond Compare
+- **Name**: Diverge (renamed from beyond-compare-clone in v1.2.0; repo/GitHub name unchanged)
+- **Purpose**: Cross-platform file/folder comparison & three-way merge tool
 - **Status (2026-08)**: Revamped to web-first architecture after the original Tauri dual-engine version failed
 
 ## History: why v1 failed and what changed
@@ -41,3 +41,5 @@
 - Dark mode = CSS custom property swap: `:root.dark { --color-bc-bg: var(--color-bc-bg-dark); ... }` — TW4 utilities reference the var at use-site, so this flips every utility; no `dark:` variants needed for themed surfaces
 - Vite `base` must stay `"./"` (Electron `file://`); JSX asset srcs must be relative too (`./beyond-compare.svg` not `/beyond-compare.svg` — Vite doesn't rewrite JSX strings)
 - Folder Compare UI state (filter/options/expanded/excludes) + result cache live in appStore so Back from Text Compare restores instantly
+- Rename compat (v1.2.0): localStorage key is still `beyond-compare-store` and CSS tokens still `bc-*` — kept deliberately so users keep sessions/theme; don't 'fix' without a migration
+- Brand assets: `public/diverge.svg` (flat logo/favicon) + `build/icon*.png` (generated prism icon); `make icons` regenerates

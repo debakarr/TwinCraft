@@ -1,12 +1,12 @@
 {
-  "name": "beyond-compare-clone",
+  "name": "diverge",
   "private": true,
-  "version": "1.1.7",
+  "version": "1.2.0",
   "type": "module",
-  "description": "A modern cross-platform file and folder comparison tool inspired by Beyond Compare 5.2.3",
+  "description": "Diverge — a modern cross-platform file and folder comparison & three-way merge tool",
   "author": {
-    "name": "Beyond Compare Clone Contributors",
-    "email": "beyond-compare-clone@example.com"
+    "name": "Diverge Contributors",
+    "email": "diverge@example.com"
   },
   "main": "electron/main.mjs",
   "scripts": {
