@@ -4,6 +4,9 @@ import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 
 export default defineConfig({
+  // Relative base so the built index.html works under Electron's file:// protocol.
+  // With the default "/", assets resolve to file:///assets/... and the window is blank.
+  base: "./",
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
