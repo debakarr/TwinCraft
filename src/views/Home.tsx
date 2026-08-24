@@ -68,7 +68,7 @@ export function Home() {
           </div>
           <span className="text-[15px] font-semibold tracking-tight">Beyond Compare</span>
           <span className="rounded-full border border-bc-border bg-bc-panel px-2 py-0.5 text-[10px] font-medium text-bc-text-muted">
-            v1.1.6
+            v1.1.7
           </span>
         </div>
         <ThemeToggle size={18} />

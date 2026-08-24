@@ -3,7 +3,7 @@
 DEFAULT := dev
 .DEFAULT_GOAL := $(DEFAULT)
 
-.PHONY: help dev build preview typecheck lint test test-unit test-e2e install clean dev-electron start dist dist-linux dist-mac dist-mac-open open icons
+.PHONY: help dev build preview typecheck lint test test-unit test-e2e install clean dev-electron start dist dist-linux dist-mac dist-mac-open open icons probe
 
 ## Help
 help: ## Show this help
@@ -64,6 +64,9 @@ open: ## Build web + run Electron immediately (no installer, works on macOS/Linu
 
 icons: ## Regenerate app icons from public/beyond-compare.svg
 	pnpm icons
+
+probe: ## Launch the real Electron app headlessly and print drag/dark-mode computed styles
+	node scripts/electron-probe.mjs
 
 ## Setup
 install: ## Install Node.js dependencies

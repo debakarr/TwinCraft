@@ -36,3 +36,8 @@
 - vitest config lives IN vite.config.ts via `defineConfig` from `vitest/config` with `test.include: ["src/**/*.test.*"]` (otherwise it tries to run Playwright specs)
 - ESLint 9 needs flat config `eslint.config.js`; drop `--ext` from the lint script
 - Playwright strict mode: text selectors that appear in multiple panes must use `.first()` or role-scoped locators
+- **CSS comments: never write `*/` inside (e.g. `bg-bc-*/text-bc-*`)** — the `*/` closes the comment early, the parse error makes LightningCSS silently DROP the following rule (v1.1.6 lost the whole `:root.dark` token-override block this way → dark mode dead)
+- **`.app-drag`/`.app-no-drag` classes in index.css are load-bearing for Electron window dragging** — the v1.1.5 full-file rewrite dropped them and drag died; verify with `grep -o "\.app-drag{[^}]*}" dist/assets/*.css` after any index.css rewrite, or `make probe` (launches real Electron headlessly via Playwright `_electron`, prints computed app-region + dark-mode bg)
+- Dark mode = CSS custom property swap: `:root.dark { --color-bc-bg: var(--color-bc-bg-dark); ... }` — TW4 utilities reference the var at use-site, so this flips every utility; no `dark:` variants needed for themed surfaces
+- Vite `base` must stay `"./"` (Electron `file://`); JSX asset srcs must be relative too (`./beyond-compare.svg` not `/beyond-compare.svg` — Vite doesn't rewrite JSX strings)
+- Folder Compare UI state (filter/options/expanded/excludes) + result cache live in appStore so Back from Text Compare restores instantly

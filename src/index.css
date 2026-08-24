@@ -41,9 +41,9 @@
   color-scheme: light;
 }
 
-/* Dark theme: swap the semantic tokens so every bg-bc-*/text-bc-*/border-bc-*
-   utility flips automatically. Utilities reference var(--color-bc-*) at
-   use-site, so overriding the variables under .dark is enough. */
+/* Dark theme: swap the semantic tokens so every bg/text/border utility
+   flips automatically. Utilities reference var(--color-bc-*) at use-site,
+   so overriding the variables under .dark is enough. */
 :root.dark {
   color-scheme: dark;
   --color-bc-bg: var(--color-bc-bg-dark);
@@ -273,4 +273,14 @@ body {
 .theme-icon-visible {
   opacity: 1;
   transform: rotate(0deg) scale(1);
+}
+
+/* Electron draggable regions (inert in browsers).
+   CRITICAL: these were accidentally dropped in the v1.1.5 rewrite, which
+   killed window dragging. Never remove — the top bars depend on them. */
+.app-drag {
+  -webkit-app-region: drag;
+}
+.app-no-drag {
+  -webkit-app-region: no-drag;
 }
