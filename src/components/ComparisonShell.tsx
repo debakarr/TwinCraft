@@ -67,10 +67,11 @@ export function ComparisonShell({
 
   return (
     <div className="flex flex-col h-full bg-bc-bg text-bc-text">
-      {/* Top bar — glass drag region; only interactive controls opt out */}
+      {/* Top bar — drag region. NOTE: no backdrop-filter here — it breaks
+          -webkit-app-region: drag hit-testing in Electron. */}
       <div
         className={clsx(
-          "app-drag flex items-center gap-2 border-b border-bc-border bg-bc-panel/80 px-3 py-1.5 backdrop-blur-xl select-none",
+          "app-drag flex items-center gap-2 border-b border-bc-border bg-bc-panel px-3 py-1.5 select-none",
           mac && "pl-[76px]"
         )}
       >

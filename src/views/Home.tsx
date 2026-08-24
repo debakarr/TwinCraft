@@ -54,10 +54,11 @@ export function Home() {
 
   return (
     <div className="flex flex-col h-full bg-bc-bg text-bc-text">
-      {/* Top bar — drag region on macOS, inset for traffic lights */}
+      {/* Top bar — drag region on macOS, inset for traffic lights.
+          No backdrop-filter: it breaks -webkit-app-region: drag in Electron. */}
       <div
         className={clsx(
-          "app-drag flex items-center justify-between px-4 py-2 border-b border-bc-border bg-bc-panel/80 backdrop-blur-xl select-none",
+          "app-drag flex items-center justify-between px-4 py-2 border-b border-bc-border bg-bc-panel select-none",
           isMac() && "pl-[76px]"
         )}
       >
@@ -67,7 +68,7 @@ export function Home() {
           </div>
           <span className="text-[15px] font-semibold tracking-tight">Beyond Compare</span>
           <span className="rounded-full border border-bc-border bg-bc-panel px-2 py-0.5 text-[10px] font-medium text-bc-text-muted">
-            v1.1.5
+            v1.1.6
           </span>
         </div>
         <ThemeToggle size={18} />

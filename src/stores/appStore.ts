@@ -1,6 +1,19 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import type { Theme, Session, ComparisonType } from "@/types";
+import type {
+  Theme,
+  Session,
+  ComparisonType,
+  FolderDisplayFilter,
+  FolderCompareOptions,
+  FolderCompareResult,
+} from "@/types";
+import { defaultFolderOptions } from "@/lib/folderOps";
+
+interface FolderCache {
+  key: string;
+  result: FolderCompareResult;
+}
 
 interface AppState {
   theme: Theme;
@@ -21,6 +34,19 @@ interface AppState {
 
   fontSize: number;
   setFontSize: (n: number) => void;
+
+  // Folder Compare UI state — lives in the store so navigating into a file
+  // and Back preserves the display filter, options, expansion and excludes.
+  folderDisplayFilter: FolderDisplayFilter;
+  setFolderDisplayFilter: (f: FolderDisplayFilter) => void;
+  folderOptions: FolderCompareOptions;
+  setFolderOptions: (o: FolderCompareOptions) => void;
+  folderExpanded: Set<string>;
+  setFolderExpanded: (s: Set<string>) => void;
+  folderExcluded: Set<string>;
+  setFolderExcluded: (s: Set<string>) => void;
+  folderCache: FolderCache | null;
+  setFolderCache: (c: FolderCache | null) => void;
 }
 
 export const useAppStore = create<AppState>()(
@@ -66,6 +92,17 @@ export const useAppStore = create<AppState>()(
 
       fontSize: 14,
       setFontSize: (n) => set({ fontSize: Math.max(8, Math.min(32, n)) }),
+
+      folderDisplayFilter: "all",
+      setFolderDisplayFilter: (f) => set({ folderDisplayFilter: f }),
+      folderOptions: defaultFolderOptions,
+      setFolderOptions: (o) => set({ folderOptions: o }),
+      folderExpanded: new Set<string>(),
+      setFolderExpanded: (s) => set({ folderExpanded: s }),
+      folderExcluded: new Set<string>(),
+      setFolderExcluded: (s) => set({ folderExcluded: s }),
+      folderCache: null,
+      setFolderCache: (c) => set({ folderCache: c }),
     }),
     {
       name: "beyond-compare-store",

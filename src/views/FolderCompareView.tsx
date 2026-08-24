@@ -7,14 +7,17 @@ import {
   deleteEntry,
   syncFolders,
   canWrite,
-  defaultFolderOptions,
   type SyncDirection,
   type SyncOutcome,
 } from "@/lib/api";
 import { formatBytes, formatTimestamp } from "@/lib/format";
 import { getDirFile, storeFile } from "@/lib/fileStore";
 import { useAppStore } from "@/stores/appStore";
-import type { FolderCompareResult, FolderEntry, FolderCompareOptions } from "@/types";
+import type {
+  FolderCompareResult,
+  FolderEntry,
+  FolderCompareOptions,
+} from "@/types";
 import {
   ChevronRight,
   ChevronDown,
@@ -34,7 +37,6 @@ import {
 } from "lucide-react";
 import { clsx } from "clsx";
 
-type DisplayFilter = "all" | "diffs" | "left" | "right";
 type SortKey = "name" | "status" | "left_size" | "right_size" | "left_modified" | "right_modified";
 
 export function FolderCompareView() {
@@ -45,38 +47,62 @@ export function FolderCompareView() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ side: "left" | "right"; entry: FolderEntry } | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortAsc, setSortAsc] = useState(true);
-  const [options, setOptions] = useState<FolderCompareOptions>(defaultFolderOptions);
-  const [displayFilter, setDisplayFilter] = useState<DisplayFilter>("all");
   const [showFilters, setShowFilters] = useState(false);
-  const [excludedPaths, setExcludedPaths] = useState<Set<string>>(new Set());
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; entry: FolderEntry } | null>(null);
+
+  // Persistent folder UI state — survives navigating into a file and Back.
+  const expanded = useAppStore((s) => s.folderExpanded);
+  const setExpanded = useAppStore((s) => s.setFolderExpanded);
+  const options = useAppStore((s) => s.folderOptions);
+  const displayFilter = useAppStore((s) => s.folderDisplayFilter);
+  const setDisplayFilter = useAppStore((s) => s.setFolderDisplayFilter);
+  const excludedPaths = useAppStore((s) => s.folderExcluded);
+
+  const updateOptions = useCallback(
+    (fn: (o: FolderCompareOptions) => FolderCompareOptions) => {
+      useAppStore.getState().setFolderOptions(fn(useAppStore.getState().folderOptions));
+    },
+    []
+  );
 
   const writable = useMemo(() => !!(leftPath && rightPath && canWrite(leftPath, rightPath)), [leftPath, rightPath]);
 
-  const runCompare = useCallback(async () => {
-    if (!leftPath || !rightPath) return;
-    setLoading(true);
-    setError(null);
-    setStatusMsg(null);
-    try {
-      const r = await compareFolders(leftPath, rightPath, options);
-      setResult(r);
-      // Collapsed by default — user expands as needed. Previously all folders
-      // were expanded which was overwhelming for large trees and for git-ignored
-      // folders that should stay collapsed.
-      setExpanded(new Set());
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      setResult(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [leftPath, rightPath, options]);
+  const runCompare = useCallback(
+    async (force = false) => {
+      if (!leftPath || !rightPath) return;
+      const key = JSON.stringify([leftPath, rightPath, options]);
+      const cached = useAppStore.getState().folderCache;
+      // Cache hit: same folders + same options → restore instantly (e.g. Back
+      // from Text Compare) with no recompare flash and preserved expansion.
+      if (!force && cached && cached.key === key) {
+        setResult(cached.result);
+        setError(null);
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      setStatusMsg(null);
+      // Fresh comparison for a new folder pair / option set starts collapsed.
+      if (!cached || cached.key !== key) {
+        setExpanded(new Set());
+      }
+      try {
+        const r = await compareFolders(leftPath, rightPath, options);
+        setResult(r);
+        useAppStore.getState().setFolderCache({ key, result: r });
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        setResult(null);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [leftPath, rightPath, options, setExpanded]
+  );
 
   useEffect(() => {
     if (leftPath && rightPath) runCompare();
@@ -112,45 +138,44 @@ export function FolderCompareView() {
   );
 
   const toggleExpand = (path: string) => {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(path)) next.delete(path);
-      else next.add(path);
-      return next;
-    });
+    const next = new Set(useAppStore.getState().folderExpanded);
+    if (next.has(path)) next.delete(path);
+    else next.add(path);
+    setExpanded(next);
   };
 
-  const handleExclude = useCallback((entry: FolderEntry) => {
-    const path = entry.relative_path;
-    // View-level exclusion (immediate) — hides folder and all descendants
-    setExcludedPaths((prev) => {
-      const next = new Set(prev);
+  const handleExclude = useCallback(
+    (entry: FolderEntry) => {
+      const path = entry.relative_path;
+      // View-level exclusion (immediate) — hides folder and all descendants
+      const next = new Set(useAppStore.getState().folderExcluded);
       next.add(path);
-      return next;
-    });
-    // Also persist into the engine's exclude filter so the next re-compare keeps it
-    setOptions((o) => {
-      const parts = o.exclude_filter
-        .split(/[;|]/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-      const toAdd = [path, `${path}/**`];
-      for (const p of toAdd) if (!parts.includes(p)) parts.push(p);
-      return { ...o, exclude_filter: parts.join("; ") };
-    });
-    setContextMenu(null);
-  }, []);
+      useAppStore.getState().setFolderExcluded(next);
+      // Also persist into the engine's exclude filter so the next re-compare keeps it
+      updateOptions((o) => {
+        const parts = o.exclude_filter
+          .split(/[;|]/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const toAdd = [path, `${path}/**`];
+        for (const p of toAdd) if (!parts.includes(p)) parts.push(p);
+        return { ...o, exclude_filter: parts.join("; ") };
+      });
+      setContextMenu(null);
+    },
+    [updateOptions]
+  );
 
   const clearExcluded = useCallback(() => {
-    setExcludedPaths(new Set());
-    setOptions((o) => ({ ...o, exclude_filter: "" }));
-  }, []);
+    useAppStore.getState().setFolderExcluded(new Set());
+    updateOptions((o) => ({ ...o, exclude_filter: "" }));
+  }, [updateOptions]);
 
   const handleCopy = useCallback(
     async (entry: FolderEntry, dir: "left-to-right" | "right-to-left") => {
       try {
         await copyToSide(dir, leftPath, rightPath, entry.relative_path);
-        await runCompare();
+        await runCompare(true);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
       }
@@ -164,7 +189,7 @@ export function FolderCompareView() {
     setConfirmDelete(null);
     try {
       await deleteEntry(side, leftPath, rightPath, entry.relative_path);
-      await runCompare();
+      await runCompare(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -181,7 +206,7 @@ export function FolderCompareView() {
         if (outcome.skipped_conflicts > 0) parts.push(`skipped ${outcome.skipped_conflicts}`);
         setStatusMsg(`Sync complete: ${parts.join(", ")}`);
         if (outcome.errors.length > 0) setError(outcome.errors.slice(0, 3).join("; "));
-        await runCompare();
+        await runCompare(true);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
       } finally {
@@ -315,28 +340,28 @@ export function FolderCompareView() {
       rightPath={rightPath}
       onLeftPathChange={setLeftPath}
       onRightPathChange={setRightPath}
-      onRefresh={runCompare}
+      onRefresh={() => runCompare(true)}
       loading={loading}
       toolbar={
         <>
           <ToolButton
             title="Compare contents (SHA-256)"
             active={options.compare_contents}
-            onClick={() => setOptions((o) => ({ ...o, compare_contents: !o.compare_contents }))}
+            onClick={() => updateOptions((o) => ({ ...o, compare_contents: !o.compare_contents }))}
           >
             <Hash size={16} /> Contents
           </ToolButton>
           <ToolButton
             title={options.include_hidden ? "Hide hidden files" : "Show hidden files"}
             active={options.include_hidden}
-            onClick={() => setOptions((o) => ({ ...o, include_hidden: !o.include_hidden }))}
+            onClick={() => updateOptions((o) => ({ ...o, include_hidden: !o.include_hidden }))}
           >
             {options.include_hidden ? <Eye size={16} /> : <EyeOff size={16} />}
           </ToolButton>
           <ToolButton
             title={gitToggleTitle}
             active={!!options.respect_gitignore}
-            onClick={() => setOptions((o) => ({ ...o, respect_gitignore: !o.respect_gitignore }))}
+            onClick={() => updateOptions((o) => ({ ...o, respect_gitignore: !o.respect_gitignore }))}
           >
             <GitBranch size={16} /> Git
           </ToolButton>
@@ -445,7 +470,7 @@ export function FolderCompareView() {
             <input
               type="text"
               value={options.file_filter}
-              onChange={(e) => setOptions((o) => ({ ...o, file_filter: e.target.value }))}
+              onChange={(e) => updateOptions((o) => ({ ...o, file_filter: e.target.value }))}
               placeholder="*.txt; *.md"
               className="flex-1 rounded border border-bc-border bg-bc-bg px-2 py-0.5 text-sm outline-none focus:border-bc-blue"
               spellCheck={false}
@@ -456,13 +481,13 @@ export function FolderCompareView() {
             <input
               type="text"
               value={options.exclude_filter}
-              onChange={(e) => setOptions((o) => ({ ...o, exclude_filter: e.target.value }))}
+              onChange={(e) => updateOptions((o) => ({ ...o, exclude_filter: e.target.value }))}
               placeholder="*.log; node_modules/**"
               className="flex-1 rounded border border-bc-border bg-bc-bg px-2 py-0.5 text-sm outline-none focus:border-bc-blue"
               spellCheck={false}
             />
           </label>
-          <ToolButton title="Apply filters" onClick={runCompare} disabled={loading}>
+          <ToolButton title="Apply filters" onClick={() => runCompare(true)} disabled={loading}>
             <RefreshCw size={14} /> Apply
           </ToolButton>
         </div>

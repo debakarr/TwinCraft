@@ -117,6 +117,8 @@ export interface MergeResult {
 
 export type ComparisonType = "text" | "merge" | "folder";
 
+export type FolderDisplayFilter = "all" | "diffs" | "left" | "right";
+
 export interface Session {
   id: string;
   name: string;

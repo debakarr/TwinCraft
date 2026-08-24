@@ -41,8 +41,21 @@
   color-scheme: light;
 }
 
+/* Dark theme: swap the semantic tokens so every bg-bc-*/text-bc-*/border-bc-*
+   utility flips automatically. Utilities reference var(--color-bc-*) at
+   use-site, so overriding the variables under .dark is enough. */
 :root.dark {
   color-scheme: dark;
+  --color-bc-bg: var(--color-bc-bg-dark);
+  --color-bc-panel: var(--color-bc-panel-dark);
+  --color-bc-border: var(--color-bc-border-dark);
+  --color-bc-text: var(--color-bc-text-dark);
+  --color-bc-text-muted: var(--color-bc-text-muted-dark);
+  --color-bc-diff-bg: var(--color-bc-diff-bg-dark);
+  --color-bc-add-bg: var(--color-bc-add-bg-dark);
+  --color-bc-del-bg: var(--color-bc-del-bg-dark);
+  --color-bc-inline-diff: var(--color-bc-inline-diff-dark);
+  --color-bc-conflict-bg: var(--color-bc-conflict-bg-dark);
 }
 
 html, body, #root {
