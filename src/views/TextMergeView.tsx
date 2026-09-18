@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
+import { RestoreBanner } from "@/components/RestoreBanner";
 import { mergeFiles, resolveSegment, saveTextToFile } from "@/lib/api";
-import { displayName } from "@/lib/fileStore";
+import { aliveOrEmpty, deadDisplayNames, displayName } from "@/lib/fileStore";
 import { useAppStore } from "@/stores/appStore";
 import type { MergeResult, MergeSegment, MergeChangeType } from "@/types";
 import {
@@ -16,9 +17,14 @@ type ResolveChoice = "left" | "right" | "base" | "both";
 
 export function TextMergeView() {
   const { activeParams, fontSize } = useAppStore();
-  const [leftPath, setLeftPath] = useState(activeParams?.left ?? "");
-  const [rightPath, setRightPath] = useState(activeParams?.right ?? "");
-  const [basePath, setBasePath] = useState(activeParams?.base ?? "");
+  // See TextCompareView: dead keys from a previous session reset to "" with
+  // a recovery banner instead of a dead error.
+  const [leftPath, setLeftPath] = useState(() => aliveOrEmpty(activeParams?.left));
+  const [rightPath, setRightPath] = useState(() => aliveOrEmpty(activeParams?.right));
+  const [basePath, setBasePath] = useState(() => aliveOrEmpty(activeParams?.base));
+  const [unrestorable] = useState(() =>
+    deadDisplayNames([activeParams?.left, activeParams?.base, activeParams?.right])
+  );
   const [result, setResult] = useState<MergeResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -199,6 +205,9 @@ export function TextMergeView() {
         </div>
       }
     >
+      <div className="flex h-full flex-col">
+        <RestoreBanner names={unrestorable} />
+        <div className="flex-1 overflow-hidden">
       {error ? (
         <div className="flex items-center justify-center h-full text-bc-diff p-4 text-center">
           {error}
@@ -217,6 +226,8 @@ export function TextMergeView() {
           registerRef={(i, el) => segRefs.current.set(i, el)}
         />
       )}
+        </div>
+      </div>
     </ComparisonShell>
   );
 }

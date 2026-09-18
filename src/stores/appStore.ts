@@ -107,7 +107,20 @@ export const useAppStore = create<AppState>()(
     {
       name: "beyond-compare-store",
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ theme: s.theme, sessions: s.sessions, fontSize: s.fontSize }),
+      // Routing (active view + Back stack) is persisted alongside the
+      // session list so a page reload restores the working comparison.
+      // This pairs with the IndexedDB-backed fileStore: the mem:// keys in
+      // these params are rehydrated on boot (see main.tsx). If a key still
+      // can't be resolved, the views show a "pick again" recovery banner
+      // instead of a dead error.
+      partialize: (s) => ({
+        theme: s.theme,
+        sessions: s.sessions,
+        fontSize: s.fontSize,
+        activeComparison: s.activeComparison,
+        activeParams: s.activeParams,
+        comparisonStack: s.comparisonStack,
+      }),
     }
   )
 );

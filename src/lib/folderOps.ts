@@ -1,4 +1,4 @@
-import { getStoredEntry } from "./fileStore";
+import { getStoredEntry, removeStoredEntriesForDir, touchStoredEntry } from "./fileStore";
 import { buildMatchers, isIgnored } from "./gitignore";
 import type {
   FolderCompareOptions,
@@ -304,7 +304,9 @@ async function deleteOnSide(key: string, relPath: string): Promise<void> {
   const parent = await resolveParentHandle(data.handle, relPath, false);
   const name = relPath.split("/").pop()!;
   await parent.removeEntry(name, { recursive: true });
-  data.files.delete(relPath);
+  // Remove the entry plus any descendants (deleting a folder), then persist
+  // so a reload doesn't resurrect them.
+  removeStoredEntriesForDir(key, relPath);
 }
 
 export async function deleteEntry(
@@ -327,6 +329,7 @@ async function writeToSide(key: string, relPath: string, source: File): Promise<
   await writable.write(await source.arrayBuffer());
   await writable.close();
   data.files.set(relPath, source);
+  touchStoredEntry(key);
 }
 
 export async function copyToSide(

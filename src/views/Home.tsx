@@ -4,15 +4,29 @@ import { comparisonTypes, getComparisonTypeInfo } from "@/components/comparisonT
 import { PathPicker } from "@/components/PathPicker";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { isMac } from "@/lib/platform";
-import { Star, Clock, X, ArrowRight } from "lucide-react";
+import { displayName, getStoredEntry, isStoredKey } from "@/lib/fileStore";
+import { Star, Clock, X, ArrowRight, TriangleAlert } from "lucide-react";
 import { clsx } from "clsx";
-import type { ComparisonType } from "@/types";
+import type { ComparisonType, Session } from "@/types";
 
 const tileBg: Record<ComparisonType, string> = {
   folder: "bg-bc-blue/10 text-bc-blue",
   text: "bg-bc-equal/10 text-bc-equal",
   merge: "bg-bc-diff/10 text-bc-diff",
 };
+
+/**
+ * False when any of the session's picked files/folders is a mem:// key that
+ * no longer resolves (e.g. browser storage was cleared or persistence
+ * failed). Such sessions still open — the views show a "pick again" banner
+ * — but they're badged so the user knows a re-pick is needed.
+ */
+function sessionAlive(s: Session): boolean {
+  for (const k of [s.left_path, s.right_path, s.base_path]) {
+    if (k && isStoredKey(k) && !getStoredEntry(k)) return false;
+  }
+  return true;
+}
 
 export function Home() {
   const { sessions, openComparison, addSession, removeSession } = useAppStore();
@@ -158,18 +172,30 @@ export function Home() {
                 {favoriteSessions.map((s) => {
                   const Info = getComparisonTypeInfo(s.type);
                   const Icon = Info.icon;
+                  const alive = sessionAlive(s);
                   return (
                     <div
                       key={s.id}
-                      className="group flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-bc-border hover:bg-bc-panel"
+                      className={clsx(
+                        "group flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-bc-border hover:bg-bc-panel",
+                        !alive && "opacity-60"
+                      )}
                       onClick={() => handleOpenSession(s)}
+                      title={alive ? undefined : "Files from a previous session — you'll be asked to pick them again"}
                     >
                       <div className={clsx("flex h-6 w-6 shrink-0 items-center justify-center rounded-md", tileBg[s.type])}>
                         <Icon size={13} />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-xs font-medium">{s.name}</div>
-                        <div className="truncate text-[10px] text-bc-text-muted">{s.left_path || "—"}</div>
+                        <div className="flex items-center gap-1 truncate text-xs font-medium">
+                          <span className="truncate">{s.name}</span>
+                          {!alive && (
+                            <span className="flex shrink-0 items-center gap-0.5 rounded bg-amber-100 px-1 py-px text-[9px] font-semibold uppercase tracking-wide text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                              <TriangleAlert size={9} /> re-pick
+                            </span>
+                          )}
+                        </div>
+                        <div className="truncate text-[10px] text-bc-text-muted">{s.left_path ? displayName(s.left_path) : "—"}</div>
                       </div>
                       <button
                         onClick={(e) => {
@@ -200,11 +226,16 @@ export function Home() {
                 {recentSessions.slice(0, 6).map((s) => {
                   const Info = getComparisonTypeInfo(s.type);
                   const Icon = Info.icon;
+                  const alive = sessionAlive(s);
                   return (
                     <div
                       key={s.id}
-                      className="flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-bc-border hover:bg-bc-panel"
+                      className={clsx(
+                        "flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-bc-border hover:bg-bc-panel",
+                        !alive && "opacity-60"
+                      )}
                       onClick={() => handleOpenSession(s)}
+                      title={alive ? undefined : "Files from a previous session — you'll be asked to pick them again"}
                     >
                       <div className={clsx("flex h-5 w-5 shrink-0 items-center justify-center rounded", tileBg[s.type])}>
                         <Icon size={11} />

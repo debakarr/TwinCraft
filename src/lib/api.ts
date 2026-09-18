@@ -1,4 +1,4 @@
-import { getStoredEntry, getStoredFile, storeFile, displayName } from "./fileStore";
+import { getStoredEntry, getStoredFile, storeFile, displayName, touchStoredEntry } from "./fileStore";
 import { browserPickFile, browserPickFolder } from "./browserPicker";
 import { diffText, toLines, defaultTextOptions } from "./textDiff";
 import {
@@ -60,6 +60,7 @@ async function writeThroughHandle(key: string, content: string): Promise<boolean
   const newFile = new File([content], name, { type: "text/plain" });
   const stored = getStoredEntry(key);
   if (stored && stored.kind === "file") stored.file = newFile;
+  touchStoredEntry(key);
   return true;
 }
 

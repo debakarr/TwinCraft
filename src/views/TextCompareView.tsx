@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
+import { RestoreBanner } from "@/components/RestoreBanner";
 import { readFileText, diffText, saveTextToFile, defaultTextOptions } from "@/lib/api";
 import { copyBlock, copyAll, type CopyDirection } from "@/lib/textOps";
-import { displayName } from "@/lib/fileStore";
+import { aliveOrEmpty, deadDisplayNames, displayName } from "@/lib/fileStore";
 import { useAppStore } from "@/stores/appStore";
 import type { CompareResult, TextCompareOptions, DiffLine, InlineDiff } from "@/types";
 import {
@@ -22,8 +23,14 @@ import { clsx } from "clsx";
 
 export function TextCompareView() {
   const { activeParams, fontSize } = useAppStore();
-  const [leftPath, setLeftPath] = useState(activeParams?.left ?? "");
-  const [rightPath, setRightPath] = useState(activeParams?.right ?? "");
+  // Keys from a previous session that didn't survive a reload are reset to
+  // "" so the pickers show a placeholder (instead of a stale filename) and
+  // the banner below tells the user to just Browse again.
+  const [leftPath, setLeftPath] = useState(() => aliveOrEmpty(activeParams?.left));
+  const [rightPath, setRightPath] = useState(() => aliveOrEmpty(activeParams?.right));
+  const [unrestorable] = useState(() =>
+    deadDisplayNames([activeParams?.left, activeParams?.right])
+  );
   const [result, setResult] = useState<CompareResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -315,6 +322,9 @@ export function TextCompareView() {
         </div>
       }
     >
+      <div className="flex h-full flex-col">
+        <RestoreBanner names={unrestorable} />
+        <div className="flex-1 overflow-hidden">
       {error ? (
         <div className="flex items-center justify-center h-full text-bc-diff p-4 text-center">
           {error}
@@ -348,6 +358,8 @@ export function TextCompareView() {
           />
         </div>
       )}
+        </div>
+      </div>
     </ComparisonShell>
   );
 }

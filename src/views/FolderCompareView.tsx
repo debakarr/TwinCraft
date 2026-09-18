@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
+import { RestoreBanner } from "@/components/RestoreBanner";
 import { StatusIcon } from "@/components/StatusIcon";
 import {
   compareFolders,
@@ -11,7 +12,7 @@ import {
   type SyncOutcome,
 } from "@/lib/api";
 import { formatBytes, formatTimestamp } from "@/lib/format";
-import { getDirFile, storeFile } from "@/lib/fileStore";
+import { aliveOrEmpty, deadDisplayNames, getDirFile, storeFile } from "@/lib/fileStore";
 import { useAppStore } from "@/stores/appStore";
 import type {
   FolderCompareResult,
@@ -41,8 +42,13 @@ type SortKey = "name" | "status" | "left_size" | "right_size" | "left_modified" 
 
 export function FolderCompareView() {
   const { activeParams, openComparison } = useAppStore();
-  const [leftPath, setLeftPath] = useState(activeParams?.left ?? "");
-  const [rightPath, setRightPath] = useState(activeParams?.right ?? "");
+  // See TextCompareView: dead keys from a previous session reset to "" with
+  // a recovery banner instead of a dead error.
+  const [leftPath, setLeftPath] = useState(() => aliveOrEmpty(activeParams?.left));
+  const [rightPath, setRightPath] = useState(() => aliveOrEmpty(activeParams?.right));
+  const [unrestorable] = useState(() =>
+    deadDisplayNames([activeParams?.left, activeParams?.right])
+  );
   const [result, setResult] = useState<FolderCompareResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -324,8 +330,13 @@ export function FolderCompareView() {
   }, [result, selected]);
 
   const stats = result?.stats;
+  // Copying a whole directory isn't supported by copyToSide (it looks up a
+  // single file), so directories are excluded here — row buttons already
+  // hide copy actions for them. Without this the toolbar buttons were
+  // enabled for folders and failed with "not found on source side".
   const hasSelectionWithBothSides =
     !!findSelectedEntry() &&
+    !findSelectedEntry()!.is_directory &&
     findSelectedEntry()!.status !== "left_only" &&
     findSelectedEntry()!.status !== "right_only";
 
@@ -492,6 +503,9 @@ export function FolderCompareView() {
           </ToolButton>
         </div>
       )}
+      <div className="flex h-full flex-col">
+        <RestoreBanner names={unrestorable} />
+        <div className="flex-1 overflow-hidden">
       {error && !result ? (
         <div className="flex items-center justify-center h-full text-bc-diff p-4 text-center">{error}</div>
       ) : !result ? (
@@ -543,6 +557,8 @@ export function FolderCompareView() {
           </table>
         </div>
       )}
+        </div>
+      </div>
       {contextMenu && (
         <div
           className="fixed z-50 rounded-md border border-bc-border bg-bc-panel shadow-xl py-1 min-w-[180px] text-sm"
