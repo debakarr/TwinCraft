@@ -1,4 +1,5 @@
 import { getStoredEntry, removeStoredEntriesForDir, touchStoredEntry } from "./fileStore";
+import { ensureWriteAccess, isPermissionError, WritePermissionDeniedError } from "./permissions";
 import { buildMatchers, isIgnored } from "./gitignore";
 import type {
   FolderCompareOptions,
@@ -18,6 +19,7 @@ export const defaultFolderOptions: FolderCompareOptions = {
 };
 
 interface DirData {
+  name: string;
   files: Map<string, File>;
   handle?: FileSystemDirectoryHandle;
 }
@@ -26,7 +28,7 @@ function getDirData(key: string): DirData {
   const entry = getStoredEntry(key);
   if (!entry) throw new Error("Not loaded in this session. Use Browse to pick it again.");
   if (entry.kind !== "dir") throw new Error(`"${entry.name}" is a file, not a folder`);
-  return { files: entry.files, handle: entry.handle };
+  return { name: entry.name, files: entry.files, handle: entry.handle };
 }
 
 function hasHiddenSegment(relPath: string): boolean {
@@ -301,9 +303,19 @@ async function deleteOnSide(key: string, relPath: string): Promise<void> {
   const data = getDirData(key);
   if (!data.handle)
     throw new Error("Writing not supported for this folder — use Browse (Chromium) to pick it");
-  const parent = await resolveParentHandle(data.handle, relPath, false);
-  const name = relPath.split("/").pop()!;
-  await parent.removeEntry(name, { recursive: true });
+  try {
+    // Handles picked earlier (or restored after a reload) may only hold
+    // read permission — request the upgrade as part of the delete gesture.
+    await ensureWriteAccess(data.handle, data.name);
+    const parent = await resolveParentHandle(data.handle, relPath, false);
+    const name = relPath.split("/").pop()!;
+    await parent.removeEntry(name, { recursive: true });
+  } catch (e) {
+    if (isPermissionError(e)) {
+      throw e instanceof WritePermissionDeniedError ? e : new WritePermissionDeniedError(data.name);
+    }
+    throw e;
+  }
   // Remove the entry plus any descendants (deleting a folder), then persist
   // so a reload doesn't resurrect them.
   removeStoredEntriesForDir(key, relPath);
@@ -322,12 +334,23 @@ async function writeToSide(key: string, relPath: string, source: File): Promise<
   const data = getDirData(key);
   if (!data.handle)
     throw new Error("Writing not supported for this folder — use Browse (Chromium) to pick it");
-  const parent = await resolveParentHandle(data.handle, relPath, true);
-  const name = relPath.split("/").pop()!;
-  const fh = await parent.getFileHandle(name, { create: true });
-  const writable = await fh.createWritable();
-  await writable.write(await source.arrayBuffer());
-  await writable.close();
+  try {
+    // Same story as deleteOnSide: the stored handle may be read-only until
+    // the user grants write access. Without this, getFileHandle(create)
+    // fails with "The request is not allowed ... in the current context".
+    await ensureWriteAccess(data.handle, data.name);
+    const parent = await resolveParentHandle(data.handle, relPath, true);
+    const name = relPath.split("/").pop()!;
+    const fh = await parent.getFileHandle(name, { create: true });
+    const writable = await fh.createWritable();
+    await writable.write(await source.arrayBuffer());
+    await writable.close();
+  } catch (e) {
+    if (isPermissionError(e)) {
+      throw e instanceof WritePermissionDeniedError ? e : new WritePermissionDeniedError(data.name);
+    }
+    throw e;
+  }
   data.files.set(relPath, source);
   touchStoredEntry(key);
 }

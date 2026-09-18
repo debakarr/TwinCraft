@@ -24,7 +24,11 @@ export async function browserPickFolder(title: string): Promise<string | null> {
         window as unknown as {
           showDirectoryPicker: (opts: object) => Promise<FileSystemDirectoryHandle>;
         }
-      ).showDirectoryPicker({ title, mode: "read" });
+        // Ask for readwrite up front so copy/sync/delete work without a
+        // second prompt. Some browsers still only grant read here (and
+        // grants never survive a reload), so folderOps re-requests write
+        // access at write time via ensureWriteAccess.
+      ).showDirectoryPicker({ title, mode: "readwrite" });
       const files = new Map<string, File>();
       await collectDirFiles(handle, "", files);
       return storeDirectory(handle.name, files, handle);

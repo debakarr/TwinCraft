@@ -1,4 +1,5 @@
 import { getStoredEntry, getStoredFile, storeFile, displayName, touchStoredEntry } from "./fileStore";
+import { ensureWriteAccess, isPermissionError, WritePermissionDeniedError } from "./permissions";
 import { browserPickFile, browserPickFolder } from "./browserPicker";
 import { diffText, toLines, defaultTextOptions } from "./textDiff";
 import {
@@ -53,9 +54,21 @@ export async function readFileText(key: string): Promise<string> {
 async function writeThroughHandle(key: string, content: string): Promise<boolean> {
   const entry = getStoredEntry(key);
   if (!entry || entry.kind !== "file" || !entry.handle) return false;
-  const writable = await entry.handle.createWritable();
-  await writable.write(content);
-  await writable.close();
+  // File handles from the open-picker only carry read permission, and
+  // restored handles lose their grant on reload — request the upgrade as
+  // part of the save gesture. Permission failures throw (never return
+  // false) so callers surface them instead of silently downloading.
+  await ensureWriteAccess(entry.handle, entry.name);
+  try {
+    const writable = await entry.handle.createWritable();
+    await writable.write(content);
+    await writable.close();
+  } catch (e) {
+    if (isPermissionError(e)) {
+      throw e instanceof WritePermissionDeniedError ? e : new WritePermissionDeniedError(entry.name);
+    }
+    throw e;
+  }
   const name = entry.name;
   const newFile = new File([content], name, { type: "text/plain" });
   const stored = getStoredEntry(key);
@@ -80,11 +93,19 @@ export async function saveTextToFile(
   content: string
 ): Promise<{ key: string | null; mode: "handle" | "picker" | "download" }> {
   if (key) {
-    try {
-      const ok = await writeThroughHandle(key, content);
-      if (ok) return { key, mode: "handle" };
-    } catch {
-      // fall through to picker
+    const entry = getStoredEntry(key);
+    const hasHandle = !!entry && entry.kind === "file" && !!entry.handle;
+    if (hasHandle) {
+      // In-place save or a clear error — a permission denial must NOT fall
+      // through to a surprise download, or "Save" looks like it did nothing.
+      try {
+        const ok = await writeThroughHandle(key, content);
+        if (ok) return { key, mode: "handle" };
+      } catch (e) {
+        if (isPermissionError(e)) throw e;
+        // Non-permission failures (e.g. handles that can't write in this
+        // context) fall through to the save-picker/download flow below.
+      }
     }
   }
   if ("showSaveFilePicker" in window) {
