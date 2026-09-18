@@ -24,8 +24,8 @@ test.describe("Folder Compare", () => {
     await expect(page.locator("text=/Left only:/")).toBeVisible();
     await expect(page.locator("text=/Right only:/")).toBeVisible();
 
-    await expect(page.locator("text=same.txt")).toBeVisible();
-    await expect(page.locator("text=different.txt")).toBeVisible();
+    await expect(page.locator("text=same.txt").first()).toBeVisible();
+    await expect(page.locator("text=different.txt").first()).toBeVisible();
     await expect(page.locator("text=only-left.txt")).toBeVisible();
     await expect(page.locator("text=only-right.txt")).toBeVisible();
   });
@@ -49,11 +49,44 @@ test.describe("Folder Compare", () => {
 
     await expect(page.locator("text=/Equal:/")).toBeVisible({ timeout: 10000 });
 
-    const row = page.locator("tr", { hasText: "report.txt" }).first();
+    const row = page.locator('[data-row="report.txt"][data-side="left"]');
     await row.dblclick();
 
     await expect(page.locator("text=/Modified:/")).toBeVisible({ timeout: 10000 });
     await expect(page.getByText("left report line")).toBeVisible();
     await expect(page.getByText("right report line")).toBeVisible();
+  });
+
+  test("shows left and right panes with a center status gutter", async ({ page }) => {
+    await openFolderCompare(page,
+      { "same.txt": "identical", "only-left.txt": "left only" },
+      { "same.txt": "identical", "only-right.txt": "right only" }
+    );
+
+    await expect(page.locator("text=/Equal:/")).toBeVisible({ timeout: 10000 });
+
+    // Both panes render the shared file; orphans appear only on their side.
+    await expect(page.locator('[data-row="same.txt"][data-side="left"]')).toBeVisible();
+    await expect(page.locator('[data-row="same.txt"][data-side="right"]')).toBeVisible();
+    await expect(page.locator('[data-row="only-left.txt"][data-side="left"]')).toBeVisible();
+    await expect(page.locator('[data-row="only-right.txt"][data-side="right"]')).toBeVisible();
+    expect(await page.locator('[data-row="only-left.txt"][data-side="right"]').textContent()).toBe("");
+  });
+
+  test("double-click on a folder expands it", async ({ page }) => {
+    await openFolderCompare(page,
+      { "sub/nested.txt": "left", "top.txt": "same" },
+      { "sub/nested.txt": "left", "top.txt": "same" }
+    );
+
+    await expect(page.locator("text=/Equal:/")).toBeVisible({ timeout: 10000 });
+
+    // Folders start collapsed: children are not rendered yet.
+    await expect(page.locator('[data-row="sub/nested.txt"][data-side="left"]')).toBeHidden();
+
+    await page.locator('[data-row="sub"][data-side="left"]').dblclick();
+
+    await expect(page.locator('[data-row="sub/nested.txt"][data-side="left"]')).toBeVisible();
+    await expect(page.locator('[data-row="sub/nested.txt"][data-side="right"]')).toBeVisible();
   });
 });

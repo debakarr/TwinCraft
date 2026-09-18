@@ -13,11 +13,11 @@ import {
   Save,
   ArrowLeft,
   ArrowRight,
+  ArrowLeftToLine,
+  ArrowRightToLine,
   CaseSensitive,
   Space,
   AlignJustify,
-  ChevronsLeft,
-  ChevronsRight,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -43,6 +43,7 @@ export function TextCompareView() {
   const trailingRef = useRef({ left: false, right: false });
   const leftScrollRef = useRef<HTMLDivElement>(null);
   const rightScrollRef = useRef<HTMLDivElement>(null);
+  const gutterScrollRef = useRef<HTMLDivElement>(null);
   const syncing = useRef(false);
 
   const runCompare = useCallback(async () => {
@@ -141,23 +142,39 @@ export function TextCompareView() {
       dst.scrollTop = src.scrollTop;
       dst.scrollLeft = src.scrollLeft;
     }
+    if (src && gutterScrollRef.current) gutterScrollRef.current.scrollTop = src.scrollTop;
     requestAnimationFrame(() => {
       syncing.current = false;
     });
   }, []);
 
+  const handleCopyRows = useCallback(
+    (dir: CopyDirection, rowIndexes: number[], msg: string) => {
+      if (!result) return;
+      setResult((prev) => {
+        if (!prev) return prev;
+        return copyBlock(prev.lines, rowIndexes, prev.stats, dir);
+      });
+      setDirty(true);
+      setStatusMsg(msg);
+    },
+    [result]
+  );
+
+  const handleCopyRow = useCallback(
+    (dir: CopyDirection, rowIndex: number) => {
+      handleCopyRows(dir, [rowIndex], "Line copied. Save the modified side to persist.");
+    },
+    [handleCopyRows]
+  );
+
   const handleCopyBlock = useCallback(
     (dir: CopyDirection) => {
       const group = diffGroups.find((g) => g.includes(currentDiff));
       if (!group || !result) return;
-      setResult((prev) => {
-        if (!prev) return prev;
-        return copyBlock(prev.lines, group, prev.stats, dir);
-      });
-      setDirty(true);
-      setStatusMsg("Block copied. Save the modified side to persist.");
+      handleCopyRows(dir, group, "Block copied. Save the modified side to persist.");
     },
-    [diffGroups, currentDiff, result]
+    [diffGroups, currentDiff, result, handleCopyRows]
   );
 
   const handleCopyAll = useCallback(
@@ -229,6 +246,26 @@ export function TextCompareView() {
       onRightPathChange={setRightPath}
       onRefresh={runCompare}
       loading={loading}
+      centerActions={
+        <>
+          <button
+            title="Copy whole file left to right"
+            onClick={() => handleCopyAll("left-to-right")}
+            disabled={!result}
+            className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ArrowRightToLine size={16} />
+          </button>
+          <button
+            title="Copy whole file right to left"
+            onClick={() => handleCopyAll("right-to-left")}
+            disabled={!result}
+            className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ArrowLeftToLine size={16} />
+          </button>
+        </>
+      }
       toolbar={
         <>
           <ToolButton title="Previous difference (Alt+↑)" onClick={() => goToDiff("prev")}>
@@ -256,19 +293,6 @@ export function TextCompareView() {
             disabled={currentDiff < 0}
           >
             <ArrowLeft size={16} />
-          </ToolButton>
-          <ToolSeparator />
-          <ToolButton
-            title="Copy whole file left to right"
-            onClick={() => handleCopyAll("left-to-right")}
-          >
-            <ChevronsRight size={16} /> All
-          </ToolButton>
-          <ToolButton
-            title="Copy whole file right to left"
-            onClick={() => handleCopyAll("right-to-left")}
-          >
-            All <ChevronsLeft size={16} />
           </ToolButton>
           <ToolSeparator />
           <ToolButton title="Toggle word wrap" active={wordWrap} onClick={() => setWordWrap((w) => !w)}>
@@ -344,6 +368,13 @@ export function TextCompareView() {
             wordWrap={wordWrap}
             currentGroup={diffGroups.find((g) => g.includes(currentDiff)) ?? null}
             registerRef={(i, el) => rowRefs.current.set(i, el)}
+          />
+          <DiffGutter
+            lines={result.lines}
+            lineHeight={fontSize * 1.5}
+            currentGroup={diffGroups.find((g) => g.includes(currentDiff)) ?? null}
+            scrollRef={gutterScrollRef}
+            onCopyRow={handleCopyRow}
           />
           <div className="w-1 bg-bc-border shrink-0" />
           <DiffPane
@@ -471,6 +502,62 @@ function DiffPane({
         })}
         {lines.length === 0 && <div className="p-4 text-bc-text-muted text-sm">Empty file</div>}
       </div>
+    </div>
+  );
+}
+
+interface DiffGutterProps {
+  lines: DiffLine[];
+  lineHeight: number;
+  currentGroup: number[] | null;
+  scrollRef: React.RefObject<HTMLDivElement | null>;
+  onCopyRow: (dir: CopyDirection, rowIndex: number) => void;
+}
+
+/**
+ * Center gutter between the panes, Beyond Compare style: every changed row
+ * gets small arrow(s) pointing the direction(s) the line can be copied.
+ * Rows are exactly lineHeight tall so they stay aligned with both panes;
+ * the column itself never scrolls by hand — it follows the panes.
+ */
+function DiffGutter({ lines, lineHeight, currentGroup, scrollRef, onCopyRow }: DiffGutterProps) {
+  return (
+    <div
+      ref={scrollRef}
+      className="w-11 shrink-0 overflow-hidden border-l border-bc-border/40 bg-bc-panel/40"
+    >
+      {lines.map((line, i) => {
+        const changed = line.change_type !== "equal";
+        const canL2R = changed && line.left_content !== null;
+        const canR2L = changed && line.right_content !== null;
+        const inCurrent = currentGroup?.includes(i) ?? false;
+        return (
+          <div
+            key={i}
+            className={clsx("flex items-center justify-center gap-0.5", inCurrent && "bg-bc-blue/10")}
+            style={{ height: lineHeight }}
+          >
+            {canL2R && (
+              <button
+                title="Copy this line left to right"
+                onClick={() => onCopyRow("left-to-right", i)}
+                className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-right"
+              >
+                <ArrowRight size={12} />
+              </button>
+            )}
+            {canR2L && (
+              <button
+                title="Copy this line right to left"
+                onClick={() => onCopyRow("right-to-left", i)}
+                className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-left"
+              >
+                <ArrowLeft size={12} />
+              </button>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -61,6 +61,26 @@ test.describe("Text Compare", () => {
     expect(fs.readFileSync(file, "utf8")).toBe("L1\nL2\nR3");
   });
 
+  test("center gutter arrow copies a single line", async ({ page }) => {
+    await openTextCompare(page, "L1\nL2\nL3", "R1\nL2\nR3");
+
+    await expect(page.locator("text=/differences/")).toBeVisible({ timeout: 10000 });
+
+    // First gutter arrow = row 0 (L1 vs R1): copy just that line L→R.
+    await page.locator("button[title='Copy this line left to right']").first().click();
+    await expect(page.locator("text=Line copied")).toBeVisible();
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.locator("button[title='Save right']").click(),
+    ]);
+    const os = await import("node:os");
+    const fs = await import("node:fs");
+    const file = os.tmpdir() + "/gutter-" + download.suggestedFilename();
+    await download.saveAs(file);
+    expect(fs.readFileSync(file, "utf8")).toBe("L1\nL2\nR3");
+  });
+
   test("copy whole file left to right makes sides identical and saves exact copy", async ({ page }) => {
     const leftContent = "alpha\nbeta one\ngamma\nextra-left";
     await openTextCompare(page, leftContent, "alpha\nbeta TWO\ndelta");

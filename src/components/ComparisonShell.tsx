@@ -18,6 +18,8 @@ interface ComparisonShellProps {
   toolbar?: React.ReactNode;
   basePath?: string;
   onBasePathChange?: (v: string) => void;
+  /** Extra buttons rendered between the Left and Right pickers (e.g. full-file transfer arrows). */
+  centerActions?: React.ReactNode;
   children: React.ReactNode;
   footer?: React.ReactNode;
   loading?: boolean;
@@ -33,6 +35,7 @@ export function ComparisonShell({
   toolbar,
   basePath,
   onBasePathChange,
+  centerActions,
   children,
   footer,
   loading,
@@ -110,6 +113,9 @@ export function ComparisonShell({
               onChange={onBasePathChange}
               type={pickerType}
             />
+          )}
+          {centerActions && (
+            <div className="flex shrink-0 items-center gap-0.5">{centerActions}</div>
           )}
           <PathPicker
             label="Right"

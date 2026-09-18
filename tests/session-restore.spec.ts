@@ -39,13 +39,13 @@ test.describe("Session restore across reload", () => {
     await page.getByRole("button", { name: "Compare", exact: true }).click();
 
     await expect(page.locator("text=/Equal:/")).toBeVisible({ timeout: 10000 });
-    await expect(page.locator("text=diff.txt")).toBeVisible();
+    await expect(page.locator("text=diff.txt").first()).toBeVisible();
     await page.waitForTimeout(500);
 
     await page.reload();
     await expect(page.locator("text=/Equal:/")).toBeVisible({ timeout: 10000 });
     await expect(page.locator("text=Not loaded in this session")).toBeHidden();
-    await expect(page.locator("text=diff.txt")).toBeVisible();
+    await expect(page.locator("text=diff.txt").first()).toBeVisible();
   });
 
   test("sessions with unrestorable files are badged instead of failing silently", async ({

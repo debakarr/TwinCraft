@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { RestoreBanner } from "@/components/RestoreBanner";
 import { StatusIcon } from "@/components/StatusIcon";
@@ -24,6 +24,7 @@ import {
   ChevronDown,
   ArrowRight,
   ArrowLeft,
+  ArrowLeftRight,
   Trash2,
   Eye,
   EyeOff,
@@ -59,6 +60,24 @@ export function FolderCompareView() {
   const [sortAsc, setSortAsc] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; entry: FolderEntry } | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+
+  // Independent scroll containers for the two panes + center gutter, kept
+  // in vertical sync so rows stay aligned across all three columns.
+  const leftScrollRef = useRef<HTMLDivElement>(null);
+  const rightScrollRef = useRef<HTMLDivElement>(null);
+  const gutterScrollRef = useRef<HTMLDivElement>(null);
+  const syncingScroll = useRef(false);
+  const syncFolderScroll = (src: HTMLDivElement | null) => {
+    if (!src || syncingScroll.current) return;
+    syncingScroll.current = true;
+    for (const el of [leftScrollRef.current, rightScrollRef.current, gutterScrollRef.current]) {
+      if (el && el !== src) el.scrollTop = src.scrollTop;
+    }
+    requestAnimationFrame(() => {
+      syncingScroll.current = false;
+    });
+  };
 
   // Persistent folder UI state — survives navigating into a file and Back.
   const expanded = useAppStore((s) => s.folderExpanded);
@@ -344,6 +363,60 @@ export function FolderCompareView() {
     ? "Respect .gitignore (grey out ignored, collapsed by default)"
     : "Ignore .gitignore";
 
+  // One tree per side (Beyond Compare style) sharing the same row order so
+  // the center gutter stays aligned with both panes.
+  const renderPane = (side: "left" | "right") => {
+    const sizeKey = side === "left" ? "left_size" : "right_size";
+    const modKey = side === "left" ? "left_modified" : "right_modified";
+    const scrollRef = side === "left" ? leftScrollRef : rightScrollRef;
+    return (
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex h-8 shrink-0 items-center gap-1 border-b border-bc-border bg-bc-panel/90 px-2">
+          <div className="min-w-0 flex-1">
+            <SortBtn label="Name" k="name" sortKey={sortKey} sortAsc={sortAsc} setSortKey={setSortKey} setSortAsc={setSortAsc} align="left" />
+          </div>
+          <div className="w-20 shrink-0">
+            <SortBtn label="Size" k={sizeKey} sortKey={sortKey} sortAsc={sortAsc} setSortKey={setSortKey} setSortAsc={setSortAsc} align="right" />
+          </div>
+          <div className="w-32 shrink-0">
+            <SortBtn label="Modified" k={modKey} sortKey={sortKey} sortAsc={sortAsc} setSortKey={setSortKey} setSortAsc={setSortAsc} align="right" />
+          </div>
+          <div className="w-12 shrink-0" />
+        </div>
+        <div ref={scrollRef} onScroll={() => syncFolderScroll(scrollRef.current)} className="flex-1 overflow-auto">
+          <div className="min-w-[320px]">
+            {flatEntries.map(({ entry, depth }) => (
+              <FolderSideRow
+                key={entry.relative_path}
+                side={side}
+                entry={entry}
+                depth={depth}
+                expanded={expanded.has(entry.relative_path)}
+                onToggle={() => toggleExpand(entry.relative_path)}
+                selected={selected === entry.relative_path}
+                hovered={hovered === entry.relative_path}
+                onSelect={() => setSelected(entry.relative_path)}
+                onHover={setHovered}
+                onCopy={(dir) => handleCopy(entry, dir)}
+                onDelete={(s) => setConfirmDelete({ side: s, entry })}
+                onOpen={() => handleOpenInDiff(entry)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setSelected(entry.relative_path);
+                  setContextMenu({ x: e.clientX, y: e.clientY, entry });
+                }}
+                writable={writable}
+              />
+            ))}
+            {flatEntries.length === 0 && (
+              <div className="px-2 py-8 text-center text-bc-text-muted">No items to display</div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <ComparisonShell
       type="folder"
@@ -513,48 +586,35 @@ export function FolderCompareView() {
           {loading ? "Comparing folders..." : "Select folders to compare"}
         </div>
       ) : (
-        <div className="h-full overflow-auto">
-          <table className="w-full text-sm" style={{ tableLayout: "fixed" }}>
-            <thead className="sticky top-0 z-10 border-b border-bc-border bg-bc-panel/90 backdrop-blur-sm">
-              <tr>
-                <SortHeader label="Name" k="name" sortKey={sortKey} sortAsc={sortAsc} setSortKey={setSortKey} setSortAsc={setSortAsc} align="left" />
-                <SortHeader label="Size (L)" k="left_size" sortKey={sortKey} sortAsc={sortAsc} setSortKey={setSortKey} setSortAsc={setSortAsc} align="right" />
-                <SortHeader label="Modified (L)" k="left_modified" sortKey={sortKey} sortAsc={sortAsc} setSortKey={setSortKey} setSortAsc={setSortAsc} align="right" />
-                <SortHeader label="Size (R)" k="right_size" sortKey={sortKey} sortAsc={sortAsc} setSortKey={setSortKey} setSortAsc={setSortAsc} align="right" />
-                <SortHeader label="Modified (R)" k="right_modified" sortKey={sortKey} sortAsc={sortAsc} setSortKey={setSortKey} setSortAsc={setSortAsc} align="right" />
-                <th className="px-2 py-1.5 font-medium w-28 text-center">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {flatEntries.map(({ entry, depth }) => (
-                <FolderRow
+        <div className="flex h-full text-sm">
+          {renderPane("left")}
+          <div className="flex w-11 shrink-0 flex-col border-l border-r border-bc-border/60">
+            <div
+              className="flex h-8 shrink-0 items-center justify-center border-b border-bc-border bg-bc-panel/90"
+              title="Comparison status"
+            >
+              <ArrowLeftRight size={13} className="text-bc-text-muted" />
+            </div>
+            <div ref={gutterScrollRef} className="flex-1 overflow-hidden">
+              {flatEntries.map(({ entry }) => (
+                <FolderGutterCell
                   key={entry.relative_path}
                   entry={entry}
-                  depth={depth}
-                  expanded={expanded.has(entry.relative_path)}
-                  onToggle={() => toggleExpand(entry.relative_path)}
                   selected={selected === entry.relative_path}
+                  hovered={hovered === entry.relative_path}
+                  onToggle={() => toggleExpand(entry.relative_path)}
                   onSelect={() => setSelected(entry.relative_path)}
-                  onCopy={(dir) => handleCopy(entry, dir)}
-                  onDelete={(side) => setConfirmDelete({ side, entry })}
                   onOpen={() => handleOpenInDiff(entry)}
                   onContextMenu={(e) => {
                     e.preventDefault();
                     setSelected(entry.relative_path);
                     setContextMenu({ x: e.clientX, y: e.clientY, entry });
                   }}
-                  writable={writable}
                 />
               ))}
-              {flatEntries.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="text-center text-bc-text-muted py-8">
-                    No items to display
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+            </div>
+          </div>
+          {renderPane("right")}
         </div>
       )}
         </div>
@@ -608,15 +668,7 @@ export function FolderCompareView() {
   );
 }
 
-function SortHeader({
-  label,
-  k,
-  sortKey,
-  sortAsc,
-  setSortKey,
-  setSortAsc,
-  align,
-}: {
+interface SortBtnProps {
   label: string;
   k: SortKey;
   sortKey: SortKey;
@@ -624,13 +676,15 @@ function SortHeader({
   setSortKey: (k: SortKey) => void;
   setSortAsc: (a: boolean) => void;
   align: "left" | "right";
-}) {
+}
+
+function SortBtn({ label, k, sortKey, sortAsc, setSortKey, setSortAsc, align }: SortBtnProps) {
   const active = sortKey === k;
   return (
-    <th
+    <button
       className={clsx(
-        "px-2 py-1.5 font-medium cursor-pointer select-none hover:text-bc-text",
-        align === "right" ? "text-right w-32" : "text-left"
+        "flex w-full items-center gap-0.5 rounded px-1 py-1 text-xs font-medium text-bc-text-muted select-none hover:text-bc-text",
+        align === "right" && "justify-end"
       )}
       onClick={() => {
         if (active) setSortAsc(!sortAsc);
@@ -639,20 +693,24 @@ function SortHeader({
           setSortAsc(true);
         }
       }}
+      title={`Sort by ${label}`}
     >
-      {label}
-      {active && (sortAsc ? " ↑" : " ↓")}
-    </th>
+      <span className="truncate">{label}</span>
+      {active && <span>{sortAsc ? " ↑" : " ↓"}</span>}
+    </button>
   );
 }
 
-interface FolderRowProps {
+interface FolderSideRowProps {
+  side: "left" | "right";
   entry: FolderEntry;
   depth: number;
   expanded: boolean;
   onToggle: () => void;
   selected: boolean;
+  hovered: boolean;
   onSelect: () => void;
+  onHover: (v: string | null) => void;
   onCopy: (dir: "left-to-right" | "right-to-left") => void;
   onDelete: (side: "left" | "right") => void;
   onOpen: () => void;
@@ -660,97 +718,122 @@ interface FolderRowProps {
   writable: boolean;
 }
 
-function FolderRow({ entry, depth, expanded, onToggle, selected, onSelect, onCopy, onDelete, onOpen, onContextMenu, writable }: FolderRowProps) {
-  const [hovered, setHovered] = useState(false);
+function FolderSideRow({ side, entry, depth, expanded, onToggle, selected, hovered, onSelect, onHover, onCopy, onDelete, onOpen, onContextMenu, writable }: FolderSideRowProps) {
   const hasLeft = entry.status !== "right_only" && entry.status !== "folder_right_only";
   const hasRight = entry.status !== "left_only" && entry.status !== "folder_left_only";
+  const present = side === "left" ? hasLeft : hasRight;
   const canOpenInDiff = !entry.is_directory && hasLeft && hasRight;
   const ignored = !!entry.is_ignored;
+  const size = side === "left" ? entry.left_size : entry.right_size;
+  const modified = side === "left" ? entry.left_modified : entry.right_modified;
+  const copyDir = side === "left" ? "left-to-right" : "right-to-left";
 
   return (
-    <tr
+    <div
+      data-row={entry.relative_path}
+      data-side={side}
       className={clsx(
-        "tree-row border-b border-bc-border/30 cursor-pointer",
+        "tree-row flex h-7 cursor-pointer items-center gap-1.5 border-b border-bc-border/30 px-2",
         selected && "bg-blue-50 dark:bg-blue-950/30",
-        ignored && "opacity-60"
+        !selected && hovered && "bg-bc-text/[0.04]",
+        ignored && present && "opacity-60"
       )}
       onClick={onSelect}
-      onDoubleClick={onOpen}
+      onDoubleClick={() => (entry.is_directory ? onToggle() : onOpen())}
       onContextMenu={onContextMenu}
-      title={canOpenInDiff ? "Double-click to open in Text Compare" : ignored ? "Ignored by .gitignore — right-click to exclude" : undefined}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      title={
+        entry.is_directory
+          ? "Double-click to expand/collapse"
+          : canOpenInDiff
+            ? "Double-click to open in Text Compare"
+            : ignored
+              ? "Ignored by .gitignore — right-click to exclude"
+              : undefined
+      }
+      onMouseEnter={() => onHover(entry.relative_path)}
+      onMouseLeave={() => onHover(null)}
     >
-      <td className="px-2 py-1 truncate">
-        <div className="flex items-center gap-1.5" style={{ paddingLeft: depth * 20 }}>
-          {entry.is_directory ? (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggle();
-              }}
-              className="shrink-0 rounded p-0.5 text-bc-text-muted hover:text-bc-text hover:bg-bc-border/50"
-            >
-              {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-            </button>
-          ) : (
-            <span className="w-[18px] shrink-0" />
-          )}
-          <StatusIcon status={entry.status} size={14} />
-          <span className={clsx("truncate", entry.is_directory ? "font-medium" : "", ignored && "italic text-bc-text-muted")}>
+      <span className="flex min-w-0 flex-1 items-center gap-1.5" style={{ paddingLeft: depth * 20 }}>
+        {entry.is_directory ? (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggle();
+            }}
+            className="shrink-0 rounded p-0.5 text-bc-text-muted hover:text-bc-text hover:bg-bc-border/50"
+            title={expanded ? "Collapse" : "Expand"}
+          >
+            {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          </button>
+        ) : (
+          <span className="w-[18px] shrink-0" />
+        )}
+        {present && (
+          <span className={clsx("truncate", entry.is_directory && "font-medium", ignored && "italic text-bc-text-muted")}>
             {entry.name}
           </span>
-          {ignored && <span className="shrink-0 rounded bg-bc-panel border border-bc-border px-1 py-0 text-[10px] leading-3 text-bc-text-muted flex items-center gap-0.5" title="Matched .gitignore — not expanded by default"><GitBranch size={10} />gitignored</span>}
-        </div>
-      </td>
-      <td className="px-2 py-1 text-right text-xs text-bc-text-muted tabular-nums">{formatBytes(entry.left_size)}</td>
-      <td className="px-2 py-1 text-right text-xs text-bc-text-muted">{entry.left_modified !== null ? formatTimestamp(entry.left_modified) : ""}</td>
-      <td className="px-2 py-1 text-right text-xs text-bc-text-muted tabular-nums">{formatBytes(entry.right_size)}</td>
-      <td className="px-2 py-1 text-right text-xs text-bc-text-muted">{entry.right_modified !== null ? formatTimestamp(entry.right_modified) : ""}</td>
-      <td className="px-1 py-1 text-center">
-        {hovered && writable ? (
-          <div className="flex items-center justify-center gap-0.5">
-            {!entry.is_directory && hasLeft && (
+        )}
+        {present && ignored && (
+          <span className="flex shrink-0 items-center gap-0.5 rounded border border-bc-border bg-bc-panel px-1 py-0 text-[10px] leading-3 text-bc-text-muted" title="Matched .gitignore">
+            <GitBranch size={10} />gitignored
+          </span>
+        )}
+      </span>
+      {present && (
+        <>
+          <span className="w-20 shrink-0 text-right text-xs text-bc-text-muted tabular-nums">{formatBytes(size)}</span>
+          <span className="w-32 shrink-0 text-right text-xs text-bc-text-muted">{modified !== null ? formatTimestamp(modified) : ""}</span>
+        </>
+      )}
+      <span className="flex w-12 shrink-0 items-center justify-center gap-0.5">
+        {hovered && writable && present ? (
+          <>
+            {!entry.is_directory && (
               <button
-                onClick={(e) => { e.stopPropagation(); onCopy("left-to-right"); }}
-                className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-right"
-                title="Copy to right"
+                onClick={(e) => { e.stopPropagation(); onCopy(copyDir); }}
+                className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-text"
+                title={side === "left" ? "Copy to right" : "Copy to left"}
               >
-                <ArrowRight size={12} />
+                {side === "left" ? <ArrowRight size={12} /> : <ArrowLeft size={12} />}
               </button>
             )}
-            {!entry.is_directory && hasRight && (
-              <button
-                onClick={(e) => { e.stopPropagation(); onCopy("right-to-left"); }}
-                className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-left"
-                title="Copy to left"
-              >
-                <ArrowLeft size={12} />
-              </button>
-            )}
-            {hasLeft && (
-              <button
-                onClick={(e) => { e.stopPropagation(); onDelete("left"); }}
-                className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-diff"
-                title="Delete left"
-              >
-                <Trash2 size={12} />
-              </button>
-            )}
-            {hasRight && (
-              <button
-                onClick={(e) => { e.stopPropagation(); onDelete("right"); }}
-                className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-diff"
-                title="Delete right"
-              >
-                <Trash2 size={12} />
-              </button>
-            )}
-          </div>
-        ) : hovered ? (
-          <span className="text-[10px] text-bc-text-muted">Right-click to exclude</span>
+            <button
+              onClick={(e) => { e.stopPropagation(); onDelete(side); }}
+              className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-diff"
+              title={side === "left" ? "Delete left" : "Delete right"}
+            >
+              <Trash2 size={12} />
+            </button>
+          </>
         ) : null}
-      </td>
-    </tr>
+      </span>
+    </div>
+  );
+}
+
+interface FolderGutterCellProps {
+  entry: FolderEntry;
+  selected: boolean;
+  hovered: boolean;
+  onToggle: () => void;
+  onSelect: () => void;
+  onOpen: () => void;
+  onContextMenu: (e: React.MouseEvent) => void;
+}
+
+function FolderGutterCell({ entry, selected, hovered, onToggle, onSelect, onOpen, onContextMenu }: FolderGutterCellProps) {
+  return (
+    <div
+      className={clsx(
+        "flex h-7 cursor-pointer items-center justify-center border-b border-bc-border/30",
+        selected && "bg-blue-50 dark:bg-blue-950/30",
+        !selected && hovered && "bg-bc-text/[0.04]"
+      )}
+      onClick={onSelect}
+      onDoubleClick={() => (entry.is_directory ? onToggle() : onOpen())}
+      onContextMenu={onContextMenu}
+    >
+      <StatusIcon status={entry.status} size={14} />
+    </div>
   );
 }
