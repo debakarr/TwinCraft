@@ -24,9 +24,14 @@ A modern cross-platform file and folder comparison & three-way merge tool, built
 
 ### Comparison Types (3 — done properly)
 
-1. **Folder Compare** — dual-pane (left/right trees with a center status gutter, synced scrolling, cross-pane selection hover), recursive tree with real SHA-256 content comparison, rolled-up folder statuses, `depth × 20px` indented trees, collapsed by default (Expand All / Collapse All, double-click a folder to expand/collapse), include/exclude glob filters, hidden-file handling, **.gitignore** support (greyed `gitignored` badge, stays collapsed), right-click **Exclude**, sortable columns, display filters (all/diffs/left/right — diffs keeps containers with visible descendants), copy/delete with confirmation, and mirror sync; double-click a file opens Text Compare and **Back (← / Alt+←)** returns to the folder view with filter, expansion and results restored instantly
-2. **Text Compare** — aligned side-by-side view with a center gutter carrying per-line copy arrows (→/←), word-level inline highlighting, synchronized scrolling, diff navigation (Alt+↑/↓), ignore whitespace/case/blank-lines options, block/line copy-to-side, whole-file transfer arrows in the top bar, save back to disk
-3. **Text Merge** — true three-way diff3: auto-resolves one-sided edits and identical changes, detects conflicts (including insert/insert and modify/delete), four-pane view (Left/Base/Right/Output), per-conflict Take Left/Base/Right/Both resolution
+1. **Folder Compare** — dual-pane (left/right trees with a center status gutter, synced scrolling, cross-pane selection hover), recursive tree with streamed byte-for-byte content comparison, rolled-up folder statuses, `depth × 20px` indented trees, collapsed by default (Expand All / Collapse All, double-click a folder to expand/collapse), include/exclude glob filters, hidden-file handling, **.gitignore** support (greyed `gitignored` badge, stays collapsed), right-click **Exclude**, sortable columns, display filters (all/diffs/left/right — diffs keeps containers with visible descendants), copy/delete with confirmation, and mirror sync (confirmation shows exactly how many files will be copied and deleted); **Refresh** re-reads both folders from disk; double-click a file opens Text Compare and **Back (← / Alt+←)** returns to the folder view with filter, expansion and results restored instantly
+2. **Text Compare** — aligned side-by-side view with a center gutter carrying per-line copy arrows (→/←), word-level inline highlighting, synchronized scrolling, diff navigation (Alt+↑/↓), ignore whitespace/case/blank-lines options, block/line copy-to-side, whole-file transfer arrows in the top bar, save back to disk (per-side unsaved markers; recompare/navigation asks before discarding edits)
+3. **Text Merge** — true three-way diff3: auto-resolves one-sided edits and identical changes, detects conflicts (including insert/insert and modify/delete), four-pane view (Left/Base/Right/Output), per-conflict Take Left/Base/Right/Both resolution; saving is blocked until every conflict is resolved
+
+### Security & storage
+
+- **Electron:** context isolation + sandbox, no Node in the renderer, a strict Content-Security-Policy in production builds, navigation locked to the app's own page, renderer permissions limited to file-system access, and a single-instance lock.
+- **Browser storage:** picked files are cached in IndexedDB so a reload restores the session. Only the open comparison, its Back stack and the 20 most recent sessions are kept (older data is reclaimed at startup); items over 512 MB are never cached and must be re-picked after a reload.
 
 ### Platform notes
 
@@ -43,7 +48,7 @@ pnpm dev          # http://localhost:1420
 make dev          # same, via Makefile
 ```
 
-> Requires Node 20+ (a user-local Node 22 works fine: see `.bashrc`).
+> Requires Node 22+. pnpm is pinned via `packageManager` in package.json — run `corepack enable` once and the right version is used automatically.
 
 ### All commands (pnpm ↔ make)
 
@@ -62,7 +67,7 @@ make dev          # same, via Makefile
 | Electron sanity probe | — | `make probe` |
 | Typecheck | `pnpm typecheck` | `make typecheck` |
 | Lint | `pnpm lint` | `make lint` |
-| All tests | `pnpm test && pnpm test:unit && pnpm test:e2e` | `make test` |
+| All tests | `pnpm test` | `make test` |
 | Unit only | `pnpm test:unit` | `make test-unit` |
 | e2e only | `pnpm test:e2e` | `make test-e2e` |
 | Install | `pnpm install` | `make install` |
@@ -72,10 +77,10 @@ make dev          # same, via Makefile
 ### Quality gates
 
 ```bash
-pnpm typecheck    # tsc --noEmit
+pnpm typecheck    # tsc: renderer + Electron main
 pnpm lint         # eslint
-pnpm test:unit    # vitest — engine correctness (50 tests)
-pnpm test:e2e     # playwright — UI flows (18 tests)
+pnpm test:unit    # vitest — engine correctness (93 tests)
+pnpm test:e2e     # playwright — UI flows (29 tests)
 pnpm build        # typecheck + production build
 
 # same via make:
@@ -118,7 +123,7 @@ src/
 ├── lib/                      # The single comparison engine
 │   ├── textDiff.ts           # Line diff → aligned rows + word-level inline diffs
 │   ├── merge3.ts             # Hunk-based diff3 three-way merge
-│   ├── folderOps.ts          # Folder scan, SHA-256 status, filters, FSAA mutations
+│   ├── folderOps.ts          # Folder scan, streamed content compare, filters, FSAA mutations
 │   ├── gitignore.ts          # .gitignore parser + matcher (node_modules/, *.log, **)
 │   ├── platform.ts           # isMac() etc. (Electron preload or navigator)
 │   ├── browserPicker.ts      # showDirectoryPicker / webkitdirectory pickers

@@ -113,6 +113,8 @@ export interface MergeResult {
   segments: MergeSegment[];
   conflict_count: number;
   total_output_lines: number;
+  /** Whether the merged file should end with a newline. */
+  trailing_newline: boolean;
 }
 
 export type ComparisonType = "text" | "merge" | "folder";

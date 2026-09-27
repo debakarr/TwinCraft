@@ -1,4 +1,10 @@
-import { storeFile, storeDirectory } from "./fileStore";
+import {
+  getStoredEntry,
+  replaceStoredDirFiles,
+  replaceStoredFile,
+  storeDirectory,
+  storeFile,
+} from "./fileStore";
 
 export async function browserPickFile(title: string): Promise<string | null> {
   if ("showOpenFilePicker" in window) {
@@ -66,6 +72,11 @@ function inputPickFile(): Promise<string | null> {
       resolve(file ? storeFile(file) : null);
       input.remove();
     };
+    // Without this the promise never settles when the dialog is dismissed.
+    input.addEventListener("cancel", () => {
+      resolve(null);
+      input.remove();
+    });
     document.body.appendChild(input);
     input.click();
   });
@@ -97,7 +108,53 @@ function inputPickFolder(): Promise<string | null> {
       }
       input.remove();
     };
+    input.addEventListener("cancel", () => {
+      resolve(null);
+      input.remove();
+    });
     document.body.appendChild(input);
     input.click();
   });
+}
+
+interface ReadPermissionHandle {
+  queryPermission?: (d: { mode: "read" }) => Promise<string>;
+  requestPermission?: (d: { mode: "read" }) => Promise<string>;
+}
+
+async function ensureReadAccess(handle: FileSystemHandle): Promise<boolean> {
+  const h = handle as unknown as ReadPermissionHandle;
+  if (typeof h.queryPermission !== "function") return true;
+  try {
+    if ((await h.queryPermission({ mode: "read" })) === "granted") return true;
+    // Needs a user gesture — the Refresh click that triggers this counts.
+    return (await h.requestPermission?.({ mode: "read" })) === "granted";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Re-read a picked file/folder from disk through its retained handle, so
+ * Refresh reflects edits made outside the app. Picks without a handle
+ * (`<input>` fallback) are snapshots and are left unchanged.
+ *
+ * Resolves true when the stored contents were refreshed.
+ */
+export async function reloadFromDisk(key: string): Promise<boolean> {
+  const entry = getStoredEntry(key);
+  if (!entry?.handle || !(await ensureReadAccess(entry.handle))) return false;
+  try {
+    if (entry.kind === "file") {
+      replaceStoredFile(key, await entry.handle.getFile());
+    } else {
+      const files = new Map<string, File>();
+      await collectDirFiles(entry.handle, "", files);
+      replaceStoredDirFiles(key, files);
+    }
+    return true;
+  } catch {
+    // Moved/deleted on disk, or a mock handle: keep the last snapshot.
+    return false;
+  }
 }

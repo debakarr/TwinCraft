@@ -1,4 +1,4 @@
-import { idbGetAll, idbGetMeta, idbPut, idbPutMeta, idbStores } from "./idb";
+import { idbDelete, idbGetAll, idbGetAllKeys, idbGetMeta, idbPut, idbPutMeta, idbStores } from "./idb";
 
 export type StoredEntry =
   | {
@@ -31,39 +31,72 @@ interface PersistedEntry {
 
 const COUNTER_META_KEY = "counter";
 
-/** Fire-and-forget write of one entry. Never throws. */
-function persistEntry(key: string): void {
-  try {
-    const entry = store.get(key);
-    void (async () => {
-      try {
-        await idbPutMeta(COUNTER_META_KEY, counter);
-        if (!entry) return;
-        const record: PersistedEntry =
-          entry.kind === "file"
-            ? { key, kind: "file", name: entry.name, file: entry.file, handle: entry.handle }
-            : {
-                key,
-                kind: "dir",
-                name: entry.name,
-                files: [...entry.files.entries()],
-                handle: entry.handle,
-              };
-        if (await idbPut(idbStores.ENTRY_STORE, record)) return;
-        // The handle may not be structured-cloneable (e.g. mocked handles
-        // in tests); retry with just the File blobs so reads still survive
-        // a reload. Writes stay disabled until the folder is picked again.
-        const withoutHandle: PersistedEntry = { ...record };
-        delete withoutHandle.handle;
-        await idbPut(idbStores.ENTRY_STORE, withoutHandle);
-      } catch {
-        // Persistence is best-effort (quota, private mode…): the in-memory
-        // store remains the source of truth for this session.
-      }
-    })();
-  } catch {
-    // Never let persistence break picking files.
+/**
+ * Entries larger than this are kept in memory only: IndexedDB copies every
+ * blob, so persisting a multi-GB folder would silently eat the user's disk.
+ * After a reload such entries show the "pick again" banner instead.
+ */
+const MAX_PERSIST_BYTES = 512 * 1024 * 1024;
+
+function entryBytes(entry: StoredEntry): number {
+  if (entry.kind === "file") return entry.file.size;
+  let total = 0;
+  for (const f of entry.files.values()) total += f.size;
+  return total;
+}
+
+async function writeEntry(key: string): Promise<void> {
+  await idbPutMeta(COUNTER_META_KEY, counter);
+  const entry = store.get(key);
+  if (!entry || entryBytes(entry) > MAX_PERSIST_BYTES) {
+    await idbDelete(idbStores.ENTRY_STORE, key);
+    return;
   }
+  const record: PersistedEntry =
+    entry.kind === "file"
+      ? { key, kind: "file", name: entry.name, file: entry.file, handle: entry.handle }
+      : {
+          key,
+          kind: "dir",
+          name: entry.name,
+          files: [...entry.files.entries()],
+          handle: entry.handle,
+        };
+  if (await idbPut(idbStores.ENTRY_STORE, record)) return;
+  // The handle may not be structured-cloneable (e.g. mocked handles
+  // in tests); retry with just the File blobs so reads still survive
+  // a reload. Writes stay disabled until the folder is picked again.
+  const withoutHandle: PersistedEntry = { ...record };
+  delete withoutHandle.handle;
+  await idbPut(idbStores.ENTRY_STORE, withoutHandle);
+}
+
+const inFlight = new Set<string>();
+const rerun = new Set<string>();
+
+/**
+ * Fire-and-forget persistence of one entry. Never throws.
+ *
+ * Writes start immediately (so a reload right after a pick still restores
+ * it), but bursts coalesce: while a write for a key is in flight, further
+ * requests collapse into a single follow-up write. A folder sync that
+ * touches 1,000 files re-serializes the folder ~twice, not 1,000 times.
+ */
+function persistEntry(key: string): void {
+  if (inFlight.has(key)) {
+    rerun.add(key);
+    return;
+  }
+  inFlight.add(key);
+  void writeEntry(key)
+    .catch(() => {
+      // Persistence is best-effort (quota, private mode…): the in-memory
+      // store remains the source of truth for this session.
+    })
+    .finally(() => {
+      inFlight.delete(key);
+      if (rerun.delete(key)) persistEntry(key);
+    });
 }
 
 export function storeFile(file: File, handle?: FileSystemFileHandle): string {
@@ -162,6 +195,46 @@ export function removeStoredEntriesForDir(dirKey: string, relPath: string): void
   persistEntry(dirKey);
 }
 
+/** Swap a stored file's contents (e.g. after re-reading it from disk) and re-persist. */
+export function replaceStoredFile(key: string, file: File): void {
+  const e = store.get(key);
+  if (e?.kind !== "file") return;
+  e.file = file;
+  persistEntry(key);
+}
+
+/**
+ * Replace a stored directory's file map in place (after a rescan), keeping
+ * the same Map instance so existing references observe the new contents.
+ */
+export function replaceStoredDirFiles(key: string, files: Map<string, File>): void {
+  const e = store.get(key);
+  if (e?.kind !== "dir") return;
+  e.files.clear();
+  for (const [k, f] of files) e.files.set(k, f);
+  persistEntry(key);
+}
+
+/**
+ * Drop every stored entry not in `keep`, from memory and IndexedDB.
+ * Without this, each pick adds a full copy of the picked files to browser
+ * storage forever.
+ */
+export async function pruneFileStore(keep: Iterable<string>): Promise<void> {
+  const live = new Set(keep);
+  for (const key of [...store.keys()]) {
+    if (!live.has(key)) store.delete(key);
+  }
+  try {
+    const persisted = await idbGetAllKeys(idbStores.ENTRY_STORE);
+    for (const key of persisted ?? []) {
+      if (typeof key === "string" && !live.has(key)) await idbDelete(idbStores.ENTRY_STORE, key);
+    }
+  } catch {
+    // Best-effort, like all persistence here.
+  }
+}
+
 let readyPromise: Promise<void> | null = null;
 
 /**
@@ -230,4 +303,6 @@ export function __resetFileStoreForTests(): void {
   store.clear();
   counter = 0;
   readyPromise = null;
+  inFlight.clear();
+  rerun.clear();
 }

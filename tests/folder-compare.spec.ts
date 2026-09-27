@@ -89,4 +89,24 @@ test.describe("Folder Compare", () => {
     await expect(page.locator('[data-row="sub/nested.txt"][data-side="left"]')).toBeVisible();
     await expect(page.locator('[data-row="sub/nested.txt"][data-side="right"]')).toBeVisible();
   });
+
+  test("mirror asks for confirmation and shows what it will delete", async ({ page }) => {
+    await openFolderCompare(page,
+      { "same.txt": "s", "changed.txt": "new", "only-left.txt": "l" },
+      { "same.txt": "s", "changed.txt": "old", "only-right.txt": "r", "only-right-2.txt": "r2" }
+    );
+    await expect(page.locator("text=/Equal:/")).toBeVisible({ timeout: 10000 });
+
+    await page.locator("button[title='Mirror: make right identical to left']").click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Confirm mirror");
+    await expect(dialog).toContainText(/Copy\s*2\s*file/);
+    await expect(dialog).toContainText(/delete\s*2\s*right-only/);
+
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator("text=only-right-2.txt")).toBeVisible();
+    await expect(page.locator("text=/Sync complete/")).toHaveCount(0);
+  });
 });
+

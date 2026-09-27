@@ -93,3 +93,31 @@ describe("computeInlineDiff", () => {
     expect(right.slice(segments[0].right_start, segments[0].right_end)).toContain("BAR");
   });
 });
+
+describe("coarseLineDiff (timeout fallback)", () => {
+  it("keeps shared prefix/suffix equal and replaces the middle", async () => {
+    const { coarseLineDiff } = await import("../textDiff");
+    const parts = coarseLineDiff(["a", "b", "c", "z"], ["a", "x", "y", "z"]);
+    expect(parts.map((p) => [p.added, p.removed, p.value])).toEqual([
+      [false, false, ["a"]],
+      [false, true, ["b", "c"]],
+      [true, false, ["x", "y"]],
+      [false, false, ["z"]],
+    ]);
+  });
+
+  it("handles identical, empty and fully-different inputs", async () => {
+    const { coarseLineDiff } = await import("../textDiff");
+    expect(coarseLineDiff(["a"], ["a"])).toEqual([{ value: ["a"], added: false, removed: false, count: 1 }]);
+    expect(coarseLineDiff([], [])).toEqual([]);
+    expect(coarseLineDiff(["a", "a"], ["a"]).map((p) => p.removed)).toEqual([false, true]);
+  });
+
+  it("skips word-level detail on very long lines", async () => {
+    const { computeInlineDiff } = await import("../textDiff");
+    const long = "x".repeat(20_000);
+    const { segments } = computeInlineDiff(long, long + "y");
+    expect(segments).toHaveLength(1);
+    expect(segments[0].left_end).toBe(long.length);
+  });
+});

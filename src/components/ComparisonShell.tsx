@@ -23,6 +23,8 @@ interface ComparisonShellProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
   loading?: boolean;
+  /** Called before Home/Back; return false to stay (e.g. unsaved changes). */
+  confirmLeave?: () => boolean;
 }
 
 export function ComparisonShell({
@@ -39,6 +41,7 @@ export function ComparisonShell({
   children,
   footer,
   loading,
+  confirmLeave,
 }: ComparisonShellProps) {
   const { closeComparison, goBack, comparisonStack } = useAppStore();
   const info = getComparisonTypeInfo(type);
@@ -47,12 +50,14 @@ export function ComparisonShell({
   const pickerType = isFolder ? "folder" : "file";
 
   const handleHome = useCallback(() => {
+    if (confirmLeave && !confirmLeave()) return;
     closeComparison();
-  }, [closeComparison]);
+  }, [closeComparison, confirmLeave]);
 
   const handleBack = useCallback(() => {
+    if (confirmLeave && !confirmLeave()) return;
     goBack();
-  }, [goBack]);
+  }, [goBack, confirmLeave]);
 
   const canGoBack = comparisonStack.length > 0;
   const mac = isMac();
@@ -61,12 +66,12 @@ export function ComparisonShell({
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey && e.key === "ArrowLeft" && canGoBack) {
         e.preventDefault();
-        goBack();
+        handleBack();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [canGoBack, goBack]);
+  }, [canGoBack, handleBack]);
 
   return (
     <div className="flex flex-col h-full bg-bc-bg text-bc-text">

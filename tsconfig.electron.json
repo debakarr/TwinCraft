@@ -1,0 +1,15 @@
+{
+  // Type-checks the Electron main process (plain ESM JS with // @ts-check).
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["electron/main.mjs"]
+}

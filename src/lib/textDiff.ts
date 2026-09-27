@@ -1,5 +1,13 @@
-import { diffArrays, diffWordsWithSpace } from "diff";
+import { diffArrays, diffWordsWithSpace, type ArrayChange } from "diff";
 import type { CompareResult, DiffLine, InlineDiff, TextCompareOptions } from "@/types";
+
+/**
+ * Wall-clock budget for one line-level diff. Myers is O(N·D): two large,
+ * mostly-different files can otherwise freeze the UI thread for minutes.
+ */
+const DIFF_TIMEOUT_MS = 3000;
+/** Lines longer than this (minified bundles, data blobs) skip word-level highlighting. */
+const MAX_INLINE_DIFF_CHARS = 10_000;
 
 export const defaultTextOptions: TextCompareOptions = {
   ignore_whitespace: false,
@@ -11,6 +19,38 @@ export function toLines(content: string): string[] {
   const lines = content.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
   if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
   return lines;
+}
+
+/**
+ * `diffArrays` with a time budget. When the budget runs out, degrade to a
+ * coarse but still-correct diff: shared prefix and suffix stay equal and
+ * everything between them is one removed + one added block.
+ */
+export function diffLineArrays(a: string[], b: string[]): ArrayChange<string>[] {
+  return diffArrays(a, b, { timeout: DIFF_TIMEOUT_MS }) ?? coarseLineDiff(a, b);
+}
+
+/** Prefix/suffix-only diff: O(N), used when the precise diff is too expensive. */
+export function coarseLineDiff(a: string[], b: string[]): ArrayChange<string>[] {
+  let pre = 0;
+  while (pre < a.length && pre < b.length && a[pre] === b[pre]) pre++;
+  let suf = 0;
+  while (
+    suf < a.length - pre &&
+    suf < b.length - pre &&
+    a[a.length - 1 - suf] === b[b.length - 1 - suf]
+  ) {
+    suf++;
+  }
+  const out: ArrayChange<string>[] = [];
+  const push = (value: string[], added: boolean, removed: boolean) => {
+    if (value.length > 0) out.push({ value, added, removed, count: value.length });
+  };
+  push(a.slice(0, pre), false, false);
+  push(a.slice(pre, a.length - suf), false, true);
+  push(b.slice(pre, b.length - suf), true, false);
+  push(a.slice(a.length - suf), false, false);
+  return out;
 }
 
 function normalize(line: string, opts: TextCompareOptions): string {
@@ -36,7 +76,20 @@ export function computeInlineDiff(
   left: string,
   right: string
 ): { segments: InlineDiff[]; changed: boolean } {
-  const parts = diffWordsWithSpace(left, right);
+  if (left === right) return { segments: [], changed: false };
+  const parts =
+    left.length + right.length <= MAX_INLINE_DIFF_CHARS
+      ? diffWordsWithSpace(left, right, { timeout: 200 })
+      : undefined;
+  if (!parts) {
+    // Too long / too slow for word-level detail: highlight the whole line.
+    return {
+      segments: [
+        { left_start: 0, left_end: left.length, right_start: 0, right_end: right.length, left_text: left, right_text: right },
+      ],
+      changed: true,
+    };
+  }
   const segments: InlineDiff[] = [];
   let lp = 0;
   let rp = 0;
@@ -90,7 +143,7 @@ export function diffText(
   const ops: Op[] = [];
   let lPos = 0;
   let rPos = 0;
-  for (const part of diffArrays(leftCmp, rightCmp)) {
+  for (const part of diffLineArrays(leftCmp, rightCmp)) {
     const n = part.value.length;
     if (part.added) {
       const prev = ops[ops.length - 1];

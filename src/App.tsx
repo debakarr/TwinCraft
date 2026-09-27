@@ -1,3 +1,4 @@
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { useAppStore } from "@/stores/appStore";
 import { Home } from "@/views/Home";
@@ -7,9 +8,11 @@ import { FolderCompareView } from "@/views/FolderCompareView";
 
 export default function App() {
   const activeComparison = useAppStore((s) => s.activeComparison);
+  const closeComparison = useAppStore((s) => s.closeComparison);
 
   return (
     <ThemeProvider>
+      <ErrorBoundary onReset={closeComparison}>
       <div className="h-full w-full">
         {activeComparison === null ? (
           <Home />
@@ -23,6 +26,7 @@ export default function App() {
           <Home />
         )}
       </div>
+      </ErrorBoundary>
     </ThemeProvider>
   );
 }

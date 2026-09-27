@@ -2,7 +2,8 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./index.css";
-import { rehydrateFileStore } from "@/lib/fileStore";
+import { pruneFileStore, rehydrateFileStore } from "@/lib/fileStore";
+import { referencedFileKeys, useAppStore } from "@/stores/appStore";
 
 const rootEl = document.getElementById("root") as HTMLElement;
 
@@ -13,7 +14,11 @@ rootEl.innerHTML =
   '<div style="display:flex;height:100%;align-items:center;justify-content:center;' +
   'font:14px system-ui,sans-serif;color:#6b7280">Restoring session…</div>';
 
-void rehydrateFileStore().finally(() => {
+void rehydrateFileStore()
+  // Reclaim browser storage held by picks nothing can reach anymore.
+  .then(() => pruneFileStore(referencedFileKeys(useAppStore.getState())))
+  .catch(() => {})
+  .finally(() => {
   rootEl.innerHTML = "";
   ReactDOM.createRoot(rootEl).render(
     <React.StrictMode>

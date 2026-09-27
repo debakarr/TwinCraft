@@ -6,45 +6,62 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+# A newer push to the same branch/PR supersedes the running check.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # The Electron binary isn't needed to type-check, test or bundle the renderer.
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
     steps:
       - uses: actions/checkout@v4
+
+      # Version comes from package.json "packageManager".
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: lts/*
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11
+          node-version: 22
+          cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
-      - name: Typecheck
+      - name: Typecheck (renderer + Electron main)
         run: pnpm typecheck
 
       - name: Lint
         run: pnpm lint
 
-      - name: Unit tests (engines)
+      - name: Unit tests
         run: pnpm test:unit
 
-      - name: Build frontend
+      - name: Build
         run: pnpm build
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+      - name: Check production bundle
+        run: |
+          grep -q 'http-equiv="Content-Security-Policy"' dist/index.html
+          grep -qo '\.app-drag{[^}]*}' dist/assets/*.css
 
-      - name: Run UI tests
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: UI tests
         run: pnpm test:e2e
 
-      - name: Upload test results
-        if: always()
+      - name: Upload Playwright report
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report

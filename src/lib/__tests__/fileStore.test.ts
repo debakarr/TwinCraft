@@ -104,3 +104,30 @@ describe("persistence safety without IndexedDB (node)", () => {
     expect(isDeadKey(key)).toBe(false);
   });
 });
+
+describe("pruneFileStore", () => {
+  it("drops entries that nothing references and keeps the rest", async () => {
+    const { pruneFileStore } = await import("../fileStore");
+    const keep = storeFile(makeFile("keep.txt", "k"));
+    const drop = storeFile(makeFile("drop.txt", "d"));
+    await pruneFileStore([keep]);
+    expect(isDeadKey(keep)).toBe(false);
+    expect(isDeadKey(drop)).toBe(true);
+  });
+});
+
+describe("referencedFileKeys", () => {
+  it("collects keys from the active view, back stack and recent sessions only", async () => {
+    const { referencedFileKeys } = await import("@/stores/appStore");
+    const sessions = Array.from({ length: 25 }, (_, i) => ({
+      id: String(i), name: "s", type: "text" as const, left_path: `L${i}`, right_path: `R${i}`, created: 0, modified: 0,
+    }));
+    const keys = referencedFileKeys({
+      activeParams: { left: "A", right: "B", base: "C" },
+      comparisonStack: [{ type: "folder", params: { left: "D", right: "E" } }],
+      sessions,
+    });
+    expect(keys).toEqual(expect.arrayContaining(["A", "B", "C", "D", "E", "L0", "R19"]));
+    expect(keys).not.toContain("L20");
+  });
+});

@@ -140,11 +140,50 @@ interface MockEntry {
 }
 
 /**
- * Read a fixture file from the tests/fixtures directory via Node's fs.
- * This is used in the test files to load fixture content for mocking.
+ * Mock `window.showSaveFilePicker`. Headless Chromium rejects the real one
+ * with AbortError — the same thing a user's Cancel produces — so tests
+ * must choose the behaviour explicitly:
+ *
+ * - "save": resolve with a handle whose writes are captured (see `getSaved`)
+ * - "cancel": reject with AbortError, like dismissing the dialog
+ * - "unsupported": remove the API (Firefox/Safari), forcing the download fallback
+ *
+ * Must be called BEFORE page.goto().
  */
-export function loadFixture(_filename: string): string {
-  // This function is a placeholder — tests should use fs.readFileSync
-  // or import the fixture content directly. Provided for documentation.
-  return "";
+export async function mockSaveFilePicker(
+  page: Page,
+  mode: "save" | "cancel" | "unsupported"
+): Promise<void> {
+  await page.addInitScript((m) => {
+    const w = window as unknown as Record<string, unknown>;
+    w.__saved = [];
+    if (m === "unsupported") {
+      delete w.showSaveFilePicker;
+      return;
+    }
+    w.showSaveFilePicker = async (opts: { suggestedName?: string }) => {
+      if (m === "cancel") throw new DOMException("The user aborted a request.", "AbortError");
+      const name = opts?.suggestedName ?? "untitled.txt";
+      let content = "";
+      return {
+        kind: "file",
+        name,
+        getFile: async () => new File([content], name, { type: "text/plain" }),
+        createWritable: async () => ({
+          write: async (data: string | Blob) => {
+            content = typeof data === "string" ? data : await data.text();
+          },
+          close: async () => {
+            (w.__saved as Array<{ name: string; content: string }>).push({ name, content });
+          },
+          abort: async () => {},
+        }),
+      };
+    };
+  }, mode);
+}
+
+/** Files written through the "save" mock of `mockSaveFilePicker`, in order. */
+export async function getSaved(page: Page): Promise<Array<{ name: string; content: string }>> {
+  return page.evaluate(() => (window as unknown as { __saved: Array<{ name: string; content: string }> }).__saved);
 }

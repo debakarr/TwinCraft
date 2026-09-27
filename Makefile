@@ -32,7 +32,7 @@ lint: ## Run ESLint
 
 ## Testing
 test: ## Run unit tests + Playwright UI tests
-	pnpm test:unit && pnpm test:e2e
+	pnpm test
 
 test-unit: ## Run engine unit tests only (vitest)
 	pnpm test:unit
@@ -62,7 +62,7 @@ dist-mac-open: ## Build macOS dmg+zip and open (macOS only)
 open: ## Build web + run Electron immediately (no installer, works on macOS/Linux)
 	pnpm build && pnpm start
 
-icons: ## Regenerate app icons from public/beyond-compare.svg
+icons: ## Regenerate app icons (build/icon*.png)
 	pnpm icons
 
 probe: ## Launch the real Electron app headlessly and print drag/dark-mode computed styles

@@ -112,4 +112,26 @@ export async function idbPutMeta(key: string, value: unknown): Promise<void> {
   }
 }
 
+/** Best-effort delete of one record by key. Never rejects. */
+export async function idbDelete(store: string, key: IDBValidKey): Promise<void> {
+  const db = await openDb();
+  if (!db) return;
+  try {
+    await tx(db, store, "readwrite", (s) => s.delete(key));
+  } finally {
+    db.close();
+  }
+}
+
+/** Best-effort listing of all primary keys in a store. */
+export async function idbGetAllKeys(store: string): Promise<IDBValidKey[] | undefined> {
+  const db = await openDb();
+  if (!db) return undefined;
+  try {
+    return await tx<IDBValidKey[]>(db, store, "readonly", (s) => s.getAllKeys());
+  } finally {
+    db.close();
+  }
+}
+
 export const idbStores = { ENTRY_STORE, META_STORE };

@@ -1,6 +1,5 @@
-import { diffArrays } from "diff";
 import type { MergeResult, MergeSegment, MergeChangeType } from "@/types";
-import { toLines } from "./textDiff";
+import { diffLineArrays, toLines } from "./textDiff";
 
 interface Hunk {
   bs: number;
@@ -13,7 +12,7 @@ function sideHunks(base: string[], other: string[]): Hunk[] {
   const hunks: Hunk[] = [];
   let bp = 0;
   let sp = 0;
-  for (const part of diffArrays(base, other)) {
+  for (const part of diffLineArrays(base, other)) {
     const n = part.value.length;
     if (part.added || part.removed) {
       const prev = hunks[hunks.length - 1];
@@ -188,7 +187,20 @@ export function mergeThreeWay(
   const conflict_count = segments.filter((s) => !s.resolved).length;
   const total_output_lines = segments.reduce((s, seg) => s + seg.output.length, 0);
 
-  return { segments, conflict_count, total_output_lines };
+  // The final newline is merged like any other change: keep the base's
+  // unless a side changed it (left wins if both changed it differently).
+  const tb = baseContent.endsWith("\n");
+  const tl = leftContent.endsWith("\n");
+  const tr = rightContent.endsWith("\n");
+  const trailing_newline = tl === tb ? tr : tl;
+
+  return { segments, conflict_count, total_output_lines, trailing_newline };
+}
+
+/** Serialize merge output. Unresolved conflicts contribute no lines, so callers must check `conflict_count` first. */
+export function mergedText(result: MergeResult): string {
+  const lines = result.segments.flatMap((s) => s.output);
+  return lines.join("\n") + (result.trailing_newline && lines.length > 0 ? "\n" : "");
 }
 
 export function resolveSegment(

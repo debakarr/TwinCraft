@@ -7,9 +7,12 @@ import {
   copyToSide,
   deleteEntry,
   syncFolders,
+  planSync,
   canWrite,
+  reloadFromDisk,
   type SyncDirection,
   type SyncOutcome,
+  type SyncPlan,
 } from "@/lib/api";
 import { formatBytes, formatTimestamp } from "@/lib/format";
 import { aliveOrEmpty, deadDisplayNames, getDirFile, storeFile } from "@/lib/fileStore";
@@ -56,6 +59,7 @@ export function FolderCompareView() {
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ side: "left" | "right"; entry: FolderEntry } | null>(null);
+  const [confirmSync, setConfirmSync] = useState<{ direction: SyncDirection; plan: SyncPlan } | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortAsc, setSortAsc] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
@@ -220,8 +224,25 @@ export function FolderCompareView() {
     }
   }, [confirmDelete, leftPath, rightPath, runCompare]);
 
+  const handleRefresh = useCallback(async () => {
+    // Re-read both folders through their handles so on-disk changes show up;
+    // without handles (read-only picks) this is a recompare of the snapshot.
+    setLoading(true);
+    await Promise.all([reloadFromDisk(leftPath), reloadFromDisk(rightPath)]);
+    await runCompare(true);
+  }, [leftPath, rightPath, runCompare]);
+
+  const requestSync = useCallback(
+    (direction: SyncDirection) => {
+      if (!result) return;
+      setConfirmSync({ direction, plan: planSync(result, direction) });
+    },
+    [result]
+  );
+
   const handleSync = useCallback(
     async (direction: SyncDirection) => {
+      setConfirmSync(null);
       if (!result) return;
       setLoading(true);
       setError(null);
@@ -353,11 +374,12 @@ export function FolderCompareView() {
   // single file), so directories are excluded here — row buttons already
   // hide copy actions for them. Without this the toolbar buttons were
   // enabled for folders and failed with "not found on source side".
+  const selectedEntry = findSelectedEntry();
   const hasSelectionWithBothSides =
-    !!findSelectedEntry() &&
-    !findSelectedEntry()!.is_directory &&
-    findSelectedEntry()!.status !== "left_only" &&
-    findSelectedEntry()!.status !== "right_only";
+    !!selectedEntry &&
+    !selectedEntry.is_directory &&
+    selectedEntry.status !== "left_only" &&
+    selectedEntry.status !== "right_only";
 
   const gitToggleTitle = options.respect_gitignore
     ? "Respect .gitignore (grey out ignored, collapsed by default)"
@@ -424,12 +446,12 @@ export function FolderCompareView() {
       rightPath={rightPath}
       onLeftPathChange={setLeftPath}
       onRightPathChange={setRightPath}
-      onRefresh={() => runCompare(true)}
+      onRefresh={handleRefresh}
       loading={loading}
       toolbar={
         <>
           <ToolButton
-            title="Compare contents (SHA-256)"
+            title="Compare file contents byte-by-byte (off: size + modified time)"
             active={options.compare_contents}
             onClick={() => updateOptions((o) => ({ ...o, compare_contents: !o.compare_contents }))}
           >
@@ -482,7 +504,7 @@ export function FolderCompareView() {
           <span className="text-xs text-bc-text-muted px-1">Sync:</span>
           <ToolButton
             title="Mirror: make right identical to left"
-            onClick={() => handleSync("mirror")}
+            onClick={() => requestSync("mirror")}
             disabled={!result || loading || !writable}
           >
             <Play size={14} /> Mirror →
@@ -642,6 +664,35 @@ export function FolderCompareView() {
           >
             Cancel
           </button>
+        </div>
+      )}
+      {confirmSync && (
+        <div className="absolute inset-0 bg-black/40 flex items-center justify-center z-30">
+          <div role="dialog" aria-modal="true" className="bg-bc-panel border border-bc-border rounded-lg p-4 max-w-md shadow-xl">
+            <h3 className="font-semibold mb-2">Confirm mirror</h3>
+            <p className="text-sm text-bc-text-muted mb-2">Make the RIGHT folder identical to the LEFT folder:</p>
+            <ul className="text-sm mb-4 list-disc pl-5 space-y-0.5">
+              <li>
+                Copy <span className="font-mono text-bc-text">{confirmSync.plan.copy}</span> file(s) to the right,
+                overwriting existing ones
+              </li>
+              <li className={confirmSync.plan.delete > 0 ? "text-bc-diff" : undefined}>
+                Permanently delete <span className="font-mono">{confirmSync.plan.delete}</span> right-only file(s)
+              </li>
+            </ul>
+            <div className="flex justify-end gap-2">
+              <button onClick={() => setConfirmSync(null)} className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm">
+                Cancel
+              </button>
+              <button
+                onClick={() => handleSync(confirmSync.direction)}
+                disabled={confirmSync.plan.copy + confirmSync.plan.delete === 0}
+                className="rounded-md bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white px-3 py-1.5 text-sm font-medium"
+              >
+                Mirror
+              </button>
+            </div>
+          </div>
         </div>
       )}
       {confirmDelete && (

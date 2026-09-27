@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { RestoreBanner } from "@/components/RestoreBanner";
-import { readFileText, diffText, saveTextToFile, defaultTextOptions } from "@/lib/api";
+import { readFileText, diffText, saveTextToFile, defaultTextOptions, reloadFromDisk } from "@/lib/api";
+import { useUnsavedGuard } from "@/lib/useUnsavedGuard";
 import { copyBlock, copyAll, type CopyDirection } from "@/lib/textOps";
 import { aliveOrEmpty, deadDisplayNames, displayName } from "@/lib/fileStore";
 import { useAppStore } from "@/stores/appStore";
@@ -35,12 +36,21 @@ export function TextCompareView() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [currentDiff, setCurrentDiff] = useState(-1);
-  const [dirty, setDirty] = useState(false);
+  // Tracked per side: saving one side must not hide the other's unsaved edits.
+  const [dirty, setDirty] = useState({ left: false, right: false });
+  const anyDirty = dirty.left || dirty.right;
+  const confirmDiscard = useUnsavedGuard(anyDirty);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [wordWrap, setWordWrap] = useState(false);
   const [options, setOptions] = useState<TextCompareOptions>(defaultTextOptions);
 
   const trailingRef = useRef({ left: false, right: false });
+  // Where each side saves to after a "Save As" created a new file. Kept out
+  // of leftPath/rightPath so saving doesn't trigger a pointless recompare.
+  const saveTargetRef = useRef<{ left?: string; right?: string }>({});
+  useEffect(() => {
+    saveTargetRef.current = {};
+  }, [leftPath, rightPath]);
   const leftScrollRef = useRef<HTMLDivElement>(null);
   const rightScrollRef = useRef<HTMLDivElement>(null);
   const gutterScrollRef = useRef<HTMLDivElement>(null);
@@ -59,7 +69,7 @@ export function TextCompareView() {
       trailingRef.current = { left: leftRaw.endsWith("\n"), right: rightRaw.endsWith("\n") };
       const r = diffText(leftRaw, rightRaw, options);
       setResult(r);
-      setDirty(false);
+      setDirty({ left: false, right: false });
       const first = r.lines.findIndex((l) => l.change_type !== "equal");
       setCurrentDiff(first);
     } catch (e) {
@@ -73,6 +83,22 @@ export function TextCompareView() {
   useEffect(() => {
     if (leftPath && rightPath) runCompare();
   }, [runCompare]);
+
+  // Every action that recompares throws away in-memory edits, so it asks first.
+  const guarded = useCallback(
+    <A extends unknown[]>(fn: (...args: A) => void) =>
+      (...args: A) => {
+        if (confirmDiscard()) fn(...args);
+      },
+    [confirmDiscard]
+  );
+
+  const handleRefresh = useCallback(async () => {
+    if (!confirmDiscard()) return;
+    // Re-read through the retained handles so edits made outside the app show up.
+    await Promise.all([reloadFromDisk(leftPath), reloadFromDisk(rightPath)]);
+    await runCompare();
+  }, [confirmDiscard, leftPath, rightPath, runCompare]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -155,7 +181,7 @@ export function TextCompareView() {
         if (!prev) return prev;
         return copyBlock(prev.lines, rowIndexes, prev.stats, dir);
       });
-      setDirty(true);
+      setDirty((d) => (dir === "left-to-right" ? { ...d, right: true } : { ...d, left: true }));
       setStatusMsg(msg);
     },
     [result]
@@ -186,7 +212,7 @@ export function TextCompareView() {
       });
       if (dir === "left-to-right") trailingRef.current.right = trailingRef.current.left;
       else trailingRef.current.left = trailingRef.current.right;
-      setDirty(true);
+      setDirty((d) => (dir === "left-to-right" ? { ...d, right: true } : { ...d, left: true }));
       setStatusMsg(
         dir === "left-to-right"
           ? "Whole file copied left → right. Save right to persist."
@@ -212,27 +238,23 @@ export function TextCompareView() {
 
   const handleSave = useCallback(
     async (side: "left" | "right") => {
-      const pathKey = side === "left" ? leftPath : rightPath;
+      const pathKey = saveTargetRef.current[side] ?? (side === "left" ? leftPath : rightPath);
       const content = reconstruct(side);
       if (!pathKey || content === null) return;
       try {
         const name = displayName(pathKey);
         const res = await saveTextToFile(pathKey, name, content);
-        setStatusMsg(
-          res.mode === "download"
-            ? `Downloaded ${name}`
-            : `Saved ${name}${dirty ? "" : ""}`
-        );
+        if (res.mode === "cancelled") return;
+        setStatusMsg(res.mode === "download" ? `Downloaded ${name}` : `Saved ${name}`);
         if (res.key) {
-          if (side === "left") setLeftPath(res.key);
-          else setRightPath(res.key);
-          setDirty(false);
+          setDirty((d) => ({ ...d, [side]: false }));
+          if (res.key !== pathKey) saveTargetRef.current[side] = res.key;
         }
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
       }
     },
-    [leftPath, rightPath, reconstruct, dirty]
+    [leftPath, rightPath, reconstruct]
   );
 
   const stats = result?.stats;
@@ -242,10 +264,11 @@ export function TextCompareView() {
       type="text"
       leftPath={leftPath}
       rightPath={rightPath}
-      onLeftPathChange={setLeftPath}
-      onRightPathChange={setRightPath}
-      onRefresh={runCompare}
+      onLeftPathChange={guarded(setLeftPath)}
+      onRightPathChange={guarded(setRightPath)}
+      onRefresh={handleRefresh}
       loading={loading}
+      confirmLeave={confirmDiscard}
       centerActions={
         <>
           <button
@@ -301,30 +324,30 @@ export function TextCompareView() {
           <ToolButton
             title="Ignore whitespace"
             active={options.ignore_whitespace}
-            onClick={() => setOptions((o) => ({ ...o, ignore_whitespace: !o.ignore_whitespace }))}
+            onClick={guarded(() => setOptions((o) => ({ ...o, ignore_whitespace: !o.ignore_whitespace })))}
           >
             <Space size={16} />
           </ToolButton>
           <ToolButton
             title="Ignore case"
             active={options.ignore_case}
-            onClick={() => setOptions((o) => ({ ...o, ignore_case: !o.ignore_case }))}
+            onClick={guarded(() => setOptions((o) => ({ ...o, ignore_case: !o.ignore_case })))}
           >
             <CaseSensitive size={16} />
           </ToolButton>
           <ToolButton
             title="Ignore blank lines"
             active={options.ignore_blank_lines}
-            onClick={() => setOptions((o) => ({ ...o, ignore_blank_lines: !o.ignore_blank_lines }))}
+            onClick={guarded(() => setOptions((o) => ({ ...o, ignore_blank_lines: !o.ignore_blank_lines })))}
           >
             <AlignJustify size={16} />
           </ToolButton>
           <ToolSeparator />
-          <ToolButton title="Save left" onClick={() => handleSave("left")} disabled={!dirty}>
-            <Save size={16} /> L{dirty ? " •" : ""}
+          <ToolButton title="Save left" onClick={() => handleSave("left")} disabled={!dirty.left}>
+            <Save size={16} /> L{dirty.left ? " •" : ""}
           </ToolButton>
-          <ToolButton title="Save right" onClick={() => handleSave("right")} disabled={!dirty}>
-            <Save size={16} /> R{dirty ? " •" : ""}
+          <ToolButton title="Save right" onClick={() => handleSave("right")} disabled={!dirty.right}>
+            <Save size={16} /> R{dirty.right ? " •" : ""}
           </ToolButton>
         </>
       }
@@ -349,7 +372,7 @@ export function TextCompareView() {
       <div className="flex h-full flex-col">
         <RestoreBanner names={unrestorable} />
         <div className="flex-1 overflow-hidden">
-      {error ? (
+      {error && !result ? (
         <div className="flex items-center justify-center h-full text-bc-diff p-4 text-center">
           {error}
         </div>

@@ -1,7 +1,13 @@
 import { test, expect } from "@playwright/test";
-import { mockFilePicker } from "./helpers";
+import { getSaved, mockFilePicker, mockSaveFilePicker } from "./helpers";
 
-async function openTextCompare(page: import("@playwright/test").Page, left: string, right: string) {
+async function openTextCompare(
+  page: import("@playwright/test").Page,
+  left: string,
+  right: string,
+  save: "save" | "cancel" | "unsupported" = "save"
+) {
+  await mockSaveFilePicker(page, save);
   await mockFilePicker(page, [
     { name: "left.txt", content: left },
     { name: "right.txt", content: right },
@@ -49,16 +55,11 @@ test.describe("Text Compare", () => {
     await expect(page.locator("text=Block copied")).toBeVisible();
 
     // save right side and inspect the written file
-    const [download] = await Promise.all([
-      page.waitForEvent("download"),
-      page.locator("button[title='Save right']").click(),
-    ]);
-    expect(download.suggestedFilename()).toBe("right.txt");
-    const os = await import("node:os");
-    const fs = await import("node:fs");
-    const file = os.tmpdir() + "/" + download.suggestedFilename();
-    await download.saveAs(file);
-    expect(fs.readFileSync(file, "utf8")).toBe("L1\nL2\nR3");
+    await page.locator("button[title='Save right']").click();
+    await expect(page.locator("text=Saved right.txt")).toBeVisible();
+    expect(await getSaved(page)).toEqual([{ name: "right.txt", content: "L1\nL2\nR3" }]);
+    // only the right side had edits
+    await expect(page.locator("button[title='Save left']")).toBeDisabled();
   });
 
   test("center gutter arrow copies a single line", async ({ page }) => {
@@ -70,15 +71,9 @@ test.describe("Text Compare", () => {
     await page.locator("button[title='Copy this line left to right']").first().click();
     await expect(page.locator("text=Line copied")).toBeVisible();
 
-    const [download] = await Promise.all([
-      page.waitForEvent("download"),
-      page.locator("button[title='Save right']").click(),
-    ]);
-    const os = await import("node:os");
-    const fs = await import("node:fs");
-    const file = os.tmpdir() + "/gutter-" + download.suggestedFilename();
-    await download.saveAs(file);
-    expect(fs.readFileSync(file, "utf8")).toBe("L1\nL2\nR3");
+    await page.locator("button[title='Save right']").click();
+    await expect(page.locator("text=Saved right.txt")).toBeVisible();
+    expect((await getSaved(page))[0].content).toBe("L1\nL2\nR3");
   });
 
   test("copy whole file left to right makes sides identical and saves exact copy", async ({ page }) => {
@@ -90,14 +85,53 @@ test.describe("Text Compare", () => {
     await page.locator("button[title='Copy whole file left to right']").click();
     await expect(page.locator("text=Whole file copied left")).toBeVisible();
 
+    await page.locator("button[title='Save right']").click();
+    await expect(page.locator("text=Saved right.txt")).toBeVisible();
+    expect((await getSaved(page))[0].content).toBe(leftContent);
+  });
+
+  test("cancelling the save dialog neither downloads nor clears unsaved state", async ({ page }) => {
+    await openTextCompare(page, "L1\nL2", "R1\nL2", "cancel");
+    await expect(page.locator("text=/differences/")).toBeVisible({ timeout: 10000 });
+    await page.locator("button[title='Copy current block left to right']").click();
+
+    let downloaded = false;
+    page.on("download", () => (downloaded = true));
+    await page.locator("button[title='Save right']").click();
+    await page.waitForTimeout(500);
+    expect(downloaded).toBe(false);
+    await expect(page.locator("button[title='Save right']")).toBeEnabled();
+    await expect(page.locator("text=/Saved|Downloaded/")).toHaveCount(0);
+  });
+
+  test("falls back to a download when the save API is unavailable", async ({ page }) => {
+    await openTextCompare(page, "L1\nL2\n", "R1\nL2\n", "unsupported");
+    await expect(page.locator("text=/differences/")).toBeVisible({ timeout: 10000 });
+    await page.locator("button[title='Copy current block left to right']").click();
+
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page.locator("button[title='Save right']").click(),
     ]);
-    const os = await import("node:os");
+    expect(download.suggestedFilename()).toBe("right.txt");
     const fs = await import("node:fs");
-    const file = os.tmpdir() + "/copyall-" + download.suggestedFilename();
+    const file = test.info().outputPath("right.txt");
     await download.saveAs(file);
-    expect(fs.readFileSync(file, "utf8")).toBe(leftContent);
+    expect(fs.readFileSync(file, "utf8")).toBe("L1\nL2\n");
+  });
+
+  test("changing a compare option with unsaved edits asks before discarding them", async ({ page }) => {
+    await openTextCompare(page, "L1\nL2", "R1\nL2");
+    await expect(page.locator("text=/differences/")).toBeVisible({ timeout: 10000 });
+    await page.locator("button[title='Copy current block left to right']").click();
+
+    page.once("dialog", (d) => d.dismiss());
+    await page.locator("button[title='Ignore case']").click();
+    // Dismissed: edits kept, option unchanged
+    await expect(page.locator("button[title='Save right']")).toBeEnabled();
+
+    page.once("dialog", (d) => d.accept());
+    await page.locator("button[title='Ignore case']").click();
+    await expect(page.locator("button[title='Save right']")).toBeDisabled();
   });
 });

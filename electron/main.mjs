@@ -1,11 +1,48 @@
 // @ts-check
-import { app, BrowserWindow, Menu, nativeTheme, shell } from "electron";
+import { app, BrowserWindow, Menu, nativeTheme, session, shell } from "electron";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL;
+// Only honoured in unpackaged (development) runs, so a packaged app can
+// never be pointed at a remote page through the environment.
+const DEV_SERVER_URL = app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL;
+const INDEX_HTML = path.join(__dirname, "..", "dist", "index.html");
+const INDEX_URL = pathToFileURL(INDEX_HTML).href;
+
+/**
+ * Renderer permissions the app actually uses. Electron grants every
+ * permission (camera, mic, geolocation, notifications…) by default.
+ * "fileSystem" backs the File System Access API pickers and write grants.
+ */
+const ALLOWED_PERMISSIONS = new Set(["fileSystem", "clipboard-sanitized-write"]);
+
+/**
+ * True when `url` is the app itself — same dev-server origin, or our own index.html.
+ * @param {string} url
+ */
+function isAppUrl(url) {
+  try {
+    const u = new URL(url);
+    if (DEV_SERVER_URL) return u.origin === new URL(DEV_SERVER_URL).origin;
+    u.hash = "";
+    u.search = "";
+    return u.href === INDEX_URL;
+  } catch {
+    return false;
+  }
+}
+
+/** @param {string} url */
+function openExternalSafely(url) {
+  try {
+    const { protocol } = new URL(url);
+    if (protocol === "https:" || protocol === "http:") void shell.openExternal(url);
+  } catch {
+    // Malformed URL: ignore.
+  }
+}
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
@@ -35,33 +72,27 @@ function createWindow() {
 
   win.once("ready-to-show", () => win.show());
 
-  // Keep the window background in sync with the renderer's light/dark theme.
-  nativeTheme.on("updated", () => {
-    for (const w of BrowserWindow.getAllWindows()) {
-      w.setBackgroundColor(themeBackground());
-    }
-  });
-
   // Open external links in the user's browser, never in-app.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith("http:") || url.startsWith("https:")) {
-      shell.openExternal(url);
-    }
+    openExternalSafely(url);
     return { action: "deny" };
   });
 
-  // Block navigation away from the app content.
+  // Block navigation away from the app content (in-page reloads are fine).
   win.webContents.on("will-navigate", (event, url) => {
-    const appOrigin = DEV_SERVER_URL ?? "file://";
-    if (!url.startsWith(appOrigin)) {
+    if (!isAppUrl(url)) {
       event.preventDefault();
+      openExternalSafely(url);
     }
+  });
+  win.webContents.on("will-redirect", (event, url) => {
+    if (!isAppUrl(url)) event.preventDefault();
   });
 
   if (DEV_SERVER_URL) {
-    win.loadURL(DEV_SERVER_URL);
+    void win.loadURL(DEV_SERVER_URL);
   } else {
-    win.loadFile(path.join(__dirname, "..", "dist", "index.html"));
+    void win.loadFile(INDEX_HTML);
   }
 
   return win;
@@ -110,7 +141,7 @@ function buildMenu() {
       submenu: [
         { role: "reload" },
         { role: "forceReload" },
-        { role: "toggleDevTools" },
+        ...(app.isPackaged ? [] : [{ role: "toggleDevTools" }]),
         { type: "separator" },
         { role: "resetZoom" },
         { role: "zoomIn" },
@@ -133,8 +164,36 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
-// Renderer asks the real OS theme on startup so first paint matches.
+// Defence in depth for every web contents, including any created later.
+app.on("web-contents-created", (_event, contents) => {
+  contents.on("will-attach-webview", (event) => event.preventDefault());
+});
+
+// One instance: a second launch focuses the existing window instead.
+const hasInstanceLock = app.requestSingleInstanceLock();
+if (!hasInstanceLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  });
+}
+
+// Keep window backgrounds in sync with the OS theme (registered once, not per window).
+nativeTheme.on("updated", () => {
+  for (const w of BrowserWindow.getAllWindows()) {
+    w.setBackgroundColor(themeBackground());
+  }
+});
+
 app.whenReady().then(() => {
+  if (!hasInstanceLock) return;
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => {
+    callback(ALLOWED_PERMISSIONS.has(permission));
+  });
+
   buildMenu();
   mainWindow = createWindow();
 

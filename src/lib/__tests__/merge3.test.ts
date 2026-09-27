@@ -93,3 +93,20 @@ describe("mergeThreeWay", () => {
     expect(resolveSegment(r.segments.find((s) => !s.resolved)!, "both")).toEqual(["L1", "R1"]);
   });
 });
+
+describe("merged output serialization", () => {
+  it("keeps the base's trailing newline unless a side changed it", async () => {
+    const { mergeThreeWay, mergedText } = await import("../merge3");
+    expect(mergedText(mergeThreeWay("a\nb\n", "a\nB\n", "a\nb\n"))).toBe("a\nB\n");
+    expect(mergedText(mergeThreeWay("a\n", "a\n", "a"))).toBe("a");
+    expect(mergedText(mergeThreeWay("a", "a", "a\n"))).toBe("a\n");
+    expect(mergedText(mergeThreeWay("a", "a", "a"))).toBe("a");
+  });
+
+  it("reports unresolved conflicts so callers can refuse to save", async () => {
+    const { mergeThreeWay } = await import("../merge3");
+    const r = mergeThreeWay("x\n", "left\n", "right\n");
+    expect(r.conflict_count).toBe(1);
+    expect(r.total_output_lines).toBe(0);
+  });
+});

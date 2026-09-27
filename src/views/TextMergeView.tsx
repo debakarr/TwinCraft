@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { RestoreBanner } from "@/components/RestoreBanner";
-import { mergeFiles, resolveSegment, saveTextToFile } from "@/lib/api";
+import { mergeFiles, reloadFromDisk, resolveSegment, saveTextToFile } from "@/lib/api";
+import { mergedText } from "@/lib/merge3";
+import { useUnsavedGuard } from "@/lib/useUnsavedGuard";
 import { aliveOrEmpty, deadDisplayNames, displayName } from "@/lib/fileStore";
 import { useAppStore } from "@/stores/appStore";
 import type { MergeResult, MergeSegment, MergeChangeType } from "@/types";
@@ -30,6 +32,9 @@ export function TextMergeView() {
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [currentConflict, setCurrentConflict] = useState(-1);
+  // Manual resolutions live only in memory until saved.
+  const [dirty, setDirty] = useState(false);
+  const confirmDiscard = useUnsavedGuard(dirty);
   const scrollRef = useRef<HTMLDivElement>(null);
   const segRefs = useRef<Map<number, HTMLDivElement | null>>(new Map());
 
@@ -41,6 +46,7 @@ export function TextMergeView() {
     try {
       const r = await mergeFiles(basePath, leftPath, rightPath);
       setResult(r);
+      setDirty(false);
       const firstConflict = r.segments.findIndex((s) => !s.resolved);
       setCurrentConflict(firstConflict);
     } catch (e) {
@@ -54,6 +60,16 @@ export function TextMergeView() {
   useEffect(() => {
     if (leftPath && rightPath && basePath) runMerge();
   }, [runMerge]);
+
+  const handleRefresh = useCallback(async () => {
+    if (!confirmDiscard()) return;
+    await Promise.all([basePath, leftPath, rightPath].map((k) => reloadFromDisk(k)));
+    await runMerge();
+  }, [confirmDiscard, basePath, leftPath, rightPath, runMerge]);
+
+  const guardedPath = (set: (v: string) => void) => (v: string) => {
+    if (confirmDiscard()) set(v);
+  };
 
   const conflictSegIdxs = useMemo(() => {
     if (!result) return [];
@@ -95,49 +111,59 @@ export function TextMergeView() {
     [conflictSegIdxs, currentConflict]
   );
 
+  const applyResolution = useCallback(
+    (resolve: (seg: MergeSegment, i: number) => MergeSegment) => {
+      if (!result) return;
+      const segments = result.segments.map(resolve);
+      const unresolved = segments.map((s, i) => (!s.resolved ? i : -1)).filter((i) => i >= 0);
+      setResult({
+        ...result,
+        segments,
+        conflict_count: unresolved.length,
+        total_output_lines: segments.reduce((n, s) => n + s.output.length, 0),
+      });
+      if (unresolved.length > 0 && !unresolved.includes(currentConflict)) {
+        setCurrentConflict(unresolved[0]);
+      }
+      setDirty(true);
+    },
+    [result, currentConflict]
+  );
+
   const handleResolve = useCallback(
     (segIdx: number, choice: ResolveChoice) => {
-      setResult((prev) => {
-        if (!prev) return prev;
-        const segments = [...prev.segments];
-        const seg = segments[segIdx];
-        segments[segIdx] = {
-          ...seg,
-          resolved: true,
-          output: resolveSegment(seg, choice),
-        };
-        const nextConflicts = segments
-          .map((s, i) => (!s.resolved ? i : -1))
-          .filter((i) => i >= 0);
-        if (nextConflicts.length > 0 && !nextConflicts.includes(currentConflict)) {
-          setCurrentConflict(nextConflicts[0]);
-        }
-        return { ...prev, segments, conflict_count: nextConflicts.length };
-      });
+      applyResolution((seg, i) =>
+        i === segIdx ? { ...seg, resolved: true, output: resolveSegment(seg, choice) } : seg
+      );
     },
-    [currentConflict]
+    [applyResolution]
   );
 
   const handleResolveAll = useCallback(
     (choice: Extract<ResolveChoice, "left" | "right">) => {
-      setResult((prev) => {
-        if (!prev) return prev;
-        const segments = prev.segments.map((seg) =>
-          seg.resolved ? seg : { ...seg, resolved: true, output: resolveSegment(seg, choice) }
-        );
-        return { ...prev, segments, conflict_count: 0 };
-      });
+      applyResolution((seg) =>
+        seg.resolved ? seg : { ...seg, resolved: true, output: resolveSegment(seg, choice) }
+      );
       setStatusMsg(`All conflicts resolved with ${choice}`);
     },
-    []
+    [applyResolution]
   );
 
   const handleSave = useCallback(async () => {
     if (!result) return;
-    const content = result.segments.flatMap((s) => s.output).join("\n");
+    // Unresolved conflicts have no output lines — saving now would silently
+    // delete those regions from the file.
+    if (result.conflict_count > 0) {
+      setError(`Resolve ${result.conflict_count} remaining conflict(s) before saving.`);
+      return;
+    }
+    const content = mergedText(result);
     const name = rightPath ? displayName(rightPath) : "merged.txt";
     try {
       const res = await saveTextToFile(rightPath || null, name, content);
+      if (res.mode === "cancelled") return;
+      setError(null);
+      setDirty(false);
       setStatusMsg(
         res.mode === "download"
           ? `Downloaded ${name}`
@@ -157,12 +183,13 @@ export function TextMergeView() {
       type="merge"
       leftPath={leftPath}
       rightPath={rightPath}
-      onLeftPathChange={setLeftPath}
-      onRightPathChange={setRightPath}
+      onLeftPathChange={guardedPath(setLeftPath)}
+      onRightPathChange={guardedPath(setRightPath)}
       basePath={basePath}
-      onBasePathChange={setBasePath}
-      onRefresh={runMerge}
+      onBasePathChange={guardedPath(setBasePath)}
+      onRefresh={handleRefresh}
       loading={loading}
+      confirmLeave={confirmDiscard}
       toolbar={
         <>
           <ToolButton title="Previous unresolved (Alt+↑)" onClick={() => goToConflict("prev")} disabled={conflictSegIdxs.length === 0}>
@@ -184,7 +211,15 @@ export function TextMergeView() {
             All → Right
           </ToolButton>
           <ToolSeparator />
-          <ToolButton title="Save merged output" onClick={handleSave} disabled={!result}>
+          <ToolButton
+            title={
+              result && result.conflict_count > 0
+                ? "Resolve all conflicts before saving"
+                : "Save merged output over the Right file"
+            }
+            onClick={handleSave}
+            disabled={!result || result.conflict_count > 0}
+          >
             <Save size={16} /> Save Output
           </ToolButton>
         </>
@@ -208,7 +243,7 @@ export function TextMergeView() {
       <div className="flex h-full flex-col">
         <RestoreBanner names={unrestorable} />
         <div className="flex-1 overflow-hidden">
-      {error ? (
+      {error && !result ? (
         <div className="flex items-center justify-center h-full text-bc-diff p-4 text-center">
           {error}
         </div>

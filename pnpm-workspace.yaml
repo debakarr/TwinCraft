@@ -1,5 +1,6 @@
 strictDepBuilds: false
 allowBuilds:
   electron: true
-  electron-winstaller: set this to true or false
+  # Squirrel.Windows installer dependency; no Windows target is built.
+  electron-winstaller: false
   esbuild: true

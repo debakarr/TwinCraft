@@ -1,4 +1,4 @@
-import { getStoredEntry, removeStoredEntriesForDir, touchStoredEntry } from "./fileStore";
+import { getDirFile, getStoredEntry, removeStoredEntriesForDir, touchStoredEntry } from "./fileStore";
 import { ensureWriteAccess, isPermissionError, WritePermissionDeniedError } from "./permissions";
 import { buildMatchers, isIgnored } from "./gitignore";
 import type {
@@ -42,7 +42,7 @@ function globToRegExp(pattern: string): RegExp {
     .replace(/\*\*/g, "\u0001")
     .replace(/\*/g, "[^/]*")
     .replace(/\u0001/g, ".*")
-    .replace(/\?/g, ".");
+    .replace(/\?/g, "[^/]");
   return new RegExp(`^${escaped}$`, "i");
 }
 
@@ -76,11 +76,42 @@ function filteredMap(files: Map<string, File>, opts: FolderCompareOptions): Map<
   return out;
 }
 
-async function sha256Hex(buf: ArrayBuffer): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", buf);
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+/** Read size for streaming content comparison — bounds memory per file pair. */
+const COMPARE_CHUNK_BYTES = 4 * 1024 * 1024;
+/** File pairs compared concurrently. */
+const COMPARE_CONCURRENCY = 8;
+
+/**
+ * Byte-for-byte equality, streamed in chunks with early exit, so multi-GB
+ * files never have to fit in memory and the first difference stops the read.
+ * Callers have already checked that sizes match.
+ */
+async function sameContents(l: File, r: File): Promise<boolean> {
+  for (let off = 0; off < l.size; off += COMPARE_CHUNK_BYTES) {
+    const end = Math.min(off + COMPARE_CHUNK_BYTES, l.size);
+    const [a, b] = await Promise.all([
+      l.slice(off, end).arrayBuffer(),
+      r.slice(off, end).arrayBuffer(),
+    ]);
+    const va = new Uint8Array(a);
+    const vb = new Uint8Array(b);
+    for (let i = 0; i < va.length; i++) if (va[i] !== vb[i]) return false;
+  }
+  return true;
+}
+
+/** Run `fn` over `items` with at most `limit` in flight, preserving order. */
+async function mapConcurrent<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
 }
 
 const MTIME_SKEW_MS = 2000;
@@ -99,9 +130,7 @@ async function compareFileStatus(
   if (l.size !== r.size) return "different";
 
   if (opts.compare_contents) {
-    const [lh, rh] = await Promise.all([l.arrayBuffer(), r.arrayBuffer()]);
-    const [lhx, rhx] = await Promise.all([sha256Hex(lh), sha256Hex(rh)]);
-    return lhx === rhx ? "equal" : "different";
+    return (await sameContents(l, r)) ? "equal" : "different";
   }
 
   const lm = l.lastModified ?? 0;
@@ -191,16 +220,13 @@ export async function compareFolders(
     folders_compared: 0,
   };
 
-  for (const [key, l] of leftByNorm) {
-    const r = rightByNorm.get(key);
-    const status = await compareFileStatus(l, r, options);
-    recordFile(key, l, r, status);
-  }
-  for (const [key, r] of rightByNorm) {
-    if (leftByNorm.has(key)) continue;
-    const status = await compareFileStatus(undefined, r, options);
-    recordFile(key, undefined, r, status);
-  }
+  const pairs: Array<[string, File | undefined, File | undefined]> = [];
+  for (const [key, l] of leftByNorm) pairs.push([key, l, rightByNorm.get(key)]);
+  for (const [key, r] of rightByNorm) if (!leftByNorm.has(key)) pairs.push([key, undefined, r]);
+  const statuses = await mapConcurrent(pairs, COMPARE_CONCURRENCY, ([, l, r]) =>
+    compareFileStatus(l, r, options)
+  );
+  pairs.forEach(([key, l, r], i) => recordFile(key, l, r, statuses[i]));
 
   function recordFile(
     key: string,
@@ -285,6 +311,23 @@ export function canWrite(leftKey: string, rightKey: string): boolean {
   );
 }
 
+/**
+ * Map a comparison path (which uses the left side's casing when the compare
+ * is case-insensitive) to the name actually present on this side, so a copy
+ * overwrites "README.md" instead of creating a sibling "Readme.md", and a
+ * delete finds its target on case-sensitive filesystems.
+ */
+function resolveActualPath(files: Map<string, File>, relPath: string): string {
+  if (files.has(relPath)) return relPath;
+  const lower = relPath.toLowerCase();
+  for (const k of files.keys()) {
+    const kl = k.toLowerCase();
+    if (kl === lower) return k;
+    if (kl.startsWith(lower + "/")) return k.slice(0, relPath.length);
+  }
+  return relPath;
+}
+
 async function resolveParentHandle(
   root: FileSystemDirectoryHandle,
   relPath: string,
@@ -299,8 +342,9 @@ async function resolveParentHandle(
   return dir;
 }
 
-async function deleteOnSide(key: string, relPath: string): Promise<void> {
+async function deleteOnSide(key: string, comparePath: string): Promise<void> {
   const data = getDirData(key);
+  const relPath = resolveActualPath(data.files, comparePath);
   if (!data.handle)
     throw new Error("Writing not supported for this folder — use Browse (Chromium) to pick it");
   try {
@@ -330,8 +374,9 @@ export async function deleteEntry(
   await deleteOnSide(side === "left" ? leftKey : rightKey, relPath);
 }
 
-async function writeToSide(key: string, relPath: string, source: File): Promise<void> {
+async function writeToSide(key: string, comparePath: string, source: File): Promise<void> {
   const data = getDirData(key);
+  const relPath = resolveActualPath(data.files, comparePath);
   if (!data.handle)
     throw new Error("Writing not supported for this folder — use Browse (Chromium) to pick it");
   try {
@@ -343,8 +388,15 @@ async function writeToSide(key: string, relPath: string, source: File): Promise<
     const name = relPath.split("/").pop()!;
     const fh = await parent.getFileHandle(name, { create: true });
     const writable = await fh.createWritable();
-    await writable.write(await source.arrayBuffer());
-    await writable.close();
+    try {
+      // Passing the Blob lets the browser stream it; the target is only
+      // replaced on close(), so an aborted write leaves it untouched.
+      await writable.write(source);
+      await writable.close();
+    } catch (e) {
+      await writable.abort().catch(() => {});
+      throw e;
+    }
   } catch (e) {
     if (isPermissionError(e)) {
       throw e instanceof WritePermissionDeniedError ? e : new WritePermissionDeniedError(data.name);
@@ -363,7 +415,7 @@ export async function copyToSide(
 ): Promise<void> {
   const srcKey = direction === "left-to-right" ? leftKey : rightKey;
   const dstKey = direction === "left-to-right" ? rightKey : leftKey;
-  const src = getDirData(srcKey).files.get(relPath);
+  const src = getDirFile(srcKey, relPath);
   if (!src) throw new Error(`"${relPath}" not found on source side`);
   await writeToSide(dstKey, relPath, src);
 }
@@ -376,6 +428,52 @@ export interface SyncOutcome {
 }
 
 export type SyncDirection = "left-to-right" | "right-to-left" | "mirror";
+
+type SyncAction = "copyLR" | "copyRL" | "deleteR" | "skip" | "conflict";
+
+function syncActionFor(status: FileStatus, direction: SyncDirection): SyncAction {
+  if (status === "equal") return "skip";
+  switch (direction) {
+    case "left-to-right":
+      if (status === "right_only" || status === "right_newer") return "conflict";
+      return "copyLR";
+    case "right-to-left":
+      if (status === "left_only" || status === "left_newer") return "conflict";
+      return "copyRL";
+    case "mirror":
+      return status === "right_only" ? "deleteR" : "copyLR";
+  }
+}
+
+function syncFiles(result: FolderCompareResult): FolderEntry[] {
+  const files: FolderEntry[] = [];
+  const walk = (entries: FolderEntry[]) => {
+    for (const e of entries) {
+      if (!e.is_directory) files.push(e);
+      walk(e.children);
+    }
+  };
+  walk(result.entries);
+  return files;
+}
+
+export interface SyncPlan {
+  copy: number;
+  delete: number;
+  conflicts: number;
+}
+
+/** What `syncFolders` would do, without touching disk — for confirmation prompts. */
+export function planSync(result: FolderCompareResult, direction: SyncDirection): SyncPlan {
+  const plan: SyncPlan = { copy: 0, delete: 0, conflicts: 0 };
+  for (const e of syncFiles(result)) {
+    const a = syncActionFor(e.status, direction);
+    if (a === "copyLR" || a === "copyRL") plan.copy++;
+    else if (a === "deleteR") plan.delete++;
+    else if (a === "conflict") plan.conflicts++;
+  }
+  return plan;
+}
 
 export async function syncFolders(
   result: FolderCompareResult,
@@ -390,33 +488,8 @@ export async function syncFolders(
     errors: [],
   };
 
-  const files: FolderEntry[] = [];
-  const walk = (entries: FolderEntry[]) => {
-    for (const e of entries) {
-      if (!e.is_directory) files.push(e);
-      walk(e.children);
-    }
-  };
-  walk(result.entries);
-
-  const actionFor = (status: FileStatus): "copyLR" | "copyRL" | "deleteR" | "skip" | "conflict" => {
-    if (status === "equal") return "skip";
-    switch (direction) {
-      case "left-to-right":
-        if (status === "right_only") return "conflict";
-        if (status === "right_newer") return "conflict";
-        return "copyLR";
-      case "right-to-left":
-        if (status === "left_only") return "conflict";
-        if (status === "left_newer") return "conflict";
-        return "copyRL";
-      case "mirror":
-        return status === "right_only" ? "deleteR" : "copyLR";
-    }
-  };
-
-  for (const entry of files) {
-    const action = actionFor(entry.status);
+  for (const entry of syncFiles(result)) {
+    const action = syncActionFor(entry.status, direction);
     try {
       if (action === "copyLR") {
         await copyToSide("left-to-right", leftKey, rightKey, entry.relative_path);
@@ -431,7 +504,7 @@ export async function syncFolders(
         outcome.skipped_conflicts++;
       }
     } catch (e) {
-      outcome.errors.push(`${entry.relative_path}: ${String(e)}`);
+      outcome.errors.push(`${entry.relative_path}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
   return outcome;
