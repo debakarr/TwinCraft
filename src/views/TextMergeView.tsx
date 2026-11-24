@@ -1,6 +1,14 @@
 import { useState, useEffect, useRef, useCallback, useMemo, useId } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import {
+  buildMergeRows,
+  MergeRowView,
+  VirtualRows,
+  type MergeResolveChoice,
+  type MergeRow,
+  type VirtualRowsHandle,
+} from "@/components/virtual";
 import { reloadFromDisk, resolveSegment, saveTextToFile } from "@/lib/api";
 import { mergedText } from "@/lib/merge3";
 import { isWorkerCrashedError, startMerge3Job, useJobRunner } from "@/lib/jobs";
@@ -9,16 +17,9 @@ import { aliveOrEmpty, deadDisplayNames, displayName } from "@/lib/fileStore";
 import { makeSessionInput, type ViewProps } from "@/lib/views";
 import { assertSessionUnlocked, registerTabSaveHandler } from "@/lib/sessions";
 import { useAppStore } from "@/stores/appStore";
-import type { MergeResult, MergeSegment, MergeChangeType } from "@/types";
-import {
-  ChevronUp,
-  ChevronDown,
-  Save,
-  CornerDownLeft,
-} from "lucide-react";
+import type { MergeResult, MergeSegment } from "@/types";
+import { ChevronUp, ChevronDown, Save, WrapText } from "lucide-react";
 import { clsx } from "clsx";
-
-type ResolveChoice = "left" | "right" | "base" | "both";
 
 export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const fontSize = useAppStore((s) => s.fontSize);
@@ -43,11 +44,21 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [currentConflict, setCurrentConflict] = useState(-1);
+  const [activeRow, setActiveRow] = useState(-1);
+  const [wordWrap, setWordWrap] = useState(() => Boolean(session.options?.wordWrap));
+  const [layoutApproximate, setLayoutApproximate] = useState(false);
   // Manual resolutions live only in memory until saved.
   const [dirty, setDirty] = useState(false);
   const confirmDiscard = useUnsavedGuard(dirty);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const segRefs = useRef<Map<number, HTMLDivElement | null>>(new Map());
+  const virtualRef = useRef<VirtualRowsHandle>(null);
+
+  const lineHeight = fontSize * 1.5;
+
+  const mergeBundle = useMemo(
+    () => (result ? buildMergeRows(result.segments, lineHeight) : null),
+    [result, lineHeight]
+  );
+  const rows = mergeBundle?.rows ?? [];
 
   const runMerge = useCallback(
     async (force = false) => {
@@ -68,6 +79,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
         setDirty(false);
         const firstConflict = r.segments.findIndex((s) => !s.resolved);
         setCurrentConflict(firstConflict);
+        setActiveRow(r.segments.length > 0 ? 0 : -1);
       } catch (e) {
         if (isWorkerCrashedError(e)) {
           setError("Comparison worker stopped unexpectedly. Click Refresh to retry.");
@@ -103,24 +115,18 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
       }
     };
 
+  const toggleWordWrap = useCallback(() => {
+    setWordWrap((prev) => {
+      const next = !prev;
+      onUpdateSession({ options: { wordWrap: next } });
+      return next;
+    });
+  }, [onUpdateSession]);
+
   const conflictSegIdxs = useMemo(() => {
     if (!result) return [];
     return result.segments.map((s, i) => (!s.resolved ? i : -1)).filter((i) => i >= 0);
   }, [result]);
-
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.altKey && e.key === "ArrowDown") {
-        e.preventDefault();
-        goToConflict("next");
-      } else if (e.altKey && e.key === "ArrowUp") {
-        e.preventDefault();
-        goToConflict("prev");
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  });
 
   const goToConflict = useCallback(
     (dir: "next" | "prev") => {
@@ -134,42 +140,59 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
           conflictSegIdxs[conflictSegIdxs.length - 1];
       }
       setCurrentConflict(idx);
-      requestAnimationFrame(() => {
-        const el = segRefs.current.get(idx);
-        const sc = scrollRef.current;
-        if (el && sc) sc.scrollTop = el.offsetTop - sc.clientHeight / 3;
-      });
+      const rowIdx = mergeBundle?.segmentFirstRow[idx];
+      if (rowIdx !== undefined) {
+        setActiveRow(rowIdx);
+        virtualRef.current?.scrollToIndex(rowIdx, "center");
+      }
     },
-    [conflictSegIdxs, currentConflict]
+    [conflictSegIdxs, currentConflict, mergeBundle]
   );
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.altKey && e.key === "ArrowDown") {
+        e.preventDefault();
+        goToConflict("next");
+      } else if (e.altKey && e.key === "ArrowUp") {
+        e.preventDefault();
+        goToConflict("prev");
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [goToConflict]);
 
   const applyResolution = useCallback(
     (resolve: (seg: MergeSegment, i: number) => MergeSegment) => {
-      if (!result) return;
+      const current = resultRef.current;
+      if (!current) return;
       try {
         assertSessionUnlocked(session.readOnly);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
         return;
       }
-      const segments = result.segments.map(resolve);
+      const segments = current.segments.map(resolve);
       const unresolved = segments.map((s, i) => (!s.resolved ? i : -1)).filter((i) => i >= 0);
       setResult({
-        ...result,
+        ...current,
         segments,
         conflict_count: unresolved.length,
         total_output_lines: segments.reduce((n, s) => n + s.output.length, 0),
       });
       if (unresolved.length > 0 && !unresolved.includes(currentConflict)) {
         setCurrentConflict(unresolved[0]);
+      } else if (unresolved.length === 0) {
+        setCurrentConflict(-1);
       }
       setDirty(true);
     },
-    [result, currentConflict, session.readOnly]
+    [currentConflict, session.readOnly]
   );
 
   const handleResolve = useCallback(
-    (segIdx: number, choice: ResolveChoice) => {
+    (segIdx: number, choice: MergeResolveChoice) => {
       applyResolution((seg, i) =>
         i === segIdx ? { ...seg, resolved: true, output: resolveSegment(seg, choice) } : seg
       );
@@ -178,7 +201,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   );
 
   const handleResolveAll = useCallback(
-    (choice: Extract<ResolveChoice, "left" | "right">) => {
+    (choice: Extract<MergeResolveChoice, "left" | "right">) => {
       applyResolution((seg) =>
         seg.resolved ? seg : { ...seg, resolved: true, output: resolveSegment(seg, choice) }
       );
@@ -228,7 +251,38 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
     return registerTabSaveHandler(activeTabId, handleSave);
   }, [activeTabId, handleSave]);
 
-  const lineHeight = fontSize * 1.5;
+  const handleSelectRow = useCallback((rowIndex: number) => {
+    setActiveRow(rowIndex);
+  }, []);
+
+  const renderMergeRow = useCallback(
+    (row: MergeRow, index: number, meta: { isActive: boolean }) => (
+      <MergeRowView
+        row={row}
+        index={index}
+        fontSize={fontSize}
+        lineHeight={lineHeight}
+        wordWrap={wordWrap}
+        isCurrentConflict={currentConflict === row.segIdx && !row.resolved}
+        isActive={meta.isActive}
+        onResolve={handleResolve}
+        onSelectRow={handleSelectRow}
+      />
+    ),
+    [fontSize, lineHeight, wordWrap, currentConflict, handleResolve, handleSelectRow]
+  );
+
+  const activeConflictPosition =
+    currentConflict >= 0 ? conflictSegIdxs.indexOf(currentConflict) : -1;
+
+  const liveAnnouncement =
+    !result
+      ? ""
+      : conflictSegIdxs.length === 0
+        ? "All conflicts resolved"
+        : activeConflictPosition >= 0
+          ? `Conflict ${activeConflictPosition + 1} of ${conflictSegIdxs.length}`
+          : `${conflictSegIdxs.length} conflicts remaining`;
 
   return (
     <ComparisonShell
@@ -256,7 +310,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
           </ToolButton>
           <span className="text-xs text-bc-text-muted px-1">
             {conflictSegIdxs.length > 0
-              ? `${conflictSegIdxs.indexOf(Math.max(currentConflict, 0)) >= 0 ? conflictSegIdxs.indexOf(currentConflict) + 1 : "–"}/${conflictSegIdxs.length} unresolved`
+              ? `${activeConflictPosition >= 0 ? activeConflictPosition + 1 : "–"}/${conflictSegIdxs.length} unresolved`
               : "No unresolved conflicts"}
           </span>
           <ToolSeparator />
@@ -265,6 +319,10 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
           </ToolButton>
           <ToolButton title="Resolve all with right" onClick={() => handleResolveAll("right")} disabled={conflictSegIdxs.length === 0}>
             All → Right
+          </ToolButton>
+          <ToolSeparator />
+          <ToolButton title="Toggle word wrap" active={wordWrap} onClick={toggleWordWrap}>
+            <WrapText size={16} />
           </ToolButton>
           <ToolSeparator />
           <ToolButton
@@ -292,6 +350,14 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
               {result.degraded && (
                 <span className="text-amber-600 dark:text-amber-400">Approximate diff</span>
               )}
+              {layoutApproximate && (
+                <span
+                  data-testid="layout-approximate-hint"
+                  className="text-amber-600 dark:text-amber-400"
+                >
+                  Layout approximate while scrolling
+                </span>
+              )}
             </>
           )}
           {statusMsg && <span className="text-bc-equal">{statusMsg}</span>}
@@ -300,162 +366,50 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
       }
     >
       <div className="flex h-full flex-col">
+        <span className="sr-only" aria-live="polite" data-testid="merge-live-region">
+          {liveAnnouncement}
+        </span>
         <RestoreBanner names={unrestorable} />
         <div className="flex-1 overflow-hidden">
-      {error && !result ? (
-        <div className="flex items-center justify-center h-full text-bc-diff p-4 text-center">
-          {error}
-        </div>
-      ) : !result ? (
-        <div className="flex items-center justify-center h-full text-bc-text-muted">
-          {job.running ? "Merging..." : "Select base, left and right files"}
-        </div>
-      ) : (
-        <MergeGrid
-          segments={result.segments}
-          currentConflict={currentConflict}
-          onResolve={handleResolve}
-          fontSize={fontSize}
-          lineHeight={lineHeight}
-          registerRef={(i, el) => segRefs.current.set(i, el)}
-        />
-      )}
+          {error && !result ? (
+            <div className="flex items-center justify-center h-full text-bc-diff p-4 text-center">
+              {error}
+            </div>
+          ) : !result ? (
+            <div className="flex items-center justify-center h-full text-bc-text-muted">
+              {job.running ? "Merging..." : "Select base, left and right files"}
+            </div>
+          ) : (
+            <div className="h-full flex flex-col overflow-hidden">
+              <div className="flex border-b border-bc-border bg-bc-panel shrink-0 text-xs font-semibold text-bc-text-muted uppercase tracking-wide">
+                <div className="w-1/4 px-2 py-1">Left</div>
+                <div className="w-1/5 px-2 py-1 border-l border-bc-border/40">Base</div>
+                <div className="w-1/4 px-2 py-1 border-l border-bc-border/40">Right</div>
+                <div className="flex-1 px-2 py-1 border-l border-bc-border/40">Output</div>
+              </div>
+              <div className="flex-1 min-h-0 overflow-hidden" style={{ fontFamily: "var(--font-mono)" }}>
+                <VirtualRows
+                  ref={virtualRef}
+                  rows={rows}
+                  rowHeight={lineHeight}
+                  overscan={8}
+                  variableHeight={wordWrap}
+                  measureResetKey={fontSize}
+                  renderRow={renderMergeRow}
+                  onApproximateChange={setLayoutApproximate}
+                  colCount={4}
+                  ariaLabel="Three-way text merge"
+                  activeIndex={activeRow}
+                  onActiveIndexChange={setActiveRow}
+                  testId="text-merge-grid"
+                />
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </ComparisonShell>
   );
-}
-
-interface MergeGridProps {
-  segments: MergeSegment[];
-  currentConflict: number;
-  onResolve: (segIdx: number, choice: ResolveChoice) => void;
-  fontSize: number;
-  lineHeight: number;
-  registerRef: (idx: number, el: HTMLDivElement | null) => void;
-}
-
-function segmentColor(t: MergeChangeType): string {
-  switch (t) {
-    case "stable":
-      return "";
-    case "left_changed":
-      return "diff-modified-left";
-    case "right_changed":
-      return "diff-added-right";
-    case "both_same":
-      return "bg-emerald-50 dark:bg-emerald-950/20";
-    case "conflict":
-      return "conflict-line";
-  }
-}
-
-function MergeGrid({ segments, currentConflict, onResolve, fontSize, lineHeight, registerRef }: MergeGridProps) {
-  return (
-    <div className="h-full flex flex-col overflow-hidden">
-      <div className="flex border-b border-bc-border bg-bc-panel shrink-0 text-xs font-semibold text-bc-text-muted uppercase tracking-wide">
-        <div className="w-1/4 px-2 py-1">Left</div>
-        <div className="w-1/5 px-2 py-1 border-l border-bc-border/40">Base</div>
-        <div className="w-1/4 px-2 py-1 border-l border-bc-border/40">Right</div>
-        <div className="flex-1 px-2 py-1 border-l border-bc-border/40">Output</div>
-      </div>
-      <div className="flex-1 overflow-auto" style={{ fontFamily: "var(--font-mono)" }}>
-        {segments.map((seg, i) => (
-          <SegmentRow
-            key={i}
-            seg={seg}
-            segIdx={i}
-            isCurrent={currentConflict === i && !seg.resolved}
-            onResolve={onResolve}
-            fontSize={fontSize}
-            lineHeight={lineHeight}
-            registerRef={registerRef}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-interface SegmentRowProps {
-  seg: MergeSegment;
-  segIdx: number;
-  isCurrent: boolean;
-  onResolve: (segIdx: number, choice: ResolveChoice) => void;
-  fontSize: number;
-  lineHeight: number;
-  registerRef: (idx: number, el: HTMLDivElement | null) => void;
-}
-
-function SegmentRow({ seg, segIdx, isCurrent, onResolve, fontSize, lineHeight, registerRef }: SegmentRowProps) {
-  const bg = segmentColor(seg.change_type);
-  const needsResolution = !seg.resolved;
-
-  return (
-    <div
-      ref={(el) => registerRef(segIdx, el)}
-      className={clsx("flex border-b border-bc-border/30", bg, isCurrent && "ring-1 ring-inset ring-bc-blue/50")}
-      data-testid={`segment-${seg.change_type}`}
-    >
-      <div className="w-1/4 shrink-0 border-r border-bc-border/40 overflow-hidden">
-        {renderSideLines(seg.left_lines, seg.left_start, lineHeight, fontSize)}
-      </div>
-      <div className="w-1/5 shrink-0 border-r border-bc-border/40 overflow-hidden">
-        {renderSideLines(seg.base_lines, seg.base_start, lineHeight, fontSize)}
-      </div>
-      <div className="w-1/4 shrink-0 border-r border-bc-border/40 overflow-hidden">
-        {renderSideLines(seg.right_lines, seg.right_start, lineHeight, fontSize)}
-      </div>
-      <div className="flex-1 min-w-0 relative">
-        {seg.output.length > 0 ? (
-          renderSideLines(seg.output, null, lineHeight, fontSize)
-        ) : needsResolution ? (
-          <div className="px-2 py-2 flex flex-wrap items-center gap-2">
-            <span className="text-xs text-bc-conflict font-medium">CONFLICT</span>
-            {(["left", "base", "right", "both"] as const).map((choice) => (
-              <button
-                key={choice}
-                onClick={() => onResolve(segIdx, choice)}
-                className="toolbar-btn rounded px-2 py-0.5 text-xs border border-bc-border hover:border-bc-blue"
-              >
-                Take {choice === "base" ? "Base" : choice === "both" ? "Both" : choice === "left" ? "Left" : "Right"}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="px-2 py-2 text-xs text-bc-text-muted italic">empty</div>
-        )}
-        {seg.resolved && seg.change_type !== "stable" && (
-          <div className="px-2 pb-1 text-[10px] text-bc-equal flex items-center gap-1">
-            <CornerDownLeft size={10} /> resolved ({seg.output.length} lines)
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function renderSideLines(
-  lines: string[],
-  startNum: number | null,
-  lineHeight: number,
-  _fontSize: number
-): React.ReactNode {
-  if (lines.length === 0) {
-    return (
-      <div className="px-2 select-none" style={{ lineHeight: `${lineHeight}px` }}>
-        <span className="text-bc-text-muted/25">·</span>
-      </div>
-    );
-  }
-  return lines.map((text, k) => (
-    <div key={k} className="px-2 whitespace-pre-wrap break-all" style={{ lineHeight: `${lineHeight}px` }}>
-      <span className="select-none text-bc-text-muted/50 inline-block w-7 text-right pr-1.5 text-[0.72em] align-top">
-        {startNum !== null ? startNum + k + 1 : ""}
-      </span>
-      {text === "" ? "\u00a0" : text}
-    </div>
-  ));
 }
 
 export default TextMergeView;

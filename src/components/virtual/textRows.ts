@@ -1,0 +1,280 @@
+import type { DiffLine, InlineDiff, MergeChangeType, MergeSegment } from "@/types";
+
+export type TextRowKind = "equal" | "inserted" | "deleted" | "modified" | "spacer";
+
+export interface TextRow {
+  /** Stable key: `${changeType}:${leftLineNo}:${rightLineNo}` (disambiguated only on collision). */
+  key: string;
+  kind: TextRowKind;
+  leftLineNo: number | null;
+  rightLineNo: number | null;
+  left: string | null;
+  right: string | null;
+  inlineDiffs: InlineDiff[];
+  /** Height in px; equal to lineHeight unless word wrap measured otherwise. */
+  height: number;
+}
+
+export interface TextRowsBundle {
+  rows: TextRow[];
+  /** Longest line character count on the left pane (for horizontal scrollbar extent). */
+  maxLeftChars: number;
+  /** Longest line character count on the right pane (for horizontal scrollbar extent). */
+  maxRightChars: number;
+}
+
+/**
+ * Pure row key for a diff line: `${changeType}:${leftLineNo}:${rightLineNo}`.
+ */
+export function rowKeyForDiffLine(line: DiffLine): string {
+  return `${line.change_type}:${line.line_number_left}:${line.line_number_right}`;
+}
+
+/**
+ * Pure conversion from `DiffLine[]` to virtualizable `TextRow[]`.
+ * Runs in a single linear pass with pre-allocated storage so 1,000,000 rows
+ * stay well inside the first-paint budget.
+ */
+export function buildRows(lines: DiffLine[], lineHeight: number): TextRow[] {
+  const n = lines.length;
+  const rows = new Array<TextRow>(n);
+  let prevKey = "";
+  for (let i = 0; i < n; i++) {
+    const line = lines[i];
+    const baseKey = `${line.change_type}:${line.line_number_left}:${line.line_number_right}`;
+    const key = baseKey === prevKey ? `${baseKey}#${i}` : baseKey;
+    prevKey = baseKey;
+    rows[i] = {
+      key,
+      kind: line.change_type,
+      leftLineNo: line.line_number_left,
+      rightLineNo: line.line_number_right,
+      left: line.left_content,
+      right: line.right_content,
+      inlineDiffs: line.inline_diffs,
+      height: lineHeight,
+    };
+  }
+  return rows;
+}
+
+/**
+ * Same as `buildRows`, also computing max line lengths per side in the same pass
+ * to size horizontal scrollbars without a second O(N) traversal.
+ */
+export function buildRowsWithMetrics(lines: DiffLine[], lineHeight: number): TextRowsBundle {
+  const n = lines.length;
+  const rows = new Array<TextRow>(n);
+  let maxLeftChars = 0;
+  let maxRightChars = 0;
+  let prevKey = "";
+  for (let i = 0; i < n; i++) {
+    const line = lines[i];
+    const baseKey = `${line.change_type}:${line.line_number_left}:${line.line_number_right}`;
+    const key = baseKey === prevKey ? `${baseKey}#${i}` : baseKey;
+    prevKey = baseKey;
+    const left = line.left_content;
+    const right = line.right_content;
+    if (left !== null && left.length > maxLeftChars) maxLeftChars = left.length;
+    if (right !== null && right.length > maxRightChars) maxRightChars = right.length;
+    rows[i] = {
+      key,
+      kind: line.change_type,
+      leftLineNo: line.line_number_left,
+      rightLineNo: line.line_number_right,
+      left,
+      right,
+      inlineDiffs: line.inline_diffs,
+      height: lineHeight,
+    };
+  }
+  return { rows, maxLeftChars, maxRightChars };
+}
+
+/** Contiguous range `[start, end]` (inclusive) of non-equal rows. */
+export interface DiffGroup {
+  start: number;
+  end: number;
+}
+
+/**
+ * Group contiguous changed rows into compact `[start, end]` ranges.
+ * O(N) time and O(groups) memory (avoids allocating per-row arrays on huge diffs).
+ */
+export function buildDiffGroups(lines: DiffLine[]): DiffGroup[] {
+  const groups: DiffGroup[] = [];
+  let start = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].change_type !== "equal") {
+      if (start === -1) start = i;
+    } else if (start !== -1) {
+      groups.push({ start, end: i - 1 });
+      start = -1;
+    }
+  }
+  if (start !== -1) {
+    groups.push({ start, end: lines.length - 1 });
+  }
+  return groups;
+}
+
+/**
+ * Binary search for the diff group containing `rowIndex`, or `-1` if none.
+ */
+export function findDiffGroupIndex(groups: DiffGroup[], rowIndex: number): number {
+  if (rowIndex < 0 || groups.length === 0) return -1;
+  let lo = 0;
+  let hi = groups.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    const g = groups[mid];
+    if (rowIndex < g.start) {
+      hi = mid - 1;
+    } else if (rowIndex > g.end) {
+      lo = mid + 1;
+    } else {
+      return mid;
+    }
+  }
+  return -1;
+}
+
+export type MergeRowKind = "line" | "conflict-controls" | "resolved-footer" | "empty";
+
+export interface MergeRow {
+  key: string;
+  kind: MergeRowKind;
+  segIdx: number;
+  changeType: MergeChangeType;
+  resolved: boolean;
+  isFirstInSegment: boolean;
+  isLastInSegment: boolean;
+  leftLineNo: number | null;
+  baseLineNo: number | null;
+  rightLineNo: number | null;
+  left: string | null;
+  base: string | null;
+  right: string | null;
+  output: string | null;
+  outputCount: number;
+  height: number;
+}
+
+export interface MergeRowsBundle {
+  rows: MergeRow[];
+  /** Maps `segIdx` -> index of its first row in `rows` (for O(1) conflict jumps). */
+  segmentFirstRow: number[];
+}
+
+/**
+ * Flatten `MergeSegment[]` into line-granularity `MergeRow[]` so large stable or
+ * changed segments are fully virtualized across all four panes.
+ */
+export function buildMergeRows(
+  segments: MergeSegment[],
+  lineHeight: number,
+  conflictBarHeight: number = Math.max(lineHeight, 36)
+): MergeRowsBundle {
+  const rows: MergeRow[] = [];
+  const segmentFirstRow = new Array<number>(segments.length);
+
+  for (let segIdx = 0; segIdx < segments.length; segIdx++) {
+    const seg = segments[segIdx];
+    segmentFirstRow[segIdx] = rows.length;
+
+    const lLen = seg.left_lines.length;
+    const bLen = seg.base_lines.length;
+    const rLen = seg.right_lines.length;
+    const oLen = seg.output.length;
+    const lineCount = Math.max(lLen, bLen, rLen, oLen);
+    const startIdx = rows.length;
+
+    if (!seg.resolved) {
+      rows.push({
+        key: `merge:${segIdx}:controls`,
+        kind: "conflict-controls",
+        segIdx,
+        changeType: seg.change_type,
+        resolved: false,
+        isFirstInSegment: true,
+        isLastInSegment: lineCount === 0,
+        leftLineNo: null,
+        baseLineNo: null,
+        rightLineNo: null,
+        left: null,
+        base: null,
+        right: null,
+        output: null,
+        outputCount: 0,
+        height: conflictBarHeight,
+      });
+    }
+
+    if (lineCount === 0 && seg.resolved) {
+      rows.push({
+        key: `merge:${segIdx}:empty`,
+        kind: "empty",
+        segIdx,
+        changeType: seg.change_type,
+        resolved: true,
+        isFirstInSegment: rows.length === startIdx,
+        isLastInSegment: seg.change_type === "stable",
+        leftLineNo: null,
+        baseLineNo: null,
+        rightLineNo: null,
+        left: null,
+        base: null,
+        right: null,
+        output: null,
+        outputCount: 0,
+        height: lineHeight,
+      });
+    } else {
+      for (let k = 0; k < lineCount; k++) {
+        rows.push({
+          key: `merge:${segIdx}:line:${k}`,
+          kind: "line",
+          segIdx,
+          changeType: seg.change_type,
+          resolved: seg.resolved,
+          isFirstInSegment: rows.length === startIdx,
+          isLastInSegment: false,
+          leftLineNo: k < lLen && seg.left_start !== null ? seg.left_start + k + 1 : null,
+          baseLineNo: k < bLen && seg.base_start !== null ? seg.base_start + k + 1 : null,
+          rightLineNo: k < rLen && seg.right_start !== null ? seg.right_start + k + 1 : null,
+          left: k < lLen ? seg.left_lines[k] : null,
+          base: k < bLen ? seg.base_lines[k] : null,
+          right: k < rLen ? seg.right_lines[k] : null,
+          output: k < oLen ? seg.output[k] : null,
+          outputCount: oLen,
+          height: lineHeight,
+        });
+      }
+    }
+
+    if (seg.resolved && seg.change_type !== "stable") {
+      rows.push({
+        key: `merge:${segIdx}:resolved`,
+        kind: "resolved-footer",
+        segIdx,
+        changeType: seg.change_type,
+        resolved: true,
+        isFirstInSegment: rows.length === startIdx,
+        isLastInSegment: true,
+        leftLineNo: null,
+        baseLineNo: null,
+        rightLineNo: null,
+        left: null,
+        base: null,
+        right: null,
+        output: null,
+        outputCount: oLen,
+        height: lineHeight,
+      });
+    } else if (rows.length > startIdx) {
+      rows[rows.length - 1].isLastInSegment = true;
+    }
+  }
+
+  return { rows, segmentFirstRow };
+}
