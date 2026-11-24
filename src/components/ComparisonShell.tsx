@@ -1,20 +1,20 @@
 import { useAppStore } from "@/stores/appStore";
-import { getComparisonTypeInfo } from "@/components/comparisonTypes";
+import { getView, type ViewKind } from "@/lib/views";
+import { ViewIcon } from "@/components/ViewIcon";
 import { PathPicker } from "@/components/PathPicker";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { isMac } from "@/lib/platform";
-import { Home as HomeIcon, RefreshCw, ArrowLeft } from "lucide-react";
-import type { ComparisonType } from "@/types";
+import { Home as HomeIcon, RefreshCw, ArrowLeft, ArrowRight, Lock } from "lucide-react";
 import { clsx } from "clsx";
 import { useCallback, useEffect } from "react";
 
 interface ComparisonShellProps {
-  type: ComparisonType;
-  leftPath: string;
-  rightPath: string;
-  onLeftPathChange: (v: string) => void;
-  onRightPathChange: (v: string) => void;
-  onRefresh: () => void;
+  type: ViewKind;
+  leftPath?: string;
+  rightPath?: string;
+  onLeftPathChange?: (v: string) => void;
+  onRightPathChange?: (v: string) => void;
+  onRefresh?: () => void;
   toolbar?: React.ReactNode;
   basePath?: string;
   onBasePathChange?: (v: string) => void;
@@ -23,7 +23,8 @@ interface ComparisonShellProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
   loading?: boolean;
-  /** Called before Home/Back; return false to stay (e.g. unsaved changes). */
+  readOnly?: boolean;
+  /** Called before Home/Back/Forward; return false to stay (e.g. unsaved changes). */
   confirmLeave?: () => boolean;
 }
 
@@ -41,25 +42,34 @@ export function ComparisonShell({
   children,
   footer,
   loading,
+  readOnly,
   confirmLeave,
 }: ComparisonShellProps) {
-  const { closeComparison, goBack, comparisonStack } = useAppStore();
-  const info = getComparisonTypeInfo(type);
-  const Icon = info.icon;
-  const isFolder = type === "folder";
+  const { closeSession, goBack, goForward, navigation } = useAppStore();
+  const viewDef = getView(type, { includeDisabled: true });
+  const label = viewDef?.label ?? type;
+  const iconName = viewDef?.icon ?? "FileText";
+  const color = viewDef?.color ?? "text-bc-blue";
+  const isFolder = type === "folder" || type === "folder-merge" || type === "sync";
   const pickerType = isFolder ? "folder" : "file";
 
   const handleHome = useCallback(() => {
     if (confirmLeave && !confirmLeave()) return;
-    closeComparison();
-  }, [closeComparison, confirmLeave]);
+    closeSession();
+  }, [closeSession, confirmLeave]);
 
   const handleBack = useCallback(() => {
     if (confirmLeave && !confirmLeave()) return;
     goBack();
   }, [goBack, confirmLeave]);
 
-  const canGoBack = comparisonStack.length > 0;
+  const handleForward = useCallback(() => {
+    if (confirmLeave && !confirmLeave()) return;
+    goForward();
+  }, [goForward, confirmLeave]);
+
+  const canGoBack = navigation.index > 0;
+  const canGoForward = navigation.index >= 0 && navigation.index < navigation.stack.length - 1;
   const mac = isMac();
 
   useEffect(() => {
@@ -67,11 +77,14 @@ export function ComparisonShell({
       if (e.altKey && e.key === "ArrowLeft" && canGoBack) {
         e.preventDefault();
         handleBack();
+      } else if (e.altKey && e.key === "ArrowRight" && canGoForward) {
+        e.preventDefault();
+        handleForward();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [canGoBack, handleBack]);
+  }, [canGoBack, canGoForward, handleBack, handleForward]);
 
   return (
     <div className="flex flex-col h-full bg-bc-bg text-bc-text">
@@ -92,6 +105,15 @@ export function ComparisonShell({
             <ArrowLeft size={16} />
           </button>
         )}
+        {canGoForward && (
+          <button
+            onClick={handleForward}
+            className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+            title="Forward to next comparison (Alt+→)"
+          >
+            <ArrowRight size={16} />
+          </button>
+        )}
         <button
           onClick={handleHome}
           className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted"
@@ -100,17 +122,27 @@ export function ComparisonShell({
           <HomeIcon size={16} />
         </button>
         <div className="flex items-center gap-1.5 rounded-full border border-bc-border bg-bc-panel px-2.5 py-0.5 shadow-sm">
-          <Icon size={14} className={info.color} />
-          <span className="text-xs font-semibold tracking-tight">{info.label}</span>
+          <ViewIcon name={iconName} size={14} className={color} />
+          <span className="text-xs font-semibold tracking-tight">{label}</span>
+          {readOnly && (
+            <span
+              className="ml-0.5 inline-flex items-center gap-0.5 text-[10px] text-bc-text-muted"
+              title="Read-only session"
+            >
+              <Lock size={10} />
+            </span>
+          )}
         </div>
         <div className="h-4 w-px bg-bc-border" />
         <div className="app-no-drag flex-1 flex gap-2 min-w-0">
-          <PathPicker
-            label="Left"
-            value={leftPath}
-            onChange={onLeftPathChange}
-            type={pickerType}
-          />
+          {onLeftPathChange && (
+            <PathPicker
+              label="Left"
+              value={leftPath ?? ""}
+              onChange={onLeftPathChange}
+              type={pickerType}
+            />
+          )}
           {onBasePathChange && (
             <PathPicker
               label="Base"
@@ -122,21 +154,25 @@ export function ComparisonShell({
           {centerActions && (
             <div className="flex shrink-0 items-center gap-0.5">{centerActions}</div>
           )}
-          <PathPicker
-            label="Right"
-            value={rightPath}
-            onChange={onRightPathChange}
-            type={pickerType}
-          />
+          {onRightPathChange && (
+            <PathPicker
+              label="Right"
+              value={rightPath ?? ""}
+              onChange={onRightPathChange}
+              type={pickerType}
+            />
+          )}
         </div>
-        <button
-          onClick={onRefresh}
-          disabled={loading}
-          className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted disabled:opacity-50"
-          title="Refresh comparison"
-        >
-          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-        </button>
+        {onRefresh && (
+          <button
+            onClick={onRefresh}
+            disabled={loading}
+            className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted disabled:opacity-50"
+            title="Refresh comparison"
+          >
+            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+          </button>
+        )}
         <ThemeToggle size={16} />
       </div>
 

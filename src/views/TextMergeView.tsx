@@ -5,6 +5,7 @@ import { mergeFiles, reloadFromDisk, resolveSegment, saveTextToFile } from "@/li
 import { mergedText } from "@/lib/merge3";
 import { useUnsavedGuard } from "@/lib/useUnsavedGuard";
 import { aliveOrEmpty, deadDisplayNames, displayName } from "@/lib/fileStore";
+import { makeSessionInput, type ViewProps } from "@/lib/views";
 import { useAppStore } from "@/stores/appStore";
 import type { MergeResult, MergeSegment, MergeChangeType } from "@/types";
 import {
@@ -17,15 +18,18 @@ import { clsx } from "clsx";
 
 type ResolveChoice = "left" | "right" | "base" | "both";
 
-export function TextMergeView() {
-  const { activeParams, fontSize } = useAppStore();
+export function TextMergeView({ session, onUpdateSession }: ViewProps) {
+  const fontSize = useAppStore((s) => s.fontSize);
+  const initialLeft = session.inputs.left?.path;
+  const initialRight = session.inputs.right?.path;
+  const initialBase = session.inputs.base?.path;
   // See TextCompareView: dead keys from a previous session reset to "" with
   // a recovery banner instead of a dead error.
-  const [leftPath, setLeftPath] = useState(() => aliveOrEmpty(activeParams?.left));
-  const [rightPath, setRightPath] = useState(() => aliveOrEmpty(activeParams?.right));
-  const [basePath, setBasePath] = useState(() => aliveOrEmpty(activeParams?.base));
+  const [leftPath, setLeftPath] = useState(() => aliveOrEmpty(initialLeft));
+  const [rightPath, setRightPath] = useState(() => aliveOrEmpty(initialRight));
+  const [basePath, setBasePath] = useState(() => aliveOrEmpty(initialBase));
   const [unrestorable] = useState(() =>
-    deadDisplayNames([activeParams?.left, activeParams?.base, activeParams?.right])
+    deadDisplayNames([initialLeft, initialBase, initialRight])
   );
   const [result, setResult] = useState<MergeResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -67,9 +71,18 @@ export function TextMergeView() {
     await runMerge();
   }, [confirmDiscard, basePath, leftPath, rightPath, runMerge]);
 
-  const guardedPath = (set: (v: string) => void) => (v: string) => {
-    if (confirmDiscard()) set(v);
-  };
+  const guardedPath =
+    (slot: "left" | "right" | "base", set: (v: string) => void) => (v: string) => {
+      if (confirmDiscard()) {
+        set(v);
+        onUpdateSession({
+          inputs: {
+            ...session.inputs,
+            ...(v ? { [slot]: makeSessionInput(slot, v, undefined, "file") } : { [slot]: undefined }),
+          },
+        });
+      }
+    };
 
   const conflictSegIdxs = useMemo(() => {
     if (!result) return [];
@@ -183,10 +196,11 @@ export function TextMergeView() {
       type="merge"
       leftPath={leftPath}
       rightPath={rightPath}
-      onLeftPathChange={guardedPath(setLeftPath)}
-      onRightPathChange={guardedPath(setRightPath)}
+      onLeftPathChange={guardedPath("left", setLeftPath)}
+      onRightPathChange={guardedPath("right", setRightPath)}
       basePath={basePath}
-      onBasePathChange={guardedPath(setBasePath)}
+      onBasePathChange={guardedPath("base", setBasePath)}
+      readOnly={session.readOnly}
       onRefresh={handleRefresh}
       loading={loading}
       confirmLeave={confirmDiscard}
@@ -398,3 +412,5 @@ function renderSideLines(
     </div>
   ));
 }
+
+export default TextMergeView;

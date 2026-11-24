@@ -1,31 +1,31 @@
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { SessionRouter } from "@/components/SessionRouter";
 import { ThemeProvider } from "@/components/ThemeProvider";
-import { useAppStore } from "@/stores/appStore";
+import { activeSessionOf, useAppStore } from "@/stores/appStore";
 import { Home } from "@/views/Home";
-import { TextCompareView } from "@/views/TextCompareView";
-import { TextMergeView } from "@/views/TextMergeView";
-import { FolderCompareView } from "@/views/FolderCompareView";
 
 export default function App() {
-  const activeComparison = useAppStore((s) => s.activeComparison);
-  const closeComparison = useAppStore((s) => s.closeComparison);
+  const navigation = useAppStore((s) => s.navigation);
+  const openSession = useAppStore((s) => s.openSession);
+  const updateActiveSession = useAppStore((s) => s.updateActiveSession);
+  const closeSession = useAppStore((s) => s.closeSession);
+  const activeSession = activeSessionOf(navigation);
 
   return (
     <ThemeProvider>
-      <ErrorBoundary onReset={closeComparison}>
-      <div className="h-full w-full">
-        {activeComparison === null ? (
-          <Home />
-        ) : activeComparison === "text" ? (
-          <TextCompareView />
-        ) : activeComparison === "merge" ? (
-          <TextMergeView />
-        ) : activeComparison === "folder" ? (
-          <FolderCompareView />
-        ) : (
-          <Home />
-        )}
-      </div>
+      <ErrorBoundary onReset={closeSession}>
+        <div className="h-full w-full">
+          {activeSession === null ? (
+            <Home />
+          ) : (
+            <SessionRouter
+              session={activeSession}
+              onUpdateSession={updateActiveSession}
+              onOpen={openSession}
+              onClose={closeSession}
+            />
+          )}
+        </div>
       </ErrorBoundary>
     </ThemeProvider>
   );

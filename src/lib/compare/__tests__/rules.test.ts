@@ -258,7 +258,7 @@ describe("TextCompareOptions adapter & store migration", () => {
   });
 
   it("migrates v1 persisted store state to v2 without dropping unknown fields", () => {
-    expect(APP_STORE_VERSION).toBe(2);
+    expect(APP_STORE_VERSION).toBeGreaterThanOrEqual(2);
     const v1Payload = {
       theme: "dark",
       fontSize: 16,

@@ -15,7 +15,7 @@ export interface MockFile {
  */
 export interface MockDir {
   name: string;
-  files: Record<string, string>;
+  files: Record<string, string | number[]>;
 }
 
 /**
@@ -71,7 +71,7 @@ export async function mockDirectoryPicker(
       if (!next) throw new Error("Directory picker queue exhausted");
 
       // Build a tree from flat "path/to/file" -> content entries
-      function buildTree(paths: Record<string, string>) {
+      function buildTree(paths: Record<string, string | number[]>) {
         const rootEntries: Array<[string, MockEntry]> = [];
         const dirMap = new Map<string, Array<[string, MockEntry]>>();
 
@@ -83,7 +83,9 @@ export async function mockDirectoryPicker(
             kind: "file",
             name: fileName,
             getFile: async () =>
-              new File([content], fileName, { type: "text/plain" }),
+              Array.isArray(content)
+                ? new File([new Uint8Array(content)], fileName, { type: "application/octet-stream" })
+                : new File([content], fileName, { type: "text/plain" }),
           };
 
           if (parts.length === 0) {
