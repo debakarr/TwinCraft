@@ -10,36 +10,45 @@ import {
   type SessionInput,
   type ViewKind,
 } from "@/lib/views";
+import {
+  deriveSessionName,
+  searchSessions,
+  sessionInputsAlive,
+  type SessionRecord,
+} from "@/lib/sessions";
 import { ViewIcon, viewTileBg } from "@/components/ViewIcon";
 import { PathPicker } from "@/components/PathPicker";
+import { TabBar } from "@/components/TabBar";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { VirtualSessionList } from "@/components/VirtualSessionList";
 import { isMac } from "@/lib/platform";
-import { displayName, getStoredEntry, isStoredKey } from "@/lib/fileStore";
-import { Star, Clock, X, ArrowRight, TriangleAlert } from "lucide-react";
+import {
+  Star,
+  Clock,
+  ArrowRight,
+  Search,
+  FolderKanban,
+  Layers,
+  Lock,
+} from "lucide-react";
 import { clsx } from "clsx";
-import type { Session } from "@/types";
-
-/**
- * False when any of the session's picked files/folders is a mem:// key that
- * no longer resolves (e.g. browser storage was cleared or persistence
- * failed). Such sessions still open — the views show a "pick again" banner
- * — but they're badged so the user knows a re-pick is needed.
- */
-function sessionAlive(s: Session): boolean {
-  for (const k of [s.left_path, s.right_path, s.base_path]) {
-    if (k && isStoredKey(k) && !getStoredEntry(k)) return false;
-  }
-  return true;
-}
 
 export function Home() {
-  const { sessions, openSession, addSession, removeSession } = useAppStore();
+  const sessions = useAppStore((s) => s.sessions);
+  const tabs = useAppStore((s) => s.tabs);
+  const openTab = useAppStore((s) => s.openTab);
+  const openSavedSession = useAppStore((s) => s.openSavedSession);
+  const createSessionRecord = useAppStore((s) => s.createSessionRecord);
+  const removeSession = useAppStore((s) => s.removeSession);
+  const setActiveModal = useAppStore((s) => s.setActiveModal);
+
   const homeViews = listViews({ showOnHome: true });
   const defaultKind: ViewKind = homeViews[0]?.kind ?? "folder";
 
   const [selectedView, setSelectedView] = useState<ViewKind>(defaultKind);
   const [slotValues, setSlotValues] = useState<Partial<Record<InputSlot, string>>>({});
   const [error, setError] = useState<string | null>(null);
+  const [sessionQuery, setSessionQuery] = useState("");
 
   const selectedDef = useMemo(
     () => homeViews.find((v) => v.kind === selectedView) ?? homeViews[0],
@@ -69,17 +78,9 @@ export function Home() {
 
     try {
       const descriptor = createSession(inputs, { view: selectedDef.kind });
-      openSession(descriptor);
-      addSession({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        name: selectedDef.label,
-        type: selectedDef.kind,
-        left_path: inputs.left?.path ?? "",
-        right_path: inputs.right?.path ?? "",
-        base_path: inputs.base?.path,
-        created: Date.now(),
-        modified: Date.now(),
-      });
+      const name = deriveSessionName(descriptor);
+      const record = createSessionRecord(descriptor, { name });
+      openTab(descriptor, { sessionId: record.id, title: record.name });
     } catch (e) {
       if (e instanceof ViewResolutionError) {
         setError(e.message);
@@ -89,28 +90,15 @@ export function Home() {
     }
   };
 
-  const handleOpenSession = (s: Session) => {
-    const isFolder = s.type === "folder" || s.type === "folder-merge" || s.type === "sync";
-    const kind = isFolder ? "folder" : "file";
-    const inputs: Partial<Record<InputSlot, SessionInput>> = {};
-    if (s.left_path) inputs.left = makeSessionInput("left", s.left_path, undefined, kind);
-    if (s.right_path) inputs.right = makeSessionInput("right", s.right_path, undefined, kind);
-    if (s.base_path) inputs.base = makeSessionInput("base", s.base_path, undefined, kind);
-
-    try {
-      openSession(createSession(inputs, { view: s.type }));
-    } catch {
-      openSession({
-        id: `sess_${Date.now().toString(36)}`,
-        view: s.type,
-        inputs,
-        createdAt: Date.now(),
-      });
-    }
+  const handleOpenSaved = (s: SessionRecord) => {
+    openSavedSession(s.id);
   };
 
-  const favoriteSessions = sessions.slice(0, 8);
-  const recentSessions = sessions.slice(0, 12);
+  const filteredSessions = useMemo(
+    () => searchSessions(sessions, sessionQuery),
+    [sessions, sessionQuery]
+  );
+  const recentSessions = useMemo(() => sessions.slice(0, 6), [sessions]);
 
   return (
     <div className="flex flex-col h-full bg-bc-bg text-bc-text">
@@ -131,8 +119,33 @@ export function Home() {
             v{__APP_VERSION__}
           </span>
         </div>
-        <ThemeToggle size={18} />
+        <div className="app-no-drag flex items-center gap-1.5">
+          {tabs.length === 0 && (
+            <>
+              <button
+                type="button"
+                onClick={() => setActiveModal("sessions")}
+                title="Open Session Manager"
+                className="toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs text-bc-text-muted hover:text-bc-text"
+              >
+                <FolderKanban size={14} /> Sessions
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveModal("workspaces")}
+                title="Manage Workspaces"
+                className="toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs text-bc-text-muted hover:text-bc-text"
+              >
+                <Layers size={14} /> Workspaces
+              </button>
+            </>
+          )}
+          <ThemeToggle size={18} />
+        </div>
       </div>
+
+      {/* Tab strip below title bar when tabs are open */}
+      {tabs.length > 0 && <TabBar />}
 
       <div className="flex flex-1 overflow-hidden">
         {/* Left: hero + registered view tiles + dynamic input pickers */}
@@ -221,62 +234,50 @@ export function Home() {
           )}
         </div>
 
-        {/* Right: Saved & recent sessions */}
-        <div className="w-72 shrink-0 space-y-5 overflow-auto border-l border-bc-border bg-bc-panel/40 p-4 backdrop-blur-sm">
-          <div>
-            <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bc-text-muted">
-              <Star size={12} /> Saved Sessions
-            </h3>
-            {favoriteSessions.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-bc-border px-3 py-4 text-center text-xs italic text-bc-text-muted">
-                No saved sessions yet
-              </p>
-            ) : (
-              <div className="space-y-1">
-                {favoriteSessions.map((s) => {
-                  const def = getView(s.type, { includeDisabled: true });
-                  const alive = sessionAlive(s);
-                  return (
-                    <div
-                      key={s.id}
-                      className={clsx(
-                        "group flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-bc-border hover:bg-bc-panel",
-                        !alive && "opacity-60"
-                      )}
-                      onClick={() => handleOpenSession(s)}
-                      title={alive ? undefined : "Files from a previous session — you'll be asked to pick them again"}
-                    >
-                      <div className={clsx("flex h-6 w-6 shrink-0 items-center justify-center rounded-md", viewTileBg(def?.color))}>
-                        <ViewIcon name={def?.icon ?? "FileText"} size={13} />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1 truncate text-xs font-medium">
-                          <span className="truncate">{s.name}</span>
-                          {!alive && (
-                            <span className="flex shrink-0 items-center gap-0.5 rounded bg-amber-100 px-1 py-px text-[9px] font-semibold uppercase tracking-wide text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                              <TriangleAlert size={9} /> re-pick
-                            </span>
-                          )}
-                        </div>
-                        <div className="truncate text-[10px] text-bc-text-muted">{s.left_path ? displayName(s.left_path) : "—"}</div>
-                      </div>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          removeSession(s.id);
-                        }}
-                        className="rounded p-0.5 text-bc-text-muted opacity-0 transition-opacity hover:text-bc-diff group-hover:opacity-100"
-                      >
-                        <X size={12} />
-                      </button>
-                    </div>
-                  );
-                })}
+        {/* Right: Saved & recent sessions (virtualized for 500+ sessions) */}
+        <div className="w-76 shrink-0 flex flex-col gap-4 overflow-hidden border-l border-bc-border bg-bc-panel/40 p-4 backdrop-blur-sm">
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bc-text-muted">
+                <Star size={12} /> Saved Sessions ({sessions.length})
+              </h3>
+              <button
+                type="button"
+                onClick={() => setActiveModal("sessions")}
+                className="text-[11px] font-medium text-bc-blue hover:underline"
+              >
+                Manage
+              </button>
+            </div>
+
+            {sessions.length > 0 && (
+              <div className="relative mb-2">
+                <Search
+                  size={12}
+                  className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-bc-text-muted"
+                />
+                <input
+                  type="search"
+                  value={sessionQuery}
+                  onChange={(e) => setSessionQuery(e.target.value)}
+                  placeholder="Filter name, path, format, tag…"
+                  aria-label="Filter saved sessions"
+                  className="w-full rounded-md border border-bc-border bg-bc-bg py-1 pl-7 pr-2 text-xs outline-none focus:border-bc-blue"
+                />
               </div>
             )}
+
+            <div className="min-h-0 flex-1">
+              <VirtualSessionList
+                sessions={filteredSessions}
+                onOpen={handleOpenSaved}
+                onRemove={removeSession}
+                height={340}
+              />
+            </div>
           </div>
 
-          <div>
+          <div className="shrink-0">
             <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bc-text-muted">
               <Clock size={12} /> Recent
             </h3>
@@ -286,9 +287,9 @@ export function Home() {
               </p>
             ) : (
               <div className="space-y-1">
-                {recentSessions.slice(0, 6).map((s) => {
-                  const def = getView(s.type, { includeDisabled: true });
-                  const alive = sessionAlive(s);
+                {recentSessions.map((s) => {
+                  const def = getView(s.descriptor.view, { includeDisabled: true });
+                  const alive = sessionInputsAlive(s.descriptor);
                   return (
                     <div
                       key={s.id}
@@ -296,15 +297,16 @@ export function Home() {
                         "flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-bc-border hover:bg-bc-panel",
                         !alive && "opacity-60"
                       )}
-                      onClick={() => handleOpenSession(s)}
+                      onClick={() => handleOpenSaved(s)}
                       title={alive ? undefined : "Files from a previous session — you'll be asked to pick them again"}
                     >
                       <div className={clsx("flex h-5 w-5 shrink-0 items-center justify-center rounded", viewTileBg(def?.color))}>
                         <ViewIcon name={def?.icon ?? "FileText"} size={11} />
                       </div>
                       <span className="flex-1 truncate text-xs">{s.name}</span>
+                      {s.locked && <Lock size={10} className="shrink-0 text-amber-600 dark:text-amber-400" />}
                       <span className="text-[10px] text-bc-text-muted">
-                        {new Date(s.modified).toLocaleDateString()}
+                        {new Date(s.updatedAt).toLocaleDateString()}
                       </span>
                     </div>
                   );

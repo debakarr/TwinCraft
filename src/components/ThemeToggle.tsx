@@ -25,7 +25,7 @@ export function ThemeToggle({ size = 16, className }: { size?: number; className
           size={size}
           className={clsx(
             "theme-icon absolute inset-0",
-            theme === "light" ? "theme-icon-visible" : "theme-icon-hidden"
+            theme !== "dark" ? "theme-icon-visible" : "theme-icon-hidden"
           )}
         />
       </span>

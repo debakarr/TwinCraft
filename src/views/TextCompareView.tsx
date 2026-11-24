@@ -14,6 +14,7 @@ import {
 } from "@/lib/compare";
 import { getFormat, isBinarySample, resolveFormat, rulesFor } from "@/lib/formats";
 import { createSession, makeSessionInput, type ViewProps } from "@/lib/views";
+import { assertSessionUnlocked, registerTabSaveHandler } from "@/lib/sessions";
 import { useAppStore } from "@/stores/appStore";
 import type { CompareResult, TextCompareOptions, DiffLine, InlineDiff } from "@/types";
 import {
@@ -41,6 +42,8 @@ async function fileIsBinary(key: string): Promise<boolean> {
 
 export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps) {
   const fontSize = useAppStore((s) => s.fontSize);
+  const activeTabId = useAppStore((s) => s.activeTabId);
+  const setTabDirty = useAppStore((s) => s.setTabDirty);
   const initialLeft = session.inputs.left?.path;
   const initialRight = session.inputs.right?.path;
   // Keys from a previous session that didn't survive a reload are reset to
@@ -293,7 +296,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       dst.scrollLeft = src.scrollLeft;
     }
     if (src && gutterScrollRef.current) gutterScrollRef.current.scrollTop = src.scrollTop;
-    if (src) {
+    if (src && restoredScrollRef.current) {
       onUpdateSession({ options: { scrollTop: src.scrollTop } });
     }
     requestAnimationFrame(() => {
@@ -304,6 +307,12 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   const handleCopyRows = useCallback(
     (dir: CopyDirection, rowIndexes: number[], msg: string) => {
       if (!result) return;
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
       setResult((prev) => {
         if (!prev) return prev;
         return copyBlock(prev.lines, rowIndexes, prev.stats, dir);
@@ -311,7 +320,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       setDirty((d) => (dir === "left-to-right" ? { ...d, right: true } : { ...d, left: true }));
       setStatusMsg(msg);
     },
-    [result]
+    [result, session.readOnly]
   );
 
   const handleCopyRow = useCallback(
@@ -333,6 +342,12 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   const handleCopyAll = useCallback(
     (dir: CopyDirection) => {
       if (!result) return;
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
       setResult((prev) => {
         if (!prev) return prev;
         return copyAll(prev.lines, prev.stats, dir);
@@ -346,7 +361,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           : "Whole file copied right → left. Save left to persist."
       );
     },
-    [result]
+    [result, session.readOnly]
   );
 
   const reconstruct = useCallback(
@@ -364,25 +379,44 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   );
 
   const handleSave = useCallback(
-    async (side: "left" | "right") => {
+    async (side: "left" | "right"): Promise<boolean> => {
       const pathKey = saveTargetRef.current[side] ?? (side === "left" ? leftPath : rightPath);
       const content = reconstruct(side);
-      if (!pathKey || content === null) return;
+      if (!pathKey || content === null) return false;
       try {
         const name = displayName(pathKey);
-        const res = await saveTextToFile(pathKey, name, content);
-        if (res.mode === "cancelled") return;
+        const res = await saveTextToFile(pathKey, name, content, {
+          locked: Boolean(session.readOnly),
+        });
+        if (res.mode === "cancelled") return false;
         setStatusMsg(res.mode === "download" ? `Downloaded ${name}` : `Saved ${name}`);
         if (res.key) {
           setDirty((d) => ({ ...d, [side]: false }));
           if (res.key !== pathKey) saveTargetRef.current[side] = res.key;
         }
+        return true;
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
+        return false;
       }
     },
-    [leftPath, rightPath, reconstruct]
+    [leftPath, rightPath, reconstruct, session.readOnly]
   );
+
+  // Sync runtime dirty state and save handler with the active tab.
+  useEffect(() => {
+    if (!activeTabId) return;
+    setTabDirty(activeTabId, anyDirty);
+  }, [activeTabId, anyDirty, setTabDirty]);
+
+  useEffect(() => {
+    if (!activeTabId) return;
+    return registerTabSaveHandler(activeTabId, async () => {
+      if (dirty.left && !(await handleSave("left"))) return false;
+      if (dirty.right && !(await handleSave("right"))) return false;
+      return true;
+    });
+  }, [activeTabId, dirty.left, dirty.right, handleSave]);
 
   const stats = result?.stats;
 

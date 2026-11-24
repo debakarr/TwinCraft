@@ -1,0 +1,40 @@
+{
+  "theme": "dark",
+  "fontSize": 13,
+  "sessions": [
+    {
+      "id": "v3-sess-1",
+      "name": "Styles",
+      "type": "text",
+      "left_path": "mem://f20/app.css",
+      "right_path": "mem://f21/app.css",
+      "created": 1720000000000,
+      "modified": 1720000100000
+    }
+  ],
+  "navigation": {
+    "stack": [
+      {
+        "id": "nav-folder",
+        "view": "folder",
+        "inputs": {
+          "left": { "slot": "left", "path": "mem://d20/src", "displayName": "src", "kind": "folder" },
+          "right": { "slot": "right", "path": "mem://d21/src", "displayName": "src", "kind": "folder" }
+        },
+        "options": { "scrollTop": 120 },
+        "createdAt": 1720000000000
+      },
+      {
+        "id": "nav-file",
+        "view": "text",
+        "inputs": {
+          "left": { "slot": "left", "path": "mem://f20/app.css", "displayName": "app.css", "kind": "file" },
+          "right": { "slot": "right", "path": "mem://f21/app.css", "displayName": "app.css", "kind": "file" }
+        },
+        "options": { "scrollTop": 340, "wordWrap": true },
+        "createdAt": 1720000100000
+      }
+    ],
+    "index": 1
+  }
+}

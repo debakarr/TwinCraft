@@ -9,6 +9,7 @@ import {
   passesFolderFilters,
   resolveFolderContentMode,
 } from "./folderScanCore";
+import { assertSessionUnlocked } from "./sessions/lock";
 import type {
   FolderCompareOptions,
   FolderCompareResult,
@@ -365,8 +366,10 @@ export async function deleteEntry(
   side: "left" | "right",
   leftKey: string,
   rightKey: string,
-  relPath: string
+  relPath: string,
+  opts?: { locked?: boolean }
 ): Promise<void> {
+  assertSessionUnlocked(opts?.locked);
   await deleteOnSide(side === "left" ? leftKey : rightKey, relPath);
 }
 
@@ -407,8 +410,10 @@ export async function copyToSide(
   direction: "left-to-right" | "right-to-left",
   leftKey: string,
   rightKey: string,
-  relPath: string
+  relPath: string,
+  opts?: { locked?: boolean }
 ): Promise<void> {
+  assertSessionUnlocked(opts?.locked);
   const srcKey = direction === "left-to-right" ? leftKey : rightKey;
   const dstKey = direction === "left-to-right" ? rightKey : leftKey;
   const src = getDirFile(srcKey, relPath);
@@ -475,8 +480,10 @@ export async function syncFolders(
   result: FolderCompareResult,
   leftKey: string,
   rightKey: string,
-  direction: SyncDirection
+  direction: SyncDirection,
+  opts?: { locked?: boolean }
 ): Promise<SyncOutcome> {
+  assertSessionUnlocked(opts?.locked);
   const outcome: SyncOutcome = {
     copied: 0,
     deleted: 0,

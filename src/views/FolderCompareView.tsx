@@ -23,6 +23,7 @@ import {
   storeFile,
 } from "@/lib/fileStore";
 import { useAppStore } from "@/stores/appStore";
+import { assertSessionUnlocked } from "@/lib/sessions";
 import { DEFAULT_RULES, mergeRules, resultCacheKey } from "@/lib/compare";
 import { resolveFormat, type FileFormat } from "@/lib/formats";
 import {
@@ -139,7 +140,9 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     for (const el of [leftScrollRef.current, rightScrollRef.current, gutterScrollRef.current]) {
       if (el && el !== src) el.scrollTop = src.scrollTop;
     }
-    onUpdateSession({ options: { scrollTop: src.scrollTop } });
+    if (restoredScrollRef.current) {
+      onUpdateSession({ options: { scrollTop: src.scrollTop } });
+    }
     requestAnimationFrame(() => {
       syncingScroll.current = false;
     });
@@ -403,13 +406,15 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   const handleCopy = useCallback(
     async (entry: FolderEntry, dir: "left-to-right" | "right-to-left") => {
       try {
-        await copyToSide(dir, leftPath, rightPath, entry.relative_path);
+        await copyToSide(dir, leftPath, rightPath, entry.relative_path, {
+          locked: Boolean(session.readOnly),
+        });
         await runCompare(true);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
       }
     },
-    [leftPath, rightPath, runCompare]
+    [leftPath, rightPath, runCompare, session.readOnly]
   );
 
   const handleDeleteConfirmed = useCallback(async () => {
@@ -417,12 +422,14 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     const { side, entry } = confirmDelete;
     setConfirmDelete(null);
     try {
-      await deleteEntry(side, leftPath, rightPath, entry.relative_path);
+      await deleteEntry(side, leftPath, rightPath, entry.relative_path, {
+        locked: Boolean(session.readOnly),
+      });
       await runCompare(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [confirmDelete, leftPath, rightPath, runCompare]);
+  }, [confirmDelete, leftPath, rightPath, runCompare, session.readOnly]);
 
   const handleRefresh = useCallback(async () => {
     // Re-read both folders through their handles so on-disk changes show up;
@@ -439,9 +446,15 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   const requestSync = useCallback(
     (direction: SyncDirection) => {
       if (!result) return;
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
       setConfirmSync({ direction, plan: planSync(result, direction) });
     },
-    [result]
+    [result, session.readOnly]
   );
 
   const handleSync = useCallback(
@@ -451,7 +464,13 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       setBusyOp(true);
       setError(null);
       try {
-        const outcome: SyncOutcome = await syncFolders(result, leftPath, rightPath, direction);
+        const outcome: SyncOutcome = await syncFolders(
+          result,
+          leftPath,
+          rightPath,
+          direction,
+          { locked: Boolean(session.readOnly) }
+        );
         const parts = [`copied ${outcome.copied}`, `deleted ${outcome.deleted}`];
         if (outcome.skipped_conflicts > 0) parts.push(`skipped ${outcome.skipped_conflicts}`);
         setStatusMsg(`Sync complete: ${parts.join(", ")}`);
@@ -463,7 +482,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         setBusyOp(false);
       }
     },
-    [result, leftPath, rightPath, runCompare]
+    [result, leftPath, rightPath, runCompare, session.readOnly]
   );
 
   const flatEntries = useMemo(() => {

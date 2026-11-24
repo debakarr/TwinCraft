@@ -16,12 +16,19 @@ beforeEach(() => {
     activeParams: null,
     comparisonStack: [],
     sessions: [],
+    folders: [],
+    workspaces: [],
+    activeWorkspaceId: null,
+    tabs: [],
+    activeTabId: null,
+    closedTabs: [],
+    pendingDirtyClose: null,
   });
 });
 
-describe("store migration v1/v2 -> v3", () => {
-  it("is on store version 3", () => {
-    expect(APP_STORE_VERSION).toBe(3);
+describe("store migration v1/v2 -> v3 -> v4", () => {
+  it("is on store version 4", () => {
+    expect(APP_STORE_VERSION).toBe(4);
   });
 
   it("migrates legacy activeComparison + activeParams + comparisonStack into navigation stack with resolved formats", () => {

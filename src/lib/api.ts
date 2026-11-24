@@ -1,5 +1,6 @@
 import { getStoredEntry, getStoredFile, storeFile, displayName, touchStoredEntry } from "./fileStore";
 import { ensureWriteAccess, isPermissionError, WritePermissionDeniedError } from "./permissions";
+import { assertSessionUnlocked } from "./sessions/lock";
 import { browserPickFile, browserPickFolder, reloadFromDisk } from "./browserPicker";
 import { diffText, toLines, defaultTextOptions } from "./textDiff";
 import {
@@ -103,8 +104,10 @@ function downloadContent(name: string, content: string): void {
 export async function saveTextToFile(
   key: string | null,
   suggestedName: string,
-  content: string
+  content: string,
+  opts?: { locked?: boolean }
 ): Promise<{ key: string | null; mode: "handle" | "picker" | "download" | "cancelled" }> {
+  assertSessionUnlocked(opts?.locked);
   if (key) {
     const entry = getStoredEntry(key);
     const hasHandle = !!entry && entry.kind === "file" && !!entry.handle;

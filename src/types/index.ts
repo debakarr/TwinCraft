@@ -146,4 +146,4 @@ export interface Session {
   modified: number;
 }
 
-export type Theme = "light" | "dark";
+export type Theme = "light" | "dark" | "system";

@@ -1,7 +1,9 @@
 import { useAppStore } from "@/stores/appStore";
 import { getView, type ViewKind } from "@/lib/views";
+import { LOCKED_TOOLTIP } from "@/lib/sessions";
 import { ViewIcon } from "@/components/ViewIcon";
 import { PathPicker } from "@/components/PathPicker";
+import { TabBar } from "@/components/TabBar";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { isMac } from "@/lib/platform";
 import { useWorkerPoolStatus, type JobProgress } from "@/lib/jobs";
@@ -55,7 +57,7 @@ export function ComparisonShell({
   stale,
   confirmLeave,
 }: ComparisonShellProps) {
-  const { closeSession, goBack, goForward, navigation } = useAppStore();
+  const { goHome, goBack, goForward, navigation, tabs } = useAppStore();
   const workerStatus = useWorkerPoolStatus();
   const [dismissedCrashNotice, setDismissedCrashNotice] = useState(false);
   const viewDef = getView(type, { includeDisabled: true });
@@ -75,9 +77,8 @@ export function ComparisonShell({
     (workerStatus.crashCount > 0 && !dismissedCrashNotice);
 
   const handleHome = useCallback(() => {
-    if (confirmLeave && !confirmLeave()) return;
-    closeSession();
-  }, [closeSession, confirmLeave]);
+    goHome();
+  }, [goHome]);
 
   const handleBack = useCallback(() => {
     if (confirmLeave && !confirmLeave()) return;
@@ -147,10 +148,11 @@ export function ComparisonShell({
           <span className="text-xs font-semibold tracking-tight">{label}</span>
           {readOnly && (
             <span
-              className="ml-0.5 inline-flex items-center gap-0.5 text-[10px] text-bc-text-muted"
-              title="Read-only session"
+              data-testid="locked-session-badge"
+              className="ml-0.5 inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-px text-[10px] font-medium text-amber-700 dark:text-amber-300"
+              title={LOCKED_TOOLTIP}
             >
-              <Lock size={10} />
+              <Lock size={10} /> Locked
             </span>
           )}
         </div>
@@ -196,6 +198,9 @@ export function ComparisonShell({
         )}
         <ThemeToggle size={16} />
       </div>
+
+      {/* Tab strip below title bar */}
+      {tabs.length > 0 && <TabBar />}
 
       {/* Toolbar */}
       {toolbar && (

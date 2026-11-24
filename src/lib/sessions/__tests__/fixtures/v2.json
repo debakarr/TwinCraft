@@ -1,0 +1,30 @@
+{
+  "theme": "light",
+  "fontSize": 15,
+  "comparisonRules": {
+    "version": 1,
+    "whitespace": "collapse",
+    "case": "insensitive",
+    "lineEndings": "ignore",
+    "ignoreBlankLines": false,
+    "ignoreComments": false,
+    "ignorePatterns": []
+  },
+  "sessions": [
+    {
+      "id": "v2-csv",
+      "name": "Metrics CSV",
+      "type": "text",
+      "left_path": "mem://f10/metrics.csv",
+      "right_path": "mem://f11/metrics.csv",
+      "created": 1710000000000,
+      "modified": 1710000050000
+    }
+  ],
+  "activeComparison": "text",
+  "activeParams": {
+    "left": "mem://f10/metrics.csv",
+    "right": "mem://f11/metrics.csv"
+  },
+  "comparisonStack": []
+}
