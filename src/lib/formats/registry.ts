@@ -5,13 +5,16 @@ import {
 } from "@/lib/compare/rules";
 
 export type ViewKind =
+  | "folder"
+  | "folder-merge"
+  | "sync"
   | "text"
   | "merge"
-  | "folder"
+  | "patch"
+  | "editor"
   | "hex"
   | "table"
   | "picture"
-  | "patch"
   | "archive";
 
 export interface ConversionSpec {
@@ -205,6 +208,16 @@ export const BUILTIN_FORMATS: readonly FileFormat[] = [
     label: "Unified Patch",
     masks: ["*.diff", "*.patch"],
     view: "patch",
+    rules: {},
+    priority: 10,
+    builtin: true,
+    enabled: true,
+  },
+  {
+    id: "archive.bundle",
+    label: "Archive",
+    masks: ["*.zip", "*.tar", "*.tgz", "*.tar.gz", "*.gz"],
+    view: "archive",
     rules: {},
     priority: 10,
     builtin: true,

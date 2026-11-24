@@ -1,19 +1,23 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useAppStore } from "@/stores/appStore";
-import { comparisonTypes, getComparisonTypeInfo } from "@/components/comparisonTypes";
+import {
+  createSession,
+  getView,
+  listViews,
+  makeSessionInput,
+  ViewResolutionError,
+  type InputSlot,
+  type SessionInput,
+  type ViewKind,
+} from "@/lib/views";
+import { ViewIcon, viewTileBg } from "@/components/ViewIcon";
 import { PathPicker } from "@/components/PathPicker";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { isMac } from "@/lib/platform";
 import { displayName, getStoredEntry, isStoredKey } from "@/lib/fileStore";
 import { Star, Clock, X, ArrowRight, TriangleAlert } from "lucide-react";
 import { clsx } from "clsx";
-import type { ComparisonType, Session } from "@/types";
-
-const tileBg: Record<ComparisonType, string> = {
-  folder: "bg-bc-blue/10 text-bc-blue",
-  text: "bg-bc-equal/10 text-bc-equal",
-  merge: "bg-bc-diff/10 text-bc-diff",
-};
+import type { Session } from "@/types";
 
 /**
  * False when any of the session's picked files/folders is a mem:// key that
@@ -29,38 +33,80 @@ function sessionAlive(s: Session): boolean {
 }
 
 export function Home() {
-  const { sessions, openComparison, addSession, removeSession } = useAppStore();
-  const [selectedType, setSelectedType] = useState<ComparisonType>("folder");
-  const [left, setLeft] = useState("");
-  const [right, setRight] = useState("");
-  const [base, setBase] = useState("");
+  const { sessions, openSession, addSession, removeSession } = useAppStore();
+  const homeViews = listViews({ showOnHome: true });
+  const defaultKind: ViewKind = homeViews[0]?.kind ?? "folder";
 
-  const info = getComparisonTypeInfo(selectedType);
-  const needsBase = selectedType === "merge";
-  const isFolder = selectedType === "folder";
-  const pickerType = isFolder ? "folder" : "file";
+  const [selectedView, setSelectedView] = useState<ViewKind>(defaultKind);
+  const [slotValues, setSlotValues] = useState<Partial<Record<InputSlot, string>>>({});
+  const [error, setError] = useState<string | null>(null);
 
-  const handleOpen = () => {
-    if (!left && !right) return;
-    openComparison(selectedType, { left, right, base: needsBase ? base : undefined });
-    addSession({
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      name: `${info.label}`,
-      type: selectedType,
-      left_path: left,
-      right_path: right,
-      base_path: needsBase ? base : undefined,
-      created: Date.now(),
-      modified: Date.now(),
-    });
+  const selectedDef = useMemo(
+    () => homeViews.find((v) => v.kind === selectedView) ?? homeViews[0],
+    [homeViews, selectedView]
+  );
+
+  const setSlot = (slot: InputSlot, value: string) => {
+    setError(null);
+    setSlotValues((prev) => ({ ...prev, [slot]: value }));
   };
 
-  const handleOpenSession = (s: (typeof sessions)[0]) => {
-    openComparison(s.type, {
-      left: s.left_path ?? "",
-      right: s.right_path ?? "",
-      base: s.base_path,
-    });
+  const hasAnyInput = selectedDef
+    ? selectedDef.inputs.some((spec) => Boolean(slotValues[spec.slot]?.trim()))
+    : false;
+
+  const handleOpen = () => {
+    if (!selectedDef || !hasAnyInput) return;
+    setError(null);
+
+    const inputs: Partial<Record<InputSlot, SessionInput>> = {};
+    for (const spec of selectedDef.inputs) {
+      const raw = slotValues[spec.slot]?.trim();
+      if (!raw) continue;
+      const kind = spec.kind === "either" ? undefined : spec.kind;
+      inputs[spec.slot] = makeSessionInput(spec.slot, raw, undefined, kind);
+    }
+
+    try {
+      const descriptor = createSession(inputs, { view: selectedDef.kind });
+      openSession(descriptor);
+      addSession({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        name: selectedDef.label,
+        type: selectedDef.kind,
+        left_path: inputs.left?.path ?? "",
+        right_path: inputs.right?.path ?? "",
+        base_path: inputs.base?.path,
+        created: Date.now(),
+        modified: Date.now(),
+      });
+    } catch (e) {
+      if (e instanceof ViewResolutionError) {
+        setError(e.message);
+      } else {
+        setError(e instanceof Error ? e.message : String(e));
+      }
+    }
+  };
+
+  const handleOpenSession = (s: Session) => {
+    const isFolder = s.type === "folder" || s.type === "folder-merge" || s.type === "sync";
+    const kind = isFolder ? "folder" : "file";
+    const inputs: Partial<Record<InputSlot, SessionInput>> = {};
+    if (s.left_path) inputs.left = makeSessionInput("left", s.left_path, undefined, kind);
+    if (s.right_path) inputs.right = makeSessionInput("right", s.right_path, undefined, kind);
+    if (s.base_path) inputs.base = makeSessionInput("base", s.base_path, undefined, kind);
+
+    try {
+      openSession(createSession(inputs, { view: s.type }));
+    } catch {
+      openSession({
+        id: `sess_${Date.now().toString(36)}`,
+        view: s.type,
+        inputs,
+        createdAt: Date.now(),
+      });
+    }
   };
 
   const favoriteSessions = sessions.slice(0, 8);
@@ -89,7 +135,7 @@ export function Home() {
       </div>
 
       <div className="flex flex-1 overflow-hidden">
-        {/* Left: hero + comparison types + paths */}
+        {/* Left: hero + registered view tiles + dynamic input pickers */}
         <div className="flex-1 overflow-auto p-8">
           <div className="max-w-2xl animate-slide-in">
             <h1 className="text-2xl font-bold tracking-tight">
@@ -101,13 +147,15 @@ export function Home() {
           </div>
 
           <div className="mt-6 grid max-w-2xl grid-cols-3 gap-3">
-            {comparisonTypes.map((c) => {
-              const Icon = c.icon;
-              const isActive = selectedType === c.type;
+            {homeViews.map((v) => {
+              const isActive = selectedDef?.kind === v.kind;
               return (
                 <button
-                  key={c.type}
-                  onClick={() => setSelectedType(c.type)}
+                  key={v.kind}
+                  onClick={() => {
+                    setSelectedView(v.kind);
+                    setError(null);
+                  }}
                   className={clsx(
                     "card-lift flex flex-col items-start gap-3 rounded-xl border p-4 text-left",
                     isActive
@@ -118,43 +166,59 @@ export function Home() {
                   <div
                     className={clsx(
                       "flex h-10 w-10 items-center justify-center rounded-lg transition-transform group-hover:scale-105",
-                      tileBg[c.type]
+                      viewTileBg(v.color)
                     )}
                   >
-                    <Icon size={20} />
+                    <ViewIcon name={v.icon} size={20} />
                   </div>
                   <div>
-                    <div className="text-sm font-semibold">{c.label}</div>
-                    <div className="mt-0.5 text-xs leading-snug text-bc-text-muted">{c.description}</div>
+                    <div className="text-sm font-semibold">{v.label}</div>
+                    <div className="mt-0.5 text-xs leading-snug text-bc-text-muted">{v.description}</div>
                   </div>
                 </button>
               );
             })}
           </div>
 
-          {/* Path inputs */}
-          <div className="mt-5 max-w-2xl rounded-xl border border-bc-border bg-bc-panel/60 p-5 shadow-sm">
-            <div className="mb-4 flex items-center gap-2">
-              <div className={clsx("flex h-7 w-7 items-center justify-center rounded-md", tileBg[selectedType])}>
-                <info.icon size={15} />
+          {/* Path inputs driven by view definition */}
+          {selectedDef && (
+            <div className="mt-5 max-w-2xl rounded-xl border border-bc-border bg-bc-panel/60 p-5 shadow-sm">
+              <div className="mb-4 flex items-center gap-2">
+                <div
+                  className={clsx(
+                    "flex h-7 w-7 items-center justify-center rounded-md",
+                    viewTileBg(selectedDef.color)
+                  )}
+                >
+                  <ViewIcon name={selectedDef.icon} size={15} />
+                </div>
+                <h3 className="text-sm font-semibold">{selectedDef.label}</h3>
               </div>
-              <h3 className="text-sm font-semibold">{info.label}</h3>
-            </div>
-            <div className="space-y-2.5">
-              <PathPicker label="Left" value={left} onChange={setLeft} type={pickerType} />
-              {needsBase && (
-                <PathPicker label="Base" value={base} onChange={setBase} type={pickerType} />
+              <div className="space-y-2.5">
+                {selectedDef.inputs.map((spec) => (
+                  <PathPicker
+                    key={spec.slot}
+                    label={spec.label}
+                    value={slotValues[spec.slot] ?? ""}
+                    onChange={(v) => setSlot(spec.slot, v)}
+                    type={spec.kind === "folder" ? "folder" : "file"}
+                  />
+                ))}
+              </div>
+              {error && (
+                <p role="alert" className="mt-3 text-xs text-bc-diff">
+                  {error}
+                </p>
               )}
-              <PathPicker label="Right" value={right} onChange={setRight} type={pickerType} />
+              <button
+                onClick={handleOpen}
+                disabled={!hasAnyInput}
+                className="btn-primary mt-4 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white"
+              >
+                Compare <ArrowRight size={16} />
+              </button>
             </div>
-            <button
-              onClick={handleOpen}
-              disabled={!left && !right}
-              className="btn-primary mt-4 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white"
-            >
-              Compare <ArrowRight size={16} />
-            </button>
-          </div>
+          )}
         </div>
 
         {/* Right: Saved & recent sessions */}
@@ -170,8 +234,7 @@ export function Home() {
             ) : (
               <div className="space-y-1">
                 {favoriteSessions.map((s) => {
-                  const Info = getComparisonTypeInfo(s.type);
-                  const Icon = Info.icon;
+                  const def = getView(s.type, { includeDisabled: true });
                   const alive = sessionAlive(s);
                   return (
                     <div
@@ -183,8 +246,8 @@ export function Home() {
                       onClick={() => handleOpenSession(s)}
                       title={alive ? undefined : "Files from a previous session — you'll be asked to pick them again"}
                     >
-                      <div className={clsx("flex h-6 w-6 shrink-0 items-center justify-center rounded-md", tileBg[s.type])}>
-                        <Icon size={13} />
+                      <div className={clsx("flex h-6 w-6 shrink-0 items-center justify-center rounded-md", viewTileBg(def?.color))}>
+                        <ViewIcon name={def?.icon ?? "FileText"} size={13} />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1 truncate text-xs font-medium">
@@ -224,8 +287,7 @@ export function Home() {
             ) : (
               <div className="space-y-1">
                 {recentSessions.slice(0, 6).map((s) => {
-                  const Info = getComparisonTypeInfo(s.type);
-                  const Icon = Info.icon;
+                  const def = getView(s.type, { includeDisabled: true });
                   const alive = sessionAlive(s);
                   return (
                     <div
@@ -237,8 +299,8 @@ export function Home() {
                       onClick={() => handleOpenSession(s)}
                       title={alive ? undefined : "Files from a previous session — you'll be asked to pick them again"}
                     >
-                      <div className={clsx("flex h-5 w-5 shrink-0 items-center justify-center rounded", tileBg[s.type])}>
-                        <Icon size={11} />
+                      <div className={clsx("flex h-5 w-5 shrink-0 items-center justify-center rounded", viewTileBg(def?.color))}>
+                        <ViewIcon name={def?.icon ?? "FileText"} size={11} />
                       </div>
                       <span className="flex-1 truncate text-xs">{s.name}</span>
                       <span className="text-[10px] text-bc-text-muted">

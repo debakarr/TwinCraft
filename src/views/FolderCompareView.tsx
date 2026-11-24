@@ -15,9 +15,27 @@ import {
   type SyncPlan,
 } from "@/lib/api";
 import { formatBytes, formatTimestamp } from "@/lib/format";
-import { aliveOrEmpty, deadDisplayNames, getDirFile, storeFile } from "@/lib/fileStore";
+import {
+  aliveOrEmpty,
+  deadDisplayNames,
+  getDirFile,
+  getStoredEntry,
+  storeDirectory,
+  storeFile,
+} from "@/lib/fileStore";
 import { useAppStore } from "@/stores/appStore";
 import { DEFAULT_RULES, mergeRules, resultCacheKey } from "@/lib/compare";
+import { resolveFormat, type FileFormat } from "@/lib/formats";
+import {
+  createSession,
+  listCompatibleViews,
+  makeSessionInput,
+  type InputSlot,
+  type SessionInput,
+  type ViewKind,
+  type ViewProps,
+} from "@/lib/views";
+import { ViewIcon } from "@/components/ViewIcon";
 import type {
   FolderCompareResult,
   FolderEntry,
@@ -40,20 +58,56 @@ import {
   Ban,
   GitBranch,
   XCircle,
+  FolderOpen,
+  ExternalLink,
 } from "lucide-react";
 import { clsx } from "clsx";
 
 type SortKey = "name" | "status" | "left_size" | "right_size" | "left_modified" | "right_modified";
 
-export function FolderCompareView() {
-  const { activeParams, openComparison } = useAppStore();
+const OPEN_IN_CANDIDATES: readonly ViewKind[] = [
+  "text",
+  "hex",
+  "table",
+  "picture",
+  "patch",
+  "archive",
+];
+
+async function readFileSample(file: File, maxBytes = 8192): Promise<Uint8Array> {
+  const buf = await file.slice(0, maxBytes).arrayBuffer();
+  return new Uint8Array(buf);
+}
+
+function sliceSubDirectory(dirKey: string, relDirPath: string, name: string): string | null {
+  const entry = getStoredEntry(dirKey);
+  if (!entry || entry.kind !== "dir") return null;
+  const prefix = `${relDirPath}/`;
+  const subFiles = new Map<string, File>();
+  for (const [k, f] of entry.files) {
+    if (k.startsWith(prefix)) {
+      subFiles.set(k.slice(prefix.length), f);
+    }
+  }
+  return storeDirectory(name, subFiles);
+}
+
+interface ContextMenuState {
+  x: number;
+  y: number;
+  entry: FolderEntry;
+  format?: FileFormat;
+  sample?: Uint8Array;
+}
+
+export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProps) {
+  const initialLeft = session.inputs.left?.path;
+  const initialRight = session.inputs.right?.path;
   // See TextCompareView: dead keys from a previous session reset to "" with
   // a recovery banner instead of a dead error.
-  const [leftPath, setLeftPath] = useState(() => aliveOrEmpty(activeParams?.left));
-  const [rightPath, setRightPath] = useState(() => aliveOrEmpty(activeParams?.right));
-  const [unrestorable] = useState(() =>
-    deadDisplayNames([activeParams?.left, activeParams?.right])
-  );
+  const [leftPath, setLeftPath] = useState(() => aliveOrEmpty(initialLeft));
+  const [rightPath, setRightPath] = useState(() => aliveOrEmpty(initialRight));
+  const [unrestorable] = useState(() => deadDisplayNames([initialLeft, initialRight]));
   const [result, setResult] = useState<FolderCompareResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +118,7 @@ export function FolderCompareView() {
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortAsc, setSortAsc] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
-  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; entry: FolderEntry } | null>(null);
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
 
   // Independent scroll containers for the two panes + center gutter, kept
@@ -73,16 +127,44 @@ export function FolderCompareView() {
   const rightScrollRef = useRef<HTMLDivElement>(null);
   const gutterScrollRef = useRef<HTMLDivElement>(null);
   const syncingScroll = useRef(false);
+  const restoredScrollRef = useRef(false);
   const syncFolderScroll = (src: HTMLDivElement | null) => {
     if (!src || syncingScroll.current) return;
     syncingScroll.current = true;
     for (const el of [leftScrollRef.current, rightScrollRef.current, gutterScrollRef.current]) {
       if (el && el !== src) el.scrollTop = src.scrollTop;
     }
+    onUpdateSession({ options: { scrollTop: src.scrollTop } });
     requestAnimationFrame(() => {
       syncingScroll.current = false;
     });
   };
+
+  const updateLeftPath = useCallback(
+    (p: string) => {
+      setLeftPath(p);
+      onUpdateSession({
+        inputs: {
+          ...session.inputs,
+          ...(p ? { left: makeSessionInput("left", p, undefined, "folder") } : { left: undefined }),
+        },
+      });
+    },
+    [onUpdateSession, session.inputs]
+  );
+
+  const updateRightPath = useCallback(
+    (p: string) => {
+      setRightPath(p);
+      onUpdateSession({
+        inputs: {
+          ...session.inputs,
+          ...(p ? { right: makeSessionInput("right", p, undefined, "folder") } : { right: undefined }),
+        },
+      });
+    },
+    [onUpdateSession, session.inputs]
+  );
 
   // Persistent folder UI state — survives navigating into a file and Back.
   const expanded = useAppStore((s) => s.folderExpanded);
@@ -142,6 +224,20 @@ export function FolderCompareView() {
     if (leftPath && rightPath) runCompare();
   }, [runCompare]);
 
+  // Restore scroll position saved in `session.options.scrollTop` when returning via Back/Forward.
+  useEffect(() => {
+    if (!result || restoredScrollRef.current) return;
+    restoredScrollRef.current = true;
+    const saved = session.options?.scrollTop;
+    if (typeof saved === "number" && saved > 0) {
+      requestAnimationFrame(() => {
+        for (const el of [leftScrollRef.current, rightScrollRef.current, gutterScrollRef.current]) {
+          if (el) el.scrollTop = saved;
+        }
+      });
+    }
+  }, [result, session.options?.scrollTop]);
+
   // Close context menu on outside click / Escape
   useEffect(() => {
     if (!contextMenu) return;
@@ -157,18 +253,102 @@ export function FolderCompareView() {
     };
   }, [contextMenu]);
 
+  const openContextMenuFor = useCallback(
+    (x: number, y: number, entry: FolderEntry) => {
+      setSelected(entry.relative_path);
+      if (entry.is_directory) {
+        setContextMenu({ x, y, entry });
+        return;
+      }
+      const initialFormat = resolveFormat({ path: entry.name });
+      setContextMenu({ x, y, entry, format: initialFormat });
+      const primaryFile =
+        getDirFile(leftPath, entry.relative_path) ?? getDirFile(rightPath, entry.relative_path);
+      if (primaryFile) {
+        void readFileSample(primaryFile)
+          .then((sample) => {
+            const sniffed = resolveFormat({ path: entry.name, sample });
+            setContextMenu((prev) =>
+              prev && prev.entry.relative_path === entry.relative_path
+                ? { ...prev, format: sniffed, sample }
+                : prev
+            );
+          })
+          .catch(() => {});
+      }
+    },
+    [leftPath, rightPath]
+  );
+
   const handleOpenInDiff = useCallback(
-    (entry: FolderEntry) => {
+    async (entry: FolderEntry, explicitView?: ViewKind) => {
       if (entry.is_directory) return;
       const hasLeft = entry.status !== "right_only" && entry.status !== "folder_right_only";
       const hasRight = entry.status !== "left_only" && entry.status !== "folder_left_only";
-      if (!hasLeft || !hasRight) return;
-      const lf = getDirFile(leftPath, entry.relative_path);
-      const rf = getDirFile(rightPath, entry.relative_path);
-      if (!lf || !rf) return;
-      openComparison("text", { left: storeFile(lf), right: storeFile(rf) });
+      const lf = hasLeft ? getDirFile(leftPath, entry.relative_path) : undefined;
+      const rf = hasRight ? getDirFile(rightPath, entry.relative_path) : undefined;
+      if (!lf && !rf) return;
+
+      if (leftScrollRef.current) {
+        onUpdateSession({ options: { scrollTop: leftScrollRef.current.scrollTop } });
+      }
+
+      try {
+        const primaryFile = lf ?? rf!;
+        const sample = await readFileSample(primaryFile);
+        const format = resolveFormat({ path: entry.name, sample });
+        const inputs: Partial<Record<InputSlot, SessionInput>> = {};
+        if (lf) inputs.left = makeSessionInput("left", storeFile(lf), entry.name, "file");
+        if (rf) inputs.right = makeSessionInput("right", storeFile(rf), entry.name, "file");
+
+        const singleSided = Boolean(lf) !== Boolean(rf);
+        if (singleSided && !explicitView) {
+          onOpen(
+            createSession(inputs, {
+              view: format.view === "text" ? "editor" : undefined,
+              formatId: format.id,
+              readOnly: true,
+              sample,
+            })
+          );
+          return;
+        }
+
+        onOpen(
+          createSession(inputs, {
+            view: explicitView,
+            formatId: format.id,
+            sample,
+          })
+        );
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+      }
     },
-    [leftPath, rightPath, openComparison]
+    [leftPath, rightPath, onOpen, onUpdateSession]
+  );
+
+  const handleCompareSubfolder = useCallback(
+    (entry: FolderEntry) => {
+      if (!entry.is_directory) return;
+      const leftSub = sliceSubDirectory(leftPath, entry.relative_path, entry.name);
+      const rightSub = sliceSubDirectory(rightPath, entry.relative_path, entry.name);
+      if (!leftSub || !rightSub) return;
+      if (leftScrollRef.current) {
+        onUpdateSession({ options: { scrollTop: leftScrollRef.current.scrollTop } });
+      }
+      setContextMenu(null);
+      onOpen(
+        createSession(
+          {
+            left: makeSessionInput("left", leftSub, entry.name, "folder"),
+            right: makeSessionInput("right", rightSub, entry.name, "folder"),
+          },
+          { view: "folder", title: entry.relative_path }
+        )
+      );
+    },
+    [leftPath, rightPath, onOpen, onUpdateSession]
   );
 
   const toggleExpand = (path: string) => {
@@ -426,11 +606,10 @@ export function FolderCompareView() {
                 onHover={setHovered}
                 onCopy={(dir) => handleCopy(entry, dir)}
                 onDelete={(s) => setConfirmDelete({ side: s, entry })}
-                onOpen={() => handleOpenInDiff(entry)}
+                onOpen={() => void handleOpenInDiff(entry)}
                 onContextMenu={(e) => {
                   e.preventDefault();
-                  setSelected(entry.relative_path);
-                  setContextMenu({ x: e.clientX, y: e.clientY, entry });
+                  openContextMenuFor(e.clientX, e.clientY, entry);
                 }}
                 writable={writable}
               />
@@ -449,10 +628,11 @@ export function FolderCompareView() {
       type="folder"
       leftPath={leftPath}
       rightPath={rightPath}
-      onLeftPathChange={setLeftPath}
-      onRightPathChange={setRightPath}
+      onLeftPathChange={updateLeftPath}
+      onRightPathChange={updateRightPath}
       onRefresh={handleRefresh}
       loading={loading}
+      readOnly={session.readOnly}
       toolbar={
         <>
           <ToolButton
@@ -631,11 +811,10 @@ export function FolderCompareView() {
                   hovered={hovered === entry.relative_path}
                   onToggle={() => toggleExpand(entry.relative_path)}
                   onSelect={() => setSelected(entry.relative_path)}
-                  onOpen={() => handleOpenInDiff(entry)}
+                  onOpen={() => void handleOpenInDiff(entry)}
                   onContextMenu={(e) => {
                     e.preventDefault();
-                    setSelected(entry.relative_path);
-                    setContextMenu({ x: e.clientX, y: e.clientY, entry });
+                    openContextMenuFor(e.clientX, e.clientY, entry);
                   }}
                 />
               ))}
@@ -648,7 +827,8 @@ export function FolderCompareView() {
       </div>
       {contextMenu && (
         <div
-          className="fixed z-50 rounded-md border border-bc-border bg-bc-panel shadow-xl py-1 min-w-[180px] text-sm"
+          role="menu"
+          className="fixed z-50 rounded-md border border-bc-border bg-bc-panel shadow-xl py-1 min-w-[200px] text-sm"
           style={{ left: contextMenu.x, top: contextMenu.y }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -656,7 +836,76 @@ export function FolderCompareView() {
             {contextMenu.entry.is_directory ? "Folder" : "File"}: {contextMenu.entry.name}
           </div>
           <div className="border-t border-bc-border my-1" />
+          {contextMenu.entry.is_directory ? (
+            contextMenu.entry.status !== "folder_left_only" &&
+            contextMenu.entry.status !== "folder_right_only" && (
+              <>
+                <button
+                  role="menuitem"
+                  className="w-full text-left px-3 py-1.5 hover:bg-bc-bg flex items-center gap-2 text-bc-text"
+                  onClick={() => handleCompareSubfolder(contextMenu.entry)}
+                >
+                  <FolderOpen size={14} /> Compare this folder
+                </button>
+                <div className="border-t border-bc-border my-1" />
+              </>
+            )
+          ) : (
+            (() => {
+              const ctxInputs: Partial<Record<InputSlot, SessionInput>> = {};
+              const hasLeft =
+                contextMenu.entry.status !== "right_only" &&
+                contextMenu.entry.status !== "folder_right_only";
+              const hasRight =
+                contextMenu.entry.status !== "left_only" &&
+                contextMenu.entry.status !== "folder_left_only";
+              if (hasLeft) {
+                ctxInputs.left = makeSessionInput("left", contextMenu.entry.name, contextMenu.entry.name, "file");
+              }
+              if (hasRight) {
+                ctxInputs.right = makeSessionInput("right", contextMenu.entry.name, contextMenu.entry.name, "file");
+              }
+              const fmt = contextMenu.format;
+              const compatible = listCompatibleViews(
+                {
+                  inputs: ctxInputs,
+                  formats: fmt
+                    ? {
+                        ...(hasLeft ? { left: fmt } : {}),
+                        ...(hasRight ? { right: fmt } : {}),
+                      }
+                    : {},
+                  sample: contextMenu.sample,
+                },
+                OPEN_IN_CANDIDATES
+              );
+              if (compatible.length === 0) return null;
+              return (
+                <>
+                  <div className="px-3 py-1 text-[11px] font-medium text-bc-text-muted flex items-center gap-1.5">
+                    <ExternalLink size={12} /> Open in
+                  </div>
+                  {compatible.map((v) => (
+                    <button
+                      key={v.kind}
+                      role="menuitem"
+                      className="w-full text-left pl-6 pr-3 py-1.5 hover:bg-bc-bg flex items-center gap-2 text-bc-text"
+                      onClick={() => {
+                        const target = contextMenu.entry;
+                        setContextMenu(null);
+                        void handleOpenInDiff(target, v.kind);
+                      }}
+                    >
+                      <ViewIcon name={v.icon} size={13} className={v.color} /> {v.label}
+                    </button>
+                  ))}
+                  <div className="border-t border-bc-border my-1" />
+                </>
+              );
+            })()
+          )}
           <button
+            role="menuitem"
             className="w-full text-left px-3 py-1.5 hover:bg-bc-bg flex items-center gap-2 text-bc-text"
             onClick={() => handleExclude(contextMenu.entry)}
             title={contextMenu.entry.is_directory ? "Hide this folder and its contents" : "Hide this file"}
@@ -664,6 +913,7 @@ export function FolderCompareView() {
             <Ban size={14} /> Exclude {contextMenu.entry.is_directory ? "folder" : "file"}
           </button>
           <button
+            role="menuitem"
             className="w-full text-left px-3 py-1.5 hover:bg-bc-bg flex items-center gap-2 text-bc-text-muted"
             onClick={() => setContextMenu(null)}
           >
@@ -801,10 +1051,12 @@ function FolderSideRow({ side, entry, depth, expanded, onToggle, selected, hover
         entry.is_directory
           ? "Double-click to expand/collapse"
           : canOpenInDiff
-            ? "Double-click to open in Text Compare"
-            : ignored
-              ? "Ignored by .gitignore — right-click to exclude"
-              : undefined
+            ? "Double-click to open comparison"
+            : !entry.is_directory && present
+              ? "Double-click to preview file"
+              : ignored
+                ? "Ignored by .gitignore — right-click to exclude"
+                : undefined
       }
       onMouseEnter={() => onHover(entry.relative_path)}
       onMouseLeave={() => onHover(null)}
@@ -893,3 +1145,5 @@ function FolderGutterCell({ entry, selected, hovered, onToggle, onSelect, onOpen
     </div>
   );
 }
+
+export default FolderCompareView;

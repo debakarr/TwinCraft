@@ -1,4 +1,5 @@
 import type { ComparisonRules } from "@/lib/compare/rules";
+import type { ViewKind } from "@/lib/formats/registry";
 
 export type ChangeType = "equal" | "inserted" | "deleted" | "modified";
 
@@ -125,7 +126,8 @@ export interface MergeResult {
   trailing_newline: boolean;
 }
 
-export type ComparisonType = "text" | "merge" | "folder";
+/** @deprecated Use `ViewKind` from `@/lib/views` instead. */
+export type ComparisonType = ViewKind;
 
 export type FolderDisplayFilter = "all" | "diffs" | "left" | "right";
 

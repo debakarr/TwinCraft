@@ -1,38 +1,23 @@
-import type { ComparisonType } from "@/types";
-import { FileText, GitMerge, FolderTree, type LucideIcon } from "lucide-react";
+import { getView, listViews, type ViewKind } from "@/lib/views";
+import { resolveViewIcon } from "@/components/ViewIcon";
+import type { LucideIcon } from "lucide-react";
 
-interface ComparisonTypeInfo {
-  type: ComparisonType;
+export interface ComparisonTypeInfo {
+  type: ViewKind;
   label: string;
   icon: LucideIcon;
   color: string;
   description: string;
 }
 
-export const comparisonTypes: ComparisonTypeInfo[] = [
-  {
-    type: "folder",
-    label: "Folder Compare",
-    icon: FolderTree,
-    color: "text-bc-blue",
-    description: "Compare two folders side by side",
-  },
-  {
-    type: "text",
-    label: "Text Compare",
-    icon: FileText,
-    color: "text-bc-equal",
-    description: "Compare text files line by line",
-  },
-  {
-    type: "merge",
-    label: "Text Merge",
-    icon: GitMerge,
-    color: "text-bc-diff",
-    description: "Three-way merge with conflict resolution",
-  },
-];
-
-export function getComparisonTypeInfo(type: ComparisonType): ComparisonTypeInfo {
-  return comparisonTypes.find((c) => c.type === type) ?? comparisonTypes[0];
+/** @deprecated Read views from `@/lib/views` (`listViews` / `getView`) directly. */
+export function getComparisonTypeInfo(type: ViewKind): ComparisonTypeInfo {
+  const def = getView(type, { includeDisabled: true }) ?? listViews({ showOnHome: true })[0];
+  return {
+    type: def.kind,
+    label: def.label,
+    icon: resolveViewIcon(def.icon),
+    color: def.color ?? "text-bc-blue",
+    description: def.description,
+  };
 }

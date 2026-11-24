@@ -1,10 +1,19 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { RestoreBanner } from "@/components/RestoreBanner";
-import { readFileText, diffText, saveTextToFile, defaultTextOptions, reloadFromDisk } from "@/lib/api";
+import { readFileText, diffText, saveTextToFile, reloadFromDisk } from "@/lib/api";
 import { useUnsavedGuard } from "@/lib/useUnsavedGuard";
 import { copyBlock, copyAll, type CopyDirection } from "@/lib/textOps";
-import { aliveOrEmpty, deadDisplayNames, displayName } from "@/lib/fileStore";
+import { aliveOrEmpty, deadDisplayNames, displayName, getStoredFile } from "@/lib/fileStore";
+import {
+  DEFAULT_RULES,
+  fromTextOptions,
+  getGrammar,
+  mergeRules,
+  toTextOptions,
+} from "@/lib/compare";
+import { getFormat, isBinarySample, resolveFormat, rulesFor } from "@/lib/formats";
+import { createSession, makeSessionInput, type ViewProps } from "@/lib/views";
 import { useAppStore } from "@/stores/appStore";
 import type { CompareResult, TextCompareOptions, DiffLine, InlineDiff } from "@/types";
 import {
@@ -19,30 +28,53 @@ import {
   CaseSensitive,
   Space,
   AlignJustify,
+  Binary,
 } from "lucide-react";
 import { clsx } from "clsx";
 
-export function TextCompareView() {
-  const { activeParams, fontSize } = useAppStore();
+async function fileIsBinary(key: string): Promise<boolean> {
+  const file = getStoredFile(key);
+  if (!file) return false;
+  const buf = await file.slice(0, 8192).arrayBuffer();
+  return isBinarySample(new Uint8Array(buf));
+}
+
+export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps) {
+  const fontSize = useAppStore((s) => s.fontSize);
+  const initialLeft = session.inputs.left?.path;
+  const initialRight = session.inputs.right?.path;
   // Keys from a previous session that didn't survive a reload are reset to
   // "" so the pickers show a placeholder (instead of a stale filename) and
   // the banner below tells the user to just Browse again.
-  const [leftPath, setLeftPath] = useState(() => aliveOrEmpty(activeParams?.left));
-  const [rightPath, setRightPath] = useState(() => aliveOrEmpty(activeParams?.right));
-  const [unrestorable] = useState(() =>
-    deadDisplayNames([activeParams?.left, activeParams?.right])
-  );
+  const [leftPath, setLeftPath] = useState(() => aliveOrEmpty(initialLeft));
+  const [rightPath, setRightPath] = useState(() => aliveOrEmpty(initialRight));
+  const [unrestorable] = useState(() => deadDisplayNames([initialLeft, initialRight]));
   const [result, setResult] = useState<CompareResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [binaryBlocked, setBinaryBlocked] = useState(false);
   const [currentDiff, setCurrentDiff] = useState(-1);
   // Tracked per side: saving one side must not hide the other's unsaved edits.
   const [dirty, setDirty] = useState({ left: false, right: false });
   const anyDirty = dirty.left || dirty.right;
   const confirmDiscard = useUnsavedGuard(anyDirty);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [wordWrap, setWordWrap] = useState(false);
-  const [options, setOptions] = useState<TextCompareOptions>(defaultTextOptions);
+  const [wordWrap, setWordWrap] = useState(() => Boolean(session.options?.wordWrap));
+  const activeFormat = useMemo(() => {
+    if (session.formatId) {
+      const found = getFormat(session.formatId);
+      if (found) return found;
+    }
+    const name = session.inputs.left?.displayName ?? session.inputs.right?.displayName ?? "";
+    return name ? resolveFormat({ path: name }) : getFormat("text.plain");
+  }, [session.formatId, session.inputs.left?.displayName, session.inputs.right?.displayName]);
+
+  const [options, setOptions] = useState<TextCompareOptions>(() => {
+    const base = activeFormat
+      ? rulesFor(activeFormat, session.rules ? { rules: session.rules } : undefined)
+      : mergeRules(DEFAULT_RULES, session.rules);
+    return toTextOptions(base);
+  });
 
   const trailingRef = useRef({ left: false, right: false });
   // Where each side saves to after a "Save As" created a new file. Kept out
@@ -55,19 +87,35 @@ export function TextCompareView() {
   const rightScrollRef = useRef<HTMLDivElement>(null);
   const gutterScrollRef = useRef<HTMLDivElement>(null);
   const syncing = useRef(false);
+  const restoredScrollRef = useRef(false);
 
   const runCompare = useCallback(async () => {
     if (!leftPath || !rightPath) return;
     setLoading(true);
     setError(null);
+    setBinaryBlocked(false);
     setStatusMsg(null);
     try {
+      const [leftBin, rightBin] = await Promise.all([
+        fileIsBinary(leftPath),
+        fileIsBinary(rightPath),
+      ]);
+      if (leftBin || rightBin) {
+        setBinaryBlocked(true);
+        setError("Binary file detected. Text Compare will not display binary bytes as text.");
+        setResult(null);
+        return;
+      }
       const [leftRaw, rightRaw] = await Promise.all([
         readFileText(leftPath),
         readFileText(rightPath),
       ]);
       trailingRef.current = { left: leftRaw.endsWith("\n"), right: rightRaw.endsWith("\n") };
-      const r = diffText(leftRaw, rightRaw, options);
+      const resolvedRules = activeFormat
+        ? mergeRules(rulesFor(activeFormat, session.rules ? { rules: session.rules } : undefined), fromTextOptions(options))
+        : mergeRules(DEFAULT_RULES, session.rules, fromTextOptions(options));
+      const grammar = activeFormat?.grammarId ? getGrammar(activeFormat.grammarId) : undefined;
+      const r = diffText(leftRaw, rightRaw, resolvedRules, grammar);
       setResult(r);
       setDirty({ left: false, right: false });
       const first = r.lines.findIndex((l) => l.change_type !== "equal");
@@ -78,11 +126,70 @@ export function TextCompareView() {
     } finally {
       setLoading(false);
     }
-  }, [leftPath, rightPath, options]);
+  }, [leftPath, rightPath, options, activeFormat, session.rules]);
 
   useEffect(() => {
     if (leftPath && rightPath) runCompare();
   }, [runCompare]);
+
+  // Restore scroll position saved in `session.options.scrollTop` (e.g. after Back/Forward).
+  useEffect(() => {
+    if (!result || restoredScrollRef.current) return;
+    restoredScrollRef.current = true;
+    const saved = session.options?.scrollTop;
+    if (typeof saved === "number" && saved > 0) {
+      requestAnimationFrame(() => {
+        if (leftScrollRef.current) leftScrollRef.current.scrollTop = saved;
+        if (rightScrollRef.current) rightScrollRef.current.scrollTop = saved;
+        if (gutterScrollRef.current) gutterScrollRef.current.scrollTop = saved;
+      });
+    }
+  }, [result, session.options?.scrollTop]);
+
+  const updateLeftPath = useCallback(
+    (p: string) => {
+      setLeftPath(p);
+      onUpdateSession({
+        inputs: {
+          ...session.inputs,
+          ...(p ? { left: makeSessionInput("left", p, undefined, "file") } : { left: undefined }),
+        },
+      });
+    },
+    [onUpdateSession, session.inputs]
+  );
+
+  const updateRightPath = useCallback(
+    (p: string) => {
+      setRightPath(p);
+      onUpdateSession({
+        inputs: {
+          ...session.inputs,
+          ...(p ? { right: makeSessionInput("right", p, undefined, "file") } : { right: undefined }),
+        },
+      });
+    },
+    [onUpdateSession, session.inputs]
+  );
+
+  const updateTextOptions = useCallback(
+    (updater: (prev: TextCompareOptions) => TextCompareOptions) => {
+      setOptions((prev) => {
+        const next = updater(prev);
+        onUpdateSession({ rules: { ...(session.rules ?? {}), ...fromTextOptions(next) } });
+        return next;
+      });
+    },
+    [onUpdateSession, session.rules]
+  );
+
+  const toggleWordWrap = useCallback(() => {
+    setWordWrap((prev) => {
+      const next = !prev;
+      onUpdateSession({ options: { wordWrap: next } });
+      return next;
+    });
+  }, [onUpdateSession]);
 
   // Every action that recompares throws away in-memory edits, so it asks first.
   const guarded = useCallback(
@@ -169,10 +276,13 @@ export function TextCompareView() {
       dst.scrollLeft = src.scrollLeft;
     }
     if (src && gutterScrollRef.current) gutterScrollRef.current.scrollTop = src.scrollTop;
+    if (src) {
+      onUpdateSession({ options: { scrollTop: src.scrollTop } });
+    }
     requestAnimationFrame(() => {
       syncing.current = false;
     });
-  }, []);
+  }, [onUpdateSession]);
 
   const handleCopyRows = useCallback(
     (dir: CopyDirection, rowIndexes: number[], msg: string) => {
@@ -264,10 +374,11 @@ export function TextCompareView() {
       type="text"
       leftPath={leftPath}
       rightPath={rightPath}
-      onLeftPathChange={guarded(setLeftPath)}
-      onRightPathChange={guarded(setRightPath)}
+      onLeftPathChange={guarded(updateLeftPath)}
+      onRightPathChange={guarded(updateRightPath)}
       onRefresh={handleRefresh}
       loading={loading}
+      readOnly={session.readOnly}
       confirmLeave={confirmDiscard}
       centerActions={
         <>
@@ -318,27 +429,27 @@ export function TextCompareView() {
             <ArrowLeft size={16} />
           </ToolButton>
           <ToolSeparator />
-          <ToolButton title="Toggle word wrap" active={wordWrap} onClick={() => setWordWrap((w) => !w)}>
+          <ToolButton title="Toggle word wrap" active={wordWrap} onClick={toggleWordWrap}>
             <WrapText size={16} />
           </ToolButton>
           <ToolButton
             title="Ignore whitespace"
             active={options.ignore_whitespace}
-            onClick={guarded(() => setOptions((o) => ({ ...o, ignore_whitespace: !o.ignore_whitespace })))}
+            onClick={guarded(() => updateTextOptions((o) => ({ ...o, ignore_whitespace: !o.ignore_whitespace })))}
           >
             <Space size={16} />
           </ToolButton>
           <ToolButton
             title="Ignore case"
             active={options.ignore_case}
-            onClick={guarded(() => setOptions((o) => ({ ...o, ignore_case: !o.ignore_case })))}
+            onClick={guarded(() => updateTextOptions((o) => ({ ...o, ignore_case: !o.ignore_case })))}
           >
             <CaseSensitive size={16} />
           </ToolButton>
           <ToolButton
             title="Ignore blank lines"
             active={options.ignore_blank_lines}
-            onClick={guarded(() => setOptions((o) => ({ ...o, ignore_blank_lines: !o.ignore_blank_lines })))}
+            onClick={guarded(() => updateTextOptions((o) => ({ ...o, ignore_blank_lines: !o.ignore_blank_lines })))}
           >
             <AlignJustify size={16} />
           </ToolButton>
@@ -373,8 +484,18 @@ export function TextCompareView() {
         <RestoreBanner names={unrestorable} />
         <div className="flex-1 overflow-hidden">
       {error && !result ? (
-        <div className="flex items-center justify-center h-full text-bc-diff p-4 text-center">
-          {error}
+        <div className="flex flex-col items-center justify-center gap-3 h-full text-bc-diff p-4 text-center">
+          <div>{error}</div>
+          {binaryBlocked && (
+            <button
+              onClick={() =>
+                onOpen(createSession(session.inputs, { view: "hex", formatId: "hex.binary" }))
+              }
+              className="btn-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-white"
+            >
+              <Binary size={14} /> Open in Hex Compare
+            </button>
+          )}
         </div>
       ) : !result ? (
         <div className="flex items-center justify-center h-full text-bc-text-muted">
@@ -610,3 +731,5 @@ function renderInline(
   if (pos < content.length) pieces.push(<span key="tail">{content.slice(pos)}</span>);
   return <>{pieces}</>;
 }
+
+export default TextCompareView;
