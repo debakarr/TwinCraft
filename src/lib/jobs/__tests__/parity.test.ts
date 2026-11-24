@@ -167,7 +167,9 @@ describe("worker protocol vs inline parity on fixture corpus", () => {
           },
         }).promise;
 
-        expect(JSON.stringify(wRes)).toBe(JSON.stringify(iRes));
+        const normalizeTiming = <T extends { meta?: { elapsedMs: number } }>(r: T) =>
+          r.meta ? { ...r, meta: { ...r.meta, elapsedMs: 0 } } : r;
+        expect(JSON.stringify(normalizeTiming(wRes))).toBe(JSON.stringify(normalizeTiming(iRes)));
       }
     }
 

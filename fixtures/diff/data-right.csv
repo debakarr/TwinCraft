@@ -1,0 +1,7 @@
+id,name,region,amount
+101,Alpha,us-east,120.00
+102,Beta,eu-west,89.50
+102b,BetaPlus,eu-west,15.00
+103,Gamma,ap-south,215.00
+104,Delta,us-west,42.25
+105,Epsilon,eu-central,99.00

@@ -165,13 +165,16 @@ export function startTextCompareJob(input: TextCompareJobInput): JobHandle<TextC
 
     const leftHash = leftBytes ? hashBytes(leftBytes) : hashString(leftText ?? "");
     const rightHash = rightBytes ? hashBytes(rightBytes) : hashString(rightText ?? "");
+    const cacheExtra: unknown[] = [];
+    if (input.options?.grammarId) cacheExtra.push(input.options.grammarId);
+    if (input.options?.diffOptions) cacheExtra.push(input.options.diffOptions);
     const cacheKey = buildRulesCacheKey({
       kind: "text-diff",
       rules: input.rules,
       formatId: input.options?.formatId,
       leftHash,
       rightHash,
-      extra: input.options?.grammarId ? [input.options.grammarId] : undefined,
+      extra: cacheExtra.length > 0 ? cacheExtra : undefined,
     });
 
     if (!input.bypassCache) {

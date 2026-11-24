@@ -1,4 +1,4 @@
-import { diffArrays, diffWordsWithSpace, type ArrayChange } from "diff";
+import type { ArrayChange } from "diff";
 import type { CompareResult, DiffLine, InlineDiff, TextCompareOptions } from "@/types";
 import {
   DEFAULT_RULES,
@@ -8,12 +8,24 @@ import {
   type ComparisonRules,
   type Grammar,
 } from "@/lib/compare";
+import {
+  DEFAULT_DIFF_OPTIONS,
+  computeWordInlineDiff,
+  diffOpsToArrayChanges,
+  mergeDiffOptions,
+  resolveAlignments,
+  runDiff,
+  type AlignmentCommand,
+  type DiffMeta,
+  type DiffOp,
+  type DiffOptions,
+  type WordSegmenterKind,
+} from "@/lib/diff";
 
 /**
- * Wall-clock budget for one line-level diff. Myers is O(N·D): two large,
- * mostly-different files can otherwise freeze the UI thread for minutes.
+ * Wall-clock budget for one line-level diff.
  */
-const DIFF_TIMEOUT_MS = 3000;
+const DIFF_TIMEOUT_MS = DEFAULT_DIFF_OPTIONS.timeoutMs;
 /** Lines longer than this (minified bundles, data blobs) skip word-level highlighting. */
 const MAX_INLINE_DIFF_CHARS = DEFAULT_RULES.inlineDiffMaxChars;
 
@@ -34,37 +46,49 @@ export interface ComputeHooks {
   checkCancelled?: () => void;
   /** Progress callback `(done, total, phase)`. */
   onProgress?: (done: number, total: number, phase: string) => void;
-  /** Optional wall-clock budget override for `diffArrays` (default 3000 ms). */
+  /** Optional wall-clock budget override (default 3000 ms). */
   timeoutMs?: number;
+  /** Optional pluggable diff strategy & alignment options. */
+  diffOptions?: Partial<DiffOptions>;
 }
 
 export interface LineDiffResult {
   changes: ArrayChange<string>[];
   degraded: boolean;
+  meta: DiffMeta;
 }
 
 /**
- * `diffArrays` with a time budget. When the budget runs out, degrade to a
- * coarse but still-correct diff and mark `degraded: true` so the UI can warn
- * the user.
+ * Line-array diff backed by the pluggable diff strategy engine, returning
+ * `ArrayChange<string>[]` + `degraded` + `meta` for `merge3.ts` and adapters.
  */
 export function diffLineArraysWithMeta(
   a: string[],
   b: string[],
-  timeoutMs: number = DIFF_TIMEOUT_MS
+  timeoutMs: number = DIFF_TIMEOUT_MS,
+  diffOptions?: Partial<DiffOptions>
 ): LineDiffResult {
-  const exact = diffArrays(a, b, { timeout: timeoutMs });
-  if (exact) return { changes: exact, degraded: false };
-  return { changes: coarseLineDiff(a, b), degraded: true };
+  const merged = mergeDiffOptions({
+    ...diffOptions,
+    timeoutMs: diffOptions?.timeoutMs ?? timeoutMs,
+  });
+  const { ops, meta } = runDiff(a, b, merged);
+  return {
+    changes: diffOpsToArrayChanges(a, b, ops),
+    degraded: meta.degraded,
+    meta,
+  };
 }
 
 /**
- * `diffArrays` with a time budget. When the budget runs out, degrade to a
- * coarse but still-correct diff: shared prefix and suffix stay equal and
- * everything between them is one removed + one added block.
+ * Adapter keeping `merge3.ts` and external callers stable on `ArrayChange<string>[]`.
  */
-export function diffLineArrays(a: string[], b: string[]): ArrayChange<string>[] {
-  return diffLineArraysWithMeta(a, b).changes;
+export function diffLineArrays(
+  a: string[],
+  b: string[],
+  diffOptions?: Partial<DiffOptions>
+): ArrayChange<string>[] {
+  return diffLineArraysWithMeta(a, b, DIFF_TIMEOUT_MS, diffOptions).changes;
 }
 
 /** Prefix/suffix-only diff: O(N), used when the precise diff is too expensive. */
@@ -90,64 +114,13 @@ export function coarseLineDiff(a: string[], b: string[]): ArrayChange<string>[] 
   return out;
 }
 
-interface Op {
-  type: "equal" | "left" | "right" | "replace";
-  lStart: number;
-  lEnd: number;
-  rStart: number;
-  rEnd: number;
-}
-
 export function computeInlineDiff(
   left: string,
   right: string,
-  maxChars: number = MAX_INLINE_DIFF_CHARS
+  maxChars: number = MAX_INLINE_DIFF_CHARS,
+  wordSegmenter: WordSegmenterKind = "whitespace"
 ): { segments: InlineDiff[]; changed: boolean } {
-  if (left === right) return { segments: [], changed: false };
-  const parts =
-    left.length + right.length <= maxChars
-      ? diffWordsWithSpace(left, right, { timeout: 200 })
-      : undefined;
-  if (!parts) {
-    // Too long / too slow for word-level detail: highlight the whole line.
-    return {
-      segments: [
-        { left_start: 0, left_end: left.length, right_start: 0, right_end: right.length, left_text: left, right_text: right },
-      ],
-      changed: true,
-    };
-  }
-  const segments: InlineDiff[] = [];
-  let lp = 0;
-  let rp = 0;
-  let i = 0;
-  while (i < parts.length) {
-    if (!parts[i].added && !parts[i].removed) {
-      lp += parts[i].value.length;
-      rp += parts[i].value.length;
-      i++;
-      continue;
-    }
-    const leftStart = lp;
-    const rightStart = rp;
-    while (i < parts.length && (parts[i].added || parts[i].removed)) {
-      if (parts[i].removed) {
-        lp += parts[i].value.length;
-      } else {
-        rp += parts[i].value.length;
-      }
-      i++;
-    }
-    segments.push({
-      left_start: leftStart,
-      left_end: lp,
-      right_start: rightStart,
-      right_end: rp,
-      left_text: left.slice(leftStart, lp),
-      right_text: right.slice(rightStart, rp),
-    });
-  }
-  return { segments, changed: segments.length > 0 };
+  return computeWordInlineDiff(left, right, maxChars, wordSegmenter);
 }
 
 const YIELD_INTERVAL_MS = 8;
@@ -157,38 +130,81 @@ function yieldTick(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-function opsFromChanges(changes: ArrayChange<string>[]): Op[] {
-  const ops: Op[] = [];
-  let lPos = 0;
-  let rPos = 0;
-  for (const part of changes) {
-    const n = part.value.length;
-    if (part.added) {
-      const prev = ops[ops.length - 1];
-      if (prev && prev.type === "left") {
-        prev.type = "replace";
-        prev.rStart = rPos;
-        prev.rEnd = rPos + n;
-      } else {
-        ops.push({ type: "right", lStart: lPos, lEnd: lPos, rStart: rPos, rEnd: rPos + n });
-      }
-      rPos += n;
-    } else if (part.removed) {
-      ops.push({ type: "left", lStart: lPos, lEnd: lPos + n, rStart: rPos, rEnd: rPos });
-      lPos += n;
-    } else {
-      ops.push({
-        type: "equal",
-        lStart: lPos,
-        lEnd: lPos + n,
-        rStart: rPos,
-        rEnd: rPos + n,
+function lowerBound(arr: readonly number[], target: number): number {
+  let lo = 0;
+  let hi = arr.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (arr[mid] < target) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/**
+ * Map raw 0-based alignment commands into kept-stream indices when blank lines
+ * or line filters exclude rows. Always validates against raw lengths first.
+ */
+function mapAlignmentsToStream(
+  commands: readonly AlignmentCommand[],
+  leftRawLen: number,
+  rightRawLen: number,
+  lKeep: readonly number[],
+  rKeep: readonly number[]
+): AlignmentCommand[] {
+  if (commands.length === 0) return [];
+  if (lKeep.length === leftRawLen && rKeep.length === rightRawLen) {
+    return commands.slice();
+  }
+  const resolved = resolveAlignments(commands, leftRawLen, rightRawLen);
+  const mapped: AlignmentCommand[] = [];
+  for (const cmd of resolved) {
+    const ls = lowerBound(lKeep, cmd.left[0]);
+    const le = lowerBound(lKeep, cmd.left[1]);
+    const rs = lowerBound(rKeep, cmd.right[0]);
+    const re = lowerBound(rKeep, cmd.right[1]);
+    if (ls < le && rs < re) {
+      mapped.push({
+        kind: cmd.kind,
+        left: [ls, le],
+        right: [rs, re],
       });
-      lPos += n;
-      rPos += n;
     }
   }
-  return ops;
+  return mapped;
+}
+
+function resolveDiffOptionsFromHooks(hooks?: ComputeHooks): DiffOptions {
+  return mergeDiffOptions({
+    ...hooks?.diffOptions,
+    ...(hooks?.timeoutMs !== undefined && hooks.diffOptions?.timeoutMs === undefined
+      ? { timeoutMs: hooks.timeoutMs }
+      : {}),
+  });
+}
+
+function buildRow(
+  ln: number | null,
+  rn: number | null,
+  lc: string | null,
+  rc: string | null,
+  changeType: DiffLine["change_type"],
+  inline: InlineDiff[],
+  op?: DiffOp
+): DiffLine {
+  const row: DiffLine = {
+    line_number_left: ln,
+    line_number_right: rn,
+    left_content: lc,
+    right_content: rc,
+    content: lc ?? rc ?? "",
+    change_type: changeType,
+    inline_diffs: inline,
+  };
+  if (op?.moved) row.moved = true;
+  if (op?.moveGroupId !== undefined) row.move_group_id = op.moveGroupId;
+  if (op?.manual) row.manual = true;
+  return row;
 }
 
 export function diffText(
@@ -201,6 +217,7 @@ export function diffText(
   const rules: ComparisonRules = isComparisonRules(options)
     ? options
     : fromTextOptions(options);
+  const diffOpts = resolveDiffOptionsFromHooks(hooks);
   hooks?.checkCancelled?.();
   hooks?.onProgress?.(0, 100, "normalizing");
 
@@ -223,13 +240,31 @@ export function diffText(
   const rKeep = rightStream.keepIndices;
   const leftCmp = leftStream.keys;
   const rightCmp = rightStream.keys;
+  const rawKeptLeft = lKeep.length === leftAll.length ? leftAll : lKeep.map((i) => leftAll[i]);
+  const rawKeptRight = rKeep.length === rightAll.length ? rightAll : rKeep.map((i) => rightAll[i]);
+
+  const mappedAlignments = mapAlignmentsToStream(
+    diffOpts.alignments,
+    leftAll.length,
+    rightAll.length,
+    lKeep,
+    rKeep
+  );
 
   hooks?.checkCancelled?.();
   hooks?.onProgress?.(40, 100, "diffing");
-  const { changes, degraded } = diffLineArraysWithMeta(leftCmp, rightCmp, hooks?.timeoutMs);
+  const { ops, meta } = runDiff(
+    leftCmp,
+    rightCmp,
+    { ...diffOpts, alignments: mappedAlignments },
+    {
+      checkCancelled: hooks?.checkCancelled,
+      rawA: rawKeptLeft,
+      rawB: rawKeptRight,
+    }
+  );
   hooks?.checkCancelled?.();
 
-  const ops = opsFromChanges(changes);
   const lines: DiffLine[] = [];
   const stats = {
     equal_lines: 0,
@@ -240,42 +275,23 @@ export function diffText(
     total_right: rightAll.length,
   };
 
-  const pushRow = (
-    ln: number | null,
-    rn: number | null,
-    lc: string | null,
-    rc: string | null,
-    changeType: DiffLine["change_type"],
-    inline: InlineDiff[] = []
-  ) => {
-    lines.push({
-      line_number_left: ln,
-      line_number_right: rn,
-      left_content: lc,
-      right_content: rc,
-      content: lc ?? rc ?? "",
-      change_type: changeType,
-      inline_diffs: inline,
-    });
-  };
-
   let li = 0;
   let ri = 0;
 
   const flushGaps = (lTarget: number, rTarget: number) => {
     while (li < lTarget && ri < rTarget) {
-      pushRow(li + 1, ri + 1, leftAll[li], rightAll[ri], "equal");
+      lines.push(buildRow(li + 1, ri + 1, leftAll[li], rightAll[ri], "equal", []));
       stats.equal_lines++;
       li++;
       ri++;
     }
     while (li < lTarget) {
-      pushRow(li + 1, null, leftAll[li], null, "equal");
+      lines.push(buildRow(li + 1, null, leftAll[li], null, "equal", []));
       stats.equal_lines++;
       li++;
     }
     while (ri < rTarget) {
-      pushRow(null, ri + 1, null, rightAll[ri], "equal");
+      lines.push(buildRow(null, ri + 1, null, rightAll[ri], "equal", []));
       stats.equal_lines++;
       ri++;
     }
@@ -289,68 +305,108 @@ export function diffText(
     }
     const op = ops[opIdx];
     flushGaps(
-      op.lStart < lKeep.length ? lKeep[op.lStart] : leftAll.length,
-      op.rStart < rKeep.length ? rKeep[op.rStart] : rightAll.length
+      op.leftStart < lKeep.length ? lKeep[op.leftStart] : leftAll.length,
+      op.rightStart < rKeep.length ? rKeep[op.rightStart] : rightAll.length
     );
 
     if (op.type === "equal") {
-      for (let k = op.lStart; k < op.lEnd; k++) {
-        if (hooks && ((k - op.lStart) & BUILD_CHECK_MASK) === 0) hooks.checkCancelled?.();
+      for (let k = op.leftStart; k < op.leftEnd; k++) {
+        if (hooks && ((k - op.leftStart) & BUILD_CHECK_MASK) === 0) hooks.checkCancelled?.();
         const lo = lKeep[k];
-        const ro = rKeep[k - op.lStart + op.rStart];
-        pushRow(lo + 1, ro + 1, leftAll[lo], rightAll[ro], "equal");
+        const ro = rKeep[k - op.leftStart + op.rightStart];
+        lines.push(buildRow(lo + 1, ro + 1, leftAll[lo], rightAll[ro], "equal", [], op));
         stats.equal_lines++;
       }
-      li = lKeep[op.lEnd - 1] + 1;
-      ri = rKeep[op.rEnd - 1] + 1;
-    } else {
-      const cl = op.lEnd - op.lStart;
-      const cr = op.rEnd - op.rStart;
-      const pairs = Math.min(cl, cr);
-      for (let k = 0; k < pairs; k++) {
-        if (hooks && (k & 255) === 0) hooks.checkCancelled?.();
-        const lo = lKeep[op.lStart + k];
-        const ro = rKeep[op.rStart + k];
-        const lt = leftAll[lo];
-        const rt = rightAll[ro];
-        pushRow(
-          lo + 1,
-          ro + 1,
-          lt,
-          rt,
-          "modified",
-          computeInlineDiff(lt, rt, rules.inlineDiffMaxChars).segments
-        );
-        stats.modified_lines++;
-      }
-      for (let k = pairs; k < cl; k++) {
-        if (hooks && (k & BUILD_CHECK_MASK) === 0) hooks.checkCancelled?.();
-        const lo = lKeep[op.lStart + k];
-        pushRow(lo + 1, null, leftAll[lo], null, "deleted");
+      if (op.leftEnd > op.leftStart) li = lKeep[op.leftEnd - 1] + 1;
+      if (op.rightEnd > op.rightStart) ri = rKeep[op.rightEnd - 1] + 1;
+    } else if (op.type === "delete") {
+      for (let k = op.leftStart; k < op.leftEnd; k++) {
+        if (hooks && ((k - op.leftStart) & BUILD_CHECK_MASK) === 0) hooks.checkCancelled?.();
+        const lo = lKeep[k];
+        lines.push(buildRow(lo + 1, null, leftAll[lo], null, "deleted", [], op));
         stats.deleted_lines++;
       }
-      for (let k = pairs; k < cr; k++) {
-        if (hooks && (k & BUILD_CHECK_MASK) === 0) hooks.checkCancelled?.();
-        const ro = rKeep[op.rStart + k];
-        pushRow(null, ro + 1, null, rightAll[ro], "inserted");
+      if (op.leftEnd > op.leftStart) li = lKeep[op.leftEnd - 1] + 1;
+    } else if (op.type === "insert") {
+      for (let k = op.rightStart; k < op.rightEnd; k++) {
+        if (hooks && ((k - op.rightStart) & BUILD_CHECK_MASK) === 0) hooks.checkCancelled?.();
+        const ro = rKeep[k];
+        lines.push(buildRow(null, ro + 1, null, rightAll[ro], "inserted", [], op));
         stats.inserted_lines++;
       }
-      if (cl > 0) li = lKeep[op.lEnd - 1] + 1;
-      if (cr > 0) ri = rKeep[op.rEnd - 1] + 1;
+      if (op.rightEnd > op.rightStart) ri = rKeep[op.rightEnd - 1] + 1;
+    } else {
+      // `replace`: emit unpaired lines as deleted/inserted and paired lines as modified in order.
+      const pairs = op.pairs ?? [];
+      let lCur = op.leftStart;
+      let rCur = op.rightStart;
+      for (let pIdx = 0; pIdx < pairs.length; pIdx++) {
+        if (hooks && (pIdx & 255) === 0) hooks.checkCancelled?.();
+        const pair = pairs[pIdx];
+        for (let k = lCur; k < pair.left; k++) {
+          const lo = lKeep[k];
+          lines.push(buildRow(lo + 1, null, leftAll[lo], null, "deleted", [], op));
+          stats.deleted_lines++;
+        }
+        for (let k = rCur; k < pair.right; k++) {
+          const ro = rKeep[k];
+          lines.push(buildRow(null, ro + 1, null, rightAll[ro], "inserted", [], op));
+          stats.inserted_lines++;
+        }
+        const lo = lKeep[pair.left];
+        const ro = rKeep[pair.right];
+        const lt = leftAll[lo];
+        const rt = rightAll[ro];
+        if (op.manual && leftCmp[pair.left] === rightCmp[pair.right]) {
+          lines.push(buildRow(lo + 1, ro + 1, lt, rt, "equal", [], op));
+          stats.equal_lines++;
+        } else {
+          lines.push(
+            buildRow(
+              lo + 1,
+              ro + 1,
+              lt,
+              rt,
+              "modified",
+              computeWordInlineDiff(lt, rt, rules.inlineDiffMaxChars, diffOpts.wordSegmenter).segments,
+              op
+            )
+          );
+          stats.modified_lines++;
+        }
+        lCur = pair.left + 1;
+        rCur = pair.right + 1;
+      }
+      for (let k = lCur; k < op.leftEnd; k++) {
+        if (hooks && ((k - lCur) & BUILD_CHECK_MASK) === 0) hooks.checkCancelled?.();
+        const lo = lKeep[k];
+        lines.push(buildRow(lo + 1, null, leftAll[lo], null, "deleted", [], op));
+        stats.deleted_lines++;
+      }
+      for (let k = rCur; k < op.rightEnd; k++) {
+        if (hooks && ((k - rCur) & BUILD_CHECK_MASK) === 0) hooks.checkCancelled?.();
+        const ro = rKeep[k];
+        lines.push(buildRow(null, ro + 1, null, rightAll[ro], "inserted", [], op));
+        stats.inserted_lines++;
+      }
+      if (op.leftEnd > op.leftStart) li = lKeep[op.leftEnd - 1] + 1;
+      if (op.rightEnd > op.rightStart) ri = rKeep[op.rightEnd - 1] + 1;
     }
   }
 
   flushGaps(leftAll.length, rightAll.length);
   hooks?.onProgress?.(100, 100, "done");
 
-  return degraded ? { lines, stats, degraded: true } : { lines, stats };
+  return meta.degraded
+    ? { lines, stats, degraded: true, meta }
+    : { lines, stats, meta };
 }
 
 /**
  * Cooperative async variant of `diffText` for worker and inline jobs.
  * Yields to the event loop every ~8 ms during large passes so incoming
  * cancellation messages are handled promptly while keeping small diffs fast.
- * Produces output byte-identical to `diffText`.
+ * Produces output identical to `diffText` (excluding per-run wall-clock `meta.elapsedMs`).
  */
 export async function diffTextAsync(
   leftContent: string,
@@ -362,6 +418,7 @@ export async function diffTextAsync(
   const rules: ComparisonRules = isComparisonRules(options)
     ? options
     : fromTextOptions(options);
+  const diffOpts = resolveDiffOptionsFromHooks(hooks);
   let lastYield = Date.now();
   const maybeYield = async () => {
     hooks?.checkCancelled?.();
@@ -396,16 +453,32 @@ export async function diffTextAsync(
   const rightAll = rightStream.rawLines;
   const lKeep = leftStream.keepIndices;
   const rKeep = rightStream.keepIndices;
+  const leftCmp = leftStream.keys;
+  const rightCmp = rightStream.keys;
+  const rawKeptLeft = lKeep.length === leftAll.length ? leftAll : lKeep.map((i) => leftAll[i]);
+  const rawKeptRight = rKeep.length === rightAll.length ? rightAll : rKeep.map((i) => rightAll[i]);
+
+  const mappedAlignments = mapAlignmentsToStream(
+    diffOpts.alignments,
+    leftAll.length,
+    rightAll.length,
+    lKeep,
+    rKeep
+  );
 
   hooks?.onProgress?.(40, 100, "diffing");
-  const { changes, degraded } = diffLineArraysWithMeta(
-    leftStream.keys,
-    rightStream.keys,
-    hooks?.timeoutMs
+  const { ops, meta } = runDiff(
+    leftCmp,
+    rightCmp,
+    { ...diffOpts, alignments: mappedAlignments },
+    {
+      checkCancelled: hooks?.checkCancelled,
+      rawA: rawKeptLeft,
+      rawB: rawKeptRight,
+    }
   );
   await maybeYield();
 
-  const ops = opsFromChanges(changes);
   const lines: DiffLine[] = [];
   const stats = {
     equal_lines: 0,
@@ -416,42 +489,23 @@ export async function diffTextAsync(
     total_right: rightAll.length,
   };
 
-  const pushRow = (
-    ln: number | null,
-    rn: number | null,
-    lc: string | null,
-    rc: string | null,
-    changeType: DiffLine["change_type"],
-    inline: InlineDiff[] = []
-  ) => {
-    lines.push({
-      line_number_left: ln,
-      line_number_right: rn,
-      left_content: lc,
-      right_content: rc,
-      content: lc ?? rc ?? "",
-      change_type: changeType,
-      inline_diffs: inline,
-    });
-  };
-
   let li = 0;
   let ri = 0;
 
   const flushGaps = (lTarget: number, rTarget: number) => {
     while (li < lTarget && ri < rTarget) {
-      pushRow(li + 1, ri + 1, leftAll[li], rightAll[ri], "equal");
+      lines.push(buildRow(li + 1, ri + 1, leftAll[li], rightAll[ri], "equal", []));
       stats.equal_lines++;
       li++;
       ri++;
     }
     while (li < lTarget) {
-      pushRow(li + 1, null, leftAll[li], null, "equal");
+      lines.push(buildRow(li + 1, null, leftAll[li], null, "equal", []));
       stats.equal_lines++;
       li++;
     }
     while (ri < rTarget) {
-      pushRow(null, ri + 1, null, rightAll[ri], "equal");
+      lines.push(buildRow(null, ri + 1, null, rightAll[ri], "equal", []));
       stats.equal_lines++;
       ri++;
     }
@@ -465,59 +519,98 @@ export async function diffTextAsync(
     }
     const op = ops[opIdx];
     flushGaps(
-      op.lStart < lKeep.length ? lKeep[op.lStart] : leftAll.length,
-      op.rStart < rKeep.length ? rKeep[op.rStart] : rightAll.length
+      op.leftStart < lKeep.length ? lKeep[op.leftStart] : leftAll.length,
+      op.rightStart < rKeep.length ? rKeep[op.rightStart] : rightAll.length
     );
 
     if (op.type === "equal") {
-      for (let k = op.lStart; k < op.lEnd; k++) {
-        if (((k - op.lStart) & 4095) === 0) await maybeYield();
+      for (let k = op.leftStart; k < op.leftEnd; k++) {
+        if (((k - op.leftStart) & 4095) === 0) await maybeYield();
         const lo = lKeep[k];
-        const ro = rKeep[k - op.lStart + op.rStart];
-        pushRow(lo + 1, ro + 1, leftAll[lo], rightAll[ro], "equal");
+        const ro = rKeep[k - op.leftStart + op.rightStart];
+        lines.push(buildRow(lo + 1, ro + 1, leftAll[lo], rightAll[ro], "equal", [], op));
         stats.equal_lines++;
       }
-      li = lKeep[op.lEnd - 1] + 1;
-      ri = rKeep[op.rEnd - 1] + 1;
-    } else {
-      const cl = op.lEnd - op.lStart;
-      const cr = op.rEnd - op.rStart;
-      const pairs = Math.min(cl, cr);
-      for (let k = 0; k < pairs; k++) {
-        if ((k & 127) === 0) await maybeYield();
-        const lo = lKeep[op.lStart + k];
-        const ro = rKeep[op.rStart + k];
-        const lt = leftAll[lo];
-        const rt = rightAll[ro];
-        pushRow(
-          lo + 1,
-          ro + 1,
-          lt,
-          rt,
-          "modified",
-          computeInlineDiff(lt, rt, rules.inlineDiffMaxChars).segments
-        );
-        stats.modified_lines++;
-      }
-      for (let k = pairs; k < cl; k++) {
-        if ((k & 4095) === 0) await maybeYield();
-        const lo = lKeep[op.lStart + k];
-        pushRow(lo + 1, null, leftAll[lo], null, "deleted");
+      if (op.leftEnd > op.leftStart) li = lKeep[op.leftEnd - 1] + 1;
+      if (op.rightEnd > op.rightStart) ri = rKeep[op.rightEnd - 1] + 1;
+    } else if (op.type === "delete") {
+      for (let k = op.leftStart; k < op.leftEnd; k++) {
+        if (((k - op.leftStart) & 4095) === 0) await maybeYield();
+        const lo = lKeep[k];
+        lines.push(buildRow(lo + 1, null, leftAll[lo], null, "deleted", [], op));
         stats.deleted_lines++;
       }
-      for (let k = pairs; k < cr; k++) {
-        if ((k & 4095) === 0) await maybeYield();
-        const ro = rKeep[op.rStart + k];
-        pushRow(null, ro + 1, null, rightAll[ro], "inserted");
+      if (op.leftEnd > op.leftStart) li = lKeep[op.leftEnd - 1] + 1;
+    } else if (op.type === "insert") {
+      for (let k = op.rightStart; k < op.rightEnd; k++) {
+        if (((k - op.rightStart) & 4095) === 0) await maybeYield();
+        const ro = rKeep[k];
+        lines.push(buildRow(null, ro + 1, null, rightAll[ro], "inserted", [], op));
         stats.inserted_lines++;
       }
-      if (cl > 0) li = lKeep[op.lEnd - 1] + 1;
-      if (cr > 0) ri = rKeep[op.rEnd - 1] + 1;
+      if (op.rightEnd > op.rightStart) ri = rKeep[op.rightEnd - 1] + 1;
+    } else {
+      const pairs = op.pairs ?? [];
+      let lCur = op.leftStart;
+      let rCur = op.rightStart;
+      for (let pIdx = 0; pIdx < pairs.length; pIdx++) {
+        if ((pIdx & 127) === 0) await maybeYield();
+        const pair = pairs[pIdx];
+        for (let k = lCur; k < pair.left; k++) {
+          const lo = lKeep[k];
+          lines.push(buildRow(lo + 1, null, leftAll[lo], null, "deleted", [], op));
+          stats.deleted_lines++;
+        }
+        for (let k = rCur; k < pair.right; k++) {
+          const ro = rKeep[k];
+          lines.push(buildRow(null, ro + 1, null, rightAll[ro], "inserted", [], op));
+          stats.inserted_lines++;
+        }
+        const lo = lKeep[pair.left];
+        const ro = rKeep[pair.right];
+        const lt = leftAll[lo];
+        const rt = rightAll[ro];
+        if (op.manual && leftCmp[pair.left] === rightCmp[pair.right]) {
+          lines.push(buildRow(lo + 1, ro + 1, lt, rt, "equal", [], op));
+          stats.equal_lines++;
+        } else {
+          lines.push(
+            buildRow(
+              lo + 1,
+              ro + 1,
+              lt,
+              rt,
+              "modified",
+              computeWordInlineDiff(lt, rt, rules.inlineDiffMaxChars, diffOpts.wordSegmenter).segments,
+              op
+            )
+          );
+          stats.modified_lines++;
+        }
+        lCur = pair.left + 1;
+        rCur = pair.right + 1;
+      }
+      for (let k = lCur; k < op.leftEnd; k++) {
+        if (((k - lCur) & 4095) === 0) await maybeYield();
+        const lo = lKeep[k];
+        lines.push(buildRow(lo + 1, null, leftAll[lo], null, "deleted", [], op));
+        stats.deleted_lines++;
+      }
+      for (let k = rCur; k < op.rightEnd; k++) {
+        if (((k - rCur) & 4095) === 0) await maybeYield();
+        const ro = rKeep[k];
+        lines.push(buildRow(null, ro + 1, null, rightAll[ro], "inserted", [], op));
+        stats.inserted_lines++;
+      }
+      if (op.leftEnd > op.leftStart) li = lKeep[op.leftEnd - 1] + 1;
+      if (op.rightEnd > op.rightStart) ri = rKeep[op.rightEnd - 1] + 1;
     }
   }
 
   flushGaps(leftAll.length, rightAll.length);
   hooks?.onProgress?.(100, 100, "done");
 
-  return degraded ? { lines, stats, degraded: true } : { lines, stats };
+  return meta.degraded
+    ? { lines, stats, degraded: true, meta }
+    : { lines, stats, meta };
 }

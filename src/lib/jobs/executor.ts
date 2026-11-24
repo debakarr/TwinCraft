@@ -78,6 +78,7 @@ export async function executeJob<K extends JobKind>(
         checkCancelled,
         onProgress,
         timeoutMs: payload.options?.timeoutMs,
+        diffOptions: payload.options?.diffOptions,
       });
       checkCancelled();
       return result as JobResultMap[K];
