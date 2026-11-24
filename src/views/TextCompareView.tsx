@@ -1,6 +1,15 @@
 import { useState, useEffect, useRef, useMemo, useCallback, useId } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import {
+  buildDiffGroups,
+  buildRowsWithMetrics,
+  DiffRow,
+  findDiffGroupIndex,
+  VirtualRows,
+  type TextRow,
+  type VirtualRowsHandle,
+} from "@/components/virtual";
 import { saveTextToFile, reloadFromDisk } from "@/lib/api";
 import { isWorkerCrashedError, startTextCompareJob, useJobRunner } from "@/lib/jobs";
 import { useUnsavedGuard } from "@/lib/useUnsavedGuard";
@@ -16,7 +25,7 @@ import { getFormat, isBinarySample, resolveFormat, rulesFor } from "@/lib/format
 import { createSession, makeSessionInput, type ViewProps } from "@/lib/views";
 import { assertSessionUnlocked, registerTabSaveHandler } from "@/lib/sessions";
 import { useAppStore } from "@/stores/appStore";
-import type { CompareResult, TextCompareOptions, DiffLine, InlineDiff } from "@/types";
+import type { CompareResult, TextCompareOptions } from "@/types";
 import {
   ChevronUp,
   ChevronDown,
@@ -30,8 +39,8 @@ import {
   Space,
   AlignJustify,
   Binary,
+  Link2,
 } from "lucide-react";
-import { clsx } from "clsx";
 
 async function fileIsBinary(key: string): Promise<boolean> {
   const file = getStoredFile(key);
@@ -60,12 +69,16 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   const [error, setError] = useState<string | null>(null);
   const [binaryBlocked, setBinaryBlocked] = useState(false);
   const [currentDiff, setCurrentDiff] = useState(-1);
+  const [activeRow, setActiveRow] = useState(-1);
   // Tracked per side: saving one side must not hide the other's unsaved edits.
   const [dirty, setDirty] = useState({ left: false, right: false });
   const anyDirty = dirty.left || dirty.right;
   const confirmDiscard = useUnsavedGuard(anyDirty);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [wordWrap, setWordWrap] = useState(() => Boolean(session.options?.wordWrap));
+  const [linkHScroll, setLinkHScroll] = useState(false);
+  const [layoutApproximate, setLayoutApproximate] = useState(false);
+
   const activeFormat = useMemo(() => {
     if (session.formatId) {
       const found = getFormat(session.formatId);
@@ -89,11 +102,33 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   useEffect(() => {
     saveTargetRef.current = {};
   }, [leftPath, rightPath]);
-  const leftScrollRef = useRef<HTMLDivElement>(null);
-  const rightScrollRef = useRef<HTMLDivElement>(null);
-  const gutterScrollRef = useRef<HTMLDivElement>(null);
-  const syncing = useRef(false);
+
+  const virtualRef = useRef<VirtualRowsHandle>(null);
+  const gridWrapRef = useRef<HTMLDivElement>(null);
+  const leftHScrollRef = useRef<HTMLDivElement>(null);
+  const rightHScrollRef = useRef<HTMLDivElement>(null);
+  const syncingHScroll = useRef(false);
   const restoredScrollRef = useRef(false);
+  const scrollSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingScrollTopRef = useRef<number | null>(null);
+  const lastScrollSaveAtRef = useRef(0);
+  const onUpdateSessionRef = useRef(onUpdateSession);
+  onUpdateSessionRef.current = onUpdateSession;
+
+  useEffect(() => {
+    return () => {
+      if (scrollSaveTimerRef.current !== null) {
+        clearTimeout(scrollSaveTimerRef.current);
+        scrollSaveTimerRef.current = null;
+      }
+      if (pendingScrollTopRef.current !== null) {
+        onUpdateSessionRef.current({ options: { scrollTop: pendingScrollTopRef.current } });
+        pendingScrollTopRef.current = null;
+      }
+    };
+  }, []);
+
+  const lineHeight = fontSize * 1.5;
 
   const runCompare = useCallback(
     async (force = false) => {
@@ -135,6 +170,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         setDirty({ left: false, right: false });
         const first = out.result.lines.findIndex((l) => l.change_type !== "equal");
         setCurrentDiff(first);
+        setActiveRow(first >= 0 ? first : out.result.lines.length > 0 ? 0 : -1);
         if (out.memoryWarning) setStatusMsg(out.memoryWarning);
       } catch (e) {
         if (isWorkerCrashedError(e)) {
@@ -159,12 +195,96 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     const saved = session.options?.scrollTop;
     if (typeof saved === "number" && saved > 0) {
       requestAnimationFrame(() => {
-        if (leftScrollRef.current) leftScrollRef.current.scrollTop = saved;
-        if (rightScrollRef.current) rightScrollRef.current.scrollTop = saved;
-        if (gutterScrollRef.current) gutterScrollRef.current.scrollTop = saved;
+        virtualRef.current?.scrollToOffset(saved);
       });
     }
   }, [result, session.options?.scrollTop]);
+
+  const handleScrollTopChange = useCallback(
+    (scrollTop: number) => {
+      if (!restoredScrollRef.current) return;
+      const now = performance.now();
+      if (now - lastScrollSaveAtRef.current >= 120) {
+        lastScrollSaveAtRef.current = now;
+        pendingScrollTopRef.current = null;
+        onUpdateSession({ options: { scrollTop } });
+        return;
+      }
+      pendingScrollTopRef.current = scrollTop;
+      if (scrollSaveTimerRef.current === null) {
+        scrollSaveTimerRef.current = setTimeout(() => {
+          scrollSaveTimerRef.current = null;
+          if (pendingScrollTopRef.current !== null) {
+            const val = pendingScrollTopRef.current;
+            pendingScrollTopRef.current = null;
+            lastScrollSaveAtRef.current = performance.now();
+            onUpdateSessionRef.current({ options: { scrollTop: val } });
+          }
+        }, 120);
+      }
+    },
+    [onUpdateSession]
+  );
+
+  // Horizontal scroll via CSS custom properties (zero React re-renders).
+  const applyHorizontalScroll = useCallback(
+    (side: "left" | "right", scrollLeft: number) => {
+      const wrap = gridWrapRef.current;
+      if (wrap) {
+        wrap.style.setProperty(side === "left" ? "--left-scroll-x" : "--right-scroll-x", `${-scrollLeft}px`);
+        if (linkHScroll) {
+          wrap.style.setProperty(
+            side === "left" ? "--right-scroll-x" : "--left-scroll-x",
+            `${-scrollLeft}px`
+          );
+        }
+      }
+      if (linkHScroll && !syncingHScroll.current) {
+        syncingHScroll.current = true;
+        const other = side === "left" ? rightHScrollRef.current : leftHScrollRef.current;
+        if (other && Math.abs(other.scrollLeft - scrollLeft) >= 1) {
+          other.scrollLeft = scrollLeft;
+        }
+        requestAnimationFrame(() => {
+          syncingHScroll.current = false;
+        });
+      }
+    },
+    [linkHScroll]
+  );
+
+  const handleHorizontalBarScroll = useCallback(
+    (side: "left" | "right", e: React.UIEvent<HTMLDivElement>) => {
+      applyHorizontalScroll(side, e.currentTarget.scrollLeft);
+    },
+    [applyHorizontalScroll]
+  );
+
+  const handleGridWheel = useCallback(
+    (e: React.WheelEvent<HTMLDivElement>) => {
+      if (wordWrap) return;
+      const dx = e.deltaX !== 0 ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+      if (dx === 0) return;
+      const paneEl = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-pane]");
+      const side: "left" | "right" = paneEl?.dataset.pane === "right" ? "right" : "left";
+      const bar = side === "left" ? leftHScrollRef.current : rightHScrollRef.current;
+      if (!bar) return;
+      const next = Math.max(0, Math.min(bar.scrollWidth - bar.clientWidth, bar.scrollLeft + dx));
+      if (next !== bar.scrollLeft) {
+        bar.scrollLeft = next;
+        applyHorizontalScroll(side, next);
+      }
+    },
+    [wordWrap, applyHorizontalScroll]
+  );
+
+  // Reset horizontal scroll offsets when word wrap turns on.
+  useEffect(() => {
+    if (wordWrap && gridWrapRef.current) {
+      gridWrapRef.current.style.setProperty("--left-scroll-x", "0px");
+      gridWrapRef.current.style.setProperty("--right-scroll-x", "0px");
+    }
+  }, [wordWrap]);
 
   const updateLeftPath = useCallback(
     (p: string) => {
@@ -227,6 +347,43 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     await runCompare(true);
   }, [confirmDiscard, leftPath, rightPath, runCompare]);
 
+  const rowsBundle = useMemo(
+    () => (result ? buildRowsWithMetrics(result.lines, lineHeight) : null),
+    [result, lineHeight]
+  );
+  const rows = rowsBundle?.rows ?? [];
+
+  const diffGroups = useMemo(() => (result ? buildDiffGroups(result.lines) : []), [result]);
+  const currentGroupIdx = useMemo(
+    () => findDiffGroupIndex(diffGroups, currentDiff),
+    [diffGroups, currentDiff]
+  );
+  const currentGroup = currentGroupIdx >= 0 ? diffGroups[currentGroupIdx] : null;
+
+  const goToDiff = useCallback(
+    (dir: "next" | "prev") => {
+      if (diffGroups.length === 0) return;
+      let targetIdx: number;
+      if (dir === "next") {
+        const next = diffGroups.find((g) => g.start > currentDiff);
+        targetIdx = next ? next.start : diffGroups[0].start;
+      } else {
+        let prevIdx = diffGroups[diffGroups.length - 1].start;
+        for (let i = diffGroups.length - 1; i >= 0; i--) {
+          if (diffGroups[i].start < currentDiff) {
+            prevIdx = diffGroups[i].start;
+            break;
+          }
+        }
+        targetIdx = prevIdx;
+      }
+      setCurrentDiff(targetIdx);
+      setActiveRow(targetIdx);
+      virtualRef.current?.scrollToIndex(targetIdx, "center");
+    },
+    [diffGroups, currentDiff]
+  );
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.altKey && e.key === "ArrowDown") {
@@ -239,74 +396,11 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  });
-
-  const diffGroups = useMemo(() => {
-    if (!result) return [];
-    const groups: number[][] = [];
-    let current: number[] | null = null;
-    result.lines.forEach((l, i) => {
-      if (l.change_type !== "equal") {
-        if (current && i === current[current.length - 1] + 1) current.push(i);
-        else {
-          current = [i];
-          groups.push(current);
-        }
-      }
-    });
-    return groups;
-  }, [result]);
-
-  const goToDiff = useCallback(
-    (dir: "next" | "prev") => {
-      if (diffGroups.length === 0) return;
-      const flat = diffGroups.map((g) => g[0]);
-      let idx: number;
-      if (dir === "next") {
-        idx = flat.find((s) => s > currentDiff) ?? flat[0];
-      } else {
-        idx = [...flat].reverse().find((s) => s < currentDiff) ?? flat[flat.length - 1];
-      }
-      setCurrentDiff(idx);
-      scrollToRow(idx);
-    },
-    [diffGroups, currentDiff]
-  );
-
-  const rowRefs = useRef<Map<number, HTMLDivElement | null>>(new Map());
-  const scrollToRow = (rowIndex: number) => {
-    requestAnimationFrame(() => {
-      const el = rowRefs.current.get(rowIndex);
-      const sc = leftScrollRef.current;
-      if (el && sc) {
-        const top = el.offsetTop;
-        sc.scrollTop = top - sc.clientHeight / 3;
-        if (rightScrollRef.current) rightScrollRef.current.scrollTop = sc.scrollTop;
-      }
-    });
-  };
-
-  const handleSyncScroll = useCallback((side: "left" | "right") => {
-    if (syncing.current) return;
-    syncing.current = true;
-    const src = side === "left" ? leftScrollRef.current : rightScrollRef.current;
-    const dst = side === "left" ? rightScrollRef.current : leftScrollRef.current;
-    if (src && dst) {
-      dst.scrollTop = src.scrollTop;
-      dst.scrollLeft = src.scrollLeft;
-    }
-    if (src && gutterScrollRef.current) gutterScrollRef.current.scrollTop = src.scrollTop;
-    if (src && restoredScrollRef.current) {
-      onUpdateSession({ options: { scrollTop: src.scrollTop } });
-    }
-    requestAnimationFrame(() => {
-      syncing.current = false;
-    });
-  }, [onUpdateSession]);
+  }, [goToDiff]);
 
   const handleCopyRows = useCallback(
     (dir: CopyDirection, rowIndexes: number[], msg: string) => {
-      if (!result) return;
+      if (!resultRef.current) return;
       try {
         assertSessionUnlocked(session.readOnly);
       } catch (e) {
@@ -320,7 +414,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       setDirty((d) => (dir === "left-to-right" ? { ...d, right: true } : { ...d, left: true }));
       setStatusMsg(msg);
     },
-    [result, session.readOnly]
+    [session.readOnly]
   );
 
   const handleCopyRow = useCallback(
@@ -330,13 +424,26 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     [handleCopyRows]
   );
 
+  const handleActivateRow = useCallback(
+    (index: number, row: TextRow) => {
+      if (row.kind === "equal" || row.kind === "spacer") return;
+      if (row.left !== null) {
+        handleCopyRow("left-to-right", index);
+      } else if (row.right !== null) {
+        handleCopyRow("right-to-left", index);
+      }
+    },
+    [handleCopyRow]
+  );
+
   const handleCopyBlock = useCallback(
     (dir: CopyDirection) => {
-      const group = diffGroups.find((g) => g.includes(currentDiff));
-      if (!group || !result) return;
-      handleCopyRows(dir, group, "Block copied. Save the modified side to persist.");
+      if (!currentGroup || !result) return;
+      const indexes: number[] = [];
+      for (let i = currentGroup.start; i <= currentGroup.end; i++) indexes.push(i);
+      handleCopyRows(dir, indexes, "Block copied. Save the modified side to persist.");
     },
-    [diffGroups, currentDiff, result, handleCopyRows]
+    [currentGroup, result, handleCopyRows]
   );
 
   const handleCopyAll = useCallback(
@@ -418,7 +525,42 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     });
   }, [activeTabId, dirty.left, dirty.right, handleSave]);
 
+  const handleSelectRow = useCallback((rowIndex: number) => {
+    setActiveRow(rowIndex);
+  }, []);
+
+  const renderDiffRow = useCallback(
+    (row: TextRow, index: number, meta: { isActive: boolean }) => (
+      <DiffRow
+        row={row}
+        index={index}
+        fontSize={fontSize}
+        lineHeight={lineHeight}
+        wordWrap={wordWrap}
+        inCurrentGroup={
+          currentGroup !== null && index >= currentGroup.start && index <= currentGroup.end
+        }
+        isActive={meta.isActive}
+        onCopyRow={handleCopyRow}
+        onSelectRow={handleSelectRow}
+      />
+    ),
+    [fontSize, lineHeight, wordWrap, currentGroup, handleCopyRow, handleSelectRow]
+  );
+
   const stats = result?.stats;
+  const charWidth = fontSize * 0.62;
+  const leftContentWidth = Math.ceil((rowsBundle?.maxLeftChars ?? 0) * charWidth + 80);
+  const rightContentWidth = Math.ceil((rowsBundle?.maxRightChars ?? 0) * charWidth + 80);
+
+  const liveAnnouncement =
+    diffGroups.length === 0
+      ? result
+        ? "No differences"
+        : ""
+      : currentGroupIdx >= 0
+        ? `Difference ${currentGroupIdx + 1} of ${diffGroups.length}, row ${currentDiff + 1}`
+        : `${diffGroups.length} differences`;
 
   return (
     <ComparisonShell
@@ -464,7 +606,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           </ToolButton>
           <span className="text-xs text-bc-text-muted px-1">
             {diffGroups.length > 0
-              ? `${diffGroups.findIndex((g) => g.includes(currentDiff)) >= 0 ? diffGroups.findIndex((g) => g.includes(currentDiff)) + 1 : "–"}/${diffGroups.length} differences`
+              ? `${currentGroupIdx >= 0 ? currentGroupIdx + 1 : "–"}/${diffGroups.length} differences`
               : "No differences"}
           </span>
           <ToolSeparator />
@@ -486,6 +628,15 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           <ToolButton title="Toggle word wrap" active={wordWrap} onClick={toggleWordWrap}>
             <WrapText size={16} />
           </ToolButton>
+          {!wordWrap && (
+            <ToolButton
+              title="Link horizontal scroll"
+              active={linkHScroll}
+              onClick={() => setLinkHScroll((v) => !v)}
+            >
+              <Link2 size={16} />
+            </ToolButton>
+          )}
           <ToolButton
             title="Ignore whitespace"
             active={options.ignore_whitespace}
@@ -530,6 +681,14 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
               {result?.degraded && (
                 <span className="text-amber-600 dark:text-amber-400">Approximate diff</span>
               )}
+              {layoutApproximate && (
+                <span
+                  data-testid="layout-approximate-hint"
+                  className="text-amber-600 dark:text-amber-400"
+                >
+                  Layout approximate while scrolling
+                </span>
+              )}
             </>
           )}
           {statusMsg && <span className="text-bc-equal">{statusMsg}</span>}
@@ -538,255 +697,83 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       }
     >
       <div className="flex h-full flex-col">
+        <span className="sr-only" aria-live="polite" data-testid="diff-live-region">
+          {liveAnnouncement}
+        </span>
         <RestoreBanner names={unrestorable} />
         <div className="flex-1 overflow-hidden">
-      {error && !result ? (
-        <div className="flex flex-col items-center justify-center gap-3 h-full text-bc-diff p-4 text-center">
-          <div>{error}</div>
-          {binaryBlocked && (
-            <button
-              onClick={() =>
-                onOpen(createSession(session.inputs, { view: "hex", formatId: "hex.binary" }))
-              }
-              className="btn-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-white"
+          {error && !result ? (
+            <div className="flex flex-col items-center justify-center gap-3 h-full text-bc-diff p-4 text-center">
+              <div>{error}</div>
+              {binaryBlocked && (
+                <button
+                  onClick={() =>
+                    onOpen(createSession(session.inputs, { view: "hex", formatId: "hex.binary" }))
+                  }
+                  className="btn-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-white"
+                >
+                  <Binary size={14} /> Open in Hex Compare
+                </button>
+              )}
+            </div>
+          ) : !result ? (
+            <div className="flex items-center justify-center h-full text-bc-text-muted">
+              {job.running ? "Comparing..." : "Select files to compare"}
+            </div>
+          ) : (
+            <div
+              ref={gridWrapRef}
+              onWheel={handleGridWheel}
+              className="flex h-full flex-col overflow-hidden bg-bc-bg"
+              style={{ fontFamily: "var(--font-mono)" }}
             >
-              <Binary size={14} /> Open in Hex Compare
-            </button>
+              <div className="flex flex-1 min-h-0 overflow-hidden">
+                <VirtualRows
+                  ref={virtualRef}
+                  rows={rows}
+                  rowHeight={lineHeight}
+                  overscan={8}
+                  variableHeight={wordWrap}
+                  measureResetKey={fontSize}
+                  renderRow={renderDiffRow}
+                  onScrollTopChange={handleScrollTopChange}
+                  onApproximateChange={setLayoutApproximate}
+                  colCount={2}
+                  ariaLabel="Text comparison"
+                  activeIndex={activeRow}
+                  onActiveIndexChange={setActiveRow}
+                  onActivateRow={handleActivateRow}
+                  className="flex-1 overflow-auto bg-bc-bg"
+                  testId="text-compare-grid"
+                />
+              </div>
+              {!wordWrap && rows.length > 0 && (
+                <div className="flex shrink-0 border-t border-bc-border/40 bg-bc-panel/30">
+                  <div
+                    ref={leftHScrollRef}
+                    data-testid="left-hscroll"
+                    onScroll={(e) => handleHorizontalBarScroll("left", e)}
+                    className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden h-3"
+                  >
+                    <div style={{ width: leftContentWidth, height: 1 }} />
+                  </div>
+                  <div className="w-12 shrink-0 border-x border-bc-border/40" />
+                  <div
+                    ref={rightHScrollRef}
+                    data-testid="right-hscroll"
+                    onScroll={(e) => handleHorizontalBarScroll("right", e)}
+                    className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden h-3"
+                  >
+                    <div style={{ width: rightContentWidth, height: 1 }} />
+                  </div>
+                </div>
+              )}
+            </div>
           )}
-        </div>
-      ) : !result ? (
-        <div className="flex items-center justify-center h-full text-bc-text-muted">
-          {job.running ? "Comparing..." : "Select files to compare"}
-        </div>
-      ) : (
-        <div className="flex h-full overflow-hidden">
-          <DiffPane
-            side="left"
-            lines={result.lines}
-            scrollRef={leftScrollRef}
-            onScroll={() => handleSyncScroll("left")}
-            fontSize={fontSize}
-            wordWrap={wordWrap}
-            currentGroup={diffGroups.find((g) => g.includes(currentDiff)) ?? null}
-            registerRef={(i, el) => rowRefs.current.set(i, el)}
-          />
-          <DiffGutter
-            lines={result.lines}
-            lineHeight={fontSize * 1.5}
-            currentGroup={diffGroups.find((g) => g.includes(currentDiff)) ?? null}
-            scrollRef={gutterScrollRef}
-            onCopyRow={handleCopyRow}
-          />
-          <div className="w-1 bg-bc-border shrink-0" />
-          <DiffPane
-            side="right"
-            lines={result.lines}
-            scrollRef={rightScrollRef}
-            onScroll={() => handleSyncScroll("right")}
-            fontSize={fontSize}
-            wordWrap={wordWrap}
-            currentGroup={diffGroups.find((g) => g.includes(currentDiff)) ?? null}
-            registerRef={(i, el) => rowRefs.current.set(i, el)}
-          />
-        </div>
-      )}
         </div>
       </div>
     </ComparisonShell>
   );
-}
-
-interface DiffPaneProps {
-  side: "left" | "right";
-  lines: DiffLine[];
-  scrollRef: React.RefObject<HTMLDivElement | null>;
-  onScroll: () => void;
-  fontSize: number;
-  wordWrap: boolean;
-  currentGroup: number[] | null;
-  registerRef: (index: number, el: HTMLDivElement | null) => void;
-}
-
-function DiffPane({
-  side,
-  lines,
-  scrollRef,
-  onScroll,
-  fontSize,
-  wordWrap,
-  currentGroup,
-  registerRef,
-}: DiffPaneProps) {
-  const lineHeight = fontSize * 1.5;
-  const gutterWidth = 48;
-
-  const visible = (line: DiffLine) =>
-    side === "left" ? line.change_type !== "inserted" : line.change_type !== "deleted";
-
-  return (
-    <div
-      ref={scrollRef}
-      onScroll={onScroll}
-      className="flex-1 overflow-auto bg-bc-bg"
-      style={{ fontFamily: "var(--font-mono)" }}
-    >
-      <div style={{ minWidth: wordWrap ? "auto" : "max-content" }}>
-        {lines.map((line, i) => {
-          if (!visible(line)) {
-            return (
-              <div
-                key={i}
-                ref={(el) => registerRef(i, el)}
-                className="flex items-center bg-bc-bg/60"
-                style={{ height: lineHeight }}
-              >
-                <div
-                  className="shrink-0 text-right pr-2 text-bc-text-muted/30 select-none border-r border-bc-border"
-                  style={{ width: gutterWidth, fontSize: fontSize * 0.8, lineHeight: `${lineHeight}px` }}
-                >
-                  ·
-                </div>
-                <div
-                  className="flex-1 px-2 text-bc-text-muted/20 select-none"
-                  style={{ fontSize, lineHeight: `${lineHeight}px` }}
-                >
-                  ·
-                </div>
-              </div>
-            );
-          }
-
-          const lineNo = side === "left" ? line.line_number_left : line.line_number_right;
-          const content = side === "left" ? line.left_content : line.right_content;
-          const inCurrent = currentGroup?.includes(i) ?? false;
-
-          let bgClass = "";
-          if (line.change_type === "modified")
-            bgClass = side === "left" ? "diff-modified-left" : "diff-modified-right";
-          else if (line.change_type === "inserted") bgClass = "diff-added-right";
-          else if (line.change_type === "deleted") bgClass = "diff-deleted-left";
-
-          return (
-            <div
-              key={i}
-              ref={(el) => registerRef(i, el)}
-              className={clsx(
-                "flex items-start",
-                bgClass,
-                inCurrent && "ring-1 ring-inset ring-bc-blue/50"
-              )}
-              style={{ minHeight: lineHeight }}
-            >
-              <div
-                className="shrink-0 text-right pr-2 text-bc-text-muted select-none border-r border-bc-border sticky left-0"
-                style={{
-                  width: gutterWidth,
-                  fontSize: fontSize * 0.8,
-                  lineHeight: `${lineHeight}px`,
-                  backgroundColor: "inherit",
-                }}
-              >
-                {lineNo ?? ""}
-              </div>
-              <div
-                className={clsx("flex-1 px-2 whitespace-pre", wordWrap && "whitespace-pre-wrap break-all")}
-                style={{ fontSize, lineHeight: `${lineHeight}px` }}
-              >
-                {content === null
-                  ? "\u00a0"
-                  : line.inline_diffs.length > 0 && line.change_type === "modified"
-                    ? renderInline(content, line.inline_diffs, side)
-                    : content}
-              </div>
-            </div>
-          );
-        })}
-        {lines.length === 0 && <div className="p-4 text-bc-text-muted text-sm">Empty file</div>}
-      </div>
-    </div>
-  );
-}
-
-interface DiffGutterProps {
-  lines: DiffLine[];
-  lineHeight: number;
-  currentGroup: number[] | null;
-  scrollRef: React.RefObject<HTMLDivElement | null>;
-  onCopyRow: (dir: CopyDirection, rowIndex: number) => void;
-}
-
-/**
- * Center gutter between the panes, Beyond Compare style: every changed row
- * gets small arrow(s) pointing the direction(s) the line can be copied.
- * Rows are exactly lineHeight tall so they stay aligned with both panes;
- * the column itself never scrolls by hand — it follows the panes.
- */
-function DiffGutter({ lines, lineHeight, currentGroup, scrollRef, onCopyRow }: DiffGutterProps) {
-  return (
-    <div
-      ref={scrollRef}
-      className="w-11 shrink-0 overflow-hidden border-l border-bc-border/40 bg-bc-panel/40"
-    >
-      {lines.map((line, i) => {
-        const changed = line.change_type !== "equal";
-        const canL2R = changed && line.left_content !== null;
-        const canR2L = changed && line.right_content !== null;
-        const inCurrent = currentGroup?.includes(i) ?? false;
-        return (
-          <div
-            key={i}
-            className={clsx("flex items-center justify-center gap-0.5", inCurrent && "bg-bc-blue/10")}
-            style={{ height: lineHeight }}
-          >
-            {canL2R && (
-              <button
-                title="Copy this line left to right"
-                onClick={() => onCopyRow("left-to-right", i)}
-                className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-right"
-              >
-                <ArrowRight size={12} />
-              </button>
-            )}
-            {canR2L && (
-              <button
-                title="Copy this line right to left"
-                onClick={() => onCopyRow("right-to-left", i)}
-                className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-left"
-              >
-                <ArrowLeft size={12} />
-              </button>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function renderInline(
-  content: string,
-  diffs: InlineDiff[],
-  side: "left" | "right"
-): React.ReactNode {
-  const startKey = side === "left" ? "left_start" : "right_start";
-  const endKey = side === "left" ? "left_end" : "right_end";
-  const pieces: React.ReactNode[] = [];
-  let pos = 0;
-  diffs.forEach((d, di) => {
-    const s = d[startKey] as number;
-    const e = d[endKey] as number;
-    if (s > pos) pieces.push(<span key={`t${di}`}>{content.slice(pos, s)}</span>);
-    if (e > s) {
-      pieces.push(
-        <mark key={`d${di}`} className="diff-inline-highlight">
-          {content.slice(s, e)}
-        </mark>
-      );
-    }
-    pos = Math.max(pos, e);
-  });
-  if (pos < content.length) pieces.push(<span key="tail">{content.slice(pos)}</span>);
-  return <>{pieces}</>;
 }
 
 export default TextCompareView;
