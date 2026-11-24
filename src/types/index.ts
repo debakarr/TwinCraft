@@ -40,6 +40,8 @@ export interface TextCompareOptions {
 export interface CompareResult {
   lines: DiffLine[];
   stats: CompareStats;
+  /** True when the precise diff timed out and fell back to coarse prefix/suffix diff. */
+  degraded?: boolean;
 }
 
 export type EntryStatus =
@@ -124,6 +126,8 @@ export interface MergeResult {
   total_output_lines: number;
   /** Whether the merged file should end with a newline. */
   trailing_newline: boolean;
+  /** True when an underlying diff timed out and fell back to coarse prefix/suffix diff. */
+  degraded?: boolean;
 }
 
 /** @deprecated Use `ViewKind` from `@/lib/views` instead. */

@@ -1,14 +1,14 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback, useId } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { RestoreBanner } from "@/components/RestoreBanner";
-import { readFileText, diffText, saveTextToFile, reloadFromDisk } from "@/lib/api";
+import { saveTextToFile, reloadFromDisk } from "@/lib/api";
+import { isWorkerCrashedError, startTextCompareJob, useJobRunner } from "@/lib/jobs";
 import { useUnsavedGuard } from "@/lib/useUnsavedGuard";
 import { copyBlock, copyAll, type CopyDirection } from "@/lib/textOps";
 import { aliveOrEmpty, deadDisplayNames, displayName, getStoredFile } from "@/lib/fileStore";
 import {
   DEFAULT_RULES,
   fromTextOptions,
-  getGrammar,
   mergeRules,
   toTextOptions,
 } from "@/lib/compare";
@@ -49,8 +49,11 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   const [leftPath, setLeftPath] = useState(() => aliveOrEmpty(initialLeft));
   const [rightPath, setRightPath] = useState(() => aliveOrEmpty(initialRight));
   const [unrestorable] = useState(() => deadDisplayNames([initialLeft, initialRight]));
+  const sessionKey = useId();
+  const job = useJobRunner();
   const [result, setResult] = useState<CompareResult | null>(null);
-  const [loading, setLoading] = useState(false);
+  const resultRef = useRef<CompareResult | null>(null);
+  resultRef.current = result;
   const [error, setError] = useState<string | null>(null);
   const [binaryBlocked, setBinaryBlocked] = useState(false);
   const [currentDiff, setCurrentDiff] = useState(-1);
@@ -89,47 +92,61 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   const syncing = useRef(false);
   const restoredScrollRef = useRef(false);
 
-  const runCompare = useCallback(async () => {
-    if (!leftPath || !rightPath) return;
-    setLoading(true);
-    setError(null);
-    setBinaryBlocked(false);
-    setStatusMsg(null);
-    try {
-      const [leftBin, rightBin] = await Promise.all([
-        fileIsBinary(leftPath),
-        fileIsBinary(rightPath),
-      ]);
-      if (leftBin || rightBin) {
-        setBinaryBlocked(true);
-        setError("Binary file detected. Text Compare will not display binary bytes as text.");
-        setResult(null);
-        return;
+  const runCompare = useCallback(
+    async (force = false) => {
+      if (!leftPath || !rightPath) return;
+      setError(null);
+      setBinaryBlocked(false);
+      setStatusMsg(null);
+      try {
+        const [leftBin, rightBin] = await Promise.all([
+          fileIsBinary(leftPath),
+          fileIsBinary(rightPath),
+        ]);
+        if (leftBin || rightBin) {
+          setBinaryBlocked(true);
+          setError("Binary file detected. Text Compare will not display binary bytes as text.");
+          setResult(null);
+          return;
+        }
+        const resolvedRules = activeFormat
+          ? mergeRules(
+              rulesFor(activeFormat, session.rules ? { rules: session.rules } : undefined),
+              fromTextOptions(options)
+            )
+          : mergeRules(DEFAULT_RULES, session.rules, fromTextOptions(options));
+        const handle = startTextCompareJob({
+          leftKey: leftPath,
+          rightKey: rightPath,
+          rules: resolvedRules,
+          options: activeFormat
+            ? { formatId: activeFormat.id, grammarId: activeFormat.grammarId }
+            : undefined,
+          sessionKey: `text:${sessionKey}`,
+          bypassCache: force,
+        });
+        const out = await job.track(handle, resultRef.current !== null);
+        if (!out) return; // Cancelled or superseded; preserve existing pane.
+        trailingRef.current = out.trailing;
+        setResult(out.result);
+        setDirty({ left: false, right: false });
+        const first = out.result.lines.findIndex((l) => l.change_type !== "equal");
+        setCurrentDiff(first);
+        if (out.memoryWarning) setStatusMsg(out.memoryWarning);
+      } catch (e) {
+        if (isWorkerCrashedError(e)) {
+          setError("Comparison worker stopped unexpectedly. Click Refresh to retry.");
+        } else {
+          setError(e instanceof Error ? e.message : String(e));
+          setResult(null);
+        }
       }
-      const [leftRaw, rightRaw] = await Promise.all([
-        readFileText(leftPath),
-        readFileText(rightPath),
-      ]);
-      trailingRef.current = { left: leftRaw.endsWith("\n"), right: rightRaw.endsWith("\n") };
-      const resolvedRules = activeFormat
-        ? mergeRules(rulesFor(activeFormat, session.rules ? { rules: session.rules } : undefined), fromTextOptions(options))
-        : mergeRules(DEFAULT_RULES, session.rules, fromTextOptions(options));
-      const grammar = activeFormat?.grammarId ? getGrammar(activeFormat.grammarId) : undefined;
-      const r = diffText(leftRaw, rightRaw, resolvedRules, grammar);
-      setResult(r);
-      setDirty({ left: false, right: false });
-      const first = r.lines.findIndex((l) => l.change_type !== "equal");
-      setCurrentDiff(first);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      setResult(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [leftPath, rightPath, options, activeFormat, session.rules]);
+    },
+    [leftPath, rightPath, options, activeFormat, session.rules, sessionKey, job.track]
+  );
 
   useEffect(() => {
-    if (leftPath && rightPath) runCompare();
+    if (leftPath && rightPath) void runCompare(false);
   }, [runCompare]);
 
   // Restore scroll position saved in `session.options.scrollTop` (e.g. after Back/Forward).
@@ -204,7 +221,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     if (!confirmDiscard()) return;
     // Re-read through the retained handles so edits made outside the app show up.
     await Promise.all([reloadFromDisk(leftPath), reloadFromDisk(rightPath)]);
-    await runCompare();
+    await runCompare(true);
   }, [confirmDiscard, leftPath, rightPath, runCompare]);
 
   useEffect(() => {
@@ -377,8 +394,11 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       onLeftPathChange={guarded(updateLeftPath)}
       onRightPathChange={guarded(updateRightPath)}
       onRefresh={handleRefresh}
-      loading={loading}
+      loading={job.running}
       readOnly={session.readOnly}
+      progress={job.visibleProgress}
+      onCancel={job.cancel}
+      stale={job.stale}
       confirmLeave={confirmDiscard}
       centerActions={
         <>
@@ -473,6 +493,9 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
               <span>
                 Lines: {stats.total_left} / {stats.total_right}
               </span>
+              {result?.degraded && (
+                <span className="text-amber-600 dark:text-amber-400">Approximate diff</span>
+              )}
             </>
           )}
           {statusMsg && <span className="text-bc-equal">{statusMsg}</span>}
@@ -499,7 +522,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         </div>
       ) : !result ? (
         <div className="flex items-center justify-center h-full text-bc-text-muted">
-          {loading ? "Comparing..." : "Select files to compare"}
+          {job.running ? "Comparing..." : "Select files to compare"}
         </div>
       ) : (
         <div className="flex h-full overflow-hidden">

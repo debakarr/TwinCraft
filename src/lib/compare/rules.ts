@@ -455,6 +455,15 @@ export function buildLineModel(
   return { model, state: nextState };
 }
 
+export interface ExtractStreamHooks {
+  /** Called periodically during normalization; throw to abort cooperatively. */
+  checkCancelled?: () => void;
+  /** Periodic progress callback `(processedLines, totalLines)`. */
+  onProgress?: (done: number, total: number) => void;
+}
+
+const STREAM_CHECK_INTERVAL = 4096;
+
 /**
  * Extract the normalized comparison stream for a full text document.
  * Shared by `diffText` and `contentEqual` so Text Compare and Folder Compare
@@ -464,7 +473,8 @@ export function extractComparisonStream(
   content: string,
   rules: ComparisonRules,
   grammar?: Grammar,
-  tabWidth = 4
+  tabWidth = 4,
+  hooks?: ExtractStreamHooks
 ): ComparisonStream {
   const split = splitLinesWithEndings(content);
   const rawLines = new Array<string>(split.length);
@@ -481,6 +491,10 @@ export function extractComparisonStream(
   let state: GrammarState = INITIAL_GRAMMAR_STATE;
 
   for (let i = 0; i < split.length; i++) {
+    if (hooks && (i & (STREAM_CHECK_INTERVAL - 1)) === 0) {
+      hooks.checkCancelled?.();
+      hooks.onProgress?.(i, split.length);
+    }
     const { text, eol } = split[i];
     rawLines[i] = text;
 
@@ -506,6 +520,7 @@ export function extractComparisonStream(
     keys.push(model.comparisonKey);
   }
 
+  hooks?.onProgress?.(split.length, split.length);
   return { rawLines, models, keepIndices, keys };
 }
 

@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo, useId } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { RestoreBanner } from "@/components/RestoreBanner";
-import { mergeFiles, reloadFromDisk, resolveSegment, saveTextToFile } from "@/lib/api";
+import { reloadFromDisk, resolveSegment, saveTextToFile } from "@/lib/api";
 import { mergedText } from "@/lib/merge3";
+import { isWorkerCrashedError, startMerge3Job, useJobRunner } from "@/lib/jobs";
 import { useUnsavedGuard } from "@/lib/useUnsavedGuard";
 import { aliveOrEmpty, deadDisplayNames, displayName } from "@/lib/fileStore";
 import { makeSessionInput, type ViewProps } from "@/lib/views";
@@ -31,8 +32,11 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const [unrestorable] = useState(() =>
     deadDisplayNames([initialLeft, initialBase, initialRight])
   );
+  const sessionKey = useId();
+  const job = useJobRunner();
   const [result, setResult] = useState<MergeResult | null>(null);
-  const [loading, setLoading] = useState(false);
+  const resultRef = useRef<MergeResult | null>(null);
+  resultRef.current = result;
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [currentConflict, setCurrentConflict] = useState(-1);
@@ -42,33 +46,45 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const segRefs = useRef<Map<number, HTMLDivElement | null>>(new Map());
 
-  const runMerge = useCallback(async () => {
-    if (!leftPath || !rightPath || !basePath) return;
-    setLoading(true);
-    setError(null);
-    setStatusMsg(null);
-    try {
-      const r = await mergeFiles(basePath, leftPath, rightPath);
-      setResult(r);
-      setDirty(false);
-      const firstConflict = r.segments.findIndex((s) => !s.resolved);
-      setCurrentConflict(firstConflict);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      setResult(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [basePath, leftPath, rightPath]);
+  const runMerge = useCallback(
+    async (force = false) => {
+      if (!leftPath || !rightPath || !basePath) return;
+      setError(null);
+      setStatusMsg(null);
+      const handle = startMerge3Job({
+        baseKey: basePath,
+        leftKey: leftPath,
+        rightKey: rightPath,
+        sessionKey: `merge:${sessionKey}`,
+        bypassCache: force,
+      });
+      try {
+        const r = await job.track(handle, resultRef.current !== null);
+        if (!r) return; // Cancelled or superseded; keep previous merge result visible.
+        setResult(r);
+        setDirty(false);
+        const firstConflict = r.segments.findIndex((s) => !s.resolved);
+        setCurrentConflict(firstConflict);
+      } catch (e) {
+        if (isWorkerCrashedError(e)) {
+          setError("Comparison worker stopped unexpectedly. Click Refresh to retry.");
+        } else {
+          setError(e instanceof Error ? e.message : String(e));
+          setResult(null);
+        }
+      }
+    },
+    [basePath, leftPath, rightPath, sessionKey, job.track]
+  );
 
   useEffect(() => {
-    if (leftPath && rightPath && basePath) runMerge();
+    if (leftPath && rightPath && basePath) void runMerge(false);
   }, [runMerge]);
 
   const handleRefresh = useCallback(async () => {
     if (!confirmDiscard()) return;
     await Promise.all([basePath, leftPath, rightPath].map((k) => reloadFromDisk(k)));
-    await runMerge();
+    await runMerge(true);
   }, [confirmDiscard, basePath, leftPath, rightPath, runMerge]);
 
   const guardedPath =
@@ -202,7 +218,10 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
       onBasePathChange={guardedPath("base", setBasePath)}
       readOnly={session.readOnly}
       onRefresh={handleRefresh}
-      loading={loading}
+      loading={job.running}
+      progress={job.visibleProgress}
+      onCancel={job.cancel}
+      stale={job.stale}
       confirmLeave={confirmDiscard}
       toolbar={
         <>
@@ -247,6 +266,9 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
                 Unresolved: {result.conflict_count}
               </span>
               <span>Output lines: {result.total_output_lines}</span>
+              {result.degraded && (
+                <span className="text-amber-600 dark:text-amber-400">Approximate diff</span>
+              )}
             </>
           )}
           {statusMsg && <span className="text-bc-equal">{statusMsg}</span>}
@@ -263,7 +285,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
         </div>
       ) : !result ? (
         <div className="flex items-center justify-center h-full text-bc-text-muted">
-          {loading ? "Merging..." : "Select base, left and right files"}
+          {job.running ? "Merging..." : "Select base, left and right files"}
         </div>
       ) : (
         <MergeGrid
