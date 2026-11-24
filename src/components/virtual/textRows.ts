@@ -13,6 +13,12 @@ export interface TextRow {
   inlineDiffs: InlineDiff[];
   /** Height in px; equal to lineHeight unless word wrap measured otherwise. */
   height: number;
+  /** True when this row belongs to a detected moved block. */
+  moved?: boolean;
+  /** Shared group ID linking moved delete and insert blocks. */
+  moveGroupId?: number;
+  /** True when paired via manual alignment command. */
+  manual?: boolean;
 }
 
 export interface TextRowsBundle {
@@ -53,6 +59,9 @@ export function buildRows(lines: DiffLine[], lineHeight: number): TextRow[] {
       right: line.right_content,
       inlineDiffs: line.inline_diffs,
       height: lineHeight,
+      ...(line.moved ? { moved: true } : undefined),
+      ...(line.move_group_id !== undefined ? { moveGroupId: line.move_group_id } : undefined),
+      ...(line.manual ? { manual: true } : undefined),
     };
   }
   return rows;
@@ -86,6 +95,9 @@ export function buildRowsWithMetrics(lines: DiffLine[], lineHeight: number): Tex
       right,
       inlineDiffs: line.inline_diffs,
       height: lineHeight,
+      ...(line.moved ? { moved: true } : undefined),
+      ...(line.move_group_id !== undefined ? { moveGroupId: line.move_group_id } : undefined),
+      ...(line.manual ? { manual: true } : undefined),
     };
   }
   return { rows, maxLeftChars, maxRightChars };

@@ -1,5 +1,10 @@
 import { useState, useEffect, useRef, useMemo, useCallback, useId } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
+import {
+  DiffStrategyControls,
+  readPersistedDiffOptions,
+  type LineRangeSelection,
+} from "@/components/DiffStrategyControls";
 import { RestoreBanner } from "@/components/RestoreBanner";
 import {
   buildDiffGroups,
@@ -11,6 +16,7 @@ import {
   type VirtualRowsHandle,
 } from "@/components/virtual";
 import { saveTextToFile, reloadFromDisk } from "@/lib/api";
+import type { DiffOptions } from "@/lib/diff";
 import { isWorkerCrashedError, startTextCompareJob, useJobRunner } from "@/lib/jobs";
 import { useUnsavedGuard } from "@/lib/useUnsavedGuard";
 import { copyBlock, copyAll, type CopyDirection } from "@/lib/textOps";
@@ -94,6 +100,11 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       : mergeRules(DEFAULT_RULES, session.rules);
     return toTextOptions(base);
   });
+  const [diffOptions, setDiffOptions] = useState<DiffOptions>(() =>
+    readPersistedDiffOptions(session.options)
+  );
+  const [leftSelection, setLeftSelection] = useState<LineRangeSelection | null>(null);
+  const [rightSelection, setRightSelection] = useState<LineRangeSelection | null>(null);
 
   const trailingRef = useRef({ left: false, right: false });
   // Where each side saves to after a "Save As" created a new file. Kept out
@@ -157,9 +168,12 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           leftKey: leftPath,
           rightKey: rightPath,
           rules: resolvedRules,
-          options: activeFormat
-            ? { formatId: activeFormat.id, grammarId: activeFormat.grammarId }
-            : undefined,
+          options: {
+            ...(activeFormat
+              ? { formatId: activeFormat.id, grammarId: activeFormat.grammarId }
+              : {}),
+            diffOptions,
+          },
           sessionKey: `text:${sessionKey}`,
           bypassCache: force,
         });
@@ -181,7 +195,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         }
       }
     },
-    [leftPath, rightPath, options, activeFormat, session.rules, sessionKey, job.track]
+    [leftPath, rightPath, options, diffOptions, activeFormat, session.rules, sessionKey, job.track]
   );
 
   useEffect(() => {
@@ -321,6 +335,32 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       });
     },
     [onUpdateSession, session.rules]
+  );
+
+  const updateDiffOptions = useCallback(
+    (next: DiffOptions) => {
+      setDiffOptions(next);
+      onUpdateSession({
+        options: {
+          diffOptions: next,
+          alignments: next.alignments,
+        },
+      });
+    },
+    [onUpdateSession]
+  );
+
+  const handleSelectLine = useCallback(
+    (side: "left" | "right", lineNo: number, extend: boolean) => {
+      const setter = side === "left" ? setLeftSelection : setRightSelection;
+      setter((prev) => {
+        if (extend && prev) {
+          return { start: Math.min(prev.start, lineNo), end: Math.max(prev.end, lineNo) };
+        }
+        return { start: lineNo, end: lineNo };
+      });
+    },
+    []
   );
 
   const toggleWordWrap = useCallback(() => {
@@ -541,11 +581,24 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           currentGroup !== null && index >= currentGroup.start && index <= currentGroup.end
         }
         isActive={meta.isActive}
+        leftSelection={leftSelection}
+        rightSelection={rightSelection}
+        onSelectLine={handleSelectLine}
         onCopyRow={handleCopyRow}
         onSelectRow={handleSelectRow}
       />
     ),
-    [fontSize, lineHeight, wordWrap, currentGroup, handleCopyRow, handleSelectRow]
+    [
+      fontSize,
+      lineHeight,
+      wordWrap,
+      currentGroup,
+      leftSelection,
+      rightSelection,
+      handleSelectLine,
+      handleCopyRow,
+      handleSelectRow,
+    ]
   );
 
   const stats = result?.stats;
@@ -659,6 +712,18 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
             <AlignJustify size={16} />
           </ToolButton>
           <ToolSeparator />
+          <DiffStrategyControls
+            diffOptions={diffOptions}
+            onChangeDiffOptions={guarded(updateDiffOptions)}
+            leftSelection={leftSelection}
+            rightSelection={rightSelection}
+            onChangeLeftSelection={setLeftSelection}
+            onChangeRightSelection={setRightSelection}
+            totalLeftLines={stats?.total_left ?? 0}
+            totalRightLines={stats?.total_right ?? 0}
+            disabled={!leftPath || !rightPath}
+          />
+          <ToolSeparator />
           <ToolButton title="Save left" onClick={() => handleSave("left")} disabled={!dirty.left}>
             <Save size={16} /> L{dirty.left ? " •" : ""}
           </ToolButton>
@@ -678,6 +743,11 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
               <span>
                 Lines: {stats.total_left} / {stats.total_right}
               </span>
+              {result?.meta && (
+                <span data-testid="diff-algorithm-used" className="text-bc-text-muted">
+                  Strategy: {result.meta.algorithmUsed}
+                </span>
+              )}
               {result?.degraded && (
                 <span className="text-amber-600 dark:text-amber-400">Approximate diff</span>
               )}

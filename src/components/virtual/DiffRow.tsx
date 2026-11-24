@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { clsx } from "clsx";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import type { LineRangeSelection } from "@/components/DiffStrategyControls";
 import type { CopyDirection } from "@/lib/textOps";
 import type { InlineDiff } from "@/types";
 import type { TextRow } from "./textRows";
@@ -13,6 +14,9 @@ export interface DiffRowProps {
   wordWrap: boolean;
   inCurrentGroup: boolean;
   isActive: boolean;
+  leftSelection?: LineRangeSelection | null;
+  rightSelection?: LineRangeSelection | null;
+  onSelectLine?: (side: "left" | "right", lineNo: number, extend: boolean) => void;
   onCopyRow: (dir: CopyDirection, rowIndex: number) => void;
   onSelectRow: (rowIndex: number) => void;
 }
@@ -52,6 +56,8 @@ interface PaneCellProps {
   lineHeight: number;
   wordWrap: boolean;
   inCurrentGroup: boolean;
+  selection?: LineRangeSelection | null;
+  onSelectLine?: (side: "left" | "right", lineNo: number, extend: boolean) => void;
 }
 
 function PaneCell({
@@ -61,6 +67,8 @@ function PaneCell({
   lineHeight,
   wordWrap,
   inCurrentGroup,
+  selection,
+  onSelectLine,
 }: PaneCellProps) {
   const isSpacer =
     row.kind === "spacer" ||
@@ -92,6 +100,12 @@ function PaneCell({
 
   const lineNo = side === "left" ? row.leftLineNo : row.rightLineNo;
   const content = side === "left" ? row.left : row.right;
+  const isSelected =
+    lineNo !== null &&
+    selection !== null &&
+    selection !== undefined &&
+    lineNo >= selection.start &&
+    lineNo <= selection.end;
 
   let bgClass = "";
   if (row.kind === "modified") {
@@ -108,21 +122,49 @@ function PaneCell({
     <div
       role="gridcell"
       data-pane={side}
+      data-moved={row.moved ? String(row.moveGroupId ?? "true") : undefined}
+      data-manual={row.manual ? "true" : undefined}
       className={clsx(
         "flex flex-1 min-w-0 items-start h-full",
         bgClass,
+        row.moved && "border-l-2 border-bc-accent",
         inCurrentGroup && "ring-1 ring-inset ring-bc-blue/50"
       )}
       style={{ minHeight: lineHeight }}
     >
       <div
-        className="shrink-0 text-right pr-2 text-bc-text-muted select-none border-r border-bc-border h-full"
+        data-line-gutter={lineNo !== null ? `${side}-${lineNo}` : undefined}
+        onClick={
+          lineNo !== null && onSelectLine
+            ? (e) => {
+                e.stopPropagation();
+                onSelectLine(side, lineNo, e.shiftKey);
+              }
+            : undefined
+        }
+        title={
+          row.moved
+            ? `Moved block #${row.moveGroupId ?? ""} (click to select for alignment)`
+            : lineNo !== null && onSelectLine
+              ? "Click line number (Shift+click for range) to select for alignment"
+              : undefined
+        }
+        className={clsx(
+          "shrink-0 text-right pr-2 select-none border-r border-bc-border h-full",
+          lineNo !== null && onSelectLine && "cursor-pointer hover:text-bc-blue",
+          isSelected ? "bg-bc-blue/20 text-bc-blue font-semibold" : "text-bc-text-muted"
+        )}
         style={{
           width: GUTTER_LINE_WIDTH,
           fontSize: fontSize * 0.8,
           lineHeight: `${lineHeight}px`,
         }}
       >
+        {row.moved && (
+          <span className="mr-0.5 text-[10px] font-semibold text-bc-accent" aria-label="Moved">
+            M
+          </span>
+        )}
         {lineNo ?? ""}
       </div>
       <div className="flex-1 min-w-0 overflow-hidden px-2">
@@ -163,6 +205,9 @@ export const DiffRow = memo(function DiffRow({
   wordWrap,
   inCurrentGroup,
   isActive,
+  leftSelection,
+  rightSelection,
+  onSelectLine,
   onCopyRow,
   onSelectRow,
 }: DiffRowProps) {
@@ -186,6 +231,8 @@ export const DiffRow = memo(function DiffRow({
         lineHeight={lineHeight}
         wordWrap={wordWrap}
         inCurrentGroup={inCurrentGroup}
+        selection={leftSelection}
+        onSelectLine={onSelectLine}
       />
 
       <div
@@ -234,6 +281,8 @@ export const DiffRow = memo(function DiffRow({
         lineHeight={lineHeight}
         wordWrap={wordWrap}
         inCurrentGroup={inCurrentGroup}
+        selection={rightSelection}
+        onSelectLine={onSelectLine}
       />
     </div>
   );

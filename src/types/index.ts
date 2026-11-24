@@ -1,4 +1,5 @@
 import type { ComparisonRules } from "@/lib/compare/rules";
+import type { DiffMeta } from "@/lib/diff/strategy";
 import type { ViewKind } from "@/lib/formats/registry";
 
 export type ChangeType = "equal" | "inserted" | "deleted" | "modified";
@@ -20,6 +21,12 @@ export interface DiffLine {
   content: string;
   change_type: ChangeType;
   inline_diffs: InlineDiff[];
+  /** True when this line is annotated as part of a moved block. */
+  moved?: boolean;
+  /** Shared group identifier linking a moved delete block and its matching insert block. */
+  move_group_id?: number;
+  /** True when this row's pairing came from a manual alignment command. */
+  manual?: boolean;
 }
 
 export interface CompareStats {
@@ -42,6 +49,8 @@ export interface CompareResult {
   stats: CompareStats;
   /** True when the precise diff timed out and fell back to coarse prefix/suffix diff. */
   degraded?: boolean;
+  /** Strategy diagnostics (algorithm requested/used, timing, degradation reason). */
+  meta?: DiffMeta;
 }
 
 export type EntryStatus =

@@ -1,0 +1,10 @@
+[INFO] boot sequence start
+[INFO] loading worker pool
+[INFO] mounting storage providers
+[INFO] hydrating session registry
+[INFO] listening on port 1420
+[INFO] ready for requests
+[WARN] cache directory missing
+[WARN] creating fallback cache
+[WARN] cache warmup scheduled
+[INFO] shutdown complete

@@ -6,6 +6,7 @@ import type {
   MergeResult,
 } from "@/types";
 import type { ComparisonRules } from "@/lib/compare";
+import type { DiffOptions } from "@/lib/diff/strategy";
 
 /**
  * Memory warning threshold for single-file transfer to workers.
@@ -26,6 +27,7 @@ export interface TextJobOptions {
   formatId?: string;
   grammarId?: string;
   timeoutMs?: number;
+  diffOptions?: Partial<DiffOptions>;
 }
 
 export interface TextDiffPayload {
