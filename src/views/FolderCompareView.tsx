@@ -1,9 +1,8 @@
-import { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef, useId } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { RestoreBanner } from "@/components/RestoreBanner";
 import { StatusIcon } from "@/components/StatusIcon";
 import {
-  compareFolders,
   copyToSide,
   deleteEntry,
   syncFolders,
@@ -36,6 +35,7 @@ import {
   type ViewProps,
 } from "@/lib/views";
 import { ViewIcon } from "@/components/ViewIcon";
+import { isWorkerCrashedError, startFolderScanJob, useJobRunner } from "@/lib/jobs";
 import type {
   FolderCompareResult,
   FolderEntry,
@@ -108,8 +108,13 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   const [leftPath, setLeftPath] = useState(() => aliveOrEmpty(initialLeft));
   const [rightPath, setRightPath] = useState(() => aliveOrEmpty(initialRight));
   const [unrestorable] = useState(() => deadDisplayNames([initialLeft, initialRight]));
+  const sessionKey = useId();
+  const job = useJobRunner();
   const [result, setResult] = useState<FolderCompareResult | null>(null);
-  const [loading, setLoading] = useState(false);
+  const resultRef = useRef<FolderCompareResult | null>(null);
+  resultRef.current = result;
+  const [busyOp, setBusyOp] = useState(false);
+  const loading = job.running || busyOp;
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -197,31 +202,41 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       if (!force && cached && cached.key === key) {
         setResult(cached.result);
         setError(null);
+        job.clearStale();
         return;
       }
-      setLoading(true);
       setError(null);
       setStatusMsg(null);
       // Fresh comparison for a new folder pair / option set starts collapsed.
       if (!cached || cached.key !== key) {
         setExpanded(new Set());
       }
+      const handle = startFolderScanJob({
+        leftKey: leftPath,
+        rightKey: rightPath,
+        options,
+        sessionKey: `folder:${sessionKey}`,
+        bypassCache: force,
+      });
       try {
-        const r = await compareFolders(leftPath, rightPath, options);
+        const r = await job.track(handle, resultRef.current !== null);
+        if (!r) return; // Cancelled or superseded; leave previous result visible.
         setResult(r);
         useAppStore.getState().setFolderCache({ key, result: r });
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
-        setResult(null);
-      } finally {
-        setLoading(false);
+        if (isWorkerCrashedError(e)) {
+          setError("Comparison worker stopped unexpectedly. Click Refresh to retry.");
+        } else {
+          setError(e instanceof Error ? e.message : String(e));
+          setResult(null);
+        }
       }
     },
-    [leftPath, rightPath, options, setExpanded]
+    [leftPath, rightPath, options, setExpanded, sessionKey, job.track, job.clearStale]
   );
 
   useEffect(() => {
-    if (leftPath && rightPath) runCompare();
+    if (leftPath && rightPath) void runCompare(false);
   }, [runCompare]);
 
   // Restore scroll position saved in `session.options.scrollTop` when returning via Back/Forward.
@@ -412,8 +427,12 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   const handleRefresh = useCallback(async () => {
     // Re-read both folders through their handles so on-disk changes show up;
     // without handles (read-only picks) this is a recompare of the snapshot.
-    setLoading(true);
-    await Promise.all([reloadFromDisk(leftPath), reloadFromDisk(rightPath)]);
+    setBusyOp(true);
+    try {
+      await Promise.all([reloadFromDisk(leftPath), reloadFromDisk(rightPath)]);
+    } finally {
+      setBusyOp(false);
+    }
     await runCompare(true);
   }, [leftPath, rightPath, runCompare]);
 
@@ -429,7 +448,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     async (direction: SyncDirection) => {
       setConfirmSync(null);
       if (!result) return;
-      setLoading(true);
+      setBusyOp(true);
       setError(null);
       try {
         const outcome: SyncOutcome = await syncFolders(result, leftPath, rightPath, direction);
@@ -441,7 +460,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
       } finally {
-        setLoading(false);
+        setBusyOp(false);
       }
     },
     [result, leftPath, rightPath, runCompare]
@@ -633,6 +652,9 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       onRefresh={handleRefresh}
       loading={loading}
       readOnly={session.readOnly}
+      progress={job.visibleProgress}
+      onCancel={job.cancel}
+      stale={job.stale}
       toolbar={
         <>
           <ToolButton

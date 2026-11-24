@@ -29,13 +29,42 @@ export function toLines(content: string): string[] {
   return lines;
 }
 
+export interface ComputeHooks {
+  /** Called periodically; throw CancelledError to abort cooperatively. */
+  checkCancelled?: () => void;
+  /** Progress callback `(done, total, phase)`. */
+  onProgress?: (done: number, total: number, phase: string) => void;
+  /** Optional wall-clock budget override for `diffArrays` (default 3000 ms). */
+  timeoutMs?: number;
+}
+
+export interface LineDiffResult {
+  changes: ArrayChange<string>[];
+  degraded: boolean;
+}
+
+/**
+ * `diffArrays` with a time budget. When the budget runs out, degrade to a
+ * coarse but still-correct diff and mark `degraded: true` so the UI can warn
+ * the user.
+ */
+export function diffLineArraysWithMeta(
+  a: string[],
+  b: string[],
+  timeoutMs: number = DIFF_TIMEOUT_MS
+): LineDiffResult {
+  const exact = diffArrays(a, b, { timeout: timeoutMs });
+  if (exact) return { changes: exact, degraded: false };
+  return { changes: coarseLineDiff(a, b), degraded: true };
+}
+
 /**
  * `diffArrays` with a time budget. When the budget runs out, degrade to a
  * coarse but still-correct diff: shared prefix and suffix stay equal and
  * everything between them is one removed + one added block.
  */
 export function diffLineArrays(a: string[], b: string[]): ArrayChange<string>[] {
-  return diffArrays(a, b, { timeout: DIFF_TIMEOUT_MS }) ?? coarseLineDiff(a, b);
+  return diffLineArraysWithMeta(a, b).changes;
 }
 
 /** Prefix/suffix-only diff: O(N), used when the precise diff is too expensive. */
@@ -121,28 +150,18 @@ export function computeInlineDiff(
   return { segments, changed: segments.length > 0 };
 }
 
-export function diffText(
-  leftContent: string,
-  rightContent: string,
-  options: TextCompareOptions | ComparisonRules = defaultTextOptions,
-  grammar?: Grammar
-): CompareResult {
-  const rules: ComparisonRules = isComparisonRules(options)
-    ? options
-    : fromTextOptions(options);
-  const leftStream = extractComparisonStream(leftContent, rules, grammar);
-  const rightStream = extractComparisonStream(rightContent, rules, grammar);
-  const leftAll = leftStream.rawLines;
-  const rightAll = rightStream.rawLines;
-  const lKeep = leftStream.keepIndices;
-  const rKeep = rightStream.keepIndices;
-  const leftCmp = leftStream.keys;
-  const rightCmp = rightStream.keys;
+const YIELD_INTERVAL_MS = 8;
+const BUILD_CHECK_MASK = 1023;
 
+function yieldTick(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function opsFromChanges(changes: ArrayChange<string>[]): Op[] {
   const ops: Op[] = [];
   let lPos = 0;
   let rPos = 0;
-  for (const part of diffLineArrays(leftCmp, rightCmp)) {
+  for (const part of changes) {
     const n = part.value.length;
     if (part.added) {
       const prev = ops[ops.length - 1];
@@ -169,7 +188,48 @@ export function diffText(
       rPos += n;
     }
   }
+  return ops;
+}
 
+export function diffText(
+  leftContent: string,
+  rightContent: string,
+  options: TextCompareOptions | ComparisonRules = defaultTextOptions,
+  grammar?: Grammar,
+  hooks?: ComputeHooks
+): CompareResult {
+  const rules: ComparisonRules = isComparisonRules(options)
+    ? options
+    : fromTextOptions(options);
+  hooks?.checkCancelled?.();
+  hooks?.onProgress?.(0, 100, "normalizing");
+
+  const leftStream = extractComparisonStream(leftContent, rules, grammar, 4, {
+    checkCancelled: hooks?.checkCancelled,
+    onProgress: hooks?.onProgress
+      ? (done, total) => hooks.onProgress!(Math.floor((done / Math.max(1, total)) * 20), 100, "normalizing")
+      : undefined,
+  });
+  const rightStream = extractComparisonStream(rightContent, rules, grammar, 4, {
+    checkCancelled: hooks?.checkCancelled,
+    onProgress: hooks?.onProgress
+      ? (done, total) => hooks.onProgress!(20 + Math.floor((done / Math.max(1, total)) * 20), 100, "normalizing")
+      : undefined,
+  });
+
+  const leftAll = leftStream.rawLines;
+  const rightAll = rightStream.rawLines;
+  const lKeep = leftStream.keepIndices;
+  const rKeep = rightStream.keepIndices;
+  const leftCmp = leftStream.keys;
+  const rightCmp = rightStream.keys;
+
+  hooks?.checkCancelled?.();
+  hooks?.onProgress?.(40, 100, "diffing");
+  const { changes, degraded } = diffLineArraysWithMeta(leftCmp, rightCmp, hooks?.timeoutMs);
+  hooks?.checkCancelled?.();
+
+  const ops = opsFromChanges(changes);
   const lines: DiffLine[] = [];
   const stats = {
     equal_lines: 0,
@@ -221,7 +281,13 @@ export function diffText(
     }
   };
 
-  for (const op of ops) {
+  const totalOps = Math.max(1, ops.length);
+  for (let opIdx = 0; opIdx < ops.length; opIdx++) {
+    if (hooks && (opIdx & BUILD_CHECK_MASK) === 0) {
+      hooks.checkCancelled?.();
+      hooks.onProgress?.(60 + Math.floor((opIdx / totalOps) * 40), 100, "building");
+    }
+    const op = ops[opIdx];
     flushGaps(
       op.lStart < lKeep.length ? lKeep[op.lStart] : leftAll.length,
       op.rStart < rKeep.length ? rKeep[op.rStart] : rightAll.length
@@ -229,6 +295,7 @@ export function diffText(
 
     if (op.type === "equal") {
       for (let k = op.lStart; k < op.lEnd; k++) {
+        if (hooks && ((k - op.lStart) & BUILD_CHECK_MASK) === 0) hooks.checkCancelled?.();
         const lo = lKeep[k];
         const ro = rKeep[k - op.lStart + op.rStart];
         pushRow(lo + 1, ro + 1, leftAll[lo], rightAll[ro], "equal");
@@ -241,6 +308,7 @@ export function diffText(
       const cr = op.rEnd - op.rStart;
       const pairs = Math.min(cl, cr);
       for (let k = 0; k < pairs; k++) {
+        if (hooks && (k & 255) === 0) hooks.checkCancelled?.();
         const lo = lKeep[op.lStart + k];
         const ro = rKeep[op.rStart + k];
         const lt = leftAll[lo];
@@ -256,11 +324,13 @@ export function diffText(
         stats.modified_lines++;
       }
       for (let k = pairs; k < cl; k++) {
+        if (hooks && (k & BUILD_CHECK_MASK) === 0) hooks.checkCancelled?.();
         const lo = lKeep[op.lStart + k];
         pushRow(lo + 1, null, leftAll[lo], null, "deleted");
         stats.deleted_lines++;
       }
       for (let k = pairs; k < cr; k++) {
+        if (hooks && (k & BUILD_CHECK_MASK) === 0) hooks.checkCancelled?.();
         const ro = rKeep[op.rStart + k];
         pushRow(null, ro + 1, null, rightAll[ro], "inserted");
         stats.inserted_lines++;
@@ -271,6 +341,183 @@ export function diffText(
   }
 
   flushGaps(leftAll.length, rightAll.length);
+  hooks?.onProgress?.(100, 100, "done");
 
-  return { lines, stats };
+  return degraded ? { lines, stats, degraded: true } : { lines, stats };
+}
+
+/**
+ * Cooperative async variant of `diffText` for worker and inline jobs.
+ * Yields to the event loop every ~8 ms during large passes so incoming
+ * cancellation messages are handled promptly while keeping small diffs fast.
+ * Produces output byte-identical to `diffText`.
+ */
+export async function diffTextAsync(
+  leftContent: string,
+  rightContent: string,
+  options: TextCompareOptions | ComparisonRules = defaultTextOptions,
+  grammar?: Grammar,
+  hooks?: ComputeHooks
+): Promise<CompareResult> {
+  const rules: ComparisonRules = isComparisonRules(options)
+    ? options
+    : fromTextOptions(options);
+  let lastYield = Date.now();
+  const maybeYield = async () => {
+    hooks?.checkCancelled?.();
+    const now = Date.now();
+    if (now - lastYield >= YIELD_INTERVAL_MS) {
+      await yieldTick();
+      lastYield = Date.now();
+      hooks?.checkCancelled?.();
+    }
+  };
+
+  hooks?.checkCancelled?.();
+  hooks?.onProgress?.(0, 100, "normalizing");
+
+  const leftStream = extractComparisonStream(leftContent, rules, grammar, 4, {
+    checkCancelled: hooks?.checkCancelled,
+    onProgress: hooks?.onProgress
+      ? (done, total) => hooks.onProgress!(Math.floor((done / Math.max(1, total)) * 20), 100, "normalizing")
+      : undefined,
+  });
+  await maybeYield();
+
+  const rightStream = extractComparisonStream(rightContent, rules, grammar, 4, {
+    checkCancelled: hooks?.checkCancelled,
+    onProgress: hooks?.onProgress
+      ? (done, total) => hooks.onProgress!(20 + Math.floor((done / Math.max(1, total)) * 20), 100, "normalizing")
+      : undefined,
+  });
+  await maybeYield();
+
+  const leftAll = leftStream.rawLines;
+  const rightAll = rightStream.rawLines;
+  const lKeep = leftStream.keepIndices;
+  const rKeep = rightStream.keepIndices;
+
+  hooks?.onProgress?.(40, 100, "diffing");
+  const { changes, degraded } = diffLineArraysWithMeta(
+    leftStream.keys,
+    rightStream.keys,
+    hooks?.timeoutMs
+  );
+  await maybeYield();
+
+  const ops = opsFromChanges(changes);
+  const lines: DiffLine[] = [];
+  const stats = {
+    equal_lines: 0,
+    inserted_lines: 0,
+    deleted_lines: 0,
+    modified_lines: 0,
+    total_left: leftAll.length,
+    total_right: rightAll.length,
+  };
+
+  const pushRow = (
+    ln: number | null,
+    rn: number | null,
+    lc: string | null,
+    rc: string | null,
+    changeType: DiffLine["change_type"],
+    inline: InlineDiff[] = []
+  ) => {
+    lines.push({
+      line_number_left: ln,
+      line_number_right: rn,
+      left_content: lc,
+      right_content: rc,
+      content: lc ?? rc ?? "",
+      change_type: changeType,
+      inline_diffs: inline,
+    });
+  };
+
+  let li = 0;
+  let ri = 0;
+
+  const flushGaps = (lTarget: number, rTarget: number) => {
+    while (li < lTarget && ri < rTarget) {
+      pushRow(li + 1, ri + 1, leftAll[li], rightAll[ri], "equal");
+      stats.equal_lines++;
+      li++;
+      ri++;
+    }
+    while (li < lTarget) {
+      pushRow(li + 1, null, leftAll[li], null, "equal");
+      stats.equal_lines++;
+      li++;
+    }
+    while (ri < rTarget) {
+      pushRow(null, ri + 1, null, rightAll[ri], "equal");
+      stats.equal_lines++;
+      ri++;
+    }
+  };
+
+  const totalOps = Math.max(1, ops.length);
+  for (let opIdx = 0; opIdx < ops.length; opIdx++) {
+    if ((opIdx & BUILD_CHECK_MASK) === 0) {
+      await maybeYield();
+      hooks?.onProgress?.(60 + Math.floor((opIdx / totalOps) * 40), 100, "building");
+    }
+    const op = ops[opIdx];
+    flushGaps(
+      op.lStart < lKeep.length ? lKeep[op.lStart] : leftAll.length,
+      op.rStart < rKeep.length ? rKeep[op.rStart] : rightAll.length
+    );
+
+    if (op.type === "equal") {
+      for (let k = op.lStart; k < op.lEnd; k++) {
+        if (((k - op.lStart) & 4095) === 0) await maybeYield();
+        const lo = lKeep[k];
+        const ro = rKeep[k - op.lStart + op.rStart];
+        pushRow(lo + 1, ro + 1, leftAll[lo], rightAll[ro], "equal");
+        stats.equal_lines++;
+      }
+      li = lKeep[op.lEnd - 1] + 1;
+      ri = rKeep[op.rEnd - 1] + 1;
+    } else {
+      const cl = op.lEnd - op.lStart;
+      const cr = op.rEnd - op.rStart;
+      const pairs = Math.min(cl, cr);
+      for (let k = 0; k < pairs; k++) {
+        if ((k & 127) === 0) await maybeYield();
+        const lo = lKeep[op.lStart + k];
+        const ro = rKeep[op.rStart + k];
+        const lt = leftAll[lo];
+        const rt = rightAll[ro];
+        pushRow(
+          lo + 1,
+          ro + 1,
+          lt,
+          rt,
+          "modified",
+          computeInlineDiff(lt, rt, rules.inlineDiffMaxChars).segments
+        );
+        stats.modified_lines++;
+      }
+      for (let k = pairs; k < cl; k++) {
+        if ((k & 4095) === 0) await maybeYield();
+        const lo = lKeep[op.lStart + k];
+        pushRow(lo + 1, null, leftAll[lo], null, "deleted");
+        stats.deleted_lines++;
+      }
+      for (let k = pairs; k < cr; k++) {
+        if ((k & 4095) === 0) await maybeYield();
+        const ro = rKeep[op.rStart + k];
+        pushRow(null, ro + 1, null, rightAll[ro], "inserted");
+        stats.inserted_lines++;
+      }
+      if (cl > 0) li = lKeep[op.lEnd - 1] + 1;
+      if (cr > 0) ri = rKeep[op.rEnd - 1] + 1;
+    }
+  }
+
+  flushGaps(leftAll.length, rightAll.length);
+  hooks?.onProgress?.(100, 100, "done");
+
+  return degraded ? { lines, stats, degraded: true } : { lines, stats };
 }

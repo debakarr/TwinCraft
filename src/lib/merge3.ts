@@ -1,5 +1,5 @@
 import type { MergeResult, MergeSegment, MergeChangeType } from "@/types";
-import { diffLineArrays, toLines } from "./textDiff";
+import { diffLineArraysWithMeta, toLines, type ComputeHooks } from "./textDiff";
 
 interface Hunk {
   bs: number;
@@ -8,11 +8,16 @@ interface Hunk {
   se: number;
 }
 
-function sideHunks(base: string[], other: string[]): Hunk[] {
+function sideHunks(
+  base: string[],
+  other: string[],
+  timeoutMs?: number
+): { hunks: Hunk[]; degraded: boolean } {
+  const { changes, degraded } = diffLineArraysWithMeta(base, other, timeoutMs);
   const hunks: Hunk[] = [];
   let bp = 0;
   let sp = 0;
-  for (const part of diffLineArrays(base, other)) {
+  for (const part of changes) {
     const n = part.value.length;
     if (part.added || part.removed) {
       const prev = hunks[hunks.length - 1];
@@ -35,7 +40,7 @@ function sideHunks(base: string[], other: string[]): Hunk[] {
       sp += n;
     }
   }
-  return hunks;
+  return { hunks, degraded };
 }
 
 function intersects(
@@ -62,18 +67,18 @@ interface Region {
   rHunks: Hunk[];
 }
 
-export function mergeThreeWay(
+function assembleMerge(
   baseContent: string,
   leftContent: string,
-  rightContent: string
+  rightContent: string,
+  base: string[],
+  left: string[],
+  right: string[],
+  lh: Hunk[],
+  rh: Hunk[],
+  degraded: boolean,
+  hooks?: ComputeHooks
 ): MergeResult {
-  const base = toLines(baseContent);
-  const left = toLines(leftContent);
-  const right = toLines(rightContent);
-
-  const lh = sideHunks(base, left);
-  const rh = sideHunks(base, right);
-
   const tagged: { h: Hunk; side: "l" | "r" }[] = [
     ...lh.map((h) => ({ h, side: "l" as const })),
     ...rh.map((h) => ({ h, side: "r" as const })),
@@ -120,7 +125,9 @@ export function mergeThreeWay(
     }
   };
 
-  for (const region of regions) {
+  for (let idx = 0; idx < regions.length; idx++) {
+    if (hooks && (idx & 1023) === 0) hooks.checkCancelled?.();
+    const region = regions[idx];
     emitStable(region.bs);
     basePos = region.bs;
 
@@ -194,7 +201,93 @@ export function mergeThreeWay(
   const tr = rightContent.endsWith("\n");
   const trailing_newline = tl === tb ? tr : tl;
 
-  return { segments, conflict_count, total_output_lines, trailing_newline };
+  return degraded
+    ? { segments, conflict_count, total_output_lines, trailing_newline, degraded: true }
+    : { segments, conflict_count, total_output_lines, trailing_newline };
+}
+
+export function mergeThreeWay(
+  baseContent: string,
+  leftContent: string,
+  rightContent: string,
+  hooks?: ComputeHooks
+): MergeResult {
+  hooks?.checkCancelled?.();
+  hooks?.onProgress?.(0, 100, "preparing");
+  const base = toLines(baseContent);
+  const left = toLines(leftContent);
+  const right = toLines(rightContent);
+
+  hooks?.checkCancelled?.();
+  hooks?.onProgress?.(20, 100, "diffing-left");
+  const lRes = sideHunks(base, left, hooks?.timeoutMs);
+
+  hooks?.checkCancelled?.();
+  hooks?.onProgress?.(55, 100, "diffing-right");
+  const rRes = sideHunks(base, right, hooks?.timeoutMs);
+
+  hooks?.checkCancelled?.();
+  hooks?.onProgress?.(85, 100, "merging");
+  const result = assembleMerge(
+    baseContent,
+    leftContent,
+    rightContent,
+    base,
+    left,
+    right,
+    lRes.hunks,
+    rRes.hunks,
+    lRes.degraded || rRes.degraded,
+    hooks
+  );
+  hooks?.onProgress?.(100, 100, "done");
+  return result;
+}
+
+/**
+ * Cooperative async variant of `mergeThreeWay` that yields between major
+ * diff phases so cancellation messages can interrupt long merges promptly.
+ */
+export async function mergeThreeWayAsync(
+  baseContent: string,
+  leftContent: string,
+  rightContent: string,
+  hooks?: ComputeHooks
+): Promise<MergeResult> {
+  const yieldTick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+  hooks?.checkCancelled?.();
+  hooks?.onProgress?.(0, 100, "preparing");
+  const base = toLines(baseContent);
+  const left = toLines(leftContent);
+  const right = toLines(rightContent);
+
+  await yieldTick();
+  hooks?.checkCancelled?.();
+  hooks?.onProgress?.(20, 100, "diffing-left");
+  const lRes = sideHunks(base, left, hooks?.timeoutMs);
+
+  await yieldTick();
+  hooks?.checkCancelled?.();
+  hooks?.onProgress?.(55, 100, "diffing-right");
+  const rRes = sideHunks(base, right, hooks?.timeoutMs);
+
+  await yieldTick();
+  hooks?.checkCancelled?.();
+  hooks?.onProgress?.(85, 100, "merging");
+  const result = assembleMerge(
+    baseContent,
+    leftContent,
+    rightContent,
+    base,
+    left,
+    right,
+    lRes.hunks,
+    rRes.hunks,
+    lRes.degraded || rRes.degraded,
+    hooks
+  );
+  hooks?.onProgress?.(100, 100, "done");
+  return result;
 }
 
 /** Serialize merge output. Unresolved conflicts contribute no lines, so callers must check `conflict_count` first. */

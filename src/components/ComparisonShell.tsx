@@ -4,9 +4,10 @@ import { ViewIcon } from "@/components/ViewIcon";
 import { PathPicker } from "@/components/PathPicker";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { isMac } from "@/lib/platform";
-import { Home as HomeIcon, RefreshCw, ArrowLeft, ArrowRight, Lock } from "lucide-react";
+import { useWorkerPoolStatus, type JobProgress } from "@/lib/jobs";
+import { Home as HomeIcon, RefreshCw, ArrowLeft, ArrowRight, Lock, TriangleAlert, X } from "lucide-react";
 import { clsx } from "clsx";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 interface ComparisonShellProps {
   type: ViewKind;
@@ -24,6 +25,12 @@ interface ComparisonShellProps {
   footer?: React.ReactNode;
   loading?: boolean;
   readOnly?: boolean;
+  /** Visible only for long-running jobs (> 200 ms). */
+  progress?: JobProgress | null;
+  /** Cancel the active comparison job. */
+  onCancel?: () => void;
+  /** True when the visible comparison result is stale after cancellation. */
+  stale?: boolean;
   /** Called before Home/Back/Forward; return false to stay (e.g. unsaved changes). */
   confirmLeave?: () => boolean;
 }
@@ -43,15 +50,29 @@ export function ComparisonShell({
   footer,
   loading,
   readOnly,
+  progress,
+  onCancel,
+  stale,
   confirmLeave,
 }: ComparisonShellProps) {
   const { closeSession, goBack, goForward, navigation } = useAppStore();
+  const workerStatus = useWorkerPoolStatus();
+  const [dismissedCrashNotice, setDismissedCrashNotice] = useState(false);
   const viewDef = getView(type, { includeDisabled: true });
   const label = viewDef?.label ?? type;
   const iconName = viewDef?.icon ?? "FileText";
   const color = viewDef?.color ?? "text-bc-blue";
   const isFolder = type === "folder" || type === "folder-merge" || type === "sync";
   const pickerType = isFolder ? "folder" : "file";
+
+  const progressPct =
+    progress && progress.total > 0
+      ? Math.min(100, Math.max(0, Math.round((progress.done / progress.total) * 100)))
+      : 0;
+
+  const showWorkerBanner =
+    workerStatus.fallbackReason !== null ||
+    (workerStatus.crashCount > 0 && !dismissedCrashNotice);
 
   const handleHome = useCallback(() => {
     if (confirmLeave && !confirmLeave()) return;
@@ -183,13 +204,68 @@ export function ComparisonShell({
         </div>
       )}
 
+      {/* Worker fallback / recovery banner */}
+      {showWorkerBanner && (
+        <div
+          role="status"
+          data-testid="worker-status-banner"
+          className="flex items-center justify-between gap-2 border-b border-amber-300/60 bg-amber-50 px-4 py-1.5 text-xs text-amber-900 dark:border-amber-700/40 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          <span className="flex items-center gap-2">
+            <TriangleAlert size={14} className="shrink-0" />
+            {workerStatus.fallbackReason ??
+              "Comparison worker restarted after an unexpected error."}
+          </span>
+          {workerStatus.fallbackReason === null && (
+            <button
+              onClick={() => setDismissedCrashNotice(true)}
+              aria-label="Dismiss worker notice"
+              className="rounded p-0.5 hover:bg-amber-200/50 dark:hover:bg-amber-800/40"
+            >
+              <X size={12} />
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Content */}
       <div className="flex-1 overflow-hidden relative">{children}</div>
 
       {/* Footer */}
-      {footer && (
-        <div className="border-t border-bc-border bg-bc-panel/60 px-3 py-1 text-xs text-bc-text-muted backdrop-blur-sm">
-          {footer}
+      {(footer || progress || stale) && (
+        <div className="flex items-center justify-between gap-4 border-t border-bc-border bg-bc-panel/60 px-3 py-1 text-xs text-bc-text-muted backdrop-blur-sm">
+          <div className="min-w-0 flex-1">{footer}</div>
+          <div className="flex shrink-0 items-center gap-2">
+            {progress && (
+              <div
+                role="status"
+                aria-live="polite"
+                data-testid="job-progress"
+                className="flex items-center gap-2"
+              >
+                <span className="capitalize">{progress.phase}</span>
+                <span className="font-mono tabular-nums">{progressPct}%</span>
+                {onCancel && (
+                  <button
+                    onClick={onCancel}
+                    aria-label="Cancel comparison"
+                    className="toolbar-btn rounded border border-bc-border px-1.5 py-0.5 text-xs text-bc-text hover:border-bc-diff hover:text-bc-diff"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            )}
+            {!progress && stale && (
+              <span
+                role="status"
+                data-testid="stale-indicator"
+                className="rounded border border-amber-400/50 bg-amber-500/10 px-1.5 py-0.5 text-amber-700 dark:text-amber-300"
+              >
+                Stale (cancelled)
+              </span>
+            )}
+          </div>
         </div>
       )}
     </div>

@@ -3,13 +3,20 @@ import { ensureWriteAccess, isPermissionError, WritePermissionDeniedError } from
 import { buildMatchers, isIgnored } from "./gitignore";
 import { contentEqual, getGrammar } from "./compare";
 import { resolveFormat, rulesFor } from "./formats";
+import {
+  FORMAT_SAMPLE_BYTES,
+  MTIME_SKEW_MS,
+  passesFolderFilters,
+  resolveFolderContentMode,
+} from "./folderScanCore";
 import type {
   FolderCompareOptions,
   FolderCompareResult,
-  FolderContentMode,
   FolderEntry,
   FolderStats,
 } from "@/types";
+
+export { resolveFolderContentMode };
 
 export const defaultFolderOptions: FolderCompareOptions = {
   compare_contents: true,
@@ -21,13 +28,6 @@ export const defaultFolderOptions: FolderCompareOptions = {
   respect_case: false,
   respect_gitignore: true,
 };
-
-export function resolveFolderContentMode(opts: FolderCompareOptions): FolderContentMode {
-  if (opts.content === "rules") return "rules";
-  if (opts.content === "none") return "none";
-  if (!opts.compare_contents) return "none";
-  return opts.content ?? "binary";
-}
 
 interface DirData {
   name: string;
@@ -42,47 +42,10 @@ function getDirData(key: string): DirData {
   return { name: entry.name, files: entry.files, handle: entry.handle };
 }
 
-function hasHiddenSegment(relPath: string): boolean {
-  return relPath.split("/").some((seg) => seg.startsWith("."));
-}
-
-function globToRegExp(pattern: string): RegExp {
-  const escaped = pattern
-    .trim()
-    .replace(/[.+^${}()|[\]\\]/g, "\\$&")
-    .replace(/\*\*/g, "\u0001")
-    .replace(/\*/g, "[^/]*")
-    .replace(/\u0001/g, ".*")
-    .replace(/\?/g, "[^/]");
-  return new RegExp(`^${escaped}$`, "i");
-}
-
-function matchesAny(relPath: string, filterList: string): boolean {
-  const patterns = filterList
-    .split(/[;|]/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-  if (patterns.length === 0) return false;
-  const name = relPath.split("/").pop() ?? relPath;
-  return patterns.some((p) => {
-    const re = globToRegExp(p);
-    return re.test(relPath) || re.test(name);
-  });
-}
-
-function passesFilters(relPath: string, opts: FolderCompareOptions): boolean {
-  const depth = relPath.split("/").length;
-  if (!opts.include_hidden && hasHiddenSegment(relPath)) return false;
-  if (!opts.include_subfolders && depth > 1) return false;
-  if (opts.exclude_filter && matchesAny(relPath, opts.exclude_filter)) return false;
-  if (opts.file_filter && !matchesAny(relPath, opts.file_filter)) return false;
-  return true;
-}
-
 function filteredMap(files: Map<string, File>, opts: FolderCompareOptions): Map<string, File> {
   const out = new Map<string, File>();
   for (const [rel, file] of files) {
-    if (passesFilters(rel, opts)) out.set(rel, file);
+    if (passesFolderFilters(rel, opts)) out.set(rel, file);
   }
   return out;
 }
@@ -124,9 +87,6 @@ async function mapConcurrent<T, R>(items: T[], limit: number, fn: (item: T) => P
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
   return out;
 }
-
-const MTIME_SKEW_MS = 2000;
-const FORMAT_SAMPLE_BYTES = 8192;
 
 type FileStatus = FolderEntry["status"];
 

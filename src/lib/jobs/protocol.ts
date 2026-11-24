@@ -1,0 +1,247 @@
+import type {
+  CompareResult,
+  EntryStatus,
+  FolderCompareOptions,
+  FolderCompareResult,
+  MergeResult,
+} from "@/types";
+import type { ComparisonRules } from "@/lib/compare";
+
+/**
+ * Memory warning threshold for single-file transfer to workers.
+ * Design A transfers ArrayBuffers from the main thread to the worker: a 100 MB
+ * file temporarily uses ~100 MB during read before ownership transfers.
+ */
+export const MEMORY_WARN_THRESHOLD_BYTES = 50 * 1024 * 1024;
+
+export type JobKind =
+  | "text-diff"
+  | "merge3"
+  | "folder-scan"
+  | "hex-diff"
+  | "table-diff"
+  | "report";
+
+export interface TextJobOptions {
+  formatId?: string;
+  grammarId?: string;
+  timeoutMs?: number;
+}
+
+export interface TextDiffPayload {
+  /** Optional raw file bytes (transferable to worker). Preferred for file-backed diffs. */
+  leftBuffer?: ArrayBuffer;
+  rightBuffer?: ArrayBuffer;
+  /** Plain text content when bytes are already decoded in memory. */
+  leftText?: string;
+  rightText?: string;
+  /** Optional source keys (metadata only; workers never access fileStore). */
+  leftKey?: string;
+  rightKey?: string;
+  rules: ComparisonRules;
+  options?: TextJobOptions;
+}
+
+export interface Merge3Payload {
+  baseBuffer?: ArrayBuffer;
+  leftBuffer?: ArrayBuffer;
+  rightBuffer?: ArrayBuffer;
+  baseText?: string;
+  leftText?: string;
+  rightText?: string;
+  baseKey?: string;
+  leftKey?: string;
+  rightKey?: string;
+  rules?: ComparisonRules;
+  timeoutMs?: number;
+}
+
+export interface FolderFileInput {
+  relPath: string;
+  size: number;
+  lastModified: number;
+  /** Optional raw file bytes (transferable). Omitted when metadata or precomputed status suffices. */
+  buffer?: ArrayBuffer;
+}
+
+export interface FolderGitIgnoreInput {
+  baseDir: string;
+  content: string;
+}
+
+export interface FolderScanPayload {
+  leftFiles: FolderFileInput[];
+  rightFiles: FolderFileInput[];
+  leftGitIgnores?: FolderGitIgnoreInput[];
+  rightGitIgnores?: FolderGitIgnoreInput[];
+  /**
+   * Pre-computed verdicts keyed by normalized path (from cache or chunked streaming
+   * of multi-megabyte files).
+   */
+  precomputedStatuses?: Record<string, EntryStatus>;
+  options: FolderCompareOptions;
+}
+
+export interface PlaceholderPayload {
+  [key: string]: unknown;
+}
+
+export interface JobPayloadMap {
+  "text-diff": TextDiffPayload;
+  merge3: Merge3Payload;
+  "folder-scan": FolderScanPayload;
+  "hex-diff": PlaceholderPayload;
+  "table-diff": PlaceholderPayload;
+  report: PlaceholderPayload;
+}
+
+export interface JobResultMap {
+  "text-diff": CompareResult;
+  merge3: MergeResult;
+  "folder-scan": FolderCompareResult;
+  "hex-diff": unknown;
+  "table-diff": unknown;
+  report: unknown;
+}
+
+export interface JobRequest<K extends JobKind = JobKind> {
+  id: string;
+  kind: K;
+  /** Monotonic revision for coalescing; newer requests supersede older ones. */
+  revision: number;
+  payload: JobPayloadMap[K];
+  rulesVersion: number;
+}
+
+export interface JobProgress {
+  done: number;
+  total: number;
+  phase: string;
+}
+
+export type JobEvent =
+  | { id: string; type: "accepted" }
+  | { id: string; type: "progress"; done: number; total: number; phase: string }
+  | { id: string; type: "partial"; data: unknown }
+  | { id: string; type: "result"; data: unknown; elapsedMs: number }
+  | { id: string; type: "error"; error: SerializedError }
+  | { id: string; type: "cancelled" };
+
+export type WorkerInMessage =
+  | { type: "run"; request: JobRequest }
+  | { type: "cancel"; id: string };
+
+export interface SerializedError {
+  name: string;
+  message: string;
+  stack?: string;
+}
+
+export class CancelledError extends Error {
+  readonly jobId?: string;
+
+  constructor(jobId?: string, message = "Comparison cancelled") {
+    super(message);
+    this.name = "CancelledError";
+    this.jobId = jobId;
+  }
+}
+
+export class WorkerCrashedError extends Error {
+  constructor(message = "Comparison worker stopped unexpectedly") {
+    super(message);
+    this.name = "WorkerCrashedError";
+  }
+}
+
+export class UnsupportedJobError extends Error {
+  readonly kind: JobKind;
+
+  constructor(kind: JobKind) {
+    super(`Job kind "${kind}" is not implemented yet`);
+    this.name = "UnsupportedJobError";
+    this.kind = kind;
+  }
+}
+
+export class JobExecutionError extends Error {
+  readonly originalName: string;
+  readonly remoteStack?: string;
+
+  constructor(serialized: SerializedError) {
+    super(serialized.message);
+    this.name = serialized.name || "JobExecutionError";
+    this.originalName = serialized.name || "Error";
+    this.remoteStack = serialized.stack;
+  }
+}
+
+export function isCancelledError(err: unknown): err is CancelledError {
+  return (
+    err instanceof CancelledError ||
+    (typeof err === "object" &&
+      err !== null &&
+      (err as { name?: unknown }).name === "CancelledError")
+  );
+}
+
+export function isWorkerCrashedError(err: unknown): err is WorkerCrashedError {
+  return (
+    err instanceof WorkerCrashedError ||
+    (typeof err === "object" &&
+      err !== null &&
+      (err as { name?: unknown }).name === "WorkerCrashedError")
+  );
+}
+
+export function serializeError(err: unknown): SerializedError {
+  if (err instanceof Error) {
+    return {
+      name: err.name || "Error",
+      message: err.message || "Unknown comparison error",
+      ...(err.stack ? { stack: err.stack } : {}),
+    };
+  }
+  return {
+    name: "Error",
+    message: typeof err === "string" ? err : String(err),
+  };
+}
+
+export function deserializeError(serialized: SerializedError): Error {
+  if (serialized.name === "CancelledError") {
+    return new CancelledError(undefined, serialized.message);
+  }
+  if (serialized.name === "WorkerCrashedError") {
+    return new WorkerCrashedError(serialized.message);
+  }
+  return new JobExecutionError(serialized);
+}
+
+/** Collect transferable ArrayBuffers from a JobRequest payload without mutating it. */
+export function collectTransferables(request: JobRequest): Transferable[] {
+  const out: Transferable[] = [];
+  const seen = new Set<ArrayBuffer>();
+  const add = (buf?: ArrayBuffer) => {
+    if (buf instanceof ArrayBuffer && buf.byteLength > 0 && !seen.has(buf)) {
+      seen.add(buf);
+      out.push(buf);
+    }
+  };
+
+  if (request.kind === "text-diff") {
+    const p = request.payload as TextDiffPayload;
+    add(p.leftBuffer);
+    add(p.rightBuffer);
+  } else if (request.kind === "merge3") {
+    const p = request.payload as Merge3Payload;
+    add(p.baseBuffer);
+    add(p.leftBuffer);
+    add(p.rightBuffer);
+  } else if (request.kind === "folder-scan") {
+    const p = request.payload as FolderScanPayload;
+    for (const f of p.leftFiles) add(f.buffer);
+    for (const f of p.rightFiles) add(f.buffer);
+  }
+  return out;
+}

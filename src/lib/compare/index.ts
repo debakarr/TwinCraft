@@ -41,6 +41,7 @@ export {
   type CommentMode,
   type ComparisonRules,
   type ComparisonStream,
+  type ExtractStreamHooks,
   type LineEnding,
   type LineEndingMode,
   type LineFilterRule,
