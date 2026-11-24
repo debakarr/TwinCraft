@@ -3,9 +3,22 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./index.css";
 import { pruneFileStore, rehydrateFileStore } from "@/lib/fileStore";
-import { referencedFileKeys, useAppStore } from "@/stores/appStore";
+import { requestPersistentStorage } from "@/lib/sessions";
+import {
+  attachPersistenceLifecycle,
+  referencedFileKeys,
+  useAppStore,
+} from "@/stores/appStore";
 
 const rootEl = document.getElementById("root") as HTMLElement;
+
+// Ensure debounced store writes flush before reload/hide.
+attachPersistenceLifecycle();
+
+// Request persistent storage once and surface the result in Settings.
+void requestPersistentStorage().then((granted) => {
+  useAppStore.getState().setStoragePersisted(granted);
+});
 
 // Avoid a blank window while IndexedDB restores previously picked files.
 // Without this gate the views mount first, see an empty store, and report
@@ -19,10 +32,10 @@ void rehydrateFileStore()
   .then(() => pruneFileStore(referencedFileKeys(useAppStore.getState())))
   .catch(() => {})
   .finally(() => {
-  rootEl.innerHTML = "";
-  ReactDOM.createRoot(rootEl).render(
-    <React.StrictMode>
-      <App />
-    </React.StrictMode>
-  );
-});
+    rootEl.innerHTML = "";
+    ReactDOM.createRoot(rootEl).render(
+      <React.StrictMode>
+        <App />
+      </React.StrictMode>
+    );
+  });

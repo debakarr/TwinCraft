@@ -1,0 +1,66 @@
+{
+  "theme": "dark",
+  "fontSize": 16,
+  "sessions": [
+    {
+      "id": "v1-folder-1",
+      "name": "Project Folder",
+      "type": "folder",
+      "left_path": "mem://d1/proj-a",
+      "right_path": "mem://d2/proj-b",
+      "created": 1700000000000,
+      "modified": 1700000100000,
+      "customLegacyMeta": "keep-on-record"
+    },
+    {
+      "id": "v1-text-1",
+      "name": "App Config",
+      "type": "text",
+      "left_path": "mem://f1/config.ts",
+      "right_path": "mem://f2/config.ts",
+      "created": 1700000200000,
+      "modified": 1700000300000
+    },
+    {
+      "id": "v1-merge-1",
+      "name": "Release Merge",
+      "type": "merge",
+      "left_path": "mem://f3/left.json",
+      "base_path": "mem://f4/base.json",
+      "right_path": "mem://f5/right.json",
+      "created": 1700000400000,
+      "modified": 1700000500000
+    },
+    {
+      "id": "v1-dead-1",
+      "name": "Dead File Session",
+      "type": "text",
+      "left_path": "mem://f999/gone.md",
+      "right_path": "mem://f998/gone2.md",
+      "created": 1700000600000,
+      "modified": 1700000700000
+    }
+  ],
+  "activeComparison": "text",
+  "activeParams": {
+    "left": "mem://f1/config.ts",
+    "right": "mem://f2/config.ts"
+  },
+  "comparisonStack": [
+    {
+      "type": "folder",
+      "params": {
+        "left": "mem://d1/proj-a",
+        "right": "mem://d2/proj-b"
+      }
+    }
+  ],
+  "textOptions": {
+    "ignore_whitespace": true,
+    "ignore_case": false,
+    "ignore_blank_lines": true
+  },
+  "unknownTopLevel": {
+    "preserved": true
+  }
+}

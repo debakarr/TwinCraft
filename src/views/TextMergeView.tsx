@@ -7,6 +7,7 @@ import { isWorkerCrashedError, startMerge3Job, useJobRunner } from "@/lib/jobs";
 import { useUnsavedGuard } from "@/lib/useUnsavedGuard";
 import { aliveOrEmpty, deadDisplayNames, displayName } from "@/lib/fileStore";
 import { makeSessionInput, type ViewProps } from "@/lib/views";
+import { assertSessionUnlocked, registerTabSaveHandler } from "@/lib/sessions";
 import { useAppStore } from "@/stores/appStore";
 import type { MergeResult, MergeSegment, MergeChangeType } from "@/types";
 import {
@@ -21,6 +22,8 @@ type ResolveChoice = "left" | "right" | "base" | "both";
 
 export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const fontSize = useAppStore((s) => s.fontSize);
+  const activeTabId = useAppStore((s) => s.activeTabId);
+  const setTabDirty = useAppStore((s) => s.setTabDirty);
   const initialLeft = session.inputs.left?.path;
   const initialRight = session.inputs.right?.path;
   const initialBase = session.inputs.base?.path;
@@ -143,6 +146,12 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const applyResolution = useCallback(
     (resolve: (seg: MergeSegment, i: number) => MergeSegment) => {
       if (!result) return;
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
       const segments = result.segments.map(resolve);
       const unresolved = segments.map((s, i) => (!s.resolved ? i : -1)).filter((i) => i >= 0);
       setResult({
@@ -156,7 +165,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
       }
       setDirty(true);
     },
-    [result, currentConflict]
+    [result, currentConflict, session.readOnly]
   );
 
   const handleResolve = useCallback(
@@ -178,19 +187,21 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
     [applyResolution]
   );
 
-  const handleSave = useCallback(async () => {
-    if (!result) return;
+  const handleSave = useCallback(async (): Promise<boolean> => {
+    if (!result) return false;
     // Unresolved conflicts have no output lines — saving now would silently
     // delete those regions from the file.
     if (result.conflict_count > 0) {
       setError(`Resolve ${result.conflict_count} remaining conflict(s) before saving.`);
-      return;
+      return false;
     }
     const content = mergedText(result);
     const name = rightPath ? displayName(rightPath) : "merged.txt";
     try {
-      const res = await saveTextToFile(rightPath || null, name, content);
-      if (res.mode === "cancelled") return;
+      const res = await saveTextToFile(rightPath || null, name, content, {
+        locked: Boolean(session.readOnly),
+      });
+      if (res.mode === "cancelled") return false;
       setError(null);
       setDirty(false);
       setStatusMsg(
@@ -200,10 +211,22 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
             ? `Saved to ${res.key ? displayName(res.key) : name}`
             : `Saved ${name}`
       );
+      return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+      return false;
     }
-  }, [result, rightPath]);
+  }, [result, rightPath, session.readOnly]);
+
+  useEffect(() => {
+    if (!activeTabId) return;
+    setTabDirty(activeTabId, dirty);
+  }, [activeTabId, dirty, setTabDirty]);
+
+  useEffect(() => {
+    if (!activeTabId) return;
+    return registerTabSaveHandler(activeTabId, handleSave);
+  }, [activeTabId, handleSave]);
 
   const lineHeight = fontSize * 1.5;
 
