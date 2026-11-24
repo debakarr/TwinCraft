@@ -1,15 +1,19 @@
 import { getDirFile, getStoredEntry, removeStoredEntriesForDir, touchStoredEntry } from "./fileStore";
 import { ensureWriteAccess, isPermissionError, WritePermissionDeniedError } from "./permissions";
 import { buildMatchers, isIgnored } from "./gitignore";
+import { contentEqual, getGrammar } from "./compare";
+import { resolveFormat, rulesFor } from "./formats";
 import type {
   FolderCompareOptions,
   FolderCompareResult,
+  FolderContentMode,
   FolderEntry,
   FolderStats,
 } from "@/types";
 
 export const defaultFolderOptions: FolderCompareOptions = {
   compare_contents: true,
+  content: "binary",
   include_hidden: false,
   include_subfolders: true,
   file_filter: "",
@@ -17,6 +21,13 @@ export const defaultFolderOptions: FolderCompareOptions = {
   respect_case: false,
   respect_gitignore: true,
 };
+
+export function resolveFolderContentMode(opts: FolderCompareOptions): FolderContentMode {
+  if (opts.content === "rules") return "rules";
+  if (opts.content === "none") return "none";
+  if (!opts.compare_contents) return "none";
+  return opts.content ?? "binary";
+}
 
 interface DirData {
   name: string;
@@ -115,10 +126,12 @@ async function mapConcurrent<T, R>(items: T[], limit: number, fn: (item: T) => P
 }
 
 const MTIME_SKEW_MS = 2000;
+const FORMAT_SAMPLE_BYTES = 8192;
 
 type FileStatus = FolderEntry["status"];
 
 async function compareFileStatus(
+  relPath: string,
   l: File | undefined,
   r: File | undefined,
   opts: FolderCompareOptions
@@ -127,9 +140,32 @@ async function compareFileStatus(
   if (!l && r) return "right_only";
   if (!l || !r) throw new Error("unreachable");
 
+  const mode = resolveFolderContentMode(opts);
+
+  if (mode === "rules") {
+    const sampleFile = l.size > 0 ? l : r;
+    const sampleBuf = await sampleFile.slice(0, FORMAT_SAMPLE_BYTES).arrayBuffer();
+    const format = resolveFormat({ path: relPath, sample: new Uint8Array(sampleBuf) });
+    if (format.view === "hex" || format.view === "picture") {
+      if (l.size !== r.size) return "different";
+      return (await sameContents(l, r)) ? "equal" : "different";
+    }
+    const effectiveRules = rulesFor(format, opts.rules ? { rules: opts.rules } : undefined);
+    const grammar = format.grammarId ? getGrammar(format.grammarId) : undefined;
+    const [la, ra] = await Promise.all([l.arrayBuffer(), r.arrayBuffer()]);
+    return contentEqual(
+      { bytes: new Uint8Array(la) },
+      { bytes: new Uint8Array(ra) },
+      effectiveRules,
+      grammar
+    )
+      ? "equal"
+      : "different";
+  }
+
   if (l.size !== r.size) return "different";
 
-  if (opts.compare_contents) {
+  if (mode === "binary") {
     return (await sameContents(l, r)) ? "equal" : "different";
   }
 
@@ -223,8 +259,8 @@ export async function compareFolders(
   const pairs: Array<[string, File | undefined, File | undefined]> = [];
   for (const [key, l] of leftByNorm) pairs.push([key, l, rightByNorm.get(key)]);
   for (const [key, r] of rightByNorm) if (!leftByNorm.has(key)) pairs.push([key, undefined, r]);
-  const statuses = await mapConcurrent(pairs, COMPARE_CONCURRENCY, ([, l, r]) =>
-    compareFileStatus(l, r, options)
+  const statuses = await mapConcurrent(pairs, COMPARE_CONCURRENCY, ([key, l, r]) =>
+    compareFileStatus(displayByNorm.get(key) ?? key, l, r, options)
   );
   pairs.forEach(([key, l, r], i) => recordFile(key, l, r, statuses[i]));
 

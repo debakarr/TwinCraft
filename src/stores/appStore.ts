@@ -7,8 +7,15 @@ import type {
   FolderDisplayFilter,
   FolderCompareOptions,
   FolderCompareResult,
+  TextCompareOptions,
 } from "@/types";
 import { defaultFolderOptions } from "@/lib/folderOps";
+import {
+  DEFAULT_RULES,
+  fromTextOptions,
+  mergeRules,
+  type ComparisonRules,
+} from "@/lib/compare";
 
 interface FolderCache {
   key: string;
@@ -34,6 +41,9 @@ interface AppState {
 
   fontSize: number;
   setFontSize: (n: number) => void;
+
+  comparisonRules: ComparisonRules;
+  setComparisonRules: (r: ComparisonRules) => void;
 
   // Folder Compare UI state — lives in the store so navigating into a file
   // and Back preserves the display filter, options, expansion and excludes.
@@ -69,6 +79,52 @@ export function referencedFileKeys(s: Pick<AppState, "activeParams" | "compariso
     keys.push(sess.left_path, sess.right_path, sess.base_path);
   }
   return keys.filter((k): k is string => !!k);
+}
+
+export const APP_STORE_VERSION = 2;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Migrate persisted store payloads across versions without silently dropping
+ * unknown fields.
+ */
+export function migrateAppState(
+  persisted: unknown,
+  fromVersion: number
+): Record<string, unknown> {
+  if (!isRecord(persisted)) return {};
+  const next: Record<string, unknown> = { ...persisted };
+
+  if (fromVersion < 2) {
+    if (isRecord(next.folderOptions)) {
+      const fo = { ...next.folderOptions };
+      if (fo.content === undefined) {
+        fo.content = fo.compare_contents === false ? "none" : "binary";
+      }
+      next.folderOptions = fo;
+    }
+
+    if (isRecord(next.comparisonRules)) {
+      next.comparisonRules = mergeRules(
+        DEFAULT_RULES,
+        next.comparisonRules as Partial<ComparisonRules>
+      );
+    } else if (isRecord(next.textOptions)) {
+      const to = next.textOptions as Partial<TextCompareOptions>;
+      next.comparisonRules = fromTextOptions({
+        ignore_whitespace: Boolean(to.ignore_whitespace),
+        ignore_case: Boolean(to.ignore_case),
+        ignore_blank_lines: Boolean(to.ignore_blank_lines),
+      });
+    } else {
+      next.comparisonRules = mergeRules(DEFAULT_RULES);
+    }
+  }
+
+  return next;
 }
 
 export const useAppStore = create<AppState>()(
@@ -115,6 +171,9 @@ export const useAppStore = create<AppState>()(
       fontSize: 14,
       setFontSize: (n) => set({ fontSize: Math.max(8, Math.min(32, n)) }),
 
+      comparisonRules: mergeRules(DEFAULT_RULES),
+      setComparisonRules: (r) => set({ comparisonRules: r }),
+
       folderDisplayFilter: "all",
       setFolderDisplayFilter: (f) => set({ folderDisplayFilter: f }),
       folderOptions: defaultFolderOptions,
@@ -131,8 +190,9 @@ export const useAppStore = create<AppState>()(
       storage: createJSONStorage(() => localStorage),
       // Bump when the persisted shape changes, and handle the old shape in
       // `migrate` — otherwise an update can crash on users' stored state.
-      version: 1,
-      migrate: (persisted) => persisted as AppState,
+      version: APP_STORE_VERSION,
+      migrate: (persisted, version) =>
+        migrateAppState(persisted, version) as unknown as AppState,
       // Routing (active view + Back stack) is persisted alongside the
       // session list so a page reload restores the working comparison.
       // This pairs with the IndexedDB-backed fileStore: the mem:// keys in
@@ -143,6 +203,7 @@ export const useAppStore = create<AppState>()(
         theme: s.theme,
         sessions: s.sessions,
         fontSize: s.fontSize,
+        comparisonRules: s.comparisonRules,
         activeComparison: s.activeComparison,
         activeParams: s.activeParams,
         comparisonStack: s.comparisonStack,

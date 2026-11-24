@@ -17,6 +17,7 @@ import {
 import { formatBytes, formatTimestamp } from "@/lib/format";
 import { aliveOrEmpty, deadDisplayNames, getDirFile, storeFile } from "@/lib/fileStore";
 import { useAppStore } from "@/stores/appStore";
+import { DEFAULT_RULES, mergeRules, resultCacheKey } from "@/lib/compare";
 import type {
   FolderCompareResult,
   FolderEntry,
@@ -103,7 +104,11 @@ export function FolderCompareView() {
   const runCompare = useCallback(
     async (force = false) => {
       if (!leftPath || !rightPath) return;
-      const key = JSON.stringify([leftPath, rightPath, options]);
+      const key = resultCacheKey({
+        formatId: "folder",
+        rules: mergeRules(DEFAULT_RULES, options.rules),
+        extra: [leftPath, rightPath, options],
+      });
       const cached = useAppStore.getState().folderCache;
       // Cache hit: same folders + same options → restore instantly (e.g. Back
       // from Text Compare) with no recompare flash and preserved expansion.

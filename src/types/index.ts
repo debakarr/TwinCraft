@@ -1,3 +1,5 @@
+import type { ComparisonRules } from "@/lib/compare/rules";
+
 export type ChangeType = "equal" | "inserted" | "deleted" | "modified";
 
 export interface InlineDiff {
@@ -64,8 +66,14 @@ export interface FolderEntry {
   is_ignored?: boolean;
 }
 
+export type FolderContentMode = "none" | "binary" | "rules";
+
 export interface FolderCompareOptions {
   compare_contents: boolean;
+  /** Content comparison mode. Extends `compare_contents` for rule-aware comparison. */
+  content?: FolderContentMode;
+  /** Optional comparison rules override used when `content === "rules"`. */
+  rules?: Partial<ComparisonRules>;
   include_hidden: boolean;
   include_subfolders: boolean;
   file_filter: string;
