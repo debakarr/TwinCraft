@@ -1,5 +1,13 @@
 import { diffArrays, diffWordsWithSpace, type ArrayChange } from "diff";
 import type { CompareResult, DiffLine, InlineDiff, TextCompareOptions } from "@/types";
+import {
+  DEFAULT_RULES,
+  extractComparisonStream,
+  fromTextOptions,
+  isComparisonRules,
+  type ComparisonRules,
+  type Grammar,
+} from "@/lib/compare";
 
 /**
  * Wall-clock budget for one line-level diff. Myers is O(N·D): two large,
@@ -7,7 +15,7 @@ import type { CompareResult, DiffLine, InlineDiff, TextCompareOptions } from "@/
  */
 const DIFF_TIMEOUT_MS = 3000;
 /** Lines longer than this (minified bundles, data blobs) skip word-level highlighting. */
-const MAX_INLINE_DIFF_CHARS = 10_000;
+const MAX_INLINE_DIFF_CHARS = DEFAULT_RULES.inlineDiffMaxChars;
 
 export const defaultTextOptions: TextCompareOptions = {
   ignore_whitespace: false,
@@ -53,17 +61,6 @@ export function coarseLineDiff(a: string[], b: string[]): ArrayChange<string>[] 
   return out;
 }
 
-function normalize(line: string, opts: TextCompareOptions): string {
-  let s = line;
-  if (opts.ignore_whitespace) s = s.replace(/\s+/g, " ").trim();
-  if (opts.ignore_case) s = s.toLowerCase();
-  return s;
-}
-
-function isBlank(line: string): boolean {
-  return line.trim() === "";
-}
-
 interface Op {
   type: "equal" | "left" | "right" | "replace";
   lStart: number;
@@ -74,11 +71,12 @@ interface Op {
 
 export function computeInlineDiff(
   left: string,
-  right: string
+  right: string,
+  maxChars: number = MAX_INLINE_DIFF_CHARS
 ): { segments: InlineDiff[]; changed: boolean } {
   if (left === right) return { segments: [], changed: false };
   const parts =
-    left.length + right.length <= MAX_INLINE_DIFF_CHARS
+    left.length + right.length <= maxChars
       ? diffWordsWithSpace(left, right, { timeout: 200 })
       : undefined;
   if (!parts) {
@@ -126,19 +124,20 @@ export function computeInlineDiff(
 export function diffText(
   leftContent: string,
   rightContent: string,
-  options: TextCompareOptions = defaultTextOptions
+  options: TextCompareOptions | ComparisonRules = defaultTextOptions,
+  grammar?: Grammar
 ): CompareResult {
-  const leftAll = toLines(leftContent);
-  const rightAll = toLines(rightContent);
-  const ignoreBlanks = options.ignore_blank_lines;
-
-  const lKeep: number[] = [];
-  const rKeep: number[] = [];
-  for (let i = 0; i < leftAll.length; i++) if (!ignoreBlanks || !isBlank(leftAll[i])) lKeep.push(i);
-  for (let j = 0; j < rightAll.length; j++) if (!ignoreBlanks || !isBlank(rightAll[j])) rKeep.push(j);
-
-  const leftCmp = lKeep.map((i) => normalize(leftAll[i], options));
-  const rightCmp = rKeep.map((j) => normalize(rightAll[j], options));
+  const rules: ComparisonRules = isComparisonRules(options)
+    ? options
+    : fromTextOptions(options);
+  const leftStream = extractComparisonStream(leftContent, rules, grammar);
+  const rightStream = extractComparisonStream(rightContent, rules, grammar);
+  const leftAll = leftStream.rawLines;
+  const rightAll = rightStream.rawLines;
+  const lKeep = leftStream.keepIndices;
+  const rKeep = rightStream.keepIndices;
+  const leftCmp = leftStream.keys;
+  const rightCmp = rightStream.keys;
 
   const ops: Op[] = [];
   let lPos = 0;
@@ -204,19 +203,18 @@ export function diffText(
   let ri = 0;
 
   const flushGaps = (lTarget: number, rTarget: number) => {
-    if (!ignoreBlanks) return;
-    while (li < lTarget && ri < rTarget && isBlank(leftAll[li]) && isBlank(rightAll[ri])) {
+    while (li < lTarget && ri < rTarget) {
       pushRow(li + 1, ri + 1, leftAll[li], rightAll[ri], "equal");
       stats.equal_lines++;
       li++;
       ri++;
     }
-    while (li < lTarget && isBlank(leftAll[li])) {
+    while (li < lTarget) {
       pushRow(li + 1, null, leftAll[li], null, "equal");
       stats.equal_lines++;
       li++;
     }
-    while (ri < rTarget && isBlank(rightAll[ri])) {
+    while (ri < rTarget) {
       pushRow(null, ri + 1, null, rightAll[ri], "equal");
       stats.equal_lines++;
       ri++;
@@ -247,7 +245,14 @@ export function diffText(
         const ro = rKeep[op.rStart + k];
         const lt = leftAll[lo];
         const rt = rightAll[ro];
-        pushRow(lo + 1, ro + 1, lt, rt, "modified", computeInlineDiff(lt, rt).segments);
+        pushRow(
+          lo + 1,
+          ro + 1,
+          lt,
+          rt,
+          "modified",
+          computeInlineDiff(lt, rt, rules.inlineDiffMaxChars).segments
+        );
         stats.modified_lines++;
       }
       for (let k = pairs; k < cl; k++) {
