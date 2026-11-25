@@ -25,6 +25,7 @@ export function inferInputKind(input: SessionInput): "file" | "folder" | undefin
   if (input.kind) return input.kind;
   if (/^(?:mem|browser|input|desktop):\/\/d[^/]*(?:\/|$)/i.test(input.path)) return "folder";
   if (/^(?:mem|browser|input|desktop):\/\/f[^/]*(?:\/|$)/i.test(input.path)) return "file";
+  if (input.path.endsWith("!") || input.path.endsWith("!/")) return "folder";
   if (input.path.endsWith("/") && input.path.length > 1) return "folder";
   return undefined;
 }
@@ -171,6 +172,7 @@ const loadMergeView = () => import("@/views/TextMergeView");
 const loadHexView = () => import("@/views/HexCompareView");
 const loadPictureView = () => import("@/views/PictureCompareView");
 const loadPatchView = () => import("@/views/PatchView");
+const loadArchiveView = () => import("@/views/ArchiveCompareView");
 const loadFormatPreviewView = () => import("@/views/FormatPreviewView");
 
 export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
@@ -301,7 +303,7 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
     ],
     validate: validateArchiveInputs,
     accepts: (ctx) => validateArchiveInputs(ctx).ok,
-    load: loadFormatPreviewView,
+    load: loadArchiveView,
   },
   {
     kind: "editor",

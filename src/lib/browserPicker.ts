@@ -3,7 +3,15 @@ import {
   replaceStoredDirFiles,
   replaceStoredFile,
 } from "./fileStore";
-import { browserFsProvider, desktopFsProvider, inputSnapshotProvider, type FsPath } from "./fs";
+import {
+  browserFsProvider,
+  desktopFsProvider,
+  inputSnapshotProvider,
+  invalidateArchiveCache,
+  isArchivePath,
+  unwrapArchiveBackingPath,
+  type FsPath,
+} from "./fs";
 
 export async function browserPickFile(title: string): Promise<FsPath | null> {
   if ("showOpenFilePicker" in window) {
@@ -139,6 +147,11 @@ async function ensureReadAccess(handle: FileSystemHandle): Promise<boolean> {
  * Resolves true when the backing provider was refreshed.
  */
 export async function reloadFromDisk(key: FsPath): Promise<boolean> {
+  if (isArchivePath(key)) {
+    const backing = unwrapArchiveBackingPath(key);
+    invalidateArchiveCache(backing);
+    return reloadFromDisk(backing);
+  }
   if (key.startsWith("browser://")) {
     return browserFsProvider.reload(key);
   }

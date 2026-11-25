@@ -29,6 +29,7 @@ export interface ManagedProviderLifecycle {
 }
 
 const MANAGED_SCHEMES = new Set(["mem", "browser", "input", "desktop"]);
+const ARCHIVE_SCHEME_PREFIXES = new Set(["zip", "tar", "tar.gz", "tgz", "gz"]);
 const providerLifecycles = new Map<string, ManagedProviderLifecycle>();
 
 export function registerManagedProviderLifecycle(lifecycle: ManagedProviderLifecycle): void {
@@ -153,16 +154,31 @@ function parseManagedScheme(key: string): { scheme: string; rest: string } | nul
   if (typeof key !== "string") return null;
   const idx = key.indexOf("://");
   if (idx <= 0) return null;
-  const scheme = key.slice(0, idx).toLowerCase();
-  if (!MANAGED_SCHEMES.has(scheme)) return null;
-  return { scheme, rest: key.slice(idx + 3) };
+  const rawScheme = key.slice(0, idx).toLowerCase();
+  const rest = key.slice(idx + 3);
+  if (MANAGED_SCHEMES.has(rawScheme)) {
+    return { scheme: rawScheme, rest };
+  }
+  // Support compound archive paths (e.g. `zip+browser://<root>/a.zip!/inner.txt`).
+  if (rawScheme.includes("+")) {
+    const parts = rawScheme.split("+");
+    const backing = parts[parts.length - 1];
+    if (
+      MANAGED_SCHEMES.has(backing) &&
+      parts.slice(0, -1).every((p) => ARCHIVE_SCHEME_PREFIXES.has(p))
+    ) {
+      return { scheme: backing, rest };
+    }
+  }
+  return null;
 }
 
 function memRootKey(key: string): string {
-  if (!key.startsWith("mem://")) return key;
-  const rest = key.slice(6);
-  const parts = rest.split("/");
-  if (parts.length <= 2) return key;
+  const managed = parseManagedScheme(key);
+  if (!managed || managed.scheme !== "mem") return key;
+  const backingRest = managed.rest.split("!")[0];
+  const parts = backingRest.split("/");
+  if (parts.length <= 2) return `mem://${backingRest}`;
   return `mem://${parts[0]}/${parts[1]}`;
 }
 
@@ -207,7 +223,7 @@ export function isDeadKey(key: string | undefined | null): boolean {
     return !store.has(memRootKey(key));
   }
   const lifecycle = providerLifecycles.get(managed.scheme);
-  return lifecycle ? !lifecycle.isAlive(key) : true;
+  return lifecycle ? !lifecycle.isAlive(`${managed.scheme}://${managed.rest.split("!")[0]}`) : true;
 }
 
 /** Keep a path only if it can still be resolved; otherwise reset to "". */

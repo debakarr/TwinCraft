@@ -5,6 +5,7 @@ import { StatusIcon } from "@/components/StatusIcon";
 import {
   copyToSide,
   deleteEntry,
+  pickFolder,
   syncFolders,
   planSync,
   canWrite,
@@ -17,8 +18,19 @@ import { formatBytes, formatTimestamp } from "@/lib/format";
 import {
   aliveOrEmpty,
   deadDisplayNames,
+  displayName,
 } from "@/lib/fileStore";
-import { joinFsPath, readPathSample } from "@/lib/fs";
+import {
+  compressToZip,
+  DEFAULT_ARCHIVE_OPEN_SETTINGS,
+  extractArchiveEntries,
+  formatFsError,
+  getSupportedArchiveFormat,
+  isArchivePath,
+  joinFsPath,
+  readPathSample,
+  type SupportedArchiveFormat,
+} from "@/lib/fs";
 import { useAppStore } from "@/stores/appStore";
 import { assertSessionUnlocked } from "@/lib/sessions";
 import { DEFAULT_RULES, mergeRules, resolveImportanceRules, resultCacheKey } from "@/lib/compare";
@@ -61,6 +73,9 @@ import {
   ExternalLink,
   Sparkles,
   MessageSquareOff,
+  Lock,
+  Download,
+  Archive,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -107,6 +122,12 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   const [selected, setSelected] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ side: "left" | "right"; entry: FolderEntry } | null>(null);
   const [confirmSync, setConfirmSync] = useState<{ direction: SyncDirection; plan: SyncPlan } | null>(null);
+  const [askArchivePrompt, setAskArchivePrompt] = useState<{
+    entry: FolderEntry;
+    format: SupportedArchiveFormat;
+    inputs: Partial<Record<InputSlot, SessionInput>>;
+    sample: Uint8Array;
+  } | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortAsc, setSortAsc] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
@@ -167,6 +188,11 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   const displayFilter = useAppStore((s) => s.folderDisplayFilter);
   const setDisplayFilter = useAppStore((s) => s.setFolderDisplayFilter);
   const excludedPaths = useAppStore((s) => s.folderExcluded);
+  const archiveOpenSettings = useAppStore(
+    (s) => s.archiveOpenSettings ?? DEFAULT_ARCHIVE_OPEN_SETTINGS
+  );
+  const setArchiveOpenBehavior = useAppStore((s) => s.setArchiveOpenBehavior);
+  const hasArchiveSide = isArchivePath(leftPath) || isArchivePath(rightPath);
 
   const updateOptions = useCallback(
     (fn: (o: FolderCompareOptions) => FolderCompareOptions) => {
@@ -311,6 +337,27 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         if (rightFilePath) inputs.right = makeSessionInput("right", rightFilePath, entry.name, "file");
 
         const singleSided = Boolean(leftFilePath) !== Boolean(rightFilePath);
+        if (!explicitView && format.view === "archive") {
+          const archFmt = getSupportedArchiveFormat(entry.name, sample);
+          if (archFmt) {
+            const behavior = archiveOpenSettings[archFmt] ?? "open-as-folder";
+            if (behavior === "treat-as-file") {
+              onOpen(
+                createSession(inputs, {
+                  view: "hex",
+                  formatId: "hex.binary",
+                  readOnly: singleSided ? true : undefined,
+                  sample,
+                })
+              );
+              return;
+            }
+            if (behavior === "ask") {
+              setAskArchivePrompt({ entry, format: archFmt, inputs, sample });
+              return;
+            }
+          }
+        }
         if (singleSided && !explicitView) {
           onOpen(
             createSession(inputs, {
@@ -334,7 +381,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         setError(e instanceof Error ? e.message : String(e));
       }
     },
-    [leftPath, rightPath, onOpen, onUpdateSession]
+    [leftPath, rightPath, onOpen, onUpdateSession, archiveOpenSettings]
   );
 
   const handleCompareSubfolder = useCallback(
@@ -420,6 +467,59 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       setError(e instanceof Error ? e.message : String(e));
     }
   }, [confirmDelete, leftPath, rightPath, runCompare, session.readOnly]);
+
+  const handleExtractFromArchive = useCallback(async () => {
+    const archiveSide = isArchivePath(leftPath)
+      ? leftPath
+      : isArchivePath(rightPath)
+        ? rightPath
+        : null;
+    if (!archiveSide) return;
+    const dest = await pickFolder("Select destination folder for extraction");
+    if (!dest) return;
+    setBusyOp(true);
+    setError(null);
+    try {
+      const res = await extractArchiveEntries({
+        archiveRoot: archiveSide,
+        destinationDir: dest,
+        ...(selected ? { entryPaths: [selected] } : {}),
+      });
+      setStatusMsg(
+        `Extracted ${res.extractedFiles} file(s) (${formatBytes(res.bytesWritten)}) to ${displayName(dest)}`
+      );
+    } catch (err) {
+      setError(formatFsError(err));
+    } finally {
+      setBusyOp(false);
+    }
+  }, [leftPath, rightPath, selected]);
+
+  const handleCompressEntryToZip = useCallback(
+    async (entry: FolderEntry) => {
+      setContextMenu(null);
+      const hasLeft = entry.status !== "right_only" && entry.status !== "folder_right_only";
+      const srcBase = hasLeft && leftPath ? leftPath : rightPath;
+      if (!srcBase) return;
+      const srcPath = joinFsPath(srcBase, entry.relative_path);
+      const destZip = joinFsPath(srcBase, `${entry.name}.zip`);
+      setBusyOp(true);
+      setError(null);
+      try {
+        const res = await compressToZip({
+          sources: [{ path: srcPath, archiveName: entry.name }],
+          destinationZipPath: destZip,
+        });
+        setStatusMsg(`Created ${entry.name}.zip (${formatBytes(res.zipBytes)})`);
+        await runCompare(true);
+      } catch (err) {
+        setError(formatFsError(err));
+      } finally {
+        setBusyOp(false);
+      }
+    },
+    [leftPath, rightPath, runCompare]
+  );
 
   const handleRefresh = useCallback(async () => {
     // Re-read both folders through their handles so on-disk changes show up;
@@ -839,6 +939,25 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           <ToolButton title="Collapse all" onClick={() => setExpanded(new Set())}>
             <ChevronUp size={16} />
           </ToolButton>
+          {hasArchiveSide && (
+            <>
+              <ToolSeparator />
+              <span
+                data-testid="folder-archive-lock-badge"
+                className="inline-flex items-center gap-1 rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300"
+                title="Archive side is read-only"
+              >
+                <Lock size={12} /> Archive (read-only)
+              </span>
+              <ToolButton
+                title={selected ? `Extract "${selected}"…` : "Extract archive…"}
+                onClick={() => void handleExtractFromArchive()}
+                disabled={loading}
+              >
+                <Download size={14} /> Extract…
+              </ToolButton>
+            </>
+          )}
         </>
       }
       footer={
@@ -1011,6 +1130,15 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
               );
             })()
           )}
+          {writable && (
+            <button
+              role="menuitem"
+              className="w-full text-left px-3 py-1.5 hover:bg-bc-bg flex items-center gap-2 text-bc-text"
+              onClick={() => void handleCompressEntryToZip(contextMenu.entry)}
+            >
+              <Archive size={14} /> Compress to ZIP…
+            </button>
+          )}
           <button
             role="menuitem"
             className="w-full text-left px-3 py-1.5 hover:bg-bc-bg flex items-center gap-2 text-bc-text"
@@ -1052,6 +1180,71 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                 className="rounded-md bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white px-3 py-1.5 text-sm font-medium"
               >
                 Mirror
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {askArchivePrompt && (
+        <div className="absolute inset-0 bg-black/40 flex items-center justify-center z-30">
+          <div
+            role="dialog"
+            aria-modal="true"
+            data-testid="archive-ask-dialog"
+            className="bg-bc-panel border border-bc-border rounded-lg p-4 max-w-md shadow-xl"
+          >
+            <h3 className="font-semibold mb-2">Open archive &ldquo;{askArchivePrompt.entry.name}&rdquo;</h3>
+            <p className="text-sm text-bc-text-muted mb-4">
+              Browse this {askArchivePrompt.format.toUpperCase()} archive as a folder or inspect it as a binary file?
+            </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setAskArchivePrompt(null)}
+                className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const p = askArchivePrompt;
+                  setAskArchivePrompt(null);
+                  setArchiveOpenBehavior(p.format, "treat-as-file");
+                  onOpen(createSession(p.inputs, { view: "hex", formatId: "hex.binary", sample: p.sample }));
+                }}
+                className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm"
+              >
+                Always as file
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const p = askArchivePrompt;
+                  setAskArchivePrompt(null);
+                  onOpen(createSession(p.inputs, { view: "hex", formatId: "hex.binary", sample: p.sample }));
+                }}
+                className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm"
+              >
+                Treat as file
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const p = askArchivePrompt;
+                  setAskArchivePrompt(null);
+                  onOpen(
+                    createSession(p.inputs, {
+                      view: "archive",
+                      formatId: "archive.bundle",
+                      readOnly: true,
+                      sample: p.sample,
+                    })
+                  );
+                }}
+                className="btn-primary rounded-md px-3 py-1.5 text-sm font-medium text-white"
+              >
+                Open as folder
               </button>
             </div>
           </div>
