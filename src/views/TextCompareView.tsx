@@ -13,6 +13,13 @@ import {
 import { RestoreBanner } from "@/components/RestoreBanner";
 import { InlinePaneOverlay, type ActivePaneCell } from "@/components/editor";
 import {
+  BookmarksMenu,
+  ClipboardCompareModal,
+  FindReplaceBar,
+  GoToDialog,
+  useTextSearch,
+} from "@/components/search";
+import {
   buildDiffGroups,
   buildRowsWithMetrics,
   DiffRow,
@@ -22,6 +29,27 @@ import {
   type VirtualOverlayHelpers,
   type VirtualRowsHandle,
 } from "@/components/virtual";
+import {
+  adjustBookmarksForEdit,
+  buildLineMatchMap,
+  computeReplaceAll,
+  computeReplaceOne,
+  cycleBookmark,
+  ephemeralDisplayName,
+  isEphemeralKey,
+  readSystemClipboardText,
+  reanchorBookmarks,
+  reconcilePersistedBookmarks,
+  serializeBookmarksState,
+  setClipboardText,
+  setSelectionText,
+  toggleNumberedBookmark,
+  toggleUnnumberedBookmark,
+  type Bookmark,
+  type SearchMatch,
+  type SearchPane,
+  type SearchSelections,
+} from "@/lib/search";
 import { saveTextToFile, reloadFromDisk } from "@/lib/api";
 import type { DiffOptions } from "@/lib/diff";
 import {
@@ -60,11 +88,14 @@ import {
   computeLineStarts,
   digestDoc,
   findRowForSideLine,
+  getLineRange,
+  getLineText,
   hasExternalFileChange,
   isDocDirty,
   offsetToLineCol,
   reconstructSideText,
   UndoStack,
+  type BookmarkDecoration,
   type DocDigest,
   type EditorSelection,
   type FileStatSnapshot,
@@ -89,9 +120,14 @@ import {
   Undo2,
   Redo2,
   RefreshCw,
+  Search,
+  Navigation,
+  ClipboardPaste,
+  Scissors,
 } from "lucide-react";
 
 async function fileIsBinary(key: string): Promise<boolean> {
+  if (isEphemeralKey(key)) return false;
   const file = getStoredFile(key);
   if (!file) return false;
   const buf = await file.slice(0, 8192).arrayBuffer();
@@ -253,6 +289,25 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     debouncedDiffRef.current = createDebouncedJobScheduler<TextCompareJobOutput>(DEBOUNCE_TEXT_MS);
   }
 
+  // Search, Go-to, Bookmarks, and Clipboard Compare state.
+  const openTab = useAppStore((s) => s.openTab);
+  const [findFocusToken, setFindFocusToken] = useState(0);
+  const [replaceFocusToken, setReplaceFocusToken] = useState(0);
+  const [goToOpen, setGoToOpen] = useState(false);
+  const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
+  const bookmarksRef = useRef<Bookmark[]>(bookmarks);
+  bookmarksRef.current = bookmarks;
+  const [bookmarkChordActive, setBookmarkChordActive] = useState(false);
+  const bookmarkChordRef = useRef(false);
+  bookmarkChordRef.current = bookmarkChordActive;
+  const bookmarkChordTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [charSelections, setCharSelections] = useState<Partial<Record<"left" | "right", EditorSelection>>>({});
+  const [clipboardFallback, setClipboardFallback] = useState<{
+    message: string;
+    mode: "file" | "selection";
+    selectionText?: string;
+  } | null>(null);
+
   const activeFormat = useMemo(() => {
     if (session.formatId) {
       const found = getFormat(session.formatId);
@@ -311,6 +366,8 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   const lastScrollSaveAtRef = useRef(0);
   const onUpdateSessionRef = useRef(onUpdateSession);
   onUpdateSessionRef.current = onUpdateSession;
+  const sessionBookmarksRef = useRef(session.options?.bookmarks);
+  sessionBookmarksRef.current = session.options?.bookmarks;
 
   useEffect(() => {
     return () => {
@@ -482,6 +539,12 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         setActiveCell(null);
         setResult(out.result);
         setDirty({ left: false, right: false });
+        // Reconcile persisted bookmarks against loaded document hashes.
+        const reconciled = reconcilePersistedBookmarks(sessionBookmarksRef.current, {
+          left: initLeft,
+          right: initRight,
+        });
+        setBookmarks(reconciled.bookmarks);
         const first = out.result.lines.findIndex(
           (l) => l.change_type !== "equal" && !(ignoreUnimportantRef.current && l.unimportant)
         );
@@ -791,6 +854,392 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   );
   const currentGroup = currentGroupIdx >= 0 ? diffGroups[currentGroupIdx] : null;
 
+  const searchDocs = useMemo(() => ({ left: leftDoc, right: rightDoc }), [leftDoc, rightDoc]);
+
+  const searchSelections = useMemo<SearchSelections>(() => {
+    const out: SearchSelections = {};
+    const deriveForSide = (
+      side: "left" | "right",
+      doc: string,
+      charSel: EditorSelection | undefined,
+      lineSel: LineRangeSelection | null
+    ) => {
+      if (charSel && charSel.anchor !== charSel.head) {
+        out[side] = {
+          from: Math.min(charSel.anchor, charSel.head),
+          to: Math.max(charSel.anchor, charSel.head),
+        };
+        return;
+      }
+      if (lineSel && doc.length > 0) {
+        const starts = computeLineStarts(doc);
+        const startRange = getLineRange(doc, starts, lineSel.start);
+        const endRange = getLineRange(doc, starts, lineSel.end);
+        out[side] = { from: startRange.from, to: endRange.to };
+      }
+    };
+    deriveForSide("left", leftDoc, charSelections.left, leftSelection);
+    deriveForSide("right", rightDoc, charSelections.right, rightSelection);
+    return out;
+  }, [leftDoc, rightDoc, charSelections, leftSelection, rightSelection]);
+
+  const handleNavigateMatch = useCallback((match: SearchMatch) => {
+    const cur = resultRef.current;
+    if (!cur || (match.pane !== "left" && match.pane !== "right")) return;
+    const rowIdx = findRowForSideLine(cur.lines, match.pane, match.line);
+    if (rowIdx >= 0) {
+      setActiveRow(rowIdx);
+      virtualRef.current?.scrollToIndex(rowIdx, "center");
+    }
+  }, []);
+
+  const search = useTextSearch({
+    sessionKey: `text:${sessionKey}`,
+    docs: searchDocs,
+    selections: searchSelections,
+    defaultScope: "both",
+    allowedScopes: ["both", "left", "right"],
+    onNavigateMatch: handleNavigateMatch,
+  });
+
+  const leftSearchByLine = useMemo(() => {
+    if (!search.open || !search.result || search.result.matches.length === 0) return null;
+    return buildLineMatchMap(leftDoc, search.result.matches, "left", search.activeIndex);
+  }, [search.open, search.result, search.activeIndex, leftDoc]);
+
+  const rightSearchByLine = useMemo(() => {
+    if (!search.open || !search.result || search.result.matches.length === 0) return null;
+    return buildLineMatchMap(rightDoc, search.result.matches, "right", search.activeIndex);
+  }, [search.open, search.result, search.activeIndex, rightDoc]);
+
+  const persistBookmarks = useCallback(
+    (next: Bookmark[], docsOverride?: { left: string; right: string }) => {
+      setBookmarks(next);
+      const d = docsOverride ?? { left: leftDocRef.current, right: rightDocRef.current };
+      onUpdateSessionRef.current({
+        options: {
+          bookmarks: serializeBookmarksState(next, d),
+        },
+      });
+    },
+    []
+  );
+
+  const leftBookmarkMap = useMemo(() => {
+    const map = new Map<number, BookmarkDecoration>();
+    for (const b of bookmarks) {
+      if (b.pane === "left") {
+        map.set(b.line, { slot: b.slot, label: b.label, moved: b.moved, preview: b.lineText });
+      }
+    }
+    return map;
+  }, [bookmarks]);
+
+  const rightBookmarkMap = useMemo(() => {
+    const map = new Map<number, BookmarkDecoration>();
+    for (const b of bookmarks) {
+      if (b.pane === "right") {
+        map.set(b.line, { slot: b.slot, label: b.label, moved: b.moved, preview: b.lineText });
+      }
+    }
+    return map;
+  }, [bookmarks]);
+
+  const currentBookmarkTarget = useCallback((): { pane: "left" | "right"; line: number; lineText: string } => {
+    const curCell = activeCellRef.current;
+    if (curCell) {
+      const doc = curCell.side === "left" ? leftDocRef.current : rightDocRef.current;
+      const starts = computeLineStarts(doc);
+      return {
+        pane: curCell.side,
+        line: curCell.lineNumber,
+        lineText: getLineText(doc, starts, curCell.lineNumber).slice(0, 200),
+      };
+    }
+    const curRes = resultRef.current;
+    const row = curRes && activeRow >= 0 && activeRow < curRes.lines.length ? curRes.lines[activeRow] : null;
+    if (row) {
+      const preferred: "left" | "right" = lastEditedSide;
+      const preferredLine = preferred === "left" ? row.line_number_left : row.line_number_right;
+      const side: "left" | "right" =
+        preferredLine !== null ? preferred : row.line_number_left !== null ? "left" : "right";
+      const line = (side === "left" ? row.line_number_left : row.line_number_right) ?? 1;
+      const doc = side === "left" ? leftDocRef.current : rightDocRef.current;
+      const starts = computeLineStarts(doc);
+      return {
+        pane: side,
+        line,
+        lineText: getLineText(doc, starts, line).slice(0, 200),
+      };
+    }
+    const doc = leftDocRef.current;
+    const starts = computeLineStarts(doc);
+    return { pane: "left", line: 1, lineText: getLineText(doc, starts, 1).slice(0, 200) };
+  }, [activeRow, lastEditedSide]);
+
+  const jumpToPaneLocation = useCallback((pane: SearchPane, line: number, column = 1) => {
+    const side: "left" | "right" = pane === "right" ? "right" : "left";
+    const cur = resultRef.current;
+    if (!cur) return;
+    const rowIndex = findRowForSideLine(cur.lines, side, line);
+    if (rowIndex < 0) return;
+    pendingColRef.current = Math.max(0, column - 1);
+    setActiveRow(rowIndex);
+    setLastEditedSide(side);
+    setActiveCell({ side, lineNumber: line, rowIndex });
+    setFocusRequestToken((t) => t + 1);
+    virtualRef.current?.scrollToIndex(rowIndex, "center");
+  }, []);
+
+  const handleToggleBookmarkCurrent = useCallback(
+    (slot?: number) => {
+      const target = currentBookmarkTarget();
+      const next =
+        slot !== undefined
+          ? toggleNumberedBookmark(bookmarksRef.current, target.pane, target.line, slot, target.lineText)
+          : toggleUnnumberedBookmark(bookmarksRef.current, target.pane, target.line, target.lineText);
+      persistBookmarks(next);
+      setStatusMsg(
+        slot !== undefined
+          ? `Toggled bookmark #${slot} at ${target.pane}:${target.line}.`
+          : `Toggled bookmark at ${target.pane}:${target.line}.`
+      );
+    },
+    [currentBookmarkTarget, persistBookmarks]
+  );
+
+  const handleCycleBookmark = useCallback(
+    (dir: "next" | "prev") => {
+      const target = currentBookmarkTarget();
+      const nextBm = cycleBookmark(bookmarksRef.current, target.pane, target.line, dir);
+      if (!nextBm) {
+        setStatusMsg("No bookmarks in this session.");
+        return;
+      }
+      jumpToPaneLocation(nextBm.pane, nextBm.line, 1);
+      setStatusMsg(
+        `Jumped to bookmark${nextBm.slot !== undefined ? ` #${nextBm.slot}` : ""} (${nextBm.pane}:${nextBm.line}).`
+      );
+    },
+    [currentBookmarkTarget, jumpToPaneLocation]
+  );
+
+  const handleReanchorBookmarks = useCallback(() => {
+    const res = reanchorBookmarks(bookmarksRef.current, {
+      left: leftDocRef.current,
+      right: rightDocRef.current,
+    });
+    persistBookmarks(res.bookmarks);
+    setStatusMsg(
+      res.reanchoredCount > 0
+        ? `Re-anchored ${res.reanchoredCount} bookmark(s).`
+        : "No moved bookmarks could be matched automatically."
+    );
+  }, [persistBookmarks]);
+
+  const handleClearBookmarks = useCallback(() => {
+    persistBookmarks([]);
+    setStatusMsg("Cleared all bookmarks.");
+  }, [persistBookmarks]);
+
+  const handleReplaceOne = useCallback(() => {
+    try {
+      assertSessionUnlocked(session.readOnly);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      return;
+    }
+    const match = search.activeMatch ?? search.result?.matches[0];
+    if (!match || (match.pane !== "left" && match.pane !== "right")) return;
+    const side = match.pane;
+    const prevDoc = side === "left" ? leftDocRef.current : rightDocRef.current;
+    const rep = computeReplaceOne(prevDoc, match, search.query, search.replacement);
+    if (!rep) return;
+
+    const stack = side === "left" ? leftUndoRef.current : rightUndoRef.current;
+    stack.record({
+      change: rep.change,
+      deleted: prevDoc.slice(rep.change.from, rep.change.to),
+      selectionBefore: { anchor: match.from, head: match.to },
+      selectionAfter: {
+        anchor: rep.change.from + rep.change.insert.length,
+        head: rep.change.from + rep.change.insert.length,
+      },
+      coalescable: false,
+    });
+    setHistoryTick((t) => t + 1);
+    setLastEditedSide(side);
+
+    const nextLeft = side === "left" ? rep.nextDoc : leftDocRef.current;
+    const nextRight = side === "right" ? rep.nextDoc : rightDocRef.current;
+    if (side === "left") {
+      leftDocRef.current = nextLeft;
+      setLeftDoc(nextLeft);
+      trailingRef.current.left = nextLeft.endsWith("\n");
+    } else {
+      rightDocRef.current = nextRight;
+      setRightDoc(nextRight);
+      trailingRef.current.right = nextRight.endsWith("\n");
+    }
+
+    const adjustedBms = adjustBookmarksForEdit(bookmarksRef.current, side, prevDoc, rep.change, rep.nextDoc);
+    if (adjustedBms !== bookmarksRef.current) {
+      persistBookmarks(adjustedBms, { left: nextLeft, right: nextRight });
+    }
+
+    const sideDirty = isDocDirty(rep.nextDoc, savedDigestRef.current[side]);
+    setDirty((d) => ({ ...d, [side]: sideDirty }));
+    setStatusMsg(`Replaced match in ${side} pane.`);
+    search.followOffset(side, rep.change.from + rep.change.insert.length);
+    search.recomputeNow({ left: nextLeft, right: nextRight });
+    runLiveDiff(true);
+  }, [session.readOnly, search, persistBookmarks, runLiveDiff]);
+
+  const handleReplaceAll = useCallback(
+    (target: "left" | "right" | "output" | "both") => {
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      const sides: Array<"left" | "right"> =
+        target === "both" ? ["left", "right"] : target === "left" || target === "right" ? [target] : [];
+      let nextLeft = leftDocRef.current;
+      let nextRight = rightDocRef.current;
+      let totalReplaced = 0;
+      const changedSides: Array<"left" | "right"> = [];
+      let nextBms = bookmarksRef.current;
+
+      for (const side of sides) {
+        const prevDoc = side === "left" ? nextLeft : nextRight;
+        const sel = search.query.inSelection ? searchSelections[side] : undefined;
+        const rep = computeReplaceAll(prevDoc, search.query, search.replacement, sel);
+        if (!rep) continue;
+
+        const stack = side === "left" ? leftUndoRef.current : rightUndoRef.current;
+        stack.record({
+          change: rep.change,
+          deleted: prevDoc.slice(rep.change.from, rep.change.to),
+          selectionBefore: { anchor: rep.change.from, head: rep.change.from },
+          selectionAfter: {
+            anchor: rep.change.from + rep.change.insert.length,
+            head: rep.change.from + rep.change.insert.length,
+          },
+          coalescable: false,
+        });
+        if (side === "left") {
+          nextLeft = rep.nextDoc;
+          leftDocRef.current = nextLeft;
+          setLeftDoc(nextLeft);
+          trailingRef.current.left = nextLeft.endsWith("\n");
+        } else {
+          nextRight = rep.nextDoc;
+          rightDocRef.current = nextRight;
+          setRightDoc(nextRight);
+          trailingRef.current.right = nextRight.endsWith("\n");
+        }
+        nextBms = adjustBookmarksForEdit(nextBms, side, prevDoc, rep.change, rep.nextDoc);
+        totalReplaced += rep.count;
+        changedSides.push(side);
+      }
+
+      if (totalReplaced === 0) return;
+
+      setHistoryTick((t) => t + 1);
+      setLastEditedSide(changedSides[changedSides.length - 1]);
+      if (nextBms !== bookmarksRef.current) {
+        persistBookmarks(nextBms, { left: nextLeft, right: nextRight });
+      }
+      setDirty({
+        left: isDocDirty(nextLeft, savedDigestRef.current.left),
+        right: isDocDirty(nextRight, savedDigestRef.current.right),
+      });
+      setStatusMsg(
+        `Replaced ${totalReplaced.toLocaleString()} ${totalReplaced === 1 ? "match" : "matches"} in ${changedSides.join(" and ")}.`
+      );
+      search.recomputeNow({ left: nextLeft, right: nextRight });
+      runLiveDiff(true);
+    },
+    [session.readOnly, search, searchSelections, persistBookmarks, runLiveDiff]
+  );
+
+  const openClipboardSession = useCallback(
+    (clipText: string, mode: "file" | "selection", selectionText?: string) => {
+      const clipKey = setClipboardText(clipText);
+      if (mode === "selection" && selectionText !== undefined) {
+        const selKey = setSelectionText(selectionText);
+        const desc = createSession(
+          {
+            left: { slot: "left", path: selKey, displayName: "Selection", kind: "file" },
+            right: { slot: "right", path: clipKey, displayName: "Clipboard", kind: "file" },
+          },
+          { view: "text", title: "Selection ↔ Clipboard" }
+        );
+        openTab(desc, { title: "Selection ↔ Clipboard" });
+        return;
+      }
+      const targetPath = rightPath || leftPath;
+      const targetName = targetPath
+        ? isEphemeralKey(targetPath)
+          ? ephemeralDisplayName(targetPath)
+          : displayName(targetPath)
+        : "Untitled";
+      const desc = createSession(
+        {
+          left: { slot: "left", path: clipKey, displayName: "Clipboard", kind: "file" },
+          ...(targetPath
+            ? { right: { slot: "right", path: targetPath, displayName: targetName, kind: "file" } }
+            : {}),
+        },
+        { view: "text", title: `Clipboard ↔ ${targetName}` }
+      );
+      openTab(desc, { title: `Clipboard ↔ ${targetName}` });
+    },
+    [leftPath, rightPath, openTab]
+  );
+
+  const handleCompareWithClipboard = useCallback(async () => {
+    const res = await readSystemClipboardText();
+    if (res.ok) {
+      openClipboardSession(res.text, "file");
+    } else {
+      setClipboardFallback({ message: res.message, mode: "file" });
+    }
+  }, [openClipboardSession]);
+
+  const handleCompareSelectionToClipboard = useCallback(async () => {
+    let selectedText = "";
+    const side = activeCellRef.current?.side ?? lastEditedSide;
+    const doc = side === "left" ? leftDocRef.current : rightDocRef.current;
+    const sel = searchSelections[side] ?? searchSelections.left ?? searchSelections.right;
+    if (sel && sel.to > sel.from) {
+      const selDoc =
+        searchSelections[side] !== undefined
+          ? doc
+          : searchSelections.left !== undefined
+            ? leftDocRef.current
+            : rightDocRef.current;
+      selectedText = selDoc.slice(sel.from, sel.to);
+    } else if (typeof window !== "undefined") {
+      selectedText = window.getSelection()?.toString() ?? "";
+    }
+    if (!selectedText) {
+      setStatusMsg("Select text or lines first to compare selection with clipboard.");
+      return;
+    }
+    const res = await readSystemClipboardText();
+    if (res.ok) {
+      openClipboardSession(res.text, "selection", selectedText);
+    } else {
+      setClipboardFallback({
+        message: res.message,
+        mode: "selection",
+        selectionText: selectedText,
+      });
+    }
+  }, [lastEditedSide, searchSelections, openClipboardSession]);
+
   const goToDiff = useCallback(
     (dir: "next" | "prev") => {
       if (diffGroups.length === 0) return;
@@ -811,8 +1260,18 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       setCurrentDiff(targetIdx);
       setActiveRow(targetIdx);
       virtualRef.current?.scrollToIndex(targetIdx, "center");
+      // Keep active search match anchored near the newly focused diff row.
+      const curRes = resultRef.current;
+      if (search.open && curRes && curRes.lines[targetIdx]) {
+        const row = curRes.lines[targetIdx];
+        const pane: "left" | "right" = row.line_number_left !== null ? "left" : "right";
+        const lineNo = (pane === "left" ? row.line_number_left : row.line_number_right) ?? 1;
+        const doc = pane === "left" ? leftDocRef.current : rightDocRef.current;
+        const { from } = getLineRange(doc, computeLineStarts(doc), lineNo);
+        search.followOffset(pane, from);
+      }
     },
-    [diffGroups, currentDiff]
+    [diffGroups, currentDiff, search]
   );
 
   const handleCommitEdit = useCallback(
@@ -856,6 +1315,14 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
 
       const sideDirty = isDocDirty(nextDoc, savedDigestRef.current[side]);
       setDirty((d) => (d[side] === sideDirty ? d : { ...d, [side]: sideDirty }));
+
+      const shiftedBms = adjustBookmarksForEdit(bookmarksRef.current, side, prevDoc, change, nextDoc);
+      if (shiftedBms !== bookmarksRef.current) {
+        persistBookmarks(shiftedBms, {
+          left: side === "left" ? nextDoc : leftDocRef.current,
+          right: side === "right" ? nextDoc : rightDocRef.current,
+        });
+      }
 
       const curCell = activeCellRef.current;
       const curResult = resultRef.current;
@@ -916,7 +1383,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         runLiveDiff(false);
       }
     },
-    [session.readOnly, runLiveDiff]
+    [session.readOnly, runLiveDiff, persistBookmarks]
   );
 
   const handleUndo = useCallback(
@@ -957,7 +1424,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       setStatusMsg(`Undid edit in ${side} pane.`);
       runLiveDiff(true);
     },
-    [session.readOnly, runLiveDiff]
+    [session.readOnly, runLiveDiff, persistBookmarks]
   );
 
   const handleRedo = useCallback(
@@ -998,7 +1465,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       setStatusMsg(`Redid edit in ${side} pane.`);
       runLiveDiff(true);
     },
-    [session.readOnly, runLiveDiff]
+    [session.readOnly, runLiveDiff, persistBookmarks]
   );
 
   const activeUndoSide: "left" | "right" = activeCell?.side ?? lastEditedSide;
@@ -1007,8 +1474,58 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   const canRedoActive =
     activeUndoSide === "left" ? leftUndoRef.current.canRedo() : rightUndoRef.current.canRedo();
 
+  // Listen to Electron menu actions (Edit > Find, Edit > Go to Line, File > Compare with Clipboard).
   useEffect(() => {
+    const off = window.bcDesktop?.onMenuAction?.((action) => {
+      if (action === "find") {
+        search.openFind(false);
+        setFindFocusToken((t) => t + 1);
+      } else if (action === "goto") {
+        setGoToOpen(true);
+      } else if (action === "compare-clipboard") {
+        void handleCompareWithClipboard();
+      }
+    });
+    return () => {
+      off?.();
+    };
+  }, [search, handleCompareWithClipboard]);
+
+  useEffect(() => {
+    const clearChord = () => {
+      setBookmarkChordActive(false);
+      if (bookmarkChordTimerRef.current) {
+        clearTimeout(bookmarkChordTimerRef.current);
+        bookmarkChordTimerRef.current = null;
+      }
+    };
+
     const handler = (e: KeyboardEvent) => {
+      if (bookmarkChordRef.current) {
+        e.preventDefault();
+        e.stopPropagation();
+        clearChord();
+        if (e.key === "Escape") return;
+        if (e.key >= "0" && e.key <= "9") {
+          handleToggleBookmarkCurrent(Number(e.key));
+          return;
+        }
+        if (e.key === "Enter") {
+          handleToggleBookmarkCurrent();
+          return;
+        }
+        const lowerChord = e.key.toLowerCase();
+        if (lowerChord === "j" || e.key === "ArrowDown") {
+          handleCycleBookmark("next");
+          return;
+        }
+        if (lowerChord === "k" || e.key === "ArrowUp") {
+          handleCycleBookmark("prev");
+          return;
+        }
+        return;
+      }
+
       if (e.altKey && e.key === "ArrowDown") {
         e.preventDefault();
         goToDiff("next");
@@ -1019,6 +1536,46 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         goToDiff("prev");
         return;
       }
+
+      const mod = e.metaKey || e.ctrlKey;
+      const lower = e.key.toLowerCase();
+
+      if (mod && !e.altKey && lower === "f") {
+        e.preventDefault();
+        search.openFind(false);
+        setFindFocusToken((t) => t + 1);
+        return;
+      }
+      if (mod && !e.altKey && lower === "h") {
+        e.preventDefault();
+        search.openFind(true);
+        setFindFocusToken((t) => t + 1);
+        setReplaceFocusToken((t) => t + 1);
+        return;
+      }
+      if (mod && !e.altKey && lower === "g") {
+        e.preventDefault();
+        setGoToOpen(true);
+        return;
+      }
+      if (mod && !e.altKey && lower === "k") {
+        e.preventDefault();
+        setBookmarkChordActive(true);
+        setStatusMsg("Bookmark chord: press 0–9 or Enter to toggle, J/K to cycle.");
+        if (bookmarkChordTimerRef.current) clearTimeout(bookmarkChordTimerRef.current);
+        bookmarkChordTimerRef.current = setTimeout(() => {
+          setBookmarkChordActive(false);
+          bookmarkChordTimerRef.current = null;
+        }, 2500);
+        return;
+      }
+      if (e.key === "F3") {
+        e.preventDefault();
+        if (e.shiftKey) search.prevMatch();
+        else search.nextMatch();
+        return;
+      }
+
       // View-level Undo/Redo when focus is not inside a text input/textarea.
       const target = e.target as HTMLElement | null;
       if (
@@ -1027,8 +1584,6 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       ) {
         return;
       }
-      const mod = e.metaKey || e.ctrlKey;
-      const lower = e.key.toLowerCase();
       if (mod && lower === "z") {
         e.preventDefault();
         if (e.shiftKey) handleRedo(activeUndoSide);
@@ -1039,8 +1594,22 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       }
     };
     window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [goToDiff, handleUndo, handleRedo, activeUndoSide]);
+    return () => {
+      window.removeEventListener("keydown", handler);
+      if (bookmarkChordTimerRef.current) {
+        clearTimeout(bookmarkChordTimerRef.current);
+        bookmarkChordTimerRef.current = null;
+      }
+    };
+  }, [
+    goToDiff,
+    handleUndo,
+    handleRedo,
+    activeUndoSide,
+    search,
+    handleToggleBookmarkCurrent,
+    handleCycleBookmark,
+  ]);
 
   const handleCopyRows = useCallback(
     (dir: CopyDirection, rowIndexes: number[], msg: string) => {
@@ -1092,7 +1661,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       setStatusMsg(msg);
       runLiveDiff(true);
     },
-    [session.readOnly, runLiveDiff]
+    [session.readOnly, runLiveDiff, persistBookmarks]
   );
 
   const handleCopyRow = useCallback(
@@ -1299,6 +1868,14 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         ignoreUnimportant={syntaxOptions.ignoreUnimportant}
         leftSelection={leftSelection}
         rightSelection={rightSelection}
+        leftSearchRanges={
+          row.leftLineNo !== null && leftSearchByLine ? leftSearchByLine.get(row.leftLineNo) : undefined
+        }
+        rightSearchRanges={
+          row.rightLineNo !== null && rightSearchByLine ? rightSearchByLine.get(row.rightLineNo) : undefined
+        }
+        leftBookmark={row.leftLineNo !== null ? leftBookmarkMap.get(row.leftLineNo) : undefined}
+        rightBookmark={row.rightLineNo !== null ? rightBookmarkMap.get(row.rightLineNo) : undefined}
         onSelectLine={handleSelectLine}
         onCopyRow={handleCopyRow}
         onSelectRow={handleSelectRow}
@@ -1315,6 +1892,10 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       syntaxOptions.ignoreUnimportant,
       leftSelection,
       rightSelection,
+      leftSearchByLine,
+      rightSearchByLine,
+      leftBookmarkMap,
+      rightBookmarkMap,
       handleSelectLine,
       handleCopyRow,
       handleSelectRow,
@@ -1348,6 +1929,9 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         onEscape={handleEscapeEditor}
         onCompositionChange={(composing) => {
           composingRef.current = composing;
+        }}
+        onSelectionChange={(side, sel) => {
+          setCharSelections((prev) => ({ ...prev, [side]: sel }));
         }}
       />
     ),
@@ -1521,6 +2105,47 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
             disabled={!leftPath || !rightPath}
           />
           <ToolSeparator />
+          <ToolButton
+            title="Find / Replace (Ctrl+F)"
+            active={search.open}
+            onClick={() => {
+              search.openFind(false);
+              setFindFocusToken((t) => t + 1);
+            }}
+            disabled={!result}
+          >
+            <Search size={15} />
+          </ToolButton>
+          <ToolButton
+            title="Go to line (Ctrl+G)"
+            active={goToOpen}
+            onClick={() => setGoToOpen((v) => !v)}
+            disabled={!result}
+          >
+            <Navigation size={15} />
+          </ToolButton>
+          <BookmarksMenu
+            bookmarks={bookmarks}
+            chordActive={bookmarkChordActive}
+            onToggleCurrent={() => handleToggleBookmarkCurrent()}
+            onJump={(bm) => jumpToPaneLocation(bm.pane, bm.line, 1)}
+            onReanchor={handleReanchorBookmarks}
+            onClearAll={handleClearBookmarks}
+          />
+          <ToolButton
+            title="Compare with Clipboard"
+            onClick={() => void handleCompareWithClipboard()}
+          >
+            <ClipboardPaste size={15} />
+          </ToolButton>
+          <ToolButton
+            title="Compare Selection to Clipboard"
+            onClick={() => void handleCompareSelectionToClipboard()}
+            disabled={!result}
+          >
+            <Scissors size={15} />
+          </ToolButton>
+          <ToolSeparator />
           <ToolButton title="Save left" onClick={() => handleSave("left")} disabled={!dirty.left}>
             <Save size={16} /> L{dirty.left ? " •" : ""}
           </ToolButton>
@@ -1578,6 +2203,63 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           {liveAnnouncement}
         </span>
         <RestoreBanner names={unrestorable} />
+        {search.open && result && (
+          <FindReplaceBar
+            query={search.query}
+            replacement={search.replacement}
+            result={search.result}
+            error={search.error}
+            searching={search.searching}
+            activeIndex={search.activeIndex}
+            showReplace={search.showReplace}
+            readOnly={Boolean(session.readOnly)}
+            allowedScopes={["both", "left", "right"]}
+            focusToken={findFocusToken}
+            focusReplaceToken={replaceFocusToken}
+            onQueryChange={search.updateQuery}
+            onReplacementChange={search.setReplacement}
+            onToggleReplace={search.setShowReplace}
+            onNext={search.nextMatch}
+            onPrev={search.prevMatch}
+            onReplaceOne={handleReplaceOne}
+            onReplaceAll={handleReplaceAll}
+            onClose={() => {
+              search.closeFind();
+              handleEscapeEditor();
+            }}
+          />
+        )}
+        {goToOpen && result && (
+          <GoToDialog
+            docs={searchDocs}
+            availablePanes={["left", "right"]}
+            defaultPane={activeCell?.side ?? lastEditedSide}
+            onJump={(pane, line, column) => jumpToPaneLocation(pane, line, column)}
+            onClose={() => {
+              setGoToOpen(false);
+            }}
+          />
+        )}
+        {clipboardFallback && (
+          <ClipboardCompareModal
+            message={clipboardFallback.message}
+            targetDescription={
+              clipboardFallback.mode === "selection"
+                ? "current selection"
+                : rightPath
+                  ? displayName(rightPath)
+                  : leftPath
+                    ? displayName(leftPath)
+                    : undefined
+            }
+            onConfirm={(pasted) => {
+              const fb = clipboardFallback;
+              setClipboardFallback(null);
+              openClipboardSession(pasted, fb.mode, fb.selectionText);
+            }}
+            onClose={() => setClipboardFallback(null)}
+          />
+        )}
         {externalChangedSides.length > 0 && (
           <div
             role="status"

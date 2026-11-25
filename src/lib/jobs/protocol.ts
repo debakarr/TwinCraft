@@ -7,6 +7,12 @@ import type {
 } from "@/types";
 import type { ComparisonRules } from "@/lib/compare";
 import type { DiffOptions } from "@/lib/diff/strategy";
+import type {
+  SearchDocuments,
+  SearchQuery,
+  SearchResult,
+  SearchSelections,
+} from "@/lib/search/types";
 
 /**
  * Memory warning threshold for single-file transfer to workers.
@@ -19,6 +25,7 @@ export type JobKind =
   | "text-diff"
   | "merge3"
   | "folder-scan"
+  | "search"
   | "hex-diff"
   | "table-diff"
   | "report";
@@ -84,6 +91,14 @@ export interface FolderScanPayload {
   options: FolderCompareOptions;
 }
 
+export interface SearchJobPayload {
+  docs: SearchDocuments;
+  query: SearchQuery;
+  selections?: SearchSelections;
+  maxMatches?: number;
+  timeoutMs?: number;
+}
+
 export interface PlaceholderPayload {
   [key: string]: unknown;
 }
@@ -92,6 +107,7 @@ export interface JobPayloadMap {
   "text-diff": TextDiffPayload;
   merge3: Merge3Payload;
   "folder-scan": FolderScanPayload;
+  search: SearchJobPayload;
   "hex-diff": PlaceholderPayload;
   "table-diff": PlaceholderPayload;
   report: PlaceholderPayload;
@@ -101,6 +117,7 @@ export interface JobResultMap {
   "text-diff": CompareResult;
   merge3: MergeResult;
   "folder-scan": FolderCompareResult;
+  search: SearchResult;
   "hex-diff": unknown;
   "table-diff": unknown;
   report: unknown;
@@ -178,6 +195,29 @@ export class JobExecutionError extends Error {
   }
 }
 
+export class JobTimeoutError extends Error {
+  readonly timeoutMs: number;
+
+  constructor(timeoutMs: number, message?: string) {
+    super(
+      message ??
+        `Operation timed out after ${(timeoutMs / 1000).toFixed(1)}s and was terminated.`
+    );
+    this.name = "JobTimeoutError";
+    this.timeoutMs = timeoutMs;
+  }
+}
+
+export function isJobTimeoutError(err: unknown): err is JobTimeoutError {
+  return (
+    err instanceof JobTimeoutError ||
+    (typeof err === "object" &&
+      err !== null &&
+      ((err as { name?: unknown }).name === "JobTimeoutError" ||
+        (err as { name?: unknown }).name === "SearchBudgetExceededError"))
+  );
+}
+
 export function isCancelledError(err: unknown): err is CancelledError {
   return (
     err instanceof CancelledError ||
@@ -216,6 +256,9 @@ export function deserializeError(serialized: SerializedError): Error {
   }
   if (serialized.name === "WorkerCrashedError") {
     return new WorkerCrashedError(serialized.message);
+  }
+  if (serialized.name === "JobTimeoutError" || serialized.name === "SearchBudgetExceededError") {
+    return new JobTimeoutError(2_000, serialized.message);
   }
   return new JobExecutionError(serialized);
 }

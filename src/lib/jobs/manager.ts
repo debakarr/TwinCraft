@@ -1,6 +1,7 @@
 import { executeJob } from "./executor";
 import {
   CancelledError,
+  JobTimeoutError,
   WorkerCrashedError,
   collectTransferables,
   deserializeError,
@@ -31,6 +32,8 @@ export interface RunJobOptions {
   transfer?: Transferable[];
   /** Force inline execution regardless of worker availability. */
   inline?: boolean;
+  /** Hard wall-clock budget (ms). On expiry, immediately terminates the worker so backtracking cannot hang. */
+  timeoutMs?: number;
 }
 
 export interface WorkerLike {
@@ -63,6 +66,7 @@ interface InternalJob<K extends JobKind = JobKind> {
   sessionKey?: string;
   transfer?: Transferable[];
   inline: boolean;
+  timeoutMs?: number;
   cancelled: boolean;
   settled: boolean;
   progressListeners: Set<(p: JobProgress) => void>;
@@ -70,6 +74,7 @@ interface InternalJob<K extends JobKind = JobKind> {
   reject: (err: Error) => void;
   slot?: WorkerSlot;
   terminateTimer?: ReturnType<typeof setTimeout>;
+  budgetTimer?: ReturnType<typeof setTimeout>;
 }
 
 interface WorkerSlot {
@@ -194,6 +199,7 @@ export class JobManager {
       sessionKey: options?.sessionKey,
       transfer: options?.transfer,
       inline: useInline,
+      timeoutMs: options?.timeoutMs,
       cancelled: false,
       settled: false,
       progressListeners,
@@ -286,12 +292,20 @@ export class JobManager {
     }
   }
 
-  private settleResult(job: InternalJob, data: unknown): void {
-    if (job.settled) return;
+  private clearJobTimers(job: InternalJob): void {
     if (job.terminateTimer) {
       clearTimeout(job.terminateTimer);
       job.terminateTimer = undefined;
     }
+    if (job.budgetTimer) {
+      clearTimeout(job.budgetTimer);
+      job.budgetTimer = undefined;
+    }
+  }
+
+  private settleResult(job: InternalJob, data: unknown): void {
+    if (job.settled) return;
+    this.clearJobTimers(job);
     if (job.cancelled || this.isSuperseded(job)) {
       this.settleCancelled(job);
       return;
@@ -304,10 +318,7 @@ export class JobManager {
 
   private settleError(job: InternalJob, err: Error): void {
     if (job.settled) return;
-    if (job.terminateTimer) {
-      clearTimeout(job.terminateTimer);
-      job.terminateTimer = undefined;
-    }
+    this.clearJobTimers(job);
     job.settled = true;
     job.progressListeners.clear();
     this.clearSessionIfCurrent(job);
@@ -363,7 +374,12 @@ export class JobManager {
     }
   }
 
-  private forceTerminateSlot(slot: WorkerSlot, job: InternalJob, reason?: string): void {
+  private forceTerminateSlot(
+    slot: WorkerSlot,
+    job: InternalJob,
+    reason?: string,
+    overrideError?: Error
+  ): void {
     slot.terminating = true;
     slot.busyJob = null;
     job.slot = undefined;
@@ -373,7 +389,11 @@ export class JobManager {
     } catch {
       // Ignore termination errors.
     }
-    this.settleCancelled(job, reason);
+    if (overrideError) {
+      this.settleError(job, overrideError);
+    } else {
+      this.settleCancelled(job, reason);
+    }
     this.pump();
   }
 
@@ -522,6 +542,23 @@ export class JobManager {
   private dispatchToSlot(slot: WorkerSlot, job: InternalJob): void {
     slot.busyJob = job;
     job.slot = slot;
+    if (typeof job.timeoutMs === "number" && job.timeoutMs > 0) {
+      const budget = job.timeoutMs;
+      job.budgetTimer = setTimeout(() => {
+        job.budgetTimer = undefined;
+        if (!job.settled && slot.busyJob === job) {
+          this.forceTerminateSlot(
+            slot,
+            job,
+            undefined,
+            new JobTimeoutError(
+              budget,
+              `Search timed out after ${(budget / 1000).toFixed(1)}s and the worker was terminated.`
+            )
+          );
+        }
+      }, budget);
+    }
     const transfer = job.transfer ?? collectTransferables(job.request);
     try {
       if (transfer.length > 0) {
@@ -530,6 +567,7 @@ export class JobManager {
         slot.worker.postMessage({ type: "run", request: job.request });
       }
     } catch (err: unknown) {
+      this.clearJobTimers(job);
       slot.busyJob = null;
       job.slot = undefined;
       this.settleError(job, err instanceof Error ? err : new Error(String(err)));

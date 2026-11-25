@@ -50,6 +50,7 @@ export interface InlinePaneOverlayProps {
   onSaveShortcut: (side: "left" | "right") => void;
   onEscape: () => void;
   onCompositionChange?: (composing: boolean) => void;
+  onSelectionChange?: (side: "left" | "right", sel: EditorSelection) => void;
 }
 
 const GUTTER_LINE_WIDTH = 48;
@@ -78,6 +79,7 @@ interface SingleSideOverlayProps {
   onSaveShortcut: (side: "left" | "right") => void;
   onEscape: () => void;
   onCompositionChange?: (composing: boolean) => void;
+  onSelectionChange?: (side: "left" | "right", sel: EditorSelection) => void;
 }
 
 function SingleSideOverlay({
@@ -102,6 +104,7 @@ function SingleSideOverlay({
   onSaveShortcut,
   onEscape,
   onCompositionChange,
+  onSelectionChange,
 }: SingleSideOverlayProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const composingRef = useRef(false);
@@ -439,6 +442,21 @@ function SingleSideOverlay({
     ]
   );
 
+  const emitSelection = useCallback(() => {
+    if (!active || !activeRange || !onSelectionChange) return;
+    const el = textareaRef.current;
+    if (!el) return;
+    const s = el.selectionStart ?? 0;
+    const e = el.selectionEnd ?? s;
+    const from = activeRange.from;
+    onSelectionChange(
+      side,
+      el.selectionDirection === "backward"
+        ? { anchor: from + e, head: from + s }
+        : { anchor: from + s, head: from + e }
+    );
+  }, [active, activeRange, onSelectionChange, side]);
+
   const visible = active && geom !== null;
   const horizontalStyle: React.CSSProperties =
     side === "left"
@@ -472,6 +490,9 @@ function SingleSideOverlay({
       }}
       onChange={handleChange}
       onKeyDown={handleKeyDown}
+      onSelect={emitSelection}
+      onKeyUp={emitSelection}
+      onMouseUp={emitSelection}
       onCompositionStart={handleCompositionStart}
       onCompositionEnd={handleCompositionEnd}
       className={clsx(
@@ -529,6 +550,7 @@ export function InlinePaneOverlay({
   onSaveShortcut,
   onEscape,
   onCompositionChange,
+  onSelectionChange,
 }: InlinePaneOverlayProps) {
   const leftActive = activeCell?.side === "left";
   const rightActive = activeCell?.side === "right";
@@ -559,6 +581,7 @@ export function InlinePaneOverlay({
         onSaveShortcut={onSaveShortcut}
         onEscape={onEscape}
         onCompositionChange={onCompositionChange}
+        onSelectionChange={onSelectionChange}
       />
       <SingleSideOverlay
         side="right"
@@ -582,6 +605,7 @@ export function InlinePaneOverlay({
         onSaveShortcut={onSaveShortcut}
         onEscape={onEscape}
         onCompositionChange={onCompositionChange}
+        onSelectionChange={onSelectionChange}
       />
     </>
   );

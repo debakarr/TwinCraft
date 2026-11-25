@@ -3,6 +3,8 @@ import { clsx } from "clsx";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { LineRangeSelection } from "@/components/DiffStrategyControls";
 import { tokenKindToClass } from "@/lib/compare/streamAdapter";
+import type { BookmarkDecoration } from "@/lib/editor/types";
+import type { LineMatchHighlight } from "@/lib/search/types";
 import type { CopyDirection } from "@/lib/textOps";
 import type { TextRow } from "./textRows";
 import { buildRenderedSegments } from "./tokenSegments";
@@ -23,6 +25,10 @@ export interface DiffRowProps {
   ignoreUnimportant?: boolean;
   leftSelection?: LineRangeSelection | null;
   rightSelection?: LineRangeSelection | null;
+  leftSearchRanges?: LineMatchHighlight[];
+  rightSearchRanges?: LineMatchHighlight[];
+  leftBookmark?: BookmarkDecoration;
+  rightBookmark?: BookmarkDecoration;
   onSelectLine?: (side: "left" | "right", lineNo: number, extend: boolean) => void;
   onCopyRow: (dir: CopyDirection, rowIndex: number) => void;
   onSelectRow: (rowIndex: number) => void;
@@ -37,7 +43,8 @@ function renderLineContent(
   side: "left" | "right",
   syntaxHighlighting: boolean,
   highlightChangedLines: boolean,
-  ignoreUnimportant: boolean
+  ignoreUnimportant: boolean,
+  searchRanges?: LineMatchHighlight[]
 ): React.ReactNode {
   if (content === "") return "\u00a0";
 
@@ -54,8 +61,9 @@ function renderLineContent(
     isChanged &&
     !ignoreUnimportant &&
     (Boolean(row.unimportant) || (unimportantSpans !== undefined && unimportantSpans.length > 0));
+  const hasSearch = searchRanges !== undefined && searchRanges.length > 0;
 
-  if (!hasTokens && !hasInline && !hasUnimportant) {
+  if (!hasTokens && !hasInline && !hasUnimportant && !hasSearch) {
     return content;
   }
 
@@ -69,19 +77,36 @@ function renderLineContent(
   });
 
   const nodes: React.ReactNode[] = [];
-  for (let i = 0; i < segments.length; i++) {
-    const seg = segments[i];
-    const text = content.slice(seg.start, seg.end);
+  const pushSpan = (
+    key: string,
+    text: string,
+    seg: (typeof segments)[number],
+    matchKind: "active" | "match" | null
+  ) => {
     const tokClass = seg.tokenKind ? tokenKindToClass(seg.tokenKind) : null;
     const unimpClass =
       isChanged && !ignoreUnimportant && seg.isUnimportant && !seg.isInlineDiff
         ? "tok-unimportant"
         : null;
 
-    if (seg.isInlineDiff) {
+    if (matchKind) {
       nodes.push(
         <mark
-          key={`m${i}`}
+          key={key}
+          data-search-match={matchKind}
+          data-token={seg.tokenKind ?? undefined}
+          className={clsx(
+            matchKind === "active" ? "search-match-active" : "search-match",
+            matchKind === "match" && tokClass
+          )}
+        >
+          {text}
+        </mark>
+      );
+    } else if (seg.isInlineDiff) {
+      nodes.push(
+        <mark
+          key={key}
           data-token={seg.tokenKind ?? undefined}
           data-unimportant={seg.isUnimportant ? "true" : undefined}
           className={clsx(
@@ -95,7 +120,7 @@ function renderLineContent(
     } else if (tokClass || unimpClass) {
       nodes.push(
         <span
-          key={`s${i}`}
+          key={key}
           data-token={seg.tokenKind ?? undefined}
           data-unimportant={seg.isUnimportant && isChanged && !ignoreUnimportant ? "true" : undefined}
           className={clsx(tokClass, unimpClass)}
@@ -105,6 +130,48 @@ function renderLineContent(
       );
     } else {
       nodes.push(text);
+    }
+  };
+
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
+    if (!hasSearch) {
+      pushSpan(`s${i}`, content.slice(seg.start, seg.end), seg, null);
+      continue;
+    }
+    const cuts = new Set<number>([seg.start, seg.end]);
+    const overlapping: LineMatchHighlight[] = [];
+    for (let j = 0; j < searchRanges!.length; j++) {
+      const m = searchRanges![j];
+      const s = Math.max(seg.start, m.start);
+      const e = Math.min(seg.end, m.end);
+      if (e > s) {
+        overlapping.push({ start: s, end: e, active: m.active });
+        cuts.add(s);
+        cuts.add(e);
+      }
+    }
+    if (overlapping.length === 0) {
+      pushSpan(`s${i}`, content.slice(seg.start, seg.end), seg, null);
+      continue;
+    }
+    const pts = [...cuts].sort((a, b) => a - b);
+    for (let k = 0; k + 1 < pts.length; k++) {
+      const a = pts[k];
+      const b = pts[k + 1];
+      if (b <= a) continue;
+      let kind: "active" | "match" | null = null;
+      for (let j = 0; j < overlapping.length; j++) {
+        const m = overlapping[j];
+        if (m.start <= a && m.end >= b) {
+          if (m.active) {
+            kind = "active";
+            break;
+          }
+          kind = "match";
+        }
+      }
+      pushSpan(`s${i}_${k}`, content.slice(a, b), seg, kind);
     }
   }
   return <>{nodes}</>;
@@ -122,6 +189,8 @@ interface PaneCellProps {
   highlightChangedLines: boolean;
   ignoreUnimportant: boolean;
   selection?: LineRangeSelection | null;
+  searchRanges?: LineMatchHighlight[];
+  bookmark?: BookmarkDecoration;
   onSelectLine?: (side: "left" | "right", lineNo: number, extend: boolean) => void;
   onStartEdit?: (side: "left" | "right", rowIndex: number, lineNo: number) => void;
 }
@@ -138,6 +207,8 @@ function PaneCell({
   highlightChangedLines,
   ignoreUnimportant,
   selection,
+  searchRanges,
+  bookmark,
   onSelectLine,
   onStartEdit,
 }: PaneCellProps) {
@@ -221,14 +292,16 @@ function PaneCell({
             : undefined
         }
         title={
-          row.moved
-            ? `Moved block #${row.moveGroupId ?? ""} (click to select for alignment)`
-            : lineNo !== null && onSelectLine
-              ? "Click line number (Shift+click for range) to select for alignment"
-              : undefined
+          bookmark
+            ? `Bookmark${bookmark.slot !== undefined ? ` #${bookmark.slot}` : ""}${bookmark.moved ? " (moved)" : ""}: ${bookmark.preview ?? content ?? ""}`
+            : row.moved
+              ? `Moved block #${row.moveGroupId ?? ""} (click to select for alignment)`
+              : lineNo !== null && onSelectLine
+                ? "Click line number (Shift+click for range) to select for alignment"
+                : undefined
         }
         className={clsx(
-          "shrink-0 text-right pr-2 select-none border-r border-bc-border h-full",
+          "shrink-0 text-right pr-2 select-none border-r border-bc-border h-full flex items-center justify-end gap-0.5",
           lineNo !== null && onSelectLine && "cursor-pointer hover:text-bc-blue",
           isSelected ? "bg-bc-blue/20 text-bc-blue font-semibold" : "text-bc-text-muted"
         )}
@@ -238,12 +311,24 @@ function PaneCell({
           lineHeight: `${lineHeight}px`,
         }}
       >
+        {bookmark && (
+          <span
+            data-bookmark={bookmark.slot !== undefined ? String(bookmark.slot) : "unnumbered"}
+            data-bookmark-moved={bookmark.moved ? "true" : undefined}
+            className={clsx(
+              "inline-flex h-3.5 min-w-[14px] items-center justify-center rounded px-0.5 text-[9px] font-bold leading-none",
+              bookmark.moved ? "bg-amber-500/80 text-white" : "bg-bc-blue text-white"
+            )}
+          >
+            {bookmark.slot !== undefined ? bookmark.slot : "•"}
+          </span>
+        )}
         {row.moved && (
           <span className="mr-0.5 text-[10px] font-semibold text-bc-accent" aria-label="Moved">
             M
           </span>
         )}
-        {lineNo ?? ""}
+        <span>{lineNo ?? ""}</span>
       </div>
       <div
         className="flex-1 min-w-0 overflow-hidden px-2 cursor-text"
@@ -273,7 +358,8 @@ function PaneCell({
                 side,
                 syntaxHighlighting,
                 highlightChangedLines,
-                ignoreUnimportant
+                ignoreUnimportant,
+                searchRanges
               )}
         </div>
       </div>
@@ -299,6 +385,10 @@ export const DiffRow = memo(function DiffRow({
   ignoreUnimportant = false,
   leftSelection,
   rightSelection,
+  leftSearchRanges,
+  rightSearchRanges,
+  leftBookmark,
+  rightBookmark,
   onSelectLine,
   onCopyRow,
   onSelectRow,
@@ -329,6 +419,8 @@ export const DiffRow = memo(function DiffRow({
         highlightChangedLines={highlightChangedLines}
         ignoreUnimportant={ignoreUnimportant}
         selection={leftSelection}
+        searchRanges={leftSearchRanges}
+        bookmark={leftBookmark}
         onSelectLine={onSelectLine}
         onStartEdit={onStartEdit}
       />
@@ -384,6 +476,8 @@ export const DiffRow = memo(function DiffRow({
         highlightChangedLines={highlightChangedLines}
         ignoreUnimportant={ignoreUnimportant}
         selection={rightSelection}
+        searchRanges={rightSearchRanges}
+        bookmark={rightBookmark}
         onSelectLine={onSelectLine}
         onStartEdit={onStartEdit}
       />

@@ -3,6 +3,12 @@ import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/Compari
 import { RestoreBanner } from "@/components/RestoreBanner";
 import { EditorPane, type EditorPaneHandle } from "@/components/editor";
 import {
+  BookmarksMenu,
+  FindReplaceBar,
+  GoToDialog,
+  useTextSearch,
+} from "@/components/search";
+import {
   buildMergeRows,
   MergeRowView,
   VirtualRows,
@@ -10,6 +16,22 @@ import {
   type MergeRow,
   type VirtualRowsHandle,
 } from "@/components/virtual";
+import {
+  adjustBookmarksForEdit,
+  computeReplaceAll,
+  computeReplaceOne,
+  cycleBookmark,
+  reanchorBookmarks,
+  reconcilePersistedBookmarks,
+  reevaluateMergeConflicts,
+  serializeBookmarksState,
+  toggleNumberedBookmark,
+  toggleUnnumberedBookmark,
+  type Bookmark,
+  type SearchMatch,
+  type SearchPane,
+  type SearchSelections,
+} from "@/lib/search";
 import { reloadFromDisk, resolveSegment, saveTextToFile } from "@/lib/api";
 import { getGrammar } from "@/lib/compare";
 import { getFormat, resolveFormat } from "@/lib/formats";
@@ -22,12 +44,19 @@ import {
   applySegmentTakeToDoc,
   buildInitialMergeOutput,
   buildMergeOutputDecorations,
+  computeLineStarts,
   countDocLines,
   digestDoc,
+  getLineText,
   isDocDirty,
+  lineColToOffset,
+  offsetToLineCol,
   remapSegmentRanges,
   UndoStack,
+  type BookmarkDecoration,
   type DocDigest,
+  type EditorSelection,
+  type InlineDecorationRange,
   type MergeSegmentRange,
   type TextChange,
 } from "@/lib/editor";
@@ -42,6 +71,8 @@ import {
   Redo2,
   GitMerge,
   AlertTriangle,
+  Search,
+  Navigation,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -99,6 +130,22 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const confirmDiscard = useUnsavedGuard(dirty);
   const virtualRef = useRef<VirtualRowsHandle>(null);
   const outputEditorRef = useRef<EditorPaneHandle>(null);
+  const onUpdateSessionRef = useRef(onUpdateSession);
+  onUpdateSessionRef.current = onUpdateSession;
+  const sessionBookmarksRef = useRef(session.options?.bookmarks);
+  sessionBookmarksRef.current = session.options?.bookmarks;
+
+  const [findFocusToken, setFindFocusToken] = useState(0);
+  const [replaceFocusToken, setReplaceFocusToken] = useState(0);
+  const [goToOpen, setGoToOpen] = useState(false);
+  const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
+  const bookmarksRef = useRef<Bookmark[]>(bookmarks);
+  bookmarksRef.current = bookmarks;
+  const [bookmarkChordActive, setBookmarkChordActive] = useState(false);
+  const bookmarkChordRef = useRef(false);
+  bookmarkChordRef.current = bookmarkChordActive;
+  const bookmarkChordTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [outputSelection, setOutputSelection] = useState<EditorSelection>({ anchor: 0, head: 0 });
 
   const activeFormat = useMemo(() => {
     if (session.formatId) {
@@ -122,10 +169,131 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   );
   const rows = mergeBundle?.rows ?? [];
 
-  const outputDecorations = useMemo(
-    () => buildMergeOutputDecorations(segmentRanges, currentConflict >= 0 ? currentConflict : undefined),
-    [segmentRanges, currentConflict]
+  const leftMergeDoc = useMemo(() => {
+    if (!result) return "";
+    return result.segments.flatMap((s) => s.left_lines).join("\n");
+  }, [result]);
+
+  const rightMergeDoc = useMemo(() => {
+    if (!result) return "";
+    return result.segments.flatMap((s) => s.right_lines).join("\n");
+  }, [result]);
+
+  const searchDocs = useMemo(
+    () => ({ left: leftMergeDoc, right: rightMergeDoc, output: outputDoc }),
+    [leftMergeDoc, rightMergeDoc, outputDoc]
   );
+
+  const searchSelections = useMemo<SearchSelections>(() => {
+    if (outputSelection.anchor === outputSelection.head) return {};
+    return {
+      output: {
+        from: Math.min(outputSelection.anchor, outputSelection.head),
+        to: Math.max(outputSelection.anchor, outputSelection.head),
+      },
+    };
+  }, [outputSelection]);
+
+  const jumpToMergeLocation = useCallback(
+    (pane: SearchPane, line: number, column = 1) => {
+      if (pane === "output") {
+        const doc = outputDocRef.current;
+        const starts = computeLineStarts(doc);
+        const offset = lineColToOffset(doc, starts, line, Math.max(0, column - 1));
+        outputEditorRef.current?.scrollToLine(line);
+        outputEditorRef.current?.setSelection({ anchor: offset, head: offset });
+        outputEditorRef.current?.focus();
+        return;
+      }
+      const idx = rows.findIndex((r) =>
+        pane === "left" ? r.leftLineNo === line : r.rightLineNo === line
+      );
+      if (idx >= 0) {
+        setActiveRow(idx);
+        virtualRef.current?.scrollToIndex(idx, "center");
+      }
+    },
+    [rows]
+  );
+
+  const handleNavigateMatch = useCallback(
+    (match: SearchMatch) => {
+      if (match.pane === "output") {
+        outputEditorRef.current?.scrollToLine(match.line);
+        outputEditorRef.current?.setSelection({ anchor: match.from, head: match.to });
+        return;
+      }
+      const idx = rows.findIndex((r) =>
+        match.pane === "left" ? r.leftLineNo === match.line : r.rightLineNo === match.line
+      );
+      if (idx >= 0) {
+        setActiveRow(idx);
+        virtualRef.current?.scrollToIndex(idx, "center");
+      }
+    },
+    [rows]
+  );
+
+  const search = useTextSearch({
+    sessionKey: `merge:${sessionKey}`,
+    docs: searchDocs,
+    selections: searchSelections,
+    defaultScope: "output",
+    allowedScopes: ["output", "left", "right", "both"],
+    onNavigateMatch: handleNavigateMatch,
+  });
+
+  const persistBookmarks = useCallback(
+    (next: Bookmark[], docsOverride?: { left: string; right: string; output: string }) => {
+      setBookmarks(next);
+      const d = docsOverride ?? {
+        left: leftMergeDoc,
+        right: rightMergeDoc,
+        output: outputDocRef.current,
+      };
+      onUpdateSessionRef.current({
+        options: {
+          bookmarks: serializeBookmarksState(next, d),
+        },
+      });
+    },
+    [leftMergeDoc, rightMergeDoc]
+  );
+
+  const outputDecorations = useMemo(() => {
+    const base = buildMergeOutputDecorations(
+      segmentRanges,
+      currentConflict >= 0 ? currentConflict : undefined
+    );
+    const inlineRanges: InlineDecorationRange[] = [...base.inlineRanges];
+    if (search.open && search.result && search.result.matches.length > 0) {
+      for (let i = 0; i < search.result.matches.length; i++) {
+        const m = search.result.matches[i];
+        if (m.pane !== "output" || m.to <= m.from) continue;
+        inlineRanges.push({
+          from: m.from,
+          to: m.to,
+          kind: i === search.activeIndex ? "search-match-active" : "search-match",
+        });
+      }
+    }
+    const outputBookmarks = new Map<number, BookmarkDecoration>();
+    for (const b of bookmarks) {
+      if (b.pane === "output") {
+        outputBookmarks.set(b.line, {
+          slot: b.slot,
+          label: b.label,
+          moved: b.moved,
+          preview: b.lineText,
+        });
+      }
+    }
+    return {
+      ...base,
+      inlineRanges,
+      bookmarks: outputBookmarks.size > 0 ? outputBookmarks : undefined,
+    };
+  }, [segmentRanges, currentConflict, search.open, search.result, search.activeIndex, bookmarks]);
 
   const initializeOutputFromResult = useCallback((r: MergeResult, markers: boolean) => {
     const initial = buildInitialMergeOutput(r, markers);
@@ -138,6 +306,12 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
     setSegmentRanges(initial.ranges);
     setOutputDocKey((k) => k + 1);
     setDirty(false);
+    const reconciled = reconcilePersistedBookmarks(sessionBookmarksRef.current, {
+      left: r.segments.flatMap((s) => s.left_lines).join("\n"),
+      right: r.segments.flatMap((s) => s.right_lines).join("\n"),
+      output: initial.doc,
+    });
+    setBookmarks(reconciled.bookmarks);
   }, []);
 
   const runMerge = useCallback(
@@ -406,8 +580,222 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
     return true;
   }, [session.readOnly]);
 
+  const applyOutputReplaceTransaction = useCallback(
+    (nextDoc: string, change: TextChange, nextSelection: EditorSelection, message: string) => {
+      const current = resultRef.current;
+      if (!current) return;
+      const prevDoc = outputDocRef.current;
+      const prevRanges = segmentRangesRef.current;
+      const remapped = remapSegmentRanges(prevRanges, prevDoc, change);
+      const reeval = reevaluateMergeConflicts(prevDoc, nextDoc, current.segments, remapped);
+
+      const metaBefore: MergeUndoMeta = {
+        segments: current.segments,
+        ranges: prevRanges,
+        conflictCount: current.conflict_count,
+      };
+      const metaAfter: MergeUndoMeta = {
+        segments: reeval.segments,
+        ranges: reeval.ranges,
+        conflictCount: reeval.conflictCount,
+      };
+
+      mergeUndoRef.current.record({
+        change,
+        deleted: prevDoc.slice(change.from, change.to),
+        selectionBefore: outputEditorRef.current?.getSelection() ?? { anchor: change.from, head: change.from },
+        selectionAfter: nextSelection,
+        coalescable: false,
+        metaBefore,
+        metaAfter,
+      });
+      setHistoryTick((t) => t + 1);
+
+      outputDocRef.current = nextDoc;
+      segmentRangesRef.current = reeval.ranges;
+      setOutputDoc(nextDoc);
+      setSegmentRanges(reeval.ranges);
+      outputEditorRef.current?.applyExternalChange(change, nextDoc, nextSelection, false);
+
+      setResult({
+        ...current,
+        segments: reeval.segments,
+        conflict_count: reeval.conflictCount,
+        total_output_lines: countDocLines(nextDoc),
+      });
+      if (reeval.conflictCount === 0) {
+        setCurrentConflict(-1);
+      } else {
+        const firstUnresolved = reeval.segments.findIndex((s) => !s.resolved);
+        if (firstUnresolved >= 0) setCurrentConflict(firstUnresolved);
+      }
+
+      const shiftedBms = adjustBookmarksForEdit(bookmarksRef.current, "output", prevDoc, change, nextDoc);
+      if (shiftedBms !== bookmarksRef.current) {
+        persistBookmarks(shiftedBms, {
+          left: leftMergeDoc,
+          right: rightMergeDoc,
+          output: nextDoc,
+        });
+      }
+
+      setDirty(isDocDirty(nextDoc, savedOutputDigestRef.current));
+      setStatusMsg(message);
+      search.recomputeNow({ left: leftMergeDoc, right: rightMergeDoc, output: nextDoc });
+    },
+    [leftMergeDoc, rightMergeDoc, persistBookmarks, search]
+  );
+
+  const handleReplaceOne = useCallback(() => {
+    try {
+      assertSessionUnlocked(session.readOnly);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      return;
+    }
+    const match = search.activeMatch ?? search.result?.matches[0];
+    if (!match || match.pane !== "output") return;
+    const rep = computeReplaceOne(outputDocRef.current, match, search.query, search.replacement);
+    if (!rep) return;
+    const nextPos = rep.change.from + rep.change.insert.length;
+    search.followOffset("output", nextPos);
+    applyOutputReplaceTransaction(
+      rep.nextDoc,
+      rep.change,
+      { anchor: nextPos, head: nextPos },
+      "Replaced match in merge output."
+    );
+  }, [session.readOnly, search, applyOutputReplaceTransaction]);
+
+  const handleReplaceAll = useCallback(() => {
+    try {
+      assertSessionUnlocked(session.readOnly);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      return;
+    }
+    if (search.query.scope !== "output") return;
+    const sel = search.query.inSelection ? searchSelections.output : undefined;
+    const rep = computeReplaceAll(outputDocRef.current, search.query, search.replacement, sel);
+    if (!rep) return;
+    const nextPos = rep.change.from + rep.change.insert.length;
+    applyOutputReplaceTransaction(
+      rep.nextDoc,
+      rep.change,
+      { anchor: nextPos, head: nextPos },
+      `Replaced ${rep.count.toLocaleString()} ${rep.count === 1 ? "match" : "matches"} in merge output.`
+    );
+  }, [session.readOnly, search, searchSelections.output, applyOutputReplaceTransaction]);
+
+  const currentOutputLine = useCallback((): { line: number; lineText: string } => {
+    const doc = outputDocRef.current;
+    const starts = computeLineStarts(doc);
+    const sel = outputEditorRef.current?.getSelection() ?? { anchor: 0, head: 0 };
+    const { line } = offsetToLineCol(starts, sel.head);
+    return { line, lineText: getLineText(doc, starts, line).slice(0, 200) };
+  }, []);
+
+  const handleToggleBookmarkCurrent = useCallback(
+    (slot?: number) => {
+      const { line, lineText } = currentOutputLine();
+      const next =
+        slot !== undefined
+          ? toggleNumberedBookmark(bookmarksRef.current, "output", line, slot, lineText)
+          : toggleUnnumberedBookmark(bookmarksRef.current, "output", line, lineText);
+      persistBookmarks(next);
+      setStatusMsg(
+        slot !== undefined
+          ? `Toggled bookmark #${slot} at output:${line}.`
+          : `Toggled bookmark at output:${line}.`
+      );
+    },
+    [currentOutputLine, persistBookmarks]
+  );
+
+  const handleCycleBookmark = useCallback(
+    (dir: "next" | "prev") => {
+      const { line } = currentOutputLine();
+      const nextBm = cycleBookmark(bookmarksRef.current, "output", line, dir);
+      if (!nextBm) {
+        setStatusMsg("No bookmarks in this session.");
+        return;
+      }
+      jumpToMergeLocation(nextBm.pane, nextBm.line, 1);
+      setStatusMsg(
+        `Jumped to bookmark${nextBm.slot !== undefined ? ` #${nextBm.slot}` : ""} (${nextBm.pane}:${nextBm.line}).`
+      );
+    },
+    [currentOutputLine, jumpToMergeLocation]
+  );
+
+  const handleReanchorBookmarks = useCallback(() => {
+    const res = reanchorBookmarks(bookmarksRef.current, {
+      left: leftMergeDoc,
+      right: rightMergeDoc,
+      output: outputDocRef.current,
+    });
+    persistBookmarks(res.bookmarks);
+    setStatusMsg(
+      res.reanchoredCount > 0
+        ? `Re-anchored ${res.reanchoredCount} bookmark(s).`
+        : "No moved bookmarks could be matched automatically."
+    );
+  }, [leftMergeDoc, rightMergeDoc, persistBookmarks]);
+
+  const handleClearBookmarks = useCallback(() => {
+    persistBookmarks([]);
+    setStatusMsg("Cleared all bookmarks.");
+  }, [persistBookmarks]);
+
   useEffect(() => {
+    const off = window.bcDesktop?.onMenuAction?.((action) => {
+      if (action === "find") {
+        search.openFind(false);
+        setFindFocusToken((t) => t + 1);
+      } else if (action === "goto") {
+        setGoToOpen(true);
+      }
+    });
+    return () => {
+      off?.();
+    };
+  }, [search]);
+
+  useEffect(() => {
+    const clearChord = () => {
+      setBookmarkChordActive(false);
+      if (bookmarkChordTimerRef.current) {
+        clearTimeout(bookmarkChordTimerRef.current);
+        bookmarkChordTimerRef.current = null;
+      }
+    };
+
     const handler = (e: KeyboardEvent) => {
+      if (bookmarkChordRef.current) {
+        e.preventDefault();
+        e.stopPropagation();
+        clearChord();
+        if (e.key === "Escape") return;
+        if (e.key >= "0" && e.key <= "9") {
+          handleToggleBookmarkCurrent(Number(e.key));
+          return;
+        }
+        if (e.key === "Enter") {
+          handleToggleBookmarkCurrent();
+          return;
+        }
+        const lowerChord = e.key.toLowerCase();
+        if (lowerChord === "j" || e.key === "ArrowDown") {
+          handleCycleBookmark("next");
+          return;
+        }
+        if (lowerChord === "k" || e.key === "ArrowUp") {
+          handleCycleBookmark("prev");
+          return;
+        }
+        return;
+      }
+
       if (e.altKey && e.key === "ArrowDown") {
         e.preventDefault();
         goToConflict("next");
@@ -418,6 +806,46 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
         goToConflict("prev");
         return;
       }
+
+      const mod = e.metaKey || e.ctrlKey;
+      const lower = e.key.toLowerCase();
+
+      if (mod && !e.altKey && lower === "f") {
+        e.preventDefault();
+        search.openFind(false);
+        setFindFocusToken((t) => t + 1);
+        return;
+      }
+      if (mod && !e.altKey && lower === "h") {
+        e.preventDefault();
+        search.openFind(true);
+        setFindFocusToken((t) => t + 1);
+        setReplaceFocusToken((t) => t + 1);
+        return;
+      }
+      if (mod && !e.altKey && lower === "g") {
+        e.preventDefault();
+        setGoToOpen(true);
+        return;
+      }
+      if (mod && !e.altKey && lower === "k") {
+        e.preventDefault();
+        setBookmarkChordActive(true);
+        setStatusMsg("Bookmark chord: press 0–9 or Enter to toggle, J/K to cycle.");
+        if (bookmarkChordTimerRef.current) clearTimeout(bookmarkChordTimerRef.current);
+        bookmarkChordTimerRef.current = setTimeout(() => {
+          setBookmarkChordActive(false);
+          bookmarkChordTimerRef.current = null;
+        }, 2500);
+        return;
+      }
+      if (e.key === "F3") {
+        e.preventDefault();
+        if (e.shiftKey) search.prevMatch();
+        else search.nextMatch();
+        return;
+      }
+
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -425,8 +853,6 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
       ) {
         return;
       }
-      const mod = e.metaKey || e.ctrlKey;
-      const lower = e.key.toLowerCase();
       if (mod && lower === "z") {
         e.preventDefault();
         if (e.shiftKey) handleMergeRedo();
@@ -437,8 +863,21 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
       }
     };
     window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [goToConflict, handleMergeUndo, handleMergeRedo]);
+    return () => {
+      window.removeEventListener("keydown", handler);
+      if (bookmarkChordTimerRef.current) {
+        clearTimeout(bookmarkChordTimerRef.current);
+        bookmarkChordTimerRef.current = null;
+      }
+    };
+  }, [
+    goToConflict,
+    handleMergeUndo,
+    handleMergeRedo,
+    search,
+    handleToggleBookmarkCurrent,
+    handleCycleBookmark,
+  ]);
 
   const applyTransactionalResolution = useCallback(
     (targets: Array<{ segIdx: number; replacement: string[] }>) => {
@@ -730,6 +1169,34 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
           </ToolButton>
           <ToolSeparator />
           <ToolButton
+            title="Find / Replace (Ctrl+F)"
+            active={search.open}
+            onClick={() => {
+              search.openFind(false);
+              setFindFocusToken((t) => t + 1);
+            }}
+            disabled={!result}
+          >
+            <Search size={15} />
+          </ToolButton>
+          <ToolButton
+            title="Go to line (Ctrl+G)"
+            active={goToOpen}
+            onClick={() => setGoToOpen((v) => !v)}
+            disabled={!result}
+          >
+            <Navigation size={15} />
+          </ToolButton>
+          <BookmarksMenu
+            bookmarks={bookmarks}
+            chordActive={bookmarkChordActive}
+            onToggleCurrent={() => handleToggleBookmarkCurrent()}
+            onJump={(bm) => jumpToMergeLocation(bm.pane, bm.line, 1)}
+            onReanchor={handleReanchorBookmarks}
+            onClearAll={handleClearBookmarks}
+          />
+          <ToolSeparator />
+          <ToolButton
             title={
               result && result.conflict_count > 0
                 ? "Resolve all conflicts before saving"
@@ -783,6 +1250,46 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
           {liveAnnouncement}
         </span>
         <RestoreBanner names={unrestorable} />
+        {search.open && result && (
+          <FindReplaceBar
+            query={search.query}
+            replacement={search.replacement}
+            result={search.result}
+            error={search.error}
+            searching={search.searching}
+            activeIndex={search.activeIndex}
+            showReplace={search.showReplace}
+            readOnly={Boolean(session.readOnly)}
+            replaceDisabledReason={
+              search.query.scope !== "output"
+                ? "Switch scope to Output to replace in merged text."
+                : undefined
+            }
+            allowedScopes={["output", "left", "right", "both"]}
+            focusToken={findFocusToken}
+            focusReplaceToken={replaceFocusToken}
+            onQueryChange={search.updateQuery}
+            onReplacementChange={search.setReplacement}
+            onToggleReplace={search.setShowReplace}
+            onNext={search.nextMatch}
+            onPrev={search.prevMatch}
+            onReplaceOne={handleReplaceOne}
+            onReplaceAll={handleReplaceAll}
+            onClose={() => {
+              search.closeFind();
+              outputEditorRef.current?.focus();
+            }}
+          />
+        )}
+        {goToOpen && result && (
+          <GoToDialog
+            docs={searchDocs}
+            availablePanes={["output", "left", "right"]}
+            defaultPane="output"
+            onJump={(pane, line, column) => jumpToMergeLocation(pane, line, column)}
+            onClose={() => setGoToOpen(false)}
+          />
+        )}
         <div className="flex-1 overflow-hidden">
           {error && !result ? (
             <div className="flex items-center justify-center h-full text-bc-diff p-4 text-center">
@@ -846,6 +1353,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
                     ariaLabel="Merge output editor"
                     testId="merge-output-editor"
                     onChange={handleOutputDocChange}
+                    onSelectionChange={setOutputSelection}
                     onUndoRequest={handleMergeUndo}
                     onRedoRequest={handleMergeRedo}
                     onSaveShortcut={() => void handleSave()}

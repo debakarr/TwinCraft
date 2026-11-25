@@ -3,6 +3,7 @@ import { FolderOpen, FileText } from "lucide-react";
 import { clsx } from "clsx";
 import { pickFile, pickFolder } from "@/lib/api";
 import { isStoredKey, displayName } from "@/lib/fileStore";
+import { ephemeralDisplayName, isEphemeralKey } from "@/lib/search";
 
 interface PathPickerProps {
   label?: string;
@@ -14,7 +15,11 @@ interface PathPickerProps {
 
 export function PathPicker({ label, value, onChange, type, placeholder }: PathPickerProps) {
   const [focused, setFocused] = useState(false);
-  const displayValue = isStoredKey(value) ? displayName(value) : value;
+  const displayValue = isEphemeralKey(value)
+    ? ephemeralDisplayName(value)
+    : isStoredKey(value)
+      ? displayName(value)
+      : value;
 
   const handleBrowse = useCallback(async () => {
     if (type === "folder") {

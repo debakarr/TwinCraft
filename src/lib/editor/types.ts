@@ -18,7 +18,14 @@ export type DiffDecorationKind = "equal" | "inserted" | "deleted" | "modified";
 export interface InlineDecorationRange {
   from: number;
   to: number;
-  kind: "inserted" | "deleted" | "modified";
+  kind: "inserted" | "deleted" | "modified" | "search-match" | "search-match-active";
+}
+
+export interface BookmarkDecoration {
+  slot?: number;
+  label?: string;
+  moved?: boolean;
+  preview?: string;
 }
 
 export interface SideDecorations {
@@ -30,6 +37,8 @@ export interface SideDecorations {
   currentLine?: number;
   /** Optional 1-based line numbers marked unimportant by comparison rules. */
   unimportantLines?: Set<number>;
+  /** Optional 1-based line number -> bookmark marker metadata. */
+  bookmarks?: Map<number, BookmarkDecoration>;
 }
 
 /** Minimal delta describing a single contiguous replacement in a document. */
