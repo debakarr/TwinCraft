@@ -9,8 +9,8 @@ import {
   useTextSearch,
 } from "@/components/search";
 import {
-  buildMergeRows,
   MergeRowView,
+  projectMergeRows,
   VirtualRows,
   type MergeResolveChoice,
   type MergeRow,
@@ -38,7 +38,12 @@ import { getFormat, resolveFormat } from "@/lib/formats";
 import { isWorkerCrashedError, startMerge3Job, useJobRunner } from "@/lib/jobs";
 import { useUnsavedGuard } from "@/lib/useUnsavedGuard";
 import { aliveOrEmpty, deadDisplayNames, displayName } from "@/lib/fileStore";
-import { makeSessionInput, type ViewProps } from "@/lib/views";
+import {
+  makeSessionInput,
+  readPersistedMergeVisibility,
+  type MergeVisibility,
+  type ViewProps,
+} from "@/lib/views";
 import { assertSessionUnlocked, registerTabSaveHandler } from "@/lib/sessions";
 import {
   applySegmentTakeToDoc,
@@ -108,6 +113,9 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const [currentConflict, setCurrentConflict] = useState(-1);
   const [activeRow, setActiveRow] = useState(-1);
   const [wordWrap, setWordWrap] = useState(() => Boolean(session.options?.wordWrap));
+  const [mergeVisibility, setMergeVisibility] = useState<MergeVisibility>(() =>
+    readPersistedMergeVisibility(session.options)
+  );
   const [layoutApproximate, setLayoutApproximate] = useState(false);
   const [forceMarkers, setForceMarkers] = useState(false);
   const forceMarkersRef = useRef(false);
@@ -164,10 +172,19 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const lineHeight = fontSize * 1.5;
 
   const mergeBundle = useMemo(
-    () => (result ? buildMergeRows(result.segments, lineHeight) : null),
-    [result, lineHeight]
+    () => (result ? projectMergeRows(result.segments, mergeVisibility, lineHeight) : null),
+    [result, mergeVisibility, lineHeight]
   );
   const rows = mergeBundle?.rows ?? [];
+  const hiddenUnresolvedConflicts = mergeBundle?.hiddenUnresolvedConflicts ?? 0;
+
+  const updateMergeVisibility = useCallback(
+    (next: MergeVisibility) => {
+      setMergeVisibility(next);
+      onUpdateSession({ options: { mergeVisibility: next } });
+    },
+    [onUpdateSession]
+  );
 
   const leftMergeDoc = useMemo(() => {
     if (!result) return "";
@@ -422,20 +439,25 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
     return result.segments.map((s, i) => (!s.resolved ? i : -1)).filter((i) => i >= 0);
   }, [result]);
 
+  const visibleConflictSegIdxs = useMemo(() => {
+    if (!result || !mergeBundle) return [];
+    return mergeBundle.visibleSegmentIndices.filter((i) => !result.segments[i]?.resolved);
+  }, [result, mergeBundle]);
+
   const goToConflict = useCallback(
     (dir: "next" | "prev") => {
-      if (conflictSegIdxs.length === 0) return;
+      if (visibleConflictSegIdxs.length === 0) return;
       let idx: number;
       if (dir === "next") {
-        idx = conflictSegIdxs.find((i) => i > currentConflict) ?? conflictSegIdxs[0];
+        idx = visibleConflictSegIdxs.find((i) => i > currentConflict) ?? visibleConflictSegIdxs[0];
       } else {
         idx =
-          [...conflictSegIdxs].reverse().find((i) => i < currentConflict) ??
-          conflictSegIdxs[conflictSegIdxs.length - 1];
+          [...visibleConflictSegIdxs].reverse().find((i) => i < currentConflict) ??
+          visibleConflictSegIdxs[visibleConflictSegIdxs.length - 1];
       }
       setCurrentConflict(idx);
       const rowIdx = mergeBundle?.segmentFirstRow[idx];
-      if (rowIdx !== undefined) {
+      if (rowIdx !== undefined && rowIdx >= 0) {
         setActiveRow(rowIdx);
         virtualRef.current?.scrollToIndex(rowIdx, "center");
       }
@@ -444,7 +466,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
         outputEditorRef.current?.scrollToLine(segRange.startLine + 1);
       }
     },
-    [conflictSegIdxs, currentConflict, mergeBundle]
+    [visibleConflictSegIdxs, currentConflict, mergeBundle]
   );
 
   // Manual edit inside the Output EditorPane: remap segment ranges & record in unified undo stack.
@@ -1122,10 +1144,18 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
       confirmLeave={confirmDiscard}
       toolbar={
         <>
-          <ToolButton title="Previous unresolved (Alt+↑)" onClick={() => goToConflict("prev")} disabled={conflictSegIdxs.length === 0}>
+          <ToolButton
+            title="Previous unresolved (Alt+↑)"
+            onClick={() => goToConflict("prev")}
+            disabled={visibleConflictSegIdxs.length === 0}
+          >
             <ChevronUp size={16} />
           </ToolButton>
-          <ToolButton title="Next unresolved (Alt+↓)" onClick={() => goToConflict("next")} disabled={conflictSegIdxs.length === 0}>
+          <ToolButton
+            title="Next unresolved (Alt+↓)"
+            onClick={() => goToConflict("next")}
+            disabled={visibleConflictSegIdxs.length === 0}
+          >
             <ChevronDown size={16} />
           </ToolButton>
           <span className="text-xs text-bc-text-muted px-1">
@@ -1133,6 +1163,35 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
               ? `${activeConflictPosition >= 0 ? activeConflictPosition + 1 : "–"}/${conflictSegIdxs.length} unresolved`
               : "No unresolved conflicts"}
           </span>
+          <ToolSeparator />
+          <select
+            aria-label="Merge display filter"
+            title="Filter merge segments"
+            data-testid="merge-visibility-select"
+            value={mergeVisibility}
+            onChange={(e) => updateMergeVisibility(e.target.value as MergeVisibility)}
+            className="rounded-md border border-bc-border bg-bc-bg px-1.5 py-1 text-xs text-bc-text"
+          >
+            <option value="all">All segments</option>
+            <option value="changes">Changes only</option>
+            <option value="conflicts">Conflicts only</option>
+            <option value="left">Left changes</option>
+            <option value="right">Right changes</option>
+            <option value="mergeable">Mergeable</option>
+            <option value="unchanged">Unchanged</option>
+          </select>
+          {hiddenUnresolvedConflicts > 0 && (
+            <button
+              type="button"
+              data-testid="hidden-conflicts-badge"
+              onClick={() => updateMergeVisibility("conflicts")}
+              title="Click to show hidden unresolved conflicts"
+              className="inline-flex items-center gap-1 rounded-md border border-amber-400/60 bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-500/25"
+            >
+              <AlertTriangle size={12} />
+              {hiddenUnresolvedConflicts} hidden {hiddenUnresolvedConflicts === 1 ? "conflict" : "conflicts"}
+            </button>
+          )}
           <ToolSeparator />
           <ToolButton title="Resolve all with left" onClick={() => handleResolveAll("left")} disabled={conflictSegIdxs.length === 0}>
             All → Left

@@ -2,6 +2,7 @@ import type { StateCreator } from "zustand";
 import { DEFAULT_RULES, mergeRules, type ComparisonRules } from "@/lib/compare";
 import { MAX_PATTERN_LENGTH, type SearchQuery } from "@/lib/search";
 import type { StorageHealth, ThemePreference } from "@/lib/sessions";
+import type { TextDisplaySettings } from "@/lib/views/textDisplay";
 
 export type ActiveModal = "sessions" | "workspaces" | null;
 
@@ -19,6 +20,14 @@ export interface SettingsSlice {
   /** Last search query and toggles persisted per workspace (never per file). */
   workspaceSearchQueries: Record<string, SearchQuery>;
   setWorkspaceSearchQuery: (workspaceKey: string, query: SearchQuery) => void;
+
+  /** App-level default overrides for Text Compare display settings. */
+  textDisplayDefaults: Partial<TextDisplaySettings>;
+  setTextDisplayDefaults: (patch: Partial<TextDisplaySettings>) => void;
+
+  /** Per-format column line guide (e.g. `{ "text.typescript": 100 }`). */
+  formatColumnLines: Record<string, number | null>;
+  setFormatColumnLine: (formatId: string, col: number | null) => void;
 
   storageHealth: StorageHealth;
   setStoragePersisted: (persisted: boolean | null) => void;
@@ -70,6 +79,16 @@ export const createSettingsSlice: StateCreator<SettingsSlice, [], [], SettingsSl
         },
       };
     }),
+
+  textDisplayDefaults: {},
+  setTextDisplayDefaults: (patch) =>
+    set((s) => ({ textDisplayDefaults: { ...s.textDisplayDefaults, ...patch } })),
+
+  formatColumnLines: {},
+  setFormatColumnLine: (formatId, col) =>
+    set((s) => ({
+      formatColumnLines: { ...s.formatColumnLines, [formatId]: col },
+    })),
 
   storageHealth: {
     persisted: null,

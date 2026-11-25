@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, useCallback, useId } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useId } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import {
   DiffStrategyControls,
@@ -10,6 +10,9 @@ import {
   readPersistedSyntaxOptions,
   type SyntaxDisplayOptions,
 } from "@/components/SyntaxImportanceControls";
+import { DisplayControls } from "@/components/DisplayControls";
+import { DetailsPanel, type DetailsDock, type DetailsTabId } from "@/components/DetailsPanel";
+import { OverviewMap } from "@/components/OverviewMap";
 import { RestoreBanner } from "@/components/RestoreBanner";
 import { InlinePaneOverlay, type ActivePaneCell } from "@/components/editor";
 import {
@@ -21,11 +24,12 @@ import {
 } from "@/components/search";
 import {
   buildDiffGroups,
-  buildRowsWithMetrics,
+  buildProjectedRowsWithMetrics,
+  CollapsedRow,
   DiffRow,
   findDiffGroupIndex,
   VirtualRows,
-  type TextRow,
+  type ProjectedRow,
   type VirtualOverlayHelpers,
   type VirtualRowsHandle,
 } from "@/components/virtual";
@@ -80,7 +84,29 @@ import {
   type ImportanceRules,
 } from "@/lib/compare";
 import { getFormat, isBinarySample, resolveFormat, rulesFor } from "@/lib/formats";
-import { createSession, makeSessionInput, type ViewProps } from "@/lib/views";
+import {
+  computeAlignmentDetails,
+  computeFileInfo,
+  computeHexDetails,
+  computeTextDetails,
+  createSession,
+  detectEncodingFromBytes,
+  detectLineEndings,
+  effectiveFontSize,
+  effectiveLineHeight,
+  expandCollapsedRange,
+  findProjectedIndexForOriginalLine,
+  makeSessionInput,
+  NARROW_LAYOUT_BREAKPOINT,
+  originalLineOfDisplayRow,
+  projectRows,
+  readPersistedDisplaySettings,
+  serializeDisplaySettings,
+  type LineEndingInfo,
+  type TextDisplaySettings,
+  type TextLayout,
+  type ViewProps,
+} from "@/lib/views";
 import { assertSessionUnlocked, registerTabSaveHandler } from "@/lib/sessions";
 import {
   computeCopyAllTransaction,
@@ -224,8 +250,37 @@ function applyOptimisticLineEdit(
   return { ...prev, lines: nextLines };
 }
 
+async function inspectStoredFileMeta(key: string): Promise<{
+  encoding: string;
+  lineEndings: LineEndingInfo;
+  sampleBytes: Uint8Array;
+  size: number;
+  lastModified: number;
+} | null> {
+  const file = getStoredFile(key);
+  if (!file) return null;
+  const maxFullRead = 2 * 1024 * 1024;
+  const sliceLen = Math.min(file.size, file.size <= maxFullRead ? file.size : 65_536);
+  const buf = await file.slice(0, sliceLen).arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  const encoding = detectEncodingFromBytes(bytes);
+  const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+  return {
+    encoding,
+    lineEndings: detectLineEndings(text),
+    sampleBytes: bytes.byteLength > 8192 ? bytes.subarray(0, 8192) : bytes,
+    size: file.size,
+    lastModified: file.lastModified ?? 0,
+  };
+}
+
 export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps) {
-  const fontSize = useAppStore((s) => s.fontSize);
+  const appFontSize = useAppStore((s) => s.fontSize);
+  const theme = useAppStore((s) => s.theme);
+  const textDisplayDefaults = useAppStore((s) => s.textDisplayDefaults);
+  const setTextDisplayDefaults = useAppStore((s) => s.setTextDisplayDefaults);
+  const formatColumnLines = useAppStore((s) => s.formatColumnLines);
+  const setFormatColumnLine = useAppStore((s) => s.setFormatColumnLine);
   const activeTabId = useAppStore((s) => s.activeTabId);
   const setTabDirty = useAppStore((s) => s.setTabDirty);
   const initialLeft = session.inputs.left?.path;
@@ -251,7 +306,6 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   const anyDirty = dirty.left || dirty.right;
   const confirmDiscard = useUnsavedGuard(anyDirty);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [wordWrap, setWordWrap] = useState(() => Boolean(session.options?.wordWrap));
   const [linkHScroll, setLinkHScroll] = useState(false);
   const [layoutApproximate, setLayoutApproximate] = useState(false);
 
@@ -317,11 +371,72 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     return name ? resolveFormat({ path: name }) : getFormat("text.plain");
   }, [session.formatId, session.inputs.left?.displayName, session.inputs.right?.displayName]);
 
+  const formatColLine = activeFormat ? formatColumnLines[activeFormat.id] : undefined;
+  const [displaySettings, setDisplaySettings] = useState<TextDisplaySettings>(() =>
+    readPersistedDisplaySettings(
+      session.options,
+      { fontSize: appFontSize, ...textDisplayDefaults },
+      formatColLine
+    )
+  );
+  const wordWrap = displaySettings.wordWrap;
+  const [expandedRanges, setExpandedRanges] = useState<Set<string>>(() => new Set());
+  const [narrowContainer, setNarrowContainer] = useState(false);
+  const autoNarrowLayout = narrowContainer && !displaySettings.layoutPinned;
+  const effectiveLayout: TextLayout = autoNarrowLayout ? "over-under" : displaySettings.layout;
+
+  const [detailsOpen, setDetailsOpen] = useState(() => Boolean(session.options?.detailsOpen));
+  const [detailsDock, setDetailsDock] = useState<DetailsDock>(() =>
+    session.options?.detailsDock === "right" ? "right" : "bottom"
+  );
+  const [detailsTab, setDetailsTab] = useState<DetailsTabId>("text");
+  const [visibleRange, setVisibleRange] = useState<{ start: number; end: number }>({
+    start: 0,
+    end: 40,
+  });
+  const [caretInfo, setCaretInfo] = useState<{
+    side: "left" | "right";
+    line: number | null;
+    col: number | null;
+    selectionLength: number;
+  }>({ side: "left", line: 1, col: 1, selectionLength: 0 });
+  const [fileMeta, setFileMeta] = useState<{
+    left: {
+      encoding: string;
+      lineEndings: LineEndingInfo;
+      sampleBytes: Uint8Array;
+      size: number | null;
+      lastModified: number | null;
+    };
+    right: {
+      encoding: string;
+      lineEndings: LineEndingInfo;
+      sampleBytes: Uint8Array;
+      size: number | null;
+      lastModified: number | null;
+    };
+  }>(() => ({
+    left: {
+      encoding: "UTF-8",
+      lineEndings: detectLineEndings(""),
+      sampleBytes: new Uint8Array(0),
+      size: null,
+      lastModified: null,
+    },
+    right: {
+      encoding: "UTF-8",
+      lineEndings: detectLineEndings(""),
+      sampleBytes: new Uint8Array(0),
+      size: null,
+      lastModified: null,
+    },
+  }));
+
   const [syntaxOptions, setSyntaxOptions] = useState<SyntaxDisplayOptions>(() =>
     readPersistedSyntaxOptions(session.options)
   );
-  const ignoreUnimportantRef = useRef(syntaxOptions.ignoreUnimportant);
-  ignoreUnimportantRef.current = syntaxOptions.ignoreUnimportant;
+  const ignoreUnimportantRef = useRef(!displaySettings.showUnimportant);
+  ignoreUnimportantRef.current = !displaySettings.showUnimportant;
   const effectiveGrammarId = syntaxOptions.grammarId ?? activeFormat?.grammarId;
   const activeGrammar = useMemo(
     () => (effectiveGrammarId ? getGrammar(effectiveGrammarId) : undefined),
@@ -359,6 +474,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   const gridWrapRef = useRef<HTMLDivElement>(null);
   const leftHScrollRef = useRef<HTMLDivElement>(null);
   const rightHScrollRef = useRef<HTMLDivElement>(null);
+  const sharedHScrollRef = useRef<HTMLDivElement>(null);
   const syncingHScroll = useRef(false);
   const restoredScrollRef = useRef(false);
   const scrollSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -368,6 +484,8 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   onUpdateSessionRef.current = onUpdateSession;
   const sessionBookmarksRef = useRef(session.options?.bookmarks);
   sessionBookmarksRef.current = session.options?.bookmarks;
+  const pendingScrollAnchorRef = useRef<{ origLine: number; align: "start" | "center" } | null>(null);
+  const pendingExpandScrollTopRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
@@ -383,7 +501,8 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     };
   }, []);
 
-  const lineHeight = fontSize * 1.5;
+  const fontSize = effectiveFontSize(displaySettings);
+  const lineHeight = effectiveLineHeight(displaySettings);
 
   const resolveCurrentRules = useCallback(() => {
     const textRulePatch = {
@@ -493,10 +612,34 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       setDiffStale(false);
       setExternalChangedSides([]);
       try {
-        const [leftBin, rightBin] = await Promise.all([
+        const [leftBin, rightBin, leftMeta, rightMeta] = await Promise.all([
           fileIsBinary(leftPath),
           fileIsBinary(rightPath),
+          inspectStoredFileMeta(leftPath),
+          inspectStoredFileMeta(rightPath),
         ]);
+        if (leftMeta || rightMeta) {
+          setFileMeta((prev) => ({
+            left: leftMeta
+              ? {
+                  encoding: leftMeta.encoding,
+                  lineEndings: leftMeta.lineEndings,
+                  sampleBytes: leftMeta.sampleBytes,
+                  size: leftMeta.size,
+                  lastModified: leftMeta.lastModified,
+                }
+              : prev.left,
+            right: rightMeta
+              ? {
+                  encoding: rightMeta.encoding,
+                  lineEndings: rightMeta.lineEndings,
+                  sampleBytes: rightMeta.sampleBytes,
+                  size: rightMeta.size,
+                  lastModified: rightMeta.lastModified,
+                }
+              : prev.right,
+          }));
+        }
         if (leftBin || rightBin) {
           setBinaryBlocked(true);
           setError("Binary file detected. Text Compare will not display binary bytes as text.");
@@ -537,6 +680,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         rightUndoRef.current.clear();
         setHistoryTick((t) => t + 1);
         setActiveCell(null);
+        setExpandedRanges(new Set());
         setResult(out.result);
         setDirty({ left: false, right: false });
         // Reconcile persisted bookmarks against loaded document hashes.
@@ -652,20 +796,44 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     [onUpdateSession]
   );
 
+  // Auto over-under layout when container width narrows below breakpoint.
+  useEffect(() => {
+    const el = gridWrapRef.current;
+    if (!el) return;
+    const syncWidth = () => {
+      const w = el.clientWidth;
+      if (w > 0) {
+        const isNarrow = w < NARROW_LAYOUT_BREAKPOINT;
+        setNarrowContainer((prev) => (prev === isNarrow ? prev : isNarrow));
+      }
+    };
+    syncWidth();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(syncWidth);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [result !== null]);
+
   // Horizontal scroll via CSS custom properties (zero React re-renders).
+  const isSharedOverUnderHScroll =
+    effectiveLayout === "over-under" && !displaySettings.independentHScroll;
+
   const applyHorizontalScroll = useCallback(
-    (side: "left" | "right", scrollLeft: number) => {
+    (side: "left" | "right" | "both", scrollLeft: number) => {
       const wrap = gridWrapRef.current;
+      const syncBoth = side === "both" || linkHScroll || isSharedOverUnderHScroll;
       if (wrap) {
-        wrap.style.setProperty(side === "left" ? "--left-scroll-x" : "--right-scroll-x", `${-scrollLeft}px`);
-        if (linkHScroll) {
+        if (syncBoth) {
+          wrap.style.setProperty("--left-scroll-x", `${-scrollLeft}px`);
+          wrap.style.setProperty("--right-scroll-x", `${-scrollLeft}px`);
+        } else {
           wrap.style.setProperty(
-            side === "left" ? "--right-scroll-x" : "--left-scroll-x",
+            side === "left" ? "--left-scroll-x" : "--right-scroll-x",
             `${-scrollLeft}px`
           );
         }
       }
-      if (linkHScroll && !syncingHScroll.current) {
+      if (syncBoth && side !== "both" && !syncingHScroll.current) {
         syncingHScroll.current = true;
         const other = side === "left" ? rightHScrollRef.current : leftHScrollRef.current;
         if (other && Math.abs(other.scrollLeft - scrollLeft) >= 1) {
@@ -676,11 +844,11 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         });
       }
     },
-    [linkHScroll]
+    [linkHScroll, isSharedOverUnderHScroll]
   );
 
   const handleHorizontalBarScroll = useCallback(
-    (side: "left" | "right", e: React.UIEvent<HTMLDivElement>) => {
+    (side: "left" | "right" | "both", e: React.UIEvent<HTMLDivElement>) => {
       applyHorizontalScroll(side, e.currentTarget.scrollLeft);
     },
     [applyHorizontalScroll]
@@ -691,6 +859,16 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       if (wordWrap) return;
       const dx = e.deltaX !== 0 ? e.deltaX : e.shiftKey ? e.deltaY : 0;
       if (dx === 0) return;
+      if (isSharedOverUnderHScroll) {
+        const bar = sharedHScrollRef.current;
+        if (!bar) return;
+        const next = Math.max(0, Math.min(bar.scrollWidth - bar.clientWidth, bar.scrollLeft + dx));
+        if (next !== bar.scrollLeft) {
+          bar.scrollLeft = next;
+          applyHorizontalScroll("both", next);
+        }
+        return;
+      }
       const paneEl = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-pane]");
       const side: "left" | "right" = paneEl?.dataset.pane === "right" ? "right" : "left";
       const bar = side === "left" ? leftHScrollRef.current : rightHScrollRef.current;
@@ -701,7 +879,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         applyHorizontalScroll(side, next);
       }
     },
-    [wordWrap, applyHorizontalScroll]
+    [wordWrap, isSharedOverUnderHScroll, applyHorizontalScroll]
   );
 
   // Reset horizontal scroll offsets when word wrap turns on.
@@ -770,14 +948,57 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     [onUpdateSession, session.rules]
   );
 
+  const displayRowsRef = useRef<ReturnType<typeof projectRows>>([]);
+  const displaySettingsRef = useRef<TextDisplaySettings>(displaySettings);
+  displaySettingsRef.current = displaySettings;
+  const detailsOpenRef = useRef(detailsOpen);
+  detailsOpenRef.current = detailsOpen;
+
+  const updateDisplaySettings = useCallback(
+    (patch: Partial<TextDisplaySettings>) => {
+      const prev = displaySettingsRef.current;
+      const next: TextDisplaySettings = { ...prev, ...patch };
+      displaySettingsRef.current = next;
+      if (patch.visibility !== undefined && patch.visibility !== prev.visibility) {
+        const topIdx = virtualRef.current?.getVisibleRange().start ?? 0;
+        const anchorOrig = originalLineOfDisplayRow(displayRowsRef.current[topIdx]);
+        pendingScrollAnchorRef.current = { origLine: anchorOrig, align: "start" };
+        setExpandedRanges(new Set());
+      }
+      setDisplaySettings(next);
+      if (
+        patch.syntaxHighlighting !== undefined ||
+        patch.highlightTokensOnChanges !== undefined ||
+        patch.showUnimportant !== undefined
+      ) {
+        setSyntaxOptions((s) => ({
+          ...s,
+          syntaxHighlighting: next.syntaxHighlighting,
+          highlightChangedLines: next.highlightTokensOnChanges,
+          ignoreUnimportant: !next.showUnimportant,
+        }));
+      }
+      onUpdateSession({
+        options: serializeDisplaySettings(next),
+      });
+    },
+    [onUpdateSession]
+  );
+
   const updateSyntaxOptions = useCallback(
     (next: SyntaxDisplayOptions) => {
       setSyntaxOptions(next);
+      const synced: TextDisplaySettings = {
+        ...displaySettingsRef.current,
+        syntaxHighlighting: next.syntaxHighlighting,
+        highlightTokensOnChanges: next.highlightChangedLines,
+        showUnimportant: !next.ignoreUnimportant,
+      };
+      displaySettingsRef.current = synced;
+      setDisplaySettings(synced);
       onUpdateSession({
         options: {
-          syntaxHighlighting: next.syntaxHighlighting,
-          highlightChangedLines: next.highlightChangedLines,
-          ignoreUnimportant: next.ignoreUnimportant,
+          ...serializeDisplaySettings(synced),
           grammarId: next.grammarId ?? "",
         },
       });
@@ -812,12 +1033,37 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   );
 
   const toggleWordWrap = useCallback(() => {
-    setWordWrap((prev) => {
-      const next = !prev;
-      onUpdateSession({ options: { wordWrap: next } });
-      return next;
-    });
+    updateDisplaySettings({ wordWrap: !displaySettings.wordWrap });
+  }, [displaySettings.wordWrap, updateDisplaySettings]);
+
+  const handleToggleDetails = useCallback(() => {
+    const next = !detailsOpenRef.current;
+    detailsOpenRef.current = next;
+    setDetailsOpen(next);
+    onUpdateSession({ options: { detailsOpen: next } });
   }, [onUpdateSession]);
+
+  const handleChangeDetailsDock = useCallback(
+    (dock: DetailsDock) => {
+      setDetailsDock(dock);
+      onUpdateSession({ options: { detailsDock: dock } });
+    },
+    [onUpdateSession]
+  );
+
+  const handleSaveDisplayDefaults = useCallback(() => {
+    setTextDisplayDefaults({ ...displaySettings });
+    setStatusMsg("Saved current display settings as app defaults.");
+  }, [displaySettings, setTextDisplayDefaults]);
+
+  const handleColumnLineChange = useCallback(
+    (col: number | null) => {
+      if (activeFormat) {
+        setFormatColumnLine(activeFormat.id, col);
+      }
+    },
+    [activeFormat, setFormatColumnLine]
+  );
 
   // Every action that recompares throws away in-memory edits, so it asks first.
   const guarded = useCallback(
@@ -835,18 +1081,54 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     await runCompare(true);
   }, [confirmDiscard, leftPath, rightPath, runCompare]);
 
+  const displayRows = useMemo(
+    () => (result ? projectRows(result.lines, displaySettings, expandedRanges, currentDiff) : []),
+    [result, displaySettings, expandedRanges, currentDiff]
+  );
+  displayRowsRef.current = displayRows;
+
   const rowsBundle = useMemo(
-    () => (result ? buildRowsWithMetrics(result.lines, lineHeight) : null),
-    [result, lineHeight]
+    () =>
+      result
+        ? buildProjectedRowsWithMetrics(displayRows, lineHeight, effectiveLayout === "over-under")
+        : null,
+    [result, displayRows, lineHeight, effectiveLayout]
   );
   const rows = rowsBundle?.rows ?? [];
+
+  // Preserve top visible line across visibility changes, context-mode navigation, and marker expansion.
+  useLayoutEffect(() => {
+    if (pendingScrollAnchorRef.current && displayRows.length > 0) {
+      const { origLine, align } = pendingScrollAnchorRef.current;
+      pendingScrollAnchorRef.current = null;
+      const targetProj = findProjectedIndexForOriginalLine(displayRows, origLine);
+      if (targetProj >= 0) {
+        setActiveRow(targetProj);
+        virtualRef.current?.scrollToIndex(targetProj, align);
+      }
+      return;
+    }
+    if (pendingExpandScrollTopRef.current !== null) {
+      const savedTop = pendingExpandScrollTopRef.current;
+      pendingExpandScrollTopRef.current = null;
+      virtualRef.current?.scrollToOffset(savedTop);
+    }
+  }, [displayRows]);
+
+  const handleExpandCollapsed = useCallback(
+    (from: number, to: number, mode: "up" | "down" | "all", _markerRowIndex: number) => {
+      pendingExpandScrollTopRef.current = virtualRef.current?.getScrollTop() ?? 0;
+      setExpandedRanges((prev) => expandCollapsedRange(prev, from, to, mode));
+    },
+    []
+  );
 
   const diffGroups = useMemo(
     () =>
       result
-        ? buildDiffGroups(result.lines, { ignoreUnimportant: syntaxOptions.ignoreUnimportant })
+        ? buildDiffGroups(result.lines, { ignoreUnimportant: !displaySettings.showUnimportant })
         : [],
-    [result, syntaxOptions.ignoreUnimportant]
+    [result, displaySettings.showUnimportant]
   );
   const currentGroupIdx = useMemo(
     () => findDiffGroupIndex(diffGroups, currentDiff),
@@ -888,8 +1170,10 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     if (!cur || (match.pane !== "left" && match.pane !== "right")) return;
     const rowIdx = findRowForSideLine(cur.lines, match.pane, match.line);
     if (rowIdx >= 0) {
-      setActiveRow(rowIdx);
-      virtualRef.current?.scrollToIndex(rowIdx, "center");
+      const projIdx = findProjectedIndexForOriginalLine(displayRowsRef.current, rowIdx);
+      const target = projIdx >= 0 ? projIdx : rowIdx;
+      setActiveRow(target);
+      virtualRef.current?.scrollToIndex(target, "center");
     }
   }, []);
 
@@ -957,7 +1241,11 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       };
     }
     const curRes = resultRef.current;
-    const row = curRes && activeRow >= 0 && activeRow < curRes.lines.length ? curRes.lines[activeRow] : null;
+    const origIdx =
+      activeRow >= 0 && activeRow < displayRowsRef.current.length
+        ? originalLineOfDisplayRow(displayRowsRef.current[activeRow])
+        : activeRow;
+    const row = curRes && origIdx >= 0 && origIdx < curRes.lines.length ? curRes.lines[origIdx] : null;
     if (row) {
       const preferred: "left" | "right" = lastEditedSide;
       const preferredLine = preferred === "left" ? row.line_number_left : row.line_number_right;
@@ -984,11 +1272,13 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     const rowIndex = findRowForSideLine(cur.lines, side, line);
     if (rowIndex < 0) return;
     pendingColRef.current = Math.max(0, column - 1);
-    setActiveRow(rowIndex);
+    const projIdx = findProjectedIndexForOriginalLine(displayRowsRef.current, rowIndex);
+    const scrollTarget = projIdx >= 0 ? projIdx : rowIndex;
+    setActiveRow(scrollTarget);
     setLastEditedSide(side);
     setActiveCell({ side, lineNumber: line, rowIndex });
     setFocusRequestToken((t) => t + 1);
-    virtualRef.current?.scrollToIndex(rowIndex, "center");
+    virtualRef.current?.scrollToIndex(scrollTarget, "center");
   }, []);
 
   const handleToggleBookmarkCurrent = useCallback(
@@ -1258,8 +1548,15 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         targetIdx = prevIdx;
       }
       setCurrentDiff(targetIdx);
-      setActiveRow(targetIdx);
-      virtualRef.current?.scrollToIndex(targetIdx, "center");
+      if (displaySettings.visibility === "context") {
+        // Projection will re-center around `targetIdx` on next render; anchor scroll to it.
+        pendingScrollAnchorRef.current = { origLine: targetIdx, align: "center" };
+      } else {
+        const projIdx = findProjectedIndexForOriginalLine(displayRowsRef.current, targetIdx);
+        const scrollTarget = projIdx >= 0 ? projIdx : targetIdx;
+        setActiveRow(scrollTarget);
+        virtualRef.current?.scrollToIndex(scrollTarget, "center");
+      }
       // Keep active search match anchored near the newly focused diff row.
       const curRes = resultRef.current;
       if (search.open && curRes && curRes.lines[targetIdx]) {
@@ -1271,7 +1568,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         search.followOffset(pane, from);
       }
     },
-    [diffGroups, currentDiff, search]
+    [diffGroups, currentDiff, displaySettings.visibility, search]
   );
 
   const handleCommitEdit = useCallback(
@@ -1672,15 +1969,19 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   );
 
   const handleActivateRow = useCallback(
-    (index: number, row: TextRow) => {
+    (index: number, row: ProjectedRow) => {
+      if (row.rowKind === "collapsed") {
+        handleExpandCollapsed(row.from, row.to, "all", index);
+        return;
+      }
       if (row.kind === "equal" || row.kind === "spacer") return;
       if (row.left !== null) {
-        handleCopyRow("left-to-right", index);
+        handleCopyRow("left-to-right", row.origIndex);
       } else if (row.right !== null) {
-        handleCopyRow("right-to-left", index);
+        handleCopyRow("right-to-left", row.origIndex);
       }
     },
-    [handleCopyRow]
+    [handleCopyRow, handleExpandCollapsed]
   );
 
   const handleCopyBlock = useCallback(
@@ -1798,10 +2099,12 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   }, []);
 
   const handleStartEdit = useCallback(
-    (side: "left" | "right", rowIndex: number, lineNo: number) => {
-      setActiveRow(rowIndex);
+    (side: "left" | "right", origRowIndex: number, lineNo: number) => {
+      const projIdx = findProjectedIndexForOriginalLine(displayRowsRef.current, origRowIndex);
+      setActiveRow(projIdx >= 0 ? projIdx : origRowIndex);
       setLastEditedSide(side);
-      setActiveCell({ side, lineNumber: lineNo, rowIndex });
+      setActiveCell({ side, lineNumber: lineNo, rowIndex: origRowIndex });
+      setCaretInfo({ side, line: lineNo, col: 1, selectionLength: 0 });
       setFocusRequestToken((t) => t + 1);
     },
     []
@@ -1810,7 +2113,11 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   const handleActivateSide = useCallback((side: "left" | "right") => {
     const curResult = resultRef.current;
     if (!curResult || curResult.lines.length === 0) return;
-    const preferredRow = activeRow >= 0 && activeRow < curResult.lines.length ? activeRow : 0;
+    const preferredOrig =
+      activeRow >= 0 && activeRow < displayRowsRef.current.length
+        ? originalLineOfDisplayRow(displayRowsRef.current[activeRow])
+        : 0;
+    const preferredRow = Math.max(0, Math.min(curResult.lines.length - 1, preferredOrig));
     const row = curResult.lines[preferredRow];
     const directLine = side === "left" ? row.line_number_left : row.line_number_right;
     if (directLine !== null) {
@@ -1835,12 +2142,13 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     (side: "left" | "right", lineNumber: number, preferredCol?: number) => {
       const curResult = resultRef.current;
       if (!curResult) return;
-      const rowIndex = findRowForSideLine(curResult.lines, side, lineNumber);
-      if (rowIndex < 0) return;
+      const origRowIndex = findRowForSideLine(curResult.lines, side, lineNumber);
+      if (origRowIndex < 0) return;
       if (preferredCol !== undefined) pendingColRef.current = preferredCol;
-      setActiveRow(rowIndex);
-      setActiveCell({ side, lineNumber, rowIndex });
-      virtualRef.current?.scrollToIndex(rowIndex, "nearest");
+      const projIdx = findProjectedIndexForOriginalLine(displayRowsRef.current, origRowIndex);
+      setActiveRow(projIdx >= 0 ? projIdx : origRowIndex);
+      setActiveCell({ side, lineNumber, rowIndex: origRowIndex });
+      virtualRef.current?.scrollToIndex(projIdx >= 0 ? projIdx : origRowIndex, "nearest");
     },
     []
   );
@@ -1851,51 +2159,133 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     gridEl?.focus();
   }, []);
 
+  const handleCaretChange = useCallback(
+    (side: "left" | "right", lineNumber: number, column: number, selectionLength: number) => {
+      setCaretInfo((prev) =>
+        prev.side === side &&
+        prev.line === lineNumber &&
+        prev.col === column &&
+        prev.selectionLength === selectionLength
+          ? prev
+          : { side, line: lineNumber, col: column, selectionLength }
+      );
+    },
+    []
+  );
+
+  const handleOverviewJump = useCallback((fraction: number) => {
+    const count = displayRowsRef.current.length;
+    if (count === 0) return;
+    const target = Math.max(0, Math.min(count - 1, Math.round(fraction * (count - 1))));
+    setActiveRow(target);
+    virtualRef.current?.scrollToIndex(target, "center");
+  }, []);
+
+  const handleVisibleRangeChange = useCallback((start: number, end: number) => {
+    setVisibleRange((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
+  }, []);
+
+  const lastLeftRowIndex = rowsBundle?.lastLeftRowIndex ?? -1;
+  const lastRightRowIndex = rowsBundle?.lastRightRowIndex ?? -1;
+
   const renderDiffRow = useCallback(
-    (row: TextRow, index: number, meta: { isActive: boolean }) => (
-      <DiffRow
-        row={row}
-        index={index}
-        fontSize={fontSize}
-        lineHeight={lineHeight}
-        wordWrap={wordWrap}
-        inCurrentGroup={
-          currentGroup !== null && index >= currentGroup.start && index <= currentGroup.end
-        }
-        isActive={meta.isActive}
-        syntaxHighlighting={syntaxOptions.syntaxHighlighting}
-        highlightChangedLines={syntaxOptions.highlightChangedLines}
-        ignoreUnimportant={syntaxOptions.ignoreUnimportant}
-        leftSelection={leftSelection}
-        rightSelection={rightSelection}
-        leftSearchRanges={
-          row.leftLineNo !== null && leftSearchByLine ? leftSearchByLine.get(row.leftLineNo) : undefined
-        }
-        rightSearchRanges={
-          row.rightLineNo !== null && rightSearchByLine ? rightSearchByLine.get(row.rightLineNo) : undefined
-        }
-        leftBookmark={row.leftLineNo !== null ? leftBookmarkMap.get(row.leftLineNo) : undefined}
-        rightBookmark={row.rightLineNo !== null ? rightBookmarkMap.get(row.rightLineNo) : undefined}
-        onSelectLine={handleSelectLine}
-        onCopyRow={handleCopyRow}
-        onSelectRow={handleSelectRow}
-        onStartEdit={handleStartEdit}
-      />
-    ),
+    (row: ProjectedRow, index: number, meta: { isActive: boolean }) => {
+      if (row.rowKind === "collapsed") {
+        return (
+          <CollapsedRow
+            from={row.from}
+            to={row.to}
+            count={row.count}
+            direction={row.direction}
+            height={row.height}
+            isActive={meta.isActive}
+            index={index}
+            onExpand={handleExpandCollapsed}
+            onSelectRow={handleSelectRow}
+          />
+        );
+      }
+      const origIdx = row.origIndex;
+      const leftEol =
+        displaySettings.showWhitespace && row.leftLineNo !== null
+          ? fileMeta.left.lineEndings.perLine[row.leftLineNo - 1]
+          : undefined;
+      const rightEol =
+        displaySettings.showWhitespace && row.rightLineNo !== null
+          ? fileMeta.right.lineEndings.perLine[row.rightLineNo - 1]
+          : undefined;
+      return (
+        <DiffRow
+          row={row}
+          index={origIdx}
+          fontSize={fontSize}
+          lineHeight={lineHeight}
+          wordWrap={wordWrap}
+          layout={effectiveLayout}
+          showLineNumbers={displaySettings.showLineNumbers}
+          showWhitespace={displaySettings.showWhitespace}
+          tabWidth={tabWidth}
+          leftEol={leftEol}
+          rightEol={rightEol}
+          inCurrentGroup={
+            currentGroup !== null && origIdx >= currentGroup.start && origIdx <= currentGroup.end
+          }
+          isActive={meta.isActive}
+          syntaxHighlighting={displaySettings.syntaxHighlighting}
+          highlightChangedLines={displaySettings.highlightTokensOnChanges}
+          ignoreUnimportant={!displaySettings.showUnimportant}
+          showMoved={displaySettings.showMoved}
+          columnLine={displaySettings.columnLine}
+          dimInactivePane={displaySettings.dimInactivePane}
+          activeSide={activeUndoSide}
+          crosshatchBeyondEof={displaySettings.crosshatchBeyondEof}
+          isLeftBeyondEof={lastLeftRowIndex >= 0 && origIdx > lastLeftRowIndex}
+          isRightBeyondEof={lastRightRowIndex >= 0 && origIdx > lastRightRowIndex}
+          leftSelection={leftSelection}
+          rightSelection={rightSelection}
+          leftSearchRanges={
+            row.leftLineNo !== null && leftSearchByLine ? leftSearchByLine.get(row.leftLineNo) : undefined
+          }
+          rightSearchRanges={
+            row.rightLineNo !== null && rightSearchByLine ? rightSearchByLine.get(row.rightLineNo) : undefined
+          }
+          leftBookmark={row.leftLineNo !== null ? leftBookmarkMap.get(row.leftLineNo) : undefined}
+          rightBookmark={row.rightLineNo !== null ? rightBookmarkMap.get(row.rightLineNo) : undefined}
+          onSelectLine={handleSelectLine}
+          onCopyRow={handleCopyRow}
+          onSelectRow={() => handleSelectRow(index)}
+          onStartEdit={handleStartEdit}
+        />
+      );
+    },
     [
       fontSize,
       lineHeight,
       wordWrap,
+      effectiveLayout,
+      displaySettings.showLineNumbers,
+      displaySettings.showWhitespace,
+      displaySettings.syntaxHighlighting,
+      displaySettings.highlightTokensOnChanges,
+      displaySettings.showUnimportant,
+      displaySettings.showMoved,
+      displaySettings.columnLine,
+      displaySettings.dimInactivePane,
+      displaySettings.crosshatchBeyondEof,
+      tabWidth,
+      fileMeta.left.lineEndings.perLine,
+      fileMeta.right.lineEndings.perLine,
+      activeUndoSide,
+      lastLeftRowIndex,
+      lastRightRowIndex,
       currentGroup,
-      syntaxOptions.syntaxHighlighting,
-      syntaxOptions.highlightChangedLines,
-      syntaxOptions.ignoreUnimportant,
       leftSelection,
       rightSelection,
       leftSearchByLine,
       rightSearchByLine,
       leftBookmarkMap,
       rightBookmarkMap,
+      handleExpandCollapsed,
       handleSelectLine,
       handleCopyRow,
       handleSelectRow,
@@ -1903,11 +2293,20 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     ]
   );
 
+  const projectedActiveCell = useMemo<ActivePaneCell | null>(() => {
+    if (!activeCell) return null;
+    const projIdx = findProjectedIndexForOriginalLine(displayRows, activeCell.rowIndex);
+    if (projIdx < 0) return null;
+    const row = displayRows[projIdx];
+    if (!row || row.kind !== "line" || row.index !== activeCell.rowIndex) return null;
+    return { ...activeCell, rowIndex: projIdx };
+  }, [activeCell, displayRows]);
+
   const renderInlineOverlay = useCallback(
     (helpers: VirtualOverlayHelpers) => (
       <InlinePaneOverlay
         helpers={helpers}
-        activeCell={activeCell}
+        activeCell={projectedActiveCell}
         leftDoc={leftDoc}
         rightDoc={rightDoc}
         readOnly={Boolean(session.readOnly)}
@@ -1916,6 +2315,9 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         wordWrap={wordWrap}
         tabWidth={tabWidth}
         grammar={activeGrammar}
+        layout={effectiveLayout}
+        showLineNumbers={displaySettings.showLineNumbers}
+        fontFamily={displaySettings.fontFamily}
         focusRequestToken={focusRequestToken}
         pendingColRef={pendingColRef}
         onActivateSide={handleActivateSide}
@@ -1933,10 +2335,11 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         onSelectionChange={(side, sel) => {
           setCharSelections((prev) => ({ ...prev, [side]: sel }));
         }}
+        onCaretChange={handleCaretChange}
       />
     ),
     [
-      activeCell,
+      projectedActiveCell,
       leftDoc,
       rightDoc,
       session.readOnly,
@@ -1945,6 +2348,9 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       wordWrap,
       tabWidth,
       activeGrammar,
+      effectiveLayout,
+      displaySettings.showLineNumbers,
+      displaySettings.fontFamily,
       focusRequestToken,
       handleActivateSide,
       handleMoveToLine,
@@ -1953,13 +2359,119 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       handleRedo,
       handleSave,
       handleEscapeEditor,
+      handleCaretChange,
     ]
   );
+
+  // Detail panels data — computed only when the details panel is open.
+  const activeOrigIndex = useMemo(() => {
+    if (activeCell) return activeCell.rowIndex;
+    if (activeRow >= 0 && activeRow < displayRows.length) {
+      return originalLineOfDisplayRow(displayRows[activeRow]);
+    }
+    return currentDiff >= 0 ? currentDiff : 0;
+  }, [activeCell, activeRow, displayRows, currentDiff]);
+
+  const detailsBundle = useMemo(() => {
+    if (!detailsOpen || !result) return null;
+    const currentRow = result.lines[activeOrigIndex] ?? null;
+    const effectiveSide = activeCell?.side ?? lastEditedSide;
+    const effectiveLine =
+      activeCell?.lineNumber ??
+      (effectiveSide === "left"
+        ? currentRow?.line_number_left ?? currentRow?.line_number_right ?? null
+        : currentRow?.line_number_right ?? currentRow?.line_number_left ?? null);
+    const effectiveCol = activeCell ? caretInfo.col : 1;
+
+    const resolvedRules = resolveCurrentRules();
+    const textDetails = computeTextDetails({
+      activeSide: effectiveSide,
+      line: effectiveLine,
+      column: effectiveCol,
+      selectionLength: activeCell ? caretInfo.selectionLength : 0,
+      leftDoc,
+      rightDoc,
+      leftLineEndings: fileMeta.left.lineEndings,
+      rightLineEndings: fileMeta.right.lineEndings,
+      leftBytes: fileMeta.left.size ?? undefined,
+      rightBytes: fileMeta.right.size ?? undefined,
+      leftEncoding: fileMeta.left.encoding,
+      rightEncoding: fileMeta.right.encoding,
+      format: activeFormat,
+      rules: resolvedRules,
+    });
+
+    const activeLineContent =
+      (effectiveSide === "left" ? currentRow?.left_content : currentRow?.right_content) ??
+      currentRow?.left_content ??
+      currentRow?.right_content ??
+      "";
+    const lineBytes = new TextEncoder().encode(activeLineContent);
+    const colByteOffset = Math.max(0, Math.min(lineBytes.byteLength - 1, (effectiveCol ?? 1) - 1));
+    const hexDetails = computeHexDetails(
+      lineBytes.byteLength > 0 ? lineBytes : fileMeta[effectiveSide].sampleBytes,
+      lineBytes.byteLength > 0 ? colByteOffset : 0
+    );
+
+    const alignmentDetails = computeAlignmentDetails({
+      row: currentRow,
+      lines: result.lines,
+      rowIndex: activeOrigIndex,
+      meta: result.meta,
+      diffOptions,
+    });
+
+    const leftFileInfo = computeFileInfo({
+      path: leftPath,
+      displayName: session.inputs.left?.displayName ?? displayName(leftPath),
+      size: fileMeta.left.size,
+      lastModified: fileMeta.left.lastModified,
+      readOnly: Boolean(session.readOnly),
+      encoding: fileMeta.left.encoding,
+      format: activeFormat,
+    });
+    const rightFileInfo = computeFileInfo({
+      path: rightPath,
+      displayName: session.inputs.right?.displayName ?? displayName(rightPath),
+      size: fileMeta.right.size,
+      lastModified: fileMeta.right.lastModified,
+      readOnly: Boolean(session.readOnly),
+      encoding: fileMeta.right.encoding,
+      format: activeFormat,
+    });
+
+    return { textDetails, hexDetails, alignmentDetails, leftFileInfo, rightFileInfo };
+  }, [
+    detailsOpen,
+    result,
+    activeOrigIndex,
+    activeCell,
+    lastEditedSide,
+    caretInfo.col,
+    caretInfo.selectionLength,
+    resolveCurrentRules,
+    leftDoc,
+    rightDoc,
+    fileMeta,
+    activeFormat,
+    diffOptions,
+    leftPath,
+    rightPath,
+    session.inputs.left?.displayName,
+    session.inputs.right?.displayName,
+    session.readOnly,
+  ]);
 
   const stats = result?.stats;
   const charWidth = fontSize * 0.62;
   const leftContentWidth = Math.ceil((rowsBundle?.maxLeftChars ?? 0) * charWidth + 80);
   const rightContentWidth = Math.ceil((rowsBundle?.maxRightChars ?? 0) * charWidth + 80);
+  const sharedContentWidth = Math.max(leftContentWidth, rightContentWidth);
+  const isDarkTheme =
+    theme === "dark" ||
+    (theme === "system" &&
+      typeof document !== "undefined" &&
+      document.documentElement.classList.contains("dark"));
 
   const liveAnnouncement =
     diffGroups.length === 0
@@ -2081,6 +2593,19 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           >
             <AlignJustify size={16} />
           </ToolButton>
+          <ToolSeparator />
+          <DisplayControls
+            settings={displaySettings}
+            effectiveLayout={effectiveLayout}
+            autoNarrowLayout={autoNarrowLayout}
+            onChange={updateDisplaySettings}
+            onSaveAsDefault={handleSaveDisplayDefaults}
+            onColumnLineChange={handleColumnLineChange}
+            formatLabel={activeFormat?.label}
+            detailsOpen={detailsOpen}
+            onToggleDetails={handleToggleDetails}
+            disabled={!leftPath || !rightPath}
+          />
           <ToolSeparator />
           <SyntaxImportanceControls
             syntaxOptions={syntaxOptions}
@@ -2308,52 +2833,106 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
             </div>
           ) : (
             <div
-              ref={gridWrapRef}
-              onWheel={handleGridWheel}
-              className="flex h-full flex-col overflow-hidden bg-bc-bg"
-              style={{ fontFamily: "var(--font-mono)" }}
+              className={
+                detailsOpen && detailsDock === "right"
+                  ? "flex h-full flex-row overflow-hidden bg-bc-bg"
+                  : "flex h-full flex-col overflow-hidden bg-bc-bg"
+              }
             >
-              <div className="flex flex-1 min-h-0 overflow-hidden">
-                <VirtualRows
-                  ref={virtualRef}
-                  rows={rows}
-                  rowHeight={lineHeight}
-                  overscan={8}
-                  variableHeight={wordWrap}
-                  measureResetKey={fontSize}
-                  renderRow={renderDiffRow}
-                  renderOverlay={renderInlineOverlay}
-                  onScrollTopChange={handleScrollTopChange}
-                  onApproximateChange={setLayoutApproximate}
-                  colCount={2}
-                  ariaLabel="Text comparison"
-                  activeIndex={activeRow}
-                  onActiveIndexChange={setActiveRow}
-                  onActivateRow={handleActivateRow}
-                  className="flex-1 overflow-auto bg-bc-bg"
-                  testId="text-compare-grid"
-                />
-              </div>
-              {!wordWrap && rows.length > 0 && (
-                <div className="flex shrink-0 border-t border-bc-border/40 bg-bc-panel/30">
-                  <div
-                    ref={leftHScrollRef}
-                    data-testid="left-hscroll"
-                    onScroll={(e) => handleHorizontalBarScroll("left", e)}
-                    className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden h-3"
-                  >
-                    <div style={{ width: leftContentWidth, height: 1 }} />
-                  </div>
-                  <div className="w-12 shrink-0 border-x border-bc-border/40" />
-                  <div
-                    ref={rightHScrollRef}
-                    data-testid="right-hscroll"
-                    onScroll={(e) => handleHorizontalBarScroll("right", e)}
-                    className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden h-3"
-                  >
-                    <div style={{ width: rightContentWidth, height: 1 }} />
-                  </div>
+              <div
+                ref={gridWrapRef}
+                onWheel={handleGridWheel}
+                data-effective-layout={effectiveLayout}
+                className="flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden bg-bc-bg"
+                style={{ fontFamily: displaySettings.fontFamily }}
+              >
+                <div className="flex flex-1 min-h-0 overflow-hidden">
+                  <VirtualRows
+                    ref={virtualRef}
+                    rows={rows}
+                    rowHeight={effectiveLayout === "over-under" ? lineHeight * 2 : lineHeight}
+                    overscan={8}
+                    variableHeight={wordWrap}
+                    measureResetKey={`${fontSize}:${displaySettings.extraLineSpacing}:${effectiveLayout}:${displaySettings.visibility}`}
+                    renderRow={renderDiffRow}
+                    renderOverlay={renderInlineOverlay}
+                    onRangeChange={handleVisibleRangeChange}
+                    onScrollTopChange={handleScrollTopChange}
+                    onApproximateChange={setLayoutApproximate}
+                    colCount={2}
+                    ariaLabel="Text comparison"
+                    activeIndex={activeRow}
+                    onActiveIndexChange={setActiveRow}
+                    onActivateRow={handleActivateRow}
+                    className="flex-1 overflow-auto bg-bc-bg"
+                    testId="text-compare-grid"
+                  />
+                  <OverviewMap
+                    lines={result.lines}
+                    totalRows={rows.length}
+                    visibleStart={visibleRange.start}
+                    visibleEnd={visibleRange.end}
+                    minLines={displaySettings.minimapThreshold}
+                    showUnimportant={displaySettings.showUnimportant}
+                    showMoved={displaySettings.showMoved}
+                    themeKey={isDarkTheme ? "dark" : "light"}
+                    onJumpToFraction={handleOverviewJump}
+                  />
                 </div>
+                {!wordWrap && rows.length > 0 && (
+                  isSharedOverUnderHScroll ? (
+                    <div className="flex shrink-0 border-t border-bc-border/40 bg-bc-panel/30">
+                      <div
+                        ref={sharedHScrollRef}
+                        data-testid="shared-hscroll"
+                        onScroll={(e) => handleHorizontalBarScroll("both", e)}
+                        className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden h-3"
+                      >
+                        <div style={{ width: sharedContentWidth, height: 1 }} />
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex shrink-0 border-t border-bc-border/40 bg-bc-panel/30">
+                      <div
+                        ref={leftHScrollRef}
+                        data-testid="left-hscroll"
+                        onScroll={(e) => handleHorizontalBarScroll("left", e)}
+                        className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden h-3"
+                      >
+                        <div style={{ width: leftContentWidth, height: 1 }} />
+                      </div>
+                      <div className="w-12 shrink-0 border-x border-bc-border/40" />
+                      <div
+                        ref={rightHScrollRef}
+                        data-testid="right-hscroll"
+                        onScroll={(e) => handleHorizontalBarScroll("right", e)}
+                        className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden h-3"
+                      >
+                        <div style={{ width: rightContentWidth, height: 1 }} />
+                      </div>
+                    </div>
+                  )
+                )}
+              </div>
+
+              {detailsOpen && detailsBundle && (
+                <DetailsPanel
+                  open={detailsOpen}
+                  dock={detailsDock}
+                  onChangeDock={handleChangeDetailsDock}
+                  onClose={handleToggleDetails}
+                  activeTab={detailsTab}
+                  onChangeTab={setDetailsTab}
+                  textDetails={detailsBundle.textDetails}
+                  hexDetails={detailsBundle.hexDetails}
+                  alignmentDetails={detailsBundle.alignmentDetails}
+                  leftFileInfo={detailsBundle.leftFileInfo}
+                  rightFileInfo={detailsBundle.rightFileInfo}
+                  grammarId={effectiveGrammarId}
+                  leftDoc={leftDoc}
+                  rightDoc={rightDoc}
+                  dark={isDarkTheme}
+                />
               )}
             </div>
           )}
