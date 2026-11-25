@@ -170,6 +170,7 @@ const loadTextView = () => import("@/views/TextCompareView");
 const loadMergeView = () => import("@/views/TextMergeView");
 const loadHexView = () => import("@/views/HexCompareView");
 const loadPictureView = () => import("@/views/PictureCompareView");
+const loadPatchView = () => import("@/views/PatchView");
 const loadFormatPreviewView = () => import("@/views/FormatPreviewView");
 
 export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
@@ -273,7 +274,7 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
   {
     kind: "patch",
     label: "Patch View",
-    description: "Inspect unified diff and patch files",
+    description: "Inspect and apply unified diff and patch files",
     icon: "FileDiff",
     color: "text-bc-diff",
     showOnHome: false,
@@ -284,7 +285,7 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
     ],
     validate: (ctx) => validateFileOnly(ctx, "Patch View", { rejectBinary: true }),
     accepts: (ctx) => validateFileOnly(ctx, "Patch View", { rejectBinary: true }).ok,
-    load: loadFormatPreviewView,
+    load: loadPatchView,
   },
   {
     kind: "archive",
