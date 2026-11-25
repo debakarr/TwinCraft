@@ -140,10 +140,13 @@ function validatePictureInputs(ctx: ViewResolveContext): ViewAcceptResult {
   const base = validateFileOnly(ctx, "Picture Compare");
   if (!base.ok) return base;
   const fmts = Object.values(ctx.formats).filter(Boolean);
-  if (fmts.length > 0 && !fmts.some((f) => f!.view === "picture")) {
+  const hasSvg = presentInputs(ctx).some((inp) =>
+    /\.svg$/i.test(inp.displayName || inp.path)
+  );
+  if (fmts.length > 0 && !fmts.some((f) => f!.view === "picture") && !hasSvg) {
     return {
       ok: false,
-      reason: "Picture Compare requires image inputs (PNG, JPEG, GIF, WebP, BMP, TIFF).",
+      reason: "Picture Compare requires image inputs (PNG, JPEG, GIF, WebP, BMP, TIFF, SVG).",
     };
   }
   return { ok: true };
@@ -166,6 +169,7 @@ const loadFolderView = () => import("@/views/FolderCompareView");
 const loadTextView = () => import("@/views/TextCompareView");
 const loadMergeView = () => import("@/views/TextMergeView");
 const loadHexView = () => import("@/views/HexCompareView");
+const loadPictureView = () => import("@/views/PictureCompareView");
 const loadFormatPreviewView = () => import("@/views/FormatPreviewView");
 
 export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
@@ -264,7 +268,7 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
     ],
     validate: validatePictureInputs,
     accepts: (ctx) => validatePictureInputs(ctx).ok,
-    load: loadFormatPreviewView,
+    load: loadPictureView,
   },
   {
     kind: "patch",

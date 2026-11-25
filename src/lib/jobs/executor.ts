@@ -18,6 +18,8 @@ import {
   diffHexSources,
   type HexSource,
 } from "@/lib/hex";
+import { computePictureDiffAsync, type PixelBufferView } from "@/lib/picture/diff";
+import type { PictureDiffJobInputData, PictureDiffPayload } from "@/lib/picture/types";
 import {
   CancelledError,
   UnsupportedJobError,
@@ -158,6 +160,24 @@ export async function executeJob<K extends JobKind>(
         onProgress,
         timeoutMs: payload.timeoutMs,
       });
+      checkCancelled();
+      return result as JobResultMap[K];
+    }
+    case "picture-diff": {
+      const payload = request.payload as PictureDiffPayload;
+      const toView = (s: PictureDiffJobInputData): PixelBufferView => ({
+        width: s.width,
+        height: s.height,
+        data: new Uint8ClampedArray(s.buffer),
+        downscaled: s.downscaled,
+        scaleFactor: s.scaleFactor,
+      });
+      const result = await computePictureDiffAsync(
+        toView(payload.left),
+        toView(payload.right),
+        payload.options,
+        { checkCancelled, onProgress }
+      );
       checkCancelled();
       return result as JobResultMap[K];
     }
