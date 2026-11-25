@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo, useId } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import { EditorPane, type EditorPaneHandle } from "@/components/editor";
 import {
   buildMergeRows,
   MergeRowView,
@@ -10,16 +11,45 @@ import {
   type VirtualRowsHandle,
 } from "@/components/virtual";
 import { reloadFromDisk, resolveSegment, saveTextToFile } from "@/lib/api";
-import { mergedText } from "@/lib/merge3";
+import { getGrammar } from "@/lib/compare";
+import { getFormat, resolveFormat } from "@/lib/formats";
 import { isWorkerCrashedError, startMerge3Job, useJobRunner } from "@/lib/jobs";
 import { useUnsavedGuard } from "@/lib/useUnsavedGuard";
 import { aliveOrEmpty, deadDisplayNames, displayName } from "@/lib/fileStore";
 import { makeSessionInput, type ViewProps } from "@/lib/views";
 import { assertSessionUnlocked, registerTabSaveHandler } from "@/lib/sessions";
+import {
+  applySegmentTakeToDoc,
+  buildInitialMergeOutput,
+  buildMergeOutputDecorations,
+  countDocLines,
+  digestDoc,
+  isDocDirty,
+  remapSegmentRanges,
+  UndoStack,
+  type DocDigest,
+  type MergeSegmentRange,
+  type TextChange,
+} from "@/lib/editor";
 import { useAppStore } from "@/stores/appStore";
 import type { MergeResult, MergeSegment } from "@/types";
-import { ChevronUp, ChevronDown, Save, WrapText } from "lucide-react";
+import {
+  ChevronUp,
+  ChevronDown,
+  Save,
+  WrapText,
+  Undo2,
+  Redo2,
+  GitMerge,
+  AlertTriangle,
+} from "lucide-react";
 import { clsx } from "clsx";
+
+interface MergeUndoMeta {
+  segments: MergeSegment[];
+  ranges: MergeSegmentRange[];
+  conflictCount: number;
+}
 
 export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const fontSize = useAppStore((s) => s.fontSize);
@@ -38,6 +68,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   );
   const sessionKey = useId();
   const job = useJobRunner();
+  const jobTrack = job.track;
   const [result, setResult] = useState<MergeResult | null>(null);
   const resultRef = useRef<MergeResult | null>(null);
   resultRef.current = result;
@@ -47,10 +78,41 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const [activeRow, setActiveRow] = useState(-1);
   const [wordWrap, setWordWrap] = useState(() => Boolean(session.options?.wordWrap));
   const [layoutApproximate, setLayoutApproximate] = useState(false);
-  // Manual resolutions live only in memory until saved.
+  const [forceMarkers, setForceMarkers] = useState(false);
+  const forceMarkersRef = useRef(false);
+  forceMarkersRef.current = forceMarkers;
+
+  // Authoritative editable output document, dynamic segment ranges, and unified undo/redo stack.
+  const [outputDoc, setOutputDoc] = useState("");
+  const outputDocRef = useRef("");
+  outputDocRef.current = outputDoc;
+  const [outputDocKey, setOutputDocKey] = useState(0);
+  const [segmentRanges, setSegmentRanges] = useState<MergeSegmentRange[]>([]);
+  const segmentRangesRef = useRef<MergeSegmentRange[]>([]);
+  segmentRangesRef.current = segmentRanges;
+  const savedOutputDigestRef = useRef<DocDigest | null>(null);
+  const mergeUndoRef = useRef<UndoStack<MergeUndoMeta>>(new UndoStack());
+  const [, setHistoryTick] = useState(0);
+
+  // Manual resolutions and output edits live only in memory until saved.
   const [dirty, setDirty] = useState(false);
   const confirmDiscard = useUnsavedGuard(dirty);
   const virtualRef = useRef<VirtualRowsHandle>(null);
+  const outputEditorRef = useRef<EditorPaneHandle>(null);
+
+  const activeFormat = useMemo(() => {
+    if (session.formatId) {
+      const found = getFormat(session.formatId);
+      if (found) return found;
+    }
+    const name = session.inputs.right?.displayName ?? session.inputs.left?.displayName ?? "";
+    return name ? resolveFormat({ path: name }) : getFormat("text.plain");
+  }, [session.formatId, session.inputs.right?.displayName, session.inputs.left?.displayName]);
+  const activeGrammar = useMemo(
+    () => (activeFormat?.grammarId ? getGrammar(activeFormat.grammarId) : undefined),
+    [activeFormat?.grammarId]
+  );
+  const tabWidth = activeFormat?.tabWidth ?? 4;
 
   const lineHeight = fontSize * 1.5;
 
@@ -59,6 +121,24 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
     [result, lineHeight]
   );
   const rows = mergeBundle?.rows ?? [];
+
+  const outputDecorations = useMemo(
+    () => buildMergeOutputDecorations(segmentRanges, currentConflict >= 0 ? currentConflict : undefined),
+    [segmentRanges, currentConflict]
+  );
+
+  const initializeOutputFromResult = useCallback((r: MergeResult, markers: boolean) => {
+    const initial = buildInitialMergeOutput(r, markers);
+    outputDocRef.current = initial.doc;
+    segmentRangesRef.current = initial.ranges;
+    savedOutputDigestRef.current = digestDoc(initial.doc);
+    mergeUndoRef.current.clear();
+    setHistoryTick((t) => t + 1);
+    setOutputDoc(initial.doc);
+    setSegmentRanges(initial.ranges);
+    setOutputDocKey((k) => k + 1);
+    setDirty(false);
+  }, []);
 
   const runMerge = useCallback(
     async (force = false) => {
@@ -73,10 +153,10 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
         bypassCache: force,
       });
       try {
-        const r = await job.track(handle, resultRef.current !== null);
+        const r = await jobTrack(handle, resultRef.current !== null);
         if (!r) return; // Cancelled or superseded; keep previous merge result visible.
         setResult(r);
-        setDirty(false);
+        initializeOutputFromResult(r, forceMarkersRef.current);
         const firstConflict = r.segments.findIndex((s) => !s.resolved);
         setCurrentConflict(firstConflict);
         setActiveRow(r.segments.length > 0 ? 0 : -1);
@@ -89,7 +169,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
         }
       }
     },
-    [basePath, leftPath, rightPath, sessionKey, job.track]
+    [basePath, leftPath, rightPath, sessionKey, jobTrack, initializeOutputFromResult]
   );
 
   useEffect(() => {
@@ -123,6 +203,46 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
     });
   }, [onUpdateSession]);
 
+  const toggleForceMarkers = useCallback(() => {
+    const current = resultRef.current;
+    if (!current) {
+      setForceMarkers((v) => !v);
+      return;
+    }
+    const nextMarkers = !forceMarkersRef.current;
+    // Rebuild unresolved conflict ranges with/without marker text as one undoable edit.
+    const next = buildInitialMergeOutput(current, nextMarkers);
+    const prevDoc = outputDocRef.current;
+    const prevMeta: MergeUndoMeta = {
+      segments: current.segments,
+      ranges: segmentRangesRef.current,
+      conflictCount: current.conflict_count,
+    };
+    const nextMeta: MergeUndoMeta = {
+      segments: current.segments,
+      ranges: next.ranges,
+      conflictCount: current.conflict_count,
+    };
+    const change: TextChange = { from: 0, to: prevDoc.length, insert: next.doc };
+    mergeUndoRef.current.record({
+      change,
+      deleted: prevDoc,
+      selectionBefore: { anchor: 0, head: 0 },
+      selectionAfter: { anchor: 0, head: 0 },
+      coalescable: false,
+      metaBefore: prevMeta,
+      metaAfter: nextMeta,
+    });
+    setHistoryTick((t) => t + 1);
+    outputDocRef.current = next.doc;
+    segmentRangesRef.current = next.ranges;
+    setForceMarkers(nextMarkers);
+    setOutputDoc(next.doc);
+    setSegmentRanges(next.ranges);
+    outputEditorRef.current?.applyExternalChange(change, next.doc, { anchor: 0, head: 0 }, false);
+    setDirty(isDocDirty(next.doc, savedOutputDigestRef.current));
+  }, []);
+
   const conflictSegIdxs = useMemo(() => {
     if (!result) return [];
     return result.segments.map((s, i) => (!s.resolved ? i : -1)).filter((i) => i >= 0);
@@ -145,41 +265,277 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
         setActiveRow(rowIdx);
         virtualRef.current?.scrollToIndex(rowIdx, "center");
       }
+      const segRange = segmentRangesRef.current.find((r) => r.segIdx === idx);
+      if (segRange) {
+        outputEditorRef.current?.scrollToLine(segRange.startLine + 1);
+      }
     },
     [conflictSegIdxs, currentConflict, mergeBundle]
   );
+
+  // Manual edit inside the Output EditorPane: remap segment ranges & record in unified undo stack.
+  const handleOutputDocChange = useCallback(
+    (nextDoc: string, change?: TextChange) => {
+      const current = resultRef.current;
+      const prevDoc = outputDocRef.current;
+      const effectiveChange: TextChange = change ?? {
+        from: 0,
+        to: prevDoc.length,
+        insert: nextDoc,
+      };
+      const prevRanges = segmentRangesRef.current;
+      const nextRanges = remapSegmentRanges(prevRanges, prevDoc, effectiveChange);
+
+      if (current) {
+        const metaBefore: MergeUndoMeta = {
+          segments: current.segments,
+          ranges: prevRanges,
+          conflictCount: current.conflict_count,
+        };
+        const metaAfter: MergeUndoMeta = {
+          segments: current.segments,
+          ranges: nextRanges,
+          conflictCount: current.conflict_count,
+        };
+        mergeUndoRef.current.record({
+          change: effectiveChange,
+          deleted: prevDoc.slice(effectiveChange.from, effectiveChange.to),
+          selectionBefore: { anchor: effectiveChange.from, head: effectiveChange.from },
+          selectionAfter: {
+            anchor: effectiveChange.from + effectiveChange.insert.length,
+            head: effectiveChange.from + effectiveChange.insert.length,
+          },
+          coalescable: false,
+          metaBefore,
+          metaAfter,
+        });
+        setHistoryTick((t) => t + 1);
+      }
+
+      outputDocRef.current = nextDoc;
+      segmentRangesRef.current = nextRanges;
+      setOutputDoc(nextDoc);
+      setSegmentRanges(nextRanges);
+      setResult((prev) =>
+        prev ? { ...prev, total_output_lines: countDocLines(nextDoc) } : prev
+      );
+      setDirty(isDocDirty(nextDoc, savedOutputDigestRef.current));
+    },
+    []
+  );
+
+  const handleMergeUndo = useCallback((): boolean => {
+    const current = resultRef.current;
+    if (!current) return false;
+    try {
+      assertSessionUnlocked(session.readOnly);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      return false;
+    }
+    const undone = mergeUndoRef.current.undo(outputDocRef.current);
+    if (!undone) return false;
+
+    setHistoryTick((t) => t + 1);
+    outputDocRef.current = undone.doc;
+    setOutputDoc(undone.doc);
+    outputEditorRef.current?.applyExternalChange(
+      undone.change,
+      undone.doc,
+      undone.selection,
+      false
+    );
+
+    if (undone.meta) {
+      segmentRangesRef.current = undone.meta.ranges;
+      setSegmentRanges(undone.meta.ranges);
+      setResult({
+        ...current,
+        segments: undone.meta.segments,
+        conflict_count: undone.meta.conflictCount,
+        total_output_lines: countDocLines(undone.doc),
+      });
+      const firstUnresolved = undone.meta.segments.findIndex((s) => !s.resolved);
+      setCurrentConflict(firstUnresolved);
+    } else {
+      setResult({ ...current, total_output_lines: countDocLines(undone.doc) });
+    }
+    setDirty(isDocDirty(undone.doc, savedOutputDigestRef.current));
+    setStatusMsg("Undid merge output edit.");
+    return true;
+  }, [session.readOnly]);
+
+  const handleMergeRedo = useCallback((): boolean => {
+    const current = resultRef.current;
+    if (!current) return false;
+    try {
+      assertSessionUnlocked(session.readOnly);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      return false;
+    }
+    const redone = mergeUndoRef.current.redo(outputDocRef.current);
+    if (!redone) return false;
+
+    setHistoryTick((t) => t + 1);
+    outputDocRef.current = redone.doc;
+    setOutputDoc(redone.doc);
+    outputEditorRef.current?.applyExternalChange(
+      redone.change,
+      redone.doc,
+      redone.selection,
+      false
+    );
+
+    if (redone.meta) {
+      segmentRangesRef.current = redone.meta.ranges;
+      setSegmentRanges(redone.meta.ranges);
+      setResult({
+        ...current,
+        segments: redone.meta.segments,
+        conflict_count: redone.meta.conflictCount,
+        total_output_lines: countDocLines(redone.doc),
+      });
+      const firstUnresolved = redone.meta.segments.findIndex((s) => !s.resolved);
+      setCurrentConflict(firstUnresolved);
+    } else {
+      setResult({ ...current, total_output_lines: countDocLines(redone.doc) });
+    }
+    setDirty(isDocDirty(redone.doc, savedOutputDigestRef.current));
+    setStatusMsg("Redid merge output edit.");
+    return true;
+  }, [session.readOnly]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.altKey && e.key === "ArrowDown") {
         e.preventDefault();
         goToConflict("next");
-      } else if (e.altKey && e.key === "ArrowUp") {
+        return;
+      }
+      if (e.altKey && e.key === "ArrowUp") {
         e.preventDefault();
         goToConflict("prev");
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "TEXTAREA" || target.tagName === "INPUT" || target.isContentEditable)
+      ) {
+        return;
+      }
+      const mod = e.metaKey || e.ctrlKey;
+      const lower = e.key.toLowerCase();
+      if (mod && lower === "z") {
+        e.preventDefault();
+        if (e.shiftKey) handleMergeRedo();
+        else handleMergeUndo();
+      } else if (mod && lower === "y" && !e.shiftKey) {
+        e.preventDefault();
+        handleMergeRedo();
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [goToConflict]);
+  }, [goToConflict, handleMergeUndo, handleMergeRedo]);
 
-  const applyResolution = useCallback(
-    (resolve: (seg: MergeSegment, i: number) => MergeSegment) => {
+  const applyTransactionalResolution = useCallback(
+    (targets: Array<{ segIdx: number; replacement: string[] }>) => {
       const current = resultRef.current;
-      if (!current) return;
+      if (!current || targets.length === 0) return;
       try {
         assertSessionUnlocked(session.readOnly);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
         return;
       }
-      const segments = current.segments.map(resolve);
-      const unresolved = segments.map((s, i) => (!s.resolved ? i : -1)).filter((i) => i >= 0);
+
+      const prevDoc = outputDocRef.current;
+      const prevRanges = segmentRangesRef.current;
+      const prevSegments = current.segments;
+      const prevConflictCount = current.conflict_count;
+
+      let workingDoc = prevDoc;
+      let workingRanges = prevRanges;
+      const nextSegments = prevSegments.slice();
+
+      for (const { segIdx, replacement } of targets) {
+        const applied = applySegmentTakeToDoc(
+          workingDoc,
+          workingRanges,
+          segIdx,
+          replacement,
+          current.trailing_newline
+        );
+        if (!applied) continue;
+        workingDoc = applied.doc;
+        workingRanges = applied.ranges;
+        nextSegments[segIdx] = {
+          ...nextSegments[segIdx],
+          resolved: true,
+          output: replacement,
+        };
+      }
+
+      const unresolved = nextSegments
+        .map((s, i) => (!s.resolved ? i : -1))
+        .filter((i) => i >= 0);
+
+      // Compute single minimal delta for the whole resolution batch so Undo reverts atomically.
+      let p = 0;
+      const minLen = Math.min(prevDoc.length, workingDoc.length);
+      while (p < minLen && prevDoc.charCodeAt(p) === workingDoc.charCodeAt(p)) p++;
+      let oldE = prevDoc.length;
+      let newE = workingDoc.length;
+      while (oldE > p && newE > p && prevDoc.charCodeAt(oldE - 1) === workingDoc.charCodeAt(newE - 1)) {
+        oldE--;
+        newE--;
+      }
+      const change: TextChange = {
+        from: p,
+        to: oldE,
+        insert: workingDoc.slice(p, newE),
+      };
+
+      mergeUndoRef.current.record({
+        change,
+        deleted: prevDoc.slice(change.from, change.to),
+        selectionBefore: { anchor: change.from, head: change.from },
+        selectionAfter: {
+          anchor: change.from + change.insert.length,
+          head: change.from + change.insert.length,
+        },
+        coalescable: false,
+        metaBefore: {
+          segments: prevSegments,
+          ranges: prevRanges,
+          conflictCount: prevConflictCount,
+        },
+        metaAfter: {
+          segments: nextSegments,
+          ranges: workingRanges,
+          conflictCount: unresolved.length,
+        },
+      });
+      setHistoryTick((t) => t + 1);
+
+      outputDocRef.current = workingDoc;
+      segmentRangesRef.current = workingRanges;
+      setOutputDoc(workingDoc);
+      setSegmentRanges(workingRanges);
+      outputEditorRef.current?.applyExternalChange(
+        change,
+        workingDoc,
+        { anchor: change.from + change.insert.length, head: change.from + change.insert.length },
+        false
+      );
+
       setResult({
         ...current,
-        segments,
+        segments: nextSegments,
         conflict_count: unresolved.length,
-        total_output_lines: segments.reduce((n, s) => n + s.output.length, 0),
+        total_output_lines: countDocLines(workingDoc),
       });
       if (unresolved.length > 0 && !unresolved.includes(currentConflict)) {
         setCurrentConflict(unresolved[0]);
@@ -193,53 +549,75 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
 
   const handleResolve = useCallback(
     (segIdx: number, choice: MergeResolveChoice) => {
-      applyResolution((seg, i) =>
-        i === segIdx ? { ...seg, resolved: true, output: resolveSegment(seg, choice) } : seg
-      );
+      const current = resultRef.current;
+      if (!current || !current.segments[segIdx]) return;
+      applyTransactionalResolution([
+        { segIdx, replacement: resolveSegment(current.segments[segIdx], choice) },
+      ]);
     },
-    [applyResolution]
+    [applyTransactionalResolution]
   );
 
   const handleResolveAll = useCallback(
     (choice: Extract<MergeResolveChoice, "left" | "right">) => {
-      applyResolution((seg) =>
-        seg.resolved ? seg : { ...seg, resolved: true, output: resolveSegment(seg, choice) }
-      );
+      const current = resultRef.current;
+      if (!current) return;
+      const targets: Array<{ segIdx: number; replacement: string[] }> = [];
+      current.segments.forEach((seg, i) => {
+        if (!seg.resolved) {
+          targets.push({ segIdx: i, replacement: resolveSegment(seg, choice) });
+        }
+      });
+      applyTransactionalResolution(targets);
       setStatusMsg(`All conflicts resolved with ${choice}`);
     },
-    [applyResolution]
+    [applyTransactionalResolution]
   );
 
-  const handleSave = useCallback(async (): Promise<boolean> => {
-    if (!result) return false;
-    // Unresolved conflicts have no output lines — saving now would silently
-    // delete those regions from the file.
-    if (result.conflict_count > 0) {
-      setError(`Resolve ${result.conflict_count} remaining conflict(s) before saving.`);
-      return false;
-    }
-    const content = mergedText(result);
-    const name = rightPath ? displayName(rightPath) : "merged.txt";
-    try {
-      const res = await saveTextToFile(rightPath || null, name, content, {
-        locked: Boolean(session.readOnly),
-      });
-      if (res.mode === "cancelled") return false;
-      setError(null);
-      setDirty(false);
-      setStatusMsg(
-        res.mode === "download"
-          ? `Downloaded ${name}`
-          : res.mode === "picker"
-            ? `Saved to ${res.key ? displayName(res.key) : name}`
-            : `Saved ${name}`
-      );
-      return true;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      return false;
-    }
-  }, [result, rightPath, session.readOnly]);
+  const performSave = useCallback(
+    async (allowUnresolved: boolean): Promise<boolean> => {
+      const current = resultRef.current;
+      if (!current) return false;
+      if (current.conflict_count > 0 && !allowUnresolved) {
+        setError(`Resolve ${current.conflict_count} remaining conflict(s) before saving.`);
+        return false;
+      }
+      if (current.conflict_count > 0 && allowUnresolved) {
+        if (
+          !window.confirm(
+            `${current.conflict_count} unresolved conflict(s) remain. Save output with conflicts anyway?`
+          )
+        ) {
+          return false;
+        }
+      }
+      const content = outputDocRef.current;
+      const name = rightPath ? displayName(rightPath) : "merged.txt";
+      try {
+        const res = await saveTextToFile(rightPath || null, name, content, {
+          locked: Boolean(session.readOnly),
+        });
+        if (res.mode === "cancelled") return false;
+        setError(null);
+        savedOutputDigestRef.current = digestDoc(content);
+        setDirty(isDocDirty(outputDocRef.current, savedOutputDigestRef.current));
+        setStatusMsg(
+          res.mode === "download"
+            ? `Downloaded ${name}`
+            : res.mode === "picker"
+              ? `Saved to ${res.key ? displayName(res.key) : name}`
+              : `Saved ${name}`
+        );
+        return true;
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return false;
+      }
+    },
+    [rightPath, session.readOnly]
+  );
+
+  const handleSave = useCallback(() => performSave(false), [performSave]);
 
   useEffect(() => {
     if (!activeTabId) return;
@@ -284,6 +662,9 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
           ? `Conflict ${activeConflictPosition + 1} of ${conflictSegIdxs.length}`
           : `${conflictSegIdxs.length} conflicts remaining`;
 
+  const canUndo = mergeUndoRef.current.canUndo();
+  const canRedo = mergeUndoRef.current.canRedo();
+
   return (
     <ComparisonShell
       type="merge"
@@ -321,6 +702,29 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
             All → Right
           </ToolButton>
           <ToolSeparator />
+          <ToolButton
+            title="Undo merge output (Ctrl+Z)"
+            onClick={() => handleMergeUndo()}
+            disabled={!canUndo || Boolean(session.readOnly)}
+          >
+            <Undo2 size={16} />
+          </ToolButton>
+          <ToolButton
+            title="Redo merge output (Ctrl+Shift+Z)"
+            onClick={() => handleMergeRedo()}
+            disabled={!canRedo || Boolean(session.readOnly)}
+          >
+            <Redo2 size={16} />
+          </ToolButton>
+          <ToolButton
+            title="Insert conflict markers in output text"
+            active={forceMarkers}
+            onClick={toggleForceMarkers}
+            disabled={!result || Boolean(session.readOnly)}
+          >
+            <GitMerge size={16} /> Markers
+          </ToolButton>
+          <ToolSeparator />
           <ToolButton title="Toggle word wrap" active={wordWrap} onClick={toggleWordWrap}>
             <WrapText size={16} />
           </ToolButton>
@@ -331,11 +735,20 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
                 ? "Resolve all conflicts before saving"
                 : "Save merged output over the Right file"
             }
-            onClick={handleSave}
+            onClick={() => void handleSave()}
             disabled={!result || result.conflict_count > 0}
           >
-            <Save size={16} /> Save Output
+            <Save size={16} /> Save Output{dirty ? " •" : ""}
           </ToolButton>
+          {result && result.conflict_count > 0 && (
+            <ToolButton
+              title="Save output despite unresolved conflicts"
+              onClick={() => void performSave(true)}
+              disabled={Boolean(session.readOnly)}
+            >
+              <AlertTriangle size={14} className="text-amber-500" /> Save with conflicts
+            </ToolButton>
+          )}
         </>
       }
       footer={
@@ -387,7 +800,10 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
                 <div className="w-1/4 px-2 py-1 border-l border-bc-border/40">Right</div>
                 <div className="flex-1 px-2 py-1 border-l border-bc-border/40">Output</div>
               </div>
-              <div className="flex-1 min-h-0 overflow-hidden" style={{ fontFamily: "var(--font-mono)" }}>
+              <div
+                className="flex-[3] min-h-[220px] overflow-hidden"
+                style={{ fontFamily: "var(--font-mono)" }}
+              >
                 <VirtualRows
                   ref={virtualRef}
                   rows={rows}
@@ -403,6 +819,38 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
                   onActiveIndexChange={setActiveRow}
                   testId="text-merge-grid"
                 />
+              </div>
+              <div className="flex flex-[2] min-h-[160px] flex-col border-t border-bc-border overflow-hidden">
+                <div className="flex items-center justify-between border-b border-bc-border/60 bg-bc-panel px-2.5 py-1 text-xs text-bc-text-muted shrink-0">
+                  <span className="font-semibold uppercase tracking-wide">
+                    Merged Output {session.readOnly ? "(Read-only)" : "(Editable)"}
+                    {dirty ? " •" : ""}
+                  </span>
+                  <span>
+                    {countDocLines(outputDoc)} lines{forceMarkers ? " · Conflict markers in text" : ""}
+                  </span>
+                </div>
+                <div className="flex-1 min-h-0 overflow-hidden">
+                  <EditorPane
+                    key={outputDocKey}
+                    ref={outputEditorRef}
+                    side="output"
+                    initialDoc={outputDoc}
+                    readOnly={Boolean(session.readOnly)}
+                    lineNumbers
+                    wordWrap={wordWrap}
+                    fontSize={fontSize}
+                    decorations={outputDecorations}
+                    tabWidth={tabWidth}
+                    grammar={activeGrammar}
+                    ariaLabel="Merge output editor"
+                    testId="merge-output-editor"
+                    onChange={handleOutputDocChange}
+                    onUndoRequest={handleMergeUndo}
+                    onRedoRequest={handleMergeRedo}
+                    onSaveShortcut={() => void handleSave()}
+                  />
+                </div>
               </div>
             </div>
           )}

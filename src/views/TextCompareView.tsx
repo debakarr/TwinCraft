@@ -6,6 +6,7 @@ import {
   type LineRangeSelection,
 } from "@/components/DiffStrategyControls";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import { InlinePaneOverlay, type ActivePaneCell } from "@/components/editor";
 import {
   buildDiffGroups,
   buildRowsWithMetrics,
@@ -13,25 +14,58 @@ import {
   findDiffGroupIndex,
   VirtualRows,
   type TextRow,
+  type VirtualOverlayHelpers,
   type VirtualRowsHandle,
 } from "@/components/virtual";
 import { saveTextToFile, reloadFromDisk } from "@/lib/api";
 import type { DiffOptions } from "@/lib/diff";
-import { isWorkerCrashedError, startTextCompareJob, useJobRunner } from "@/lib/jobs";
+import {
+  createDebouncedJobScheduler,
+  DEBOUNCE_TEXT_MS,
+  isCancelledError,
+  isWorkerCrashedError,
+  startTextCompareJob,
+  useJobRunner,
+  type DebouncedJobScheduler,
+  type TextCompareJobOutput,
+} from "@/lib/jobs";
 import { useUnsavedGuard } from "@/lib/useUnsavedGuard";
-import { copyBlock, copyAll, type CopyDirection } from "@/lib/textOps";
-import { aliveOrEmpty, deadDisplayNames, displayName, getStoredFile } from "@/lib/fileStore";
+import { copyAll, type CopyDirection } from "@/lib/textOps";
+import {
+  aliveOrEmpty,
+  deadDisplayNames,
+  displayName,
+  getStoredEntry,
+  getStoredFile,
+} from "@/lib/fileStore";
 import {
   DEFAULT_RULES,
   fromTextOptions,
+  getGrammar,
   mergeRules,
   toTextOptions,
 } from "@/lib/compare";
 import { getFormat, isBinarySample, resolveFormat, rulesFor } from "@/lib/formats";
 import { createSession, makeSessionInput, type ViewProps } from "@/lib/views";
 import { assertSessionUnlocked, registerTabSaveHandler } from "@/lib/sessions";
+import {
+  computeCopyAllTransaction,
+  computeCopyTransaction,
+  computeLineStarts,
+  digestDoc,
+  findRowForSideLine,
+  hasExternalFileChange,
+  isDocDirty,
+  offsetToLineCol,
+  reconstructSideText,
+  UndoStack,
+  type DocDigest,
+  type EditorSelection,
+  type FileStatSnapshot,
+  type TextChange,
+} from "@/lib/editor";
 import { useAppStore } from "@/stores/appStore";
-import type { CompareResult, TextCompareOptions } from "@/types";
+import type { CompareResult, DiffLine, TextCompareOptions } from "@/types";
 import {
   ChevronUp,
   ChevronDown,
@@ -46,6 +80,9 @@ import {
   AlignJustify,
   Binary,
   Link2,
+  Undo2,
+  Redo2,
+  RefreshCw,
 } from "lucide-react";
 
 async function fileIsBinary(key: string): Promise<boolean> {
@@ -53,6 +90,96 @@ async function fileIsBinary(key: string): Promise<boolean> {
   if (!file) return false;
   const buf = await file.slice(0, 8192).arrayBuffer();
   return isBinarySample(new Uint8Array(buf));
+}
+
+function snapshotFileStat(key: string): FileStatSnapshot | null {
+  const file = getStoredFile(key);
+  if (!file) return null;
+  return { size: file.size, lastModified: file.lastModified ?? 0 };
+}
+
+async function statStoredFileSilently(key: string): Promise<FileStatSnapshot | null> {
+  if (!key) return null;
+  const entry = getStoredEntry(key);
+  if (!entry || entry.kind !== "file" || !entry.handle) return null;
+  try {
+    const h = entry.handle as unknown as {
+      queryPermission?: (d: { mode: "read" }) => Promise<string>;
+      getFile: () => Promise<File>;
+    };
+    if (typeof h.queryPermission === "function") {
+      if ((await h.queryPermission({ mode: "read" })) !== "granted") return null;
+    }
+    const file = await h.getFile();
+    return { size: file.size, lastModified: file.lastModified ?? 0 };
+  } catch {
+    return null;
+  }
+}
+
+function applyOptimisticLineEdit(
+  prev: CompareResult,
+  side: "left" | "right",
+  rowIndex: number,
+  lineNumber: number,
+  oldLine: string,
+  newText: string
+): CompareResult {
+  if (rowIndex < 0 || rowIndex >= prev.lines.length) return prev;
+  const row = prev.lines[rowIndex];
+  const hasNewline = newText.includes("\n") || oldLine.includes("\n");
+
+  if (!hasNewline) {
+    const nextLines = prev.lines.slice();
+    nextLines[rowIndex] =
+      side === "left"
+        ? { ...row, left_content: newText, content: newText }
+        : { ...row, right_content: newText };
+    return { ...prev, lines: nextLines };
+  }
+
+  // Multi-line split (e.g. Enter or multi-line paste): splice optimistic rows until debounced diff reconciles.
+  const parts = newText.split("\n");
+  const insertedRows: DiffLine[] = parts.map((part, idx) => {
+    if (idx === 0) {
+      return side === "left"
+        ? { ...row, left_content: part, content: part }
+        : { ...row, right_content: part };
+    }
+    return side === "left"
+      ? {
+          line_number_left: lineNumber + idx,
+          line_number_right: null,
+          left_content: part,
+          right_content: null,
+          content: part,
+          change_type: "deleted",
+          inline_diffs: [],
+        }
+      : {
+          line_number_left: null,
+          line_number_right: lineNumber + idx,
+          left_content: null,
+          right_content: part,
+          content: part,
+          change_type: "inserted",
+          inline_diffs: [],
+        };
+  });
+
+  const delta = parts.length - 1;
+  const nextLines = prev.lines.slice(0, rowIndex).concat(insertedRows);
+  for (let i = rowIndex + 1; i < prev.lines.length; i++) {
+    const l = prev.lines[i];
+    if (side === "left" && l.line_number_left !== null) {
+      nextLines.push({ ...l, line_number_left: l.line_number_left + delta });
+    } else if (side === "right" && l.line_number_right !== null) {
+      nextLines.push({ ...l, line_number_right: l.line_number_right + delta });
+    } else {
+      nextLines.push(l);
+    }
+  }
+  return { ...prev, lines: nextLines };
 }
 
 export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps) {
@@ -69,6 +196,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   const [unrestorable] = useState(() => deadDisplayNames([initialLeft, initialRight]));
   const sessionKey = useId();
   const job = useJobRunner();
+  const jobTrack = job.track;
   const [result, setResult] = useState<CompareResult | null>(null);
   const resultRef = useRef<CompareResult | null>(null);
   resultRef.current = result;
@@ -85,6 +213,40 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   const [linkHScroll, setLinkHScroll] = useState(false);
   const [layoutApproximate, setLayoutApproximate] = useState(false);
 
+  // Authoritative in-memory documents, per-pane undo stacks, dirty hashes, and live re-diff state.
+  const [leftDoc, setLeftDoc] = useState("");
+  const [rightDoc, setRightDoc] = useState("");
+  const leftDocRef = useRef("");
+  const rightDocRef = useRef("");
+  leftDocRef.current = leftDoc;
+  rightDocRef.current = rightDoc;
+
+  const savedDigestRef = useRef<{ left: DocDigest | null; right: DocDigest | null }>({
+    left: null,
+    right: null,
+  });
+  const fileStatRef = useRef<{ left: FileStatSnapshot | null; right: FileStatSnapshot | null }>({
+    left: null,
+    right: null,
+  });
+  const leftUndoRef = useRef<UndoStack>(new UndoStack());
+  const rightUndoRef = useRef<UndoStack>(new UndoStack());
+  const [, setHistoryTick] = useState(0);
+  const [lastEditedSide, setLastEditedSide] = useState<"left" | "right">("left");
+  const [activeCell, setActiveCell] = useState<ActivePaneCell | null>(null);
+  const activeCellRef = useRef<ActivePaneCell | null>(null);
+  activeCellRef.current = activeCell;
+  const [focusRequestToken, setFocusRequestToken] = useState(0);
+  const pendingColRef = useRef<number | null>(null);
+  const [diffStale, setDiffStale] = useState(false);
+  const [externalChangedSides, setExternalChangedSides] = useState<Array<"left" | "right">>([]);
+  const editRevisionRef = useRef(0);
+  const composingRef = useRef(false);
+  const debouncedDiffRef = useRef<DebouncedJobScheduler<TextCompareJobOutput> | null>(null);
+  if (!debouncedDiffRef.current) {
+    debouncedDiffRef.current = createDebouncedJobScheduler<TextCompareJobOutput>(DEBOUNCE_TEXT_MS);
+  }
+
   const activeFormat = useMemo(() => {
     if (session.formatId) {
       const found = getFormat(session.formatId);
@@ -93,6 +255,12 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     const name = session.inputs.left?.displayName ?? session.inputs.right?.displayName ?? "";
     return name ? resolveFormat({ path: name }) : getFormat("text.plain");
   }, [session.formatId, session.inputs.left?.displayName, session.inputs.right?.displayName]);
+
+  const activeGrammar = useMemo(
+    () => (activeFormat?.grammarId ? getGrammar(activeFormat.grammarId) : undefined),
+    [activeFormat?.grammarId]
+  );
+  const tabWidth = activeFormat?.tabWidth ?? 4;
 
   const [options, setOptions] = useState<TextCompareOptions>(() => {
     const base = activeFormat
@@ -128,6 +296,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
 
   useEffect(() => {
     return () => {
+      debouncedDiffRef.current?.cancel();
       if (scrollSaveTimerRef.current !== null) {
         clearTimeout(scrollSaveTimerRef.current);
         scrollSaveTimerRef.current = null;
@@ -141,12 +310,105 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
 
   const lineHeight = fontSize * 1.5;
 
+  const resolveCurrentRules = useCallback(() => {
+    return activeFormat
+      ? mergeRules(
+          rulesFor(activeFormat, session.rules ? { rules: session.rules } : undefined),
+          fromTextOptions(options)
+        )
+      : mergeRules(DEFAULT_RULES, session.rules, fromTextOptions(options));
+  }, [activeFormat, session.rules, options]);
+
+  const runLiveDiff = useCallback(
+    (immediate = false) => {
+      const rev = ++editRevisionRef.current;
+      const lt = leftDocRef.current;
+      const rt = rightDocRef.current;
+      const resolvedRules = resolveCurrentRules();
+
+      const startJob = () =>
+        startTextCompareJob({
+          leftText: lt,
+          rightText: rt,
+          rules: resolvedRules,
+          options: {
+            ...(activeFormat
+              ? { formatId: activeFormat.id, grammarId: activeFormat.grammarId }
+              : {}),
+            diffOptions,
+          },
+          sessionKey: `text:${sessionKey}`,
+        });
+
+      const applyDiffResult = (out: TextCompareJobOutput) => {
+        if (rev !== editRevisionRef.current) return;
+        trailingRef.current = out.trailing;
+        setResult(out.result);
+        setDiffStale(false);
+        const curCell = activeCellRef.current;
+        if (curCell) {
+          const mappedRow = findRowForSideLine(out.result.lines, curCell.side, curCell.lineNumber);
+          if (mappedRow >= 0 && mappedRow !== curCell.rowIndex) {
+            setActiveCell({ ...curCell, rowIndex: mappedRow });
+          }
+        }
+        setCurrentDiff((prev) => {
+          if (out.result.lines.length === 0) return -1;
+          if (prev >= 0 && prev < out.result.lines.length && out.result.lines[prev].change_type !== "equal") {
+            return prev;
+          }
+          return out.result.lines.findIndex((l) => l.change_type !== "equal");
+        });
+      };
+
+      const handleDiffError = (err: unknown) => {
+        if (rev !== editRevisionRef.current) return;
+        if (isCancelledError(err)) {
+          setDiffStale(true);
+          return;
+        }
+        setDiffStale(true);
+        setError(
+          isWorkerCrashedError(err)
+            ? "Comparison worker stopped unexpectedly. Click Refresh to retry."
+            : err instanceof Error
+              ? err.message
+              : String(err)
+        );
+      };
+
+      if (immediate) {
+        debouncedDiffRef.current?.cancel();
+        const handle = startJob();
+        void jobTrack(handle, resultRef.current !== null)
+          .then((out) => {
+            if (!out) {
+              if (rev === editRevisionRef.current) setDiffStale(true);
+              return;
+            }
+            applyDiffResult(out);
+          })
+          .catch(handleDiffError);
+      } else {
+        void debouncedDiffRef.current!
+          .schedule(startJob)
+          .then(applyDiffResult)
+          .catch(handleDiffError);
+      }
+    },
+    [resolveCurrentRules, activeFormat, diffOptions, sessionKey, jobTrack]
+  );
+
   const runCompare = useCallback(
     async (force = false) => {
       if (!leftPath || !rightPath) return;
+      debouncedDiffRef.current?.cancel();
+      editRevisionRef.current++;
       setError(null);
       setBinaryBlocked(false);
       setStatusMsg(null);
+      setDiffStale(false);
+      setExternalChangedSides([]);
       try {
         const [leftBin, rightBin] = await Promise.all([
           fileIsBinary(leftPath),
@@ -158,12 +420,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           setResult(null);
           return;
         }
-        const resolvedRules = activeFormat
-          ? mergeRules(
-              rulesFor(activeFormat, session.rules ? { rules: session.rules } : undefined),
-              fromTextOptions(options)
-            )
-          : mergeRules(DEFAULT_RULES, session.rules, fromTextOptions(options));
+        const resolvedRules = resolveCurrentRules();
         const handle = startTextCompareJob({
           leftKey: leftPath,
           rightKey: rightPath,
@@ -177,9 +434,27 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           sessionKey: `text:${sessionKey}`,
           bypassCache: force,
         });
-        const out = await job.track(handle, resultRef.current !== null);
+        const out = await jobTrack(handle, resultRef.current !== null);
         if (!out) return; // Cancelled or superseded; preserve existing pane.
         trailingRef.current = out.trailing;
+        const initLeft = reconstructSideText(out.result.lines, "left", out.trailing.left);
+        const initRight = reconstructSideText(out.result.lines, "right", out.trailing.right);
+        leftDocRef.current = initLeft;
+        rightDocRef.current = initRight;
+        setLeftDoc(initLeft);
+        setRightDoc(initRight);
+        savedDigestRef.current = {
+          left: digestDoc(initLeft),
+          right: digestDoc(initRight),
+        };
+        fileStatRef.current = {
+          left: snapshotFileStat(leftPath),
+          right: snapshotFileStat(rightPath),
+        };
+        leftUndoRef.current.clear();
+        rightUndoRef.current.clear();
+        setHistoryTick((t) => t + 1);
+        setActiveCell(null);
         setResult(out.result);
         setDirty({ left: false, right: false });
         const first = out.result.lines.findIndex((l) => l.change_type !== "equal");
@@ -195,12 +470,50 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         }
       }
     },
-    [leftPath, rightPath, options, diffOptions, activeFormat, session.rules, sessionKey, job.track]
+    [leftPath, rightPath, resolveCurrentRules, diffOptions, activeFormat, sessionKey, jobTrack]
   );
 
   useEffect(() => {
     if (leftPath && rightPath) void runCompare(false);
   }, [runCompare]);
+
+  // External file change detection on window focus.
+  useEffect(() => {
+    if (!leftPath || !rightPath) return;
+    const checkExternal = async () => {
+      const [lStat, rStat] = await Promise.all([
+        statStoredFileSilently(saveTargetRef.current.left ?? leftPath),
+        statStoredFileSilently(saveTargetRef.current.right ?? rightPath),
+      ]);
+      const changed: Array<"left" | "right"> = [];
+      if (hasExternalFileChange(fileStatRef.current.left, lStat)) changed.push("left");
+      if (hasExternalFileChange(fileStatRef.current.right, rStat)) changed.push("right");
+      if (changed.length > 0) {
+        setExternalChangedSides(changed);
+      }
+    };
+    const onFocus = () => {
+      void checkExternal();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [leftPath, rightPath]);
+
+  const handleReloadExternal = useCallback(async () => {
+    await Promise.all([reloadFromDisk(leftPath), reloadFromDisk(rightPath)]);
+    setExternalChangedSides([]);
+    await runCompare(true);
+  }, [leftPath, rightPath, runCompare]);
+
+  const handleKeepEditorContents = useCallback(async () => {
+    const [lStat, rStat] = await Promise.all([
+      statStoredFileSilently(saveTargetRef.current.left ?? leftPath),
+      statStoredFileSilently(saveTargetRef.current.right ?? rightPath),
+    ]);
+    if (lStat) fileStatRef.current.left = lStat;
+    if (rStat) fileStatRef.current.right = rStat;
+    setExternalChangedSides([]);
+  }, [leftPath, rightPath]);
 
   // Restore scroll position saved in `session.options.scrollTop` (e.g. after Back/Forward).
   useEffect(() => {
@@ -424,37 +737,284 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     [diffGroups, currentDiff]
   );
 
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.altKey && e.key === "ArrowDown") {
-        e.preventDefault();
-        goToDiff("next");
-      } else if (e.altKey && e.key === "ArrowUp") {
-        e.preventDefault();
-        goToDiff("prev");
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [goToDiff]);
-
-  const handleCopyRows = useCallback(
-    (dir: CopyDirection, rowIndexes: number[], msg: string) => {
-      if (!resultRef.current) return;
+  const handleCommitEdit = useCallback(
+    (
+      side: "left" | "right",
+      nextDoc: string,
+      change: TextChange,
+      selBefore: EditorSelection,
+      selAfter: EditorSelection,
+      opts: { coalescable: boolean; nextLineNumber: number; nextCol: number }
+    ) => {
       try {
         assertSessionUnlocked(session.readOnly);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
         return;
       }
-      setResult((prev) => {
-        if (!prev) return prev;
-        return copyBlock(prev.lines, rowIndexes, prev.stats, dir);
+      setError(null);
+      const prevDoc = side === "left" ? leftDocRef.current : rightDocRef.current;
+      const deleted = prevDoc.slice(change.from, change.to);
+      const stack = side === "left" ? leftUndoRef.current : rightUndoRef.current;
+      stack.record({
+        change,
+        deleted,
+        selectionBefore: selBefore,
+        selectionAfter: selAfter,
+        coalescable: opts.coalescable,
       });
-      setDirty((d) => (dir === "left-to-right" ? { ...d, right: true } : { ...d, left: true }));
-      setStatusMsg(msg);
+      setHistoryTick((t) => t + 1);
+      setLastEditedSide(side);
+
+      if (side === "left") {
+        leftDocRef.current = nextDoc;
+        setLeftDoc(nextDoc);
+        trailingRef.current.left = nextDoc.endsWith("\n");
+      } else {
+        rightDocRef.current = nextDoc;
+        setRightDoc(nextDoc);
+        trailingRef.current.right = nextDoc.endsWith("\n");
+      }
+
+      const sideDirty = isDocDirty(nextDoc, savedDigestRef.current[side]);
+      setDirty((d) => (d[side] === sideDirty ? d : { ...d, [side]: sideDirty }));
+
+      const curCell = activeCellRef.current;
+      const curResult = resultRef.current;
+      if (curResult && curCell && curCell.side === side) {
+        const lineChangedCount = deleted.includes("\n") || change.insert.includes("\n");
+        if (!lineChangedCount) {
+          // On large files (> 5k rows), skip rebuilding 100k TextRows on every single-line keystroke:
+          // the active <textarea> overlay already renders the live edited line on top of that row,
+          // and the debounced worker diff reconciles the grid cleanly.
+          if (curResult.lines.length <= 5_000) {
+            const oldRowText =
+              (side === "left"
+                ? curResult.lines[curCell.rowIndex]?.left_content
+                : curResult.lines[curCell.rowIndex]?.right_content) ?? "";
+            const nextStarts = computeLineStarts(nextDoc);
+            const lineIdx = Math.max(0, Math.min(nextStarts.length - 1, opts.nextLineNumber - 1));
+            const lineStart = nextStarts[lineIdx];
+            const lineEnd =
+              lineIdx + 1 < nextStarts.length ? nextStarts[lineIdx + 1] - 1 : nextDoc.length;
+            const updatedLine = nextDoc.slice(lineStart, lineEnd);
+            setResult((prev) =>
+              prev
+                ? applyOptimisticLineEdit(prev, side, curCell.rowIndex, curCell.lineNumber, oldRowText, updatedLine)
+                : prev
+            );
+          }
+        } else if (change.insert.includes("\n") && !deleted.includes("\n")) {
+          const oldRowText =
+            (side === "left"
+              ? curResult.lines[curCell.rowIndex]?.left_content
+              : curResult.lines[curCell.rowIndex]?.right_content) ?? "";
+          const nextStarts = computeLineStarts(nextDoc);
+          // Optimistic split so newly inserted line appears immediately at next row.
+          const oldLineIdx = Math.max(0, curCell.lineNumber - 1);
+          const lineStart = nextStarts[oldLineIdx] ?? 0;
+          const nextLineIdx = Math.min(nextStarts.length - 1, opts.nextLineNumber - 1);
+          const endOffset =
+            nextLineIdx + 1 < nextStarts.length ? nextStarts[nextLineIdx + 1] - 1 : nextDoc.length;
+          const chunk = nextDoc.slice(lineStart, endOffset);
+          setResult((prev) =>
+            prev
+              ? applyOptimisticLineEdit(prev, side, curCell.rowIndex, curCell.lineNumber, oldRowText, chunk)
+              : prev
+          );
+          const nextRowIdx = curCell.rowIndex + (opts.nextLineNumber - curCell.lineNumber);
+          setActiveCell({ side, lineNumber: opts.nextLineNumber, rowIndex: Math.max(0, nextRowIdx) });
+          setActiveRow(Math.max(0, nextRowIdx));
+        } else {
+          // Line join (Backspace/Delete across newline): update line number and let immediate/debounced diff align.
+          const nextRowIdx = Math.max(0, curCell.rowIndex + (opts.nextLineNumber - curCell.lineNumber));
+          setActiveCell({ side, lineNumber: opts.nextLineNumber, rowIndex: nextRowIdx });
+          setActiveRow(nextRowIdx);
+        }
+      }
+
+      pendingColRef.current = opts.nextCol;
+      if (!composingRef.current) {
+        runLiveDiff(false);
+      }
     },
-    [session.readOnly]
+    [session.readOnly, runLiveDiff]
+  );
+
+  const handleUndo = useCallback(
+    (side: "left" | "right") => {
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      const stack = side === "left" ? leftUndoRef.current : rightUndoRef.current;
+      const curDoc = side === "left" ? leftDocRef.current : rightDocRef.current;
+      const undone = stack.undo(curDoc);
+      if (!undone) return;
+
+      setHistoryTick((t) => t + 1);
+      setLastEditedSide(side);
+      if (side === "left") {
+        leftDocRef.current = undone.doc;
+        setLeftDoc(undone.doc);
+        trailingRef.current.left = undone.doc.endsWith("\n");
+      } else {
+        rightDocRef.current = undone.doc;
+        setRightDoc(undone.doc);
+        trailingRef.current.right = undone.doc.endsWith("\n");
+      }
+
+      const sideDirty = isDocDirty(undone.doc, savedDigestRef.current[side]);
+      setDirty((d) => ({ ...d, [side]: sideDirty }));
+
+      if (activeCellRef.current?.side === side) {
+        const lc = offsetToLineCol(computeLineStarts(undone.doc), undone.selection.head);
+        pendingColRef.current = lc.col;
+        setActiveCell((prev) =>
+          prev && prev.side === side ? { ...prev, lineNumber: lc.line } : prev
+        );
+      }
+      setStatusMsg(`Undid edit in ${side} pane.`);
+      runLiveDiff(true);
+    },
+    [session.readOnly, runLiveDiff]
+  );
+
+  const handleRedo = useCallback(
+    (side: "left" | "right") => {
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      const stack = side === "left" ? leftUndoRef.current : rightUndoRef.current;
+      const curDoc = side === "left" ? leftDocRef.current : rightDocRef.current;
+      const redone = stack.redo(curDoc);
+      if (!redone) return;
+
+      setHistoryTick((t) => t + 1);
+      setLastEditedSide(side);
+      if (side === "left") {
+        leftDocRef.current = redone.doc;
+        setLeftDoc(redone.doc);
+        trailingRef.current.left = redone.doc.endsWith("\n");
+      } else {
+        rightDocRef.current = redone.doc;
+        setRightDoc(redone.doc);
+        trailingRef.current.right = redone.doc.endsWith("\n");
+      }
+
+      const sideDirty = isDocDirty(redone.doc, savedDigestRef.current[side]);
+      setDirty((d) => ({ ...d, [side]: sideDirty }));
+
+      if (activeCellRef.current?.side === side) {
+        const lc = offsetToLineCol(computeLineStarts(redone.doc), redone.selection.head);
+        pendingColRef.current = lc.col;
+        setActiveCell((prev) =>
+          prev && prev.side === side ? { ...prev, lineNumber: lc.line } : prev
+        );
+      }
+      setStatusMsg(`Redid edit in ${side} pane.`);
+      runLiveDiff(true);
+    },
+    [session.readOnly, runLiveDiff]
+  );
+
+  const activeUndoSide: "left" | "right" = activeCell?.side ?? lastEditedSide;
+  const canUndoActive =
+    activeUndoSide === "left" ? leftUndoRef.current.canUndo() : rightUndoRef.current.canUndo();
+  const canRedoActive =
+    activeUndoSide === "left" ? leftUndoRef.current.canRedo() : rightUndoRef.current.canRedo();
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.altKey && e.key === "ArrowDown") {
+        e.preventDefault();
+        goToDiff("next");
+        return;
+      }
+      if (e.altKey && e.key === "ArrowUp") {
+        e.preventDefault();
+        goToDiff("prev");
+        return;
+      }
+      // View-level Undo/Redo when focus is not inside a text input/textarea.
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "TEXTAREA" || target.tagName === "INPUT" || target.isContentEditable)
+      ) {
+        return;
+      }
+      const mod = e.metaKey || e.ctrlKey;
+      const lower = e.key.toLowerCase();
+      if (mod && lower === "z") {
+        e.preventDefault();
+        if (e.shiftKey) handleRedo(activeUndoSide);
+        else handleUndo(activeUndoSide);
+      } else if (mod && lower === "y" && !e.shiftKey) {
+        e.preventDefault();
+        handleRedo(activeUndoSide);
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [goToDiff, handleUndo, handleRedo, activeUndoSide]);
+
+  const handleCopyRows = useCallback(
+    (dir: CopyDirection, rowIndexes: number[], msg: string) => {
+      const current = resultRef.current;
+      if (!current) return;
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      const targetSide: "left" | "right" = dir === "left-to-right" ? "right" : "left";
+      const targetDoc = targetSide === "left" ? leftDocRef.current : rightDocRef.current;
+      const tx = computeCopyTransaction(
+        current.lines,
+        rowIndexes,
+        current.stats,
+        dir,
+        targetDoc,
+        trailingRef.current[targetSide]
+      );
+      if (!tx) return;
+
+      const stack = targetSide === "left" ? leftUndoRef.current : rightUndoRef.current;
+      stack.record({
+        change: tx.change,
+        deleted: targetDoc.slice(tx.change.from, tx.change.to),
+        selectionBefore: { anchor: tx.change.from, head: tx.change.from },
+        selectionAfter: {
+          anchor: tx.change.from + tx.change.insert.length,
+          head: tx.change.from + tx.change.insert.length,
+        },
+        coalescable: false,
+      });
+      setHistoryTick((t) => t + 1);
+      setLastEditedSide(targetSide);
+
+      if (targetSide === "left") {
+        leftDocRef.current = tx.nextDoc;
+        setLeftDoc(tx.nextDoc);
+      } else {
+        rightDocRef.current = tx.nextDoc;
+        setRightDoc(tx.nextDoc);
+      }
+
+      setResult((prev) => (prev ? { ...prev, lines: tx.lines, stats: tx.stats } : prev));
+      const nextDirty = isDocDirty(tx.nextDoc, savedDigestRef.current[targetSide]);
+      setDirty((d) => ({ ...d, [targetSide]: nextDirty }));
+      setStatusMsg(msg);
+      runLiveDiff(true);
+    },
+    [session.readOnly, runLiveDiff]
   );
 
   const handleCopyRow = useCallback(
@@ -488,48 +1048,62 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
 
   const handleCopyAll = useCallback(
     (dir: CopyDirection) => {
-      if (!result) return;
+      const current = resultRef.current;
+      if (!current) return;
       try {
         assertSessionUnlocked(session.readOnly);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
         return;
       }
-      setResult((prev) => {
-        if (!prev) return prev;
-        return copyAll(prev.lines, prev.stats, dir);
-      });
-      if (dir === "left-to-right") trailingRef.current.right = trailingRef.current.left;
-      else trailingRef.current.left = trailingRef.current.right;
-      setDirty((d) => (dir === "left-to-right" ? { ...d, right: true } : { ...d, left: true }));
+      const targetSide: "left" | "right" = dir === "left-to-right" ? "right" : "left";
+      if (dirty[targetSide]) {
+        if (!window.confirm("Target pane has unsaved edits. Replace the entire pane?")) return;
+      }
+      const sourceDoc = dir === "left-to-right" ? leftDocRef.current : rightDocRef.current;
+      const targetDoc = targetSide === "left" ? leftDocRef.current : rightDocRef.current;
+      const tx = computeCopyAllTransaction(sourceDoc, targetDoc);
+      if (tx) {
+        const stack = targetSide === "left" ? leftUndoRef.current : rightUndoRef.current;
+        stack.record({
+          change: tx.change,
+          deleted: targetDoc.slice(tx.change.from, tx.change.to),
+          selectionBefore: { anchor: 0, head: 0 },
+          selectionAfter: { anchor: 0, head: 0 },
+          coalescable: false,
+        });
+        setHistoryTick((t) => t + 1);
+      }
+      setLastEditedSide(targetSide);
+
+      if (targetSide === "left") {
+        leftDocRef.current = sourceDoc;
+        setLeftDoc(sourceDoc);
+        trailingRef.current.left = trailingRef.current.right;
+      } else {
+        rightDocRef.current = sourceDoc;
+        setRightDoc(sourceDoc);
+        trailingRef.current.right = trailingRef.current.left;
+      }
+
+      setResult((prev) => (prev ? copyAll(prev.lines, prev.stats, dir) : prev));
+      const nextDirty = isDocDirty(sourceDoc, savedDigestRef.current[targetSide]);
+      setDirty((d) => ({ ...d, [targetSide]: nextDirty }));
       setStatusMsg(
         dir === "left-to-right"
           ? "Whole file copied left → right. Save right to persist."
           : "Whole file copied right → left. Save left to persist."
       );
+      runLiveDiff(true);
     },
-    [result, session.readOnly]
-  );
-
-  const reconstruct = useCallback(
-    (side: "left" | "right"): string | null => {
-      if (!result) return null;
-      const parts: string[] = [];
-      for (const line of result.lines) {
-        const c = side === "left" ? line.left_content : line.right_content;
-        if (c !== null) parts.push(c);
-      }
-      const trailing = side === "left" ? trailingRef.current.left : trailingRef.current.right;
-      return parts.join("\n") + (trailing && parts.length > 0 ? "\n" : "");
-    },
-    [result]
+    [dirty, session.readOnly, runLiveDiff]
   );
 
   const handleSave = useCallback(
     async (side: "left" | "right"): Promise<boolean> => {
       const pathKey = saveTargetRef.current[side] ?? (side === "left" ? leftPath : rightPath);
-      const content = reconstruct(side);
-      if (!pathKey || content === null) return false;
+      if (!pathKey || !resultRef.current) return false;
+      const content = side === "left" ? leftDocRef.current : rightDocRef.current;
       try {
         const name = displayName(pathKey);
         const res = await saveTextToFile(pathKey, name, content, {
@@ -538,7 +1112,14 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         if (res.mode === "cancelled") return false;
         setStatusMsg(res.mode === "download" ? `Downloaded ${name}` : `Saved ${name}`);
         if (res.key) {
-          setDirty((d) => ({ ...d, [side]: false }));
+          savedDigestRef.current[side] = digestDoc(content);
+          fileStatRef.current[side] = snapshotFileStat(res.key);
+          const currentDoc = side === "left" ? leftDocRef.current : rightDocRef.current;
+          setDirty((d) => ({
+            ...d,
+            [side]: isDocDirty(currentDoc, savedDigestRef.current[side]),
+          }));
+          setExternalChangedSides((prev) => prev.filter((s) => s !== side));
           if (res.key !== pathKey) saveTargetRef.current[side] = res.key;
         }
         return true;
@@ -547,7 +1128,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         return false;
       }
     },
-    [leftPath, rightPath, reconstruct, session.readOnly]
+    [leftPath, rightPath, session.readOnly]
   );
 
   // Sync runtime dirty state and save handler with the active tab.
@@ -569,6 +1150,60 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     setActiveRow(rowIndex);
   }, []);
 
+  const handleStartEdit = useCallback(
+    (side: "left" | "right", rowIndex: number, lineNo: number) => {
+      setActiveRow(rowIndex);
+      setLastEditedSide(side);
+      setActiveCell({ side, lineNumber: lineNo, rowIndex });
+      setFocusRequestToken((t) => t + 1);
+    },
+    []
+  );
+
+  const handleActivateSide = useCallback((side: "left" | "right") => {
+    const curResult = resultRef.current;
+    if (!curResult || curResult.lines.length === 0) return;
+    const preferredRow = activeRow >= 0 && activeRow < curResult.lines.length ? activeRow : 0;
+    const row = curResult.lines[preferredRow];
+    const directLine = side === "left" ? row.line_number_left : row.line_number_right;
+    if (directLine !== null) {
+      setLastEditedSide(side);
+      setActiveCell({ side, lineNumber: directLine, rowIndex: preferredRow });
+      setFocusRequestToken((t) => t + 1);
+      return;
+    }
+    const fallbackRow = findRowForSideLine(curResult.lines, side, 1);
+    if (fallbackRow >= 0) {
+      const ln =
+        (side === "left"
+          ? curResult.lines[fallbackRow].line_number_left
+          : curResult.lines[fallbackRow].line_number_right) ?? 1;
+      setLastEditedSide(side);
+      setActiveCell({ side, lineNumber: ln, rowIndex: fallbackRow });
+      setFocusRequestToken((t) => t + 1);
+    }
+  }, [activeRow]);
+
+  const handleMoveToLine = useCallback(
+    (side: "left" | "right", lineNumber: number, preferredCol?: number) => {
+      const curResult = resultRef.current;
+      if (!curResult) return;
+      const rowIndex = findRowForSideLine(curResult.lines, side, lineNumber);
+      if (rowIndex < 0) return;
+      if (preferredCol !== undefined) pendingColRef.current = preferredCol;
+      setActiveRow(rowIndex);
+      setActiveCell({ side, lineNumber, rowIndex });
+      virtualRef.current?.scrollToIndex(rowIndex, "nearest");
+    },
+    []
+  );
+
+  const handleEscapeEditor = useCallback(() => {
+    setActiveCell(null);
+    const gridEl = gridWrapRef.current?.querySelector<HTMLElement>('[data-testid="text-compare-grid"]');
+    gridEl?.focus();
+  }, []);
+
   const renderDiffRow = useCallback(
     (row: TextRow, index: number, meta: { isActive: boolean }) => (
       <DiffRow
@@ -586,6 +1221,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         onSelectLine={handleSelectLine}
         onCopyRow={handleCopyRow}
         onSelectRow={handleSelectRow}
+        onStartEdit={handleStartEdit}
       />
     ),
     [
@@ -598,6 +1234,57 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       handleSelectLine,
       handleCopyRow,
       handleSelectRow,
+      handleStartEdit,
+    ]
+  );
+
+  const renderInlineOverlay = useCallback(
+    (helpers: VirtualOverlayHelpers) => (
+      <InlinePaneOverlay
+        helpers={helpers}
+        activeCell={activeCell}
+        leftDoc={leftDoc}
+        rightDoc={rightDoc}
+        readOnly={Boolean(session.readOnly)}
+        fontSize={fontSize}
+        lineHeight={lineHeight}
+        wordWrap={wordWrap}
+        tabWidth={tabWidth}
+        grammar={activeGrammar}
+        focusRequestToken={focusRequestToken}
+        pendingColRef={pendingColRef}
+        onActivateSide={handleActivateSide}
+        onMoveToLine={handleMoveToLine}
+        onCommitEdit={handleCommitEdit}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
+        onSaveShortcut={(side) => {
+          void handleSave(side);
+        }}
+        onEscape={handleEscapeEditor}
+        onCompositionChange={(composing) => {
+          composingRef.current = composing;
+        }}
+      />
+    ),
+    [
+      activeCell,
+      leftDoc,
+      rightDoc,
+      session.readOnly,
+      fontSize,
+      lineHeight,
+      wordWrap,
+      tabWidth,
+      activeGrammar,
+      focusRequestToken,
+      handleActivateSide,
+      handleMoveToLine,
+      handleCommitEdit,
+      handleUndo,
+      handleRedo,
+      handleSave,
+      handleEscapeEditor,
     ]
   );
 
@@ -627,7 +1314,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       readOnly={session.readOnly}
       progress={job.visibleProgress}
       onCancel={job.cancel}
-      stale={job.stale}
+      stale={job.stale || diffStale}
       confirmLeave={confirmDiscard}
       centerActions={
         <>
@@ -676,6 +1363,21 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
             disabled={currentDiff < 0}
           >
             <ArrowLeft size={16} />
+          </ToolButton>
+          <ToolSeparator />
+          <ToolButton
+            title={`Undo ${activeUndoSide} pane (Ctrl+Z)`}
+            onClick={() => handleUndo(activeUndoSide)}
+            disabled={!canUndoActive || Boolean(session.readOnly)}
+          >
+            <Undo2 size={16} />
+          </ToolButton>
+          <ToolButton
+            title={`Redo ${activeUndoSide} pane (Ctrl+Shift+Z)`}
+            onClick={() => handleRedo(activeUndoSide)}
+            disabled={!canRedoActive || Boolean(session.readOnly)}
+          >
+            <Redo2 size={16} />
           </ToolButton>
           <ToolSeparator />
           <ToolButton title="Toggle word wrap" active={wordWrap} onClick={toggleWordWrap}>
@@ -751,6 +1453,11 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
               {result?.degraded && (
                 <span className="text-amber-600 dark:text-amber-400">Approximate diff</span>
               )}
+              {diffStale && (
+                <span data-testid="diff-stale-indicator" className="text-amber-600 dark:text-amber-400">
+                  Diff stale
+                </span>
+              )}
               {layoutApproximate && (
                 <span
                   data-testid="layout-approximate-hint"
@@ -771,6 +1478,33 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           {liveAnnouncement}
         </span>
         <RestoreBanner names={unrestorable} />
+        {externalChangedSides.length > 0 && (
+          <div
+            role="status"
+            data-testid="external-change-banner"
+            className="flex items-center justify-between gap-2 border-b border-amber-300/60 bg-amber-50 px-4 py-1.5 text-xs text-amber-900 dark:border-amber-700/40 dark:bg-amber-950/40 dark:text-amber-200"
+          >
+            <span>
+              {externalChangedSides.map((s) => (s === "left" ? displayName(leftPath) : displayName(rightPath))).join(" and ")} changed on disk.
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleReloadExternal()}
+                className="inline-flex items-center gap-1 rounded border border-amber-500/50 bg-amber-500/15 px-2 py-0.5 font-medium hover:bg-amber-500/25"
+              >
+                <RefreshCw size={12} /> Reload from disk
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleKeepEditorContents()}
+                className="rounded border border-bc-border px-2 py-0.5 hover:bg-bc-panel"
+              >
+                Keep editor contents
+              </button>
+            </div>
+          </div>
+        )}
         <div className="flex-1 overflow-hidden">
           {error && !result ? (
             <div className="flex flex-col items-center justify-center gap-3 h-full text-bc-diff p-4 text-center">
@@ -806,6 +1540,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
                   variableHeight={wordWrap}
                   measureResetKey={fontSize}
                   renderRow={renderDiffRow}
+                  renderOverlay={renderInlineOverlay}
                   onScrollTopChange={handleScrollTopChange}
                   onApproximateChange={setLayoutApproximate}
                   colCount={2}

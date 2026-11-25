@@ -177,6 +177,39 @@ body {
   background: var(--color-bc-conflict-bg-dark);
 }
 
+/* Editor diff decorations */
+.cm-diff-line-modified {
+  background: var(--color-bc-diff-bg);
+}
+.cm-diff-line-inserted {
+  background: var(--color-bc-add-bg);
+}
+.cm-diff-line-deleted {
+  background: var(--color-bc-del-bg);
+}
+.cm-diff-unimportant {
+  background: color-mix(in srgb, var(--color-bc-text-muted) 10%, transparent);
+}
+.cm-diff-inline {
+  background: var(--color-bc-inline-diff);
+  border-radius: 3px;
+}
+.cm-diff-current {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-bc-blue) 50%, transparent);
+}
+:root.dark .cm-diff-line-modified {
+  background: var(--color-bc-diff-bg-dark);
+}
+:root.dark .cm-diff-line-inserted {
+  background: var(--color-bc-add-bg-dark);
+}
+:root.dark .cm-diff-line-deleted {
+  background: var(--color-bc-del-bg-dark);
+}
+:root.dark .cm-diff-inline {
+  background: var(--color-bc-inline-diff-dark);
+}
+
 /* Connection lines gutter */
 .gutter-line {
   pointer-events: none;
