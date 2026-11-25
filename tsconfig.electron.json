@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["electron/main.mjs"]
+  "include": ["electron/main.mjs", "electron/fsIpc.mjs"]
 }

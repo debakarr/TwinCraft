@@ -2,10 +2,10 @@
  * High-level comparison job orchestration on top of `JobManager` and `ByteLruCache`.
  *
  * Implements Design A:
- * - Reads `File` -> `ArrayBuffer` on the main thread and transfers `ArrayBuffer`s
- *   to the worker (never transferring `File` objects).
- * - Streams large folder files (> 4 MiB) in 4 MiB chunks with cancellation checks
- *   between every chunk so mid-tree cancels never leak file handles.
+ * - Reads bytes through `FileSystemProvider` (`@/lib/fs`) on the main thread and
+ *   transfers `ArrayBuffer`s to the worker (never transferring `File` objects).
+ * - Streams large folder files (> 4 MiB) via `streamsEqual` in 4 MiB chunks with
+ *   `AbortSignal` cancellation so mid-tree cancels never leak file handles.
  * - Uses content hashes + `resultCacheKey` (`RULES_VERSION`) for cache identity.
  */
 import {
@@ -15,7 +15,6 @@ import {
   mergeRules,
   type ComparisonRules,
 } from "@/lib/compare";
-import { getStoredEntry, getStoredFile } from "@/lib/fileStore";
 import { getEphemeralText, isEphemeralKey } from "@/lib/search/clipboard";
 import { SEARCH_BUDGET_MS } from "@/lib/search/compile";
 import type {
@@ -24,6 +23,18 @@ import type {
   SearchResult,
   SearchSelections,
 } from "@/lib/search/types";
+import {
+  DEFAULT_CHUNK_BYTES,
+  FsError,
+  fsRegistry,
+  readStreamBytes,
+  resolvePathToBlob,
+  readStreamText,
+  streamsEqual,
+  type FileSystemProvider,
+  type FsPath,
+  type ProviderRegistry,
+} from "@/lib/fs";
 import {
   passesFolderFilters,
   resolveFolderContentMode,
@@ -54,24 +65,32 @@ import {
   type TextJobOptions,
 } from "./protocol";
 
-const FOLDER_CHUNK_BYTES = 4 * 1024 * 1024;
+const FOLDER_CHUNK_BYTES = DEFAULT_CHUNK_BYTES;
 const FOLDER_BATCH_MAX_BYTES = 16 * 1024 * 1024;
 const FOLDER_BATCH_MAX_PAIRS = 64;
 
-async function readStoredBuffer(key: string): Promise<{ buffer: ArrayBuffer; name: string; size: number }> {
-  const file = getStoredFile(key);
-  if (!file) {
-    throw new Error("Not loaded in this session. Use Browse to pick the file again.");
+function toExactArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  if (bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength && bytes.buffer instanceof ArrayBuffer) {
+    return bytes.buffer;
   }
-  try {
-    const buffer = await file.arrayBuffer();
-    return { buffer, name: file.name, size: file.size };
-  } catch (e) {
-    if ((e as { name?: string })?.name === "NotReadableError") {
-      throw new Error(`"${file.name}" changed or moved on disk. Click Refresh or pick it again.`);
-    }
-    throw e;
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
+async function readProviderBuffer(
+  key: FsPath,
+  signal?: AbortSignal,
+  registry: ProviderRegistry = fsRegistry
+): Promise<{ buffer: ArrayBuffer; name: string; size: number }> {
+  const { provider, path } = registry.resolve(key);
+  const st = await provider.stat(path, { followSymlinks: true, signal });
+  if (st.kind === "dir") {
+    throw new Error(`"${st.name}" is a folder, not a file`);
   }
+  const stream = await provider.read(path, { signal });
+  const bytes = await readStreamBytes(stream, { signal });
+  return { buffer: toExactArrayBuffer(bytes), name: st.name, size: bytes.byteLength };
 }
 
 function makeResolvedHandle<T>(id: string, value: T): JobHandle<T> {
@@ -84,8 +103,8 @@ function makeResolvedHandle<T>(id: string, value: T): JobHandle<T> {
 }
 
 export interface TextCompareJobInput {
-  leftKey?: string;
-  rightKey?: string;
+  leftKey?: FsPath;
+  rightKey?: FsPath;
   leftText?: string;
   rightText?: string;
   rules: ComparisonRules;
@@ -94,6 +113,7 @@ export interface TextCompareJobInput {
   bypassCache?: boolean;
   manager?: JobManager;
   cache?: ByteLruCache;
+  registry?: ProviderRegistry;
   inline?: boolean;
 }
 
@@ -108,13 +128,15 @@ function endsWithNewlineBytes(bytes: Uint8Array): boolean {
 }
 
 /**
- * Run a worker-backed text comparison from stored file keys or raw strings.
+ * Run a worker-backed text comparison from provider `FsPath`s or raw strings.
  * Returns a cancellable, progress-reporting `JobHandle`.
  */
 export function startTextCompareJob(input: TextCompareJobInput): JobHandle<TextCompareJobOutput> {
   const manager = input.manager ?? getJobManager();
   const cache = input.cache ?? defaultJobCache;
+  const registry = input.registry ?? fsRegistry;
   const listeners = new Set<(p: JobProgress) => void>();
+  const abortCtrl = new AbortController();
   let cancelled = false;
   let innerHandle: JobHandle<CompareResult> | null = null;
   let jobId = `text_${Date.now()}`;
@@ -156,19 +178,26 @@ export function startTextCompareJob(input: TextCompareJobInput): JobHandle<TextC
           }
           return { text, size: text.length };
         }
-        const stored = await readStoredBuffer(key);
-        return { buffer: stored.buffer, size: stored.size };
+        const loaded = await readProviderBuffer(key, abortCtrl.signal, registry);
+        return { buffer: loaded.buffer, size: loaded.size };
       };
-      const [l, r] = await Promise.all([
-        readSide(input.leftKey, leftText),
-        readSide(input.rightKey, rightText),
-      ]);
-      if (cancelled) throw new CancelledError(jobId);
-      leftBuffer = l.buffer;
-      rightBuffer = r.buffer;
-      leftText = l.text;
-      rightText = r.text;
-      totalBytes = l.size + r.size;
+      try {
+        const [l, r] = await Promise.all([
+          readSide(input.leftKey, leftText),
+          readSide(input.rightKey, rightText),
+        ]);
+        if (cancelled) throw new CancelledError(jobId);
+        leftBuffer = l.buffer;
+        rightBuffer = r.buffer;
+        leftText = l.text;
+        rightText = r.text;
+        totalBytes = l.size + r.size;
+      } catch (err) {
+        if (cancelled || (err instanceof FsError && err.code === "ECANCELED")) {
+          throw new CancelledError(jobId);
+        }
+        throw err;
+      }
     }
 
     const leftBytes = leftBuffer ? new Uint8Array(leftBuffer) : undefined;
@@ -179,13 +208,15 @@ export function startTextCompareJob(input: TextCompareJobInput): JobHandle<TextC
         leftText !== undefined
           ? leftText.endsWith("\n")
           : leftBytes
-            ? endsWithNewlineBytes(leftBytes) || decodeBytesToText(leftBytes.subarray(Math.max(0, leftBytes.byteLength - 4))).endsWith("\n")
+            ? endsWithNewlineBytes(leftBytes) ||
+              decodeBytesToText(leftBytes.subarray(Math.max(0, leftBytes.byteLength - 4))).endsWith("\n")
             : false,
       right:
         rightText !== undefined
           ? rightText.endsWith("\n")
           : rightBytes
-            ? endsWithNewlineBytes(rightBytes) || decodeBytesToText(rightBytes.subarray(Math.max(0, rightBytes.byteLength - 4))).endsWith("\n")
+            ? endsWithNewlineBytes(rightBytes) ||
+              decodeBytesToText(rightBytes.subarray(Math.max(0, rightBytes.byteLength - 4))).endsWith("\n")
             : false,
     };
 
@@ -262,6 +293,7 @@ export function startTextCompareJob(input: TextCompareJobInput): JobHandle<TextC
     promise,
     cancel() {
       cancelled = true;
+      abortCtrl.abort();
       listeners.clear();
       innerHandle?.cancel();
     },
@@ -275,9 +307,9 @@ export function startTextCompareJob(input: TextCompareJobInput): JobHandle<TextC
 }
 
 export interface Merge3JobInput {
-  baseKey?: string;
-  leftKey?: string;
-  rightKey?: string;
+  baseKey?: FsPath;
+  leftKey?: FsPath;
+  rightKey?: FsPath;
   baseText?: string;
   leftText?: string;
   rightText?: string;
@@ -287,13 +319,16 @@ export interface Merge3JobInput {
   bypassCache?: boolean;
   manager?: JobManager;
   cache?: ByteLruCache;
+  registry?: ProviderRegistry;
   inline?: boolean;
 }
 
 export function startMerge3Job(input: Merge3JobInput): JobHandle<MergeResult> {
   const manager = input.manager ?? getJobManager();
   const cache = input.cache ?? defaultJobCache;
+  const registry = input.registry ?? fsRegistry;
   const listeners = new Set<(p: JobProgress) => void>();
+  const abortCtrl = new AbortController();
   let cancelled = false;
   let innerHandle: JobHandle<MergeResult> | null = null;
   let jobId = `merge_${Date.now()}`;
@@ -319,15 +354,22 @@ export function startMerge3Job(input: Merge3JobInput): JobHandle<MergeResult> {
         throw new Error("Base, left, and right files are required.");
       }
       emitProgress({ done: 0, total: 100, phase: "reading" });
-      const [b, l, r] = await Promise.all([
-        readStoredBuffer(input.baseKey),
-        readStoredBuffer(input.leftKey),
-        readStoredBuffer(input.rightKey),
-      ]);
-      if (cancelled) throw new CancelledError(jobId);
-      baseBuffer = b.buffer;
-      leftBuffer = l.buffer;
-      rightBuffer = r.buffer;
+      try {
+        const [b, l, r] = await Promise.all([
+          readProviderBuffer(input.baseKey, abortCtrl.signal, registry),
+          readProviderBuffer(input.leftKey, abortCtrl.signal, registry),
+          readProviderBuffer(input.rightKey, abortCtrl.signal, registry),
+        ]);
+        if (cancelled) throw new CancelledError(jobId);
+        baseBuffer = b.buffer;
+        leftBuffer = l.buffer;
+        rightBuffer = r.buffer;
+      } catch (err) {
+        if (cancelled || (err instanceof FsError && err.code === "ECANCELED")) {
+          throw new CancelledError(jobId);
+        }
+        throw err;
+      }
     }
 
     const baseHash = baseBuffer ? hashBytes(new Uint8Array(baseBuffer)) : hashString(baseText ?? "");
@@ -396,6 +438,7 @@ export function startMerge3Job(input: Merge3JobInput): JobHandle<MergeResult> {
     promise,
     cancel() {
       cancelled = true;
+      abortCtrl.abort();
       listeners.clear();
       innerHandle?.cancel();
     },
@@ -409,61 +452,109 @@ export function startMerge3Job(input: Merge3JobInput): JobHandle<MergeResult> {
 }
 
 export interface FolderScanJobInput {
-  leftKey: string;
-  rightKey: string;
+  leftKey: FsPath;
+  rightKey: FsPath;
   options: FolderCompareOptions;
   sessionKey?: string;
   bypassCache?: boolean;
   manager?: JobManager;
   cache?: ByteLruCache;
+  registry?: ProviderRegistry;
   inline?: boolean;
 }
 
-async function readGitIgnores(
-  files: Map<string, File>,
-  isCancelled: () => boolean
+interface ProviderFileRef {
+  relPath: string;
+  path: FsPath;
+  size: number;
+  mtimeMs: number;
+}
+
+interface WalkedJobSide {
+  provider: FileSystemProvider;
+  files: ProviderFileRef[];
+  dirs: string[];
+  gitIgnores: Array<{ baseDir: string; path: FsPath }>;
+}
+
+async function walkSideForJob(
+  rootKey: FsPath,
+  options: FolderCompareOptions,
+  registry: ProviderRegistry,
+  signal: AbortSignal,
+  checkCancelled: () => void
+): Promise<WalkedJobSide> {
+  const { provider, path: rootPath } = registry.resolve(rootKey);
+  const rootStat = await provider.stat(rootPath, { followSymlinks: true, signal });
+  if (rootStat.kind !== "dir") {
+    throw new Error(`"${rootStat.name}" is a file, not a folder`);
+  }
+
+  const files: ProviderFileRef[] = [];
+  const dirs: string[] = [];
+  const gitIgnores: Array<{ baseDir: string; path: FsPath }> = [];
+  const respectGitIgnore = options.respect_gitignore !== false;
+  const includeSubfolders = options.include_subfolders !== false;
+
+  const visit = async (dirPath: FsPath, relPrefix: string, hiddenBranch: boolean): Promise<void> => {
+    checkCancelled();
+    const entries = await provider.list(dirPath, { signal });
+    for (const entry of entries) {
+      checkCancelled();
+      const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+      const entryHidden = hiddenBranch || entry.name.startsWith(".");
+
+      if (entry.kind === "dir") {
+        if (includeSubfolders && (!entryHidden || options.include_hidden)) {
+          if (!options.exclude_filter || passesFolderFilters(rel, { ...options, file_filter: "" })) {
+            dirs.push(rel);
+          }
+          await visit(entry.path, rel, entryHidden);
+        }
+        continue;
+      }
+
+      if (entry.kind === "file") {
+        if (respectGitIgnore && entry.name === ".gitignore") {
+          gitIgnores.push({ baseDir: relPrefix, path: entry.path });
+        }
+        if (!passesFolderFilters(rel, options)) continue;
+        let size = entry.size;
+        let mtimeMs = entry.mtimeMs;
+        if (size === undefined || mtimeMs === undefined) {
+          const st = await provider.stat(entry.path, { signal });
+          size = st.size;
+          mtimeMs = st.mtimeMs;
+        }
+        files.push({ relPath: rel, path: entry.path, size, mtimeMs });
+      }
+    }
+  };
+
+  await visit(rootPath, "", false);
+  return { provider, files, dirs, gitIgnores };
+}
+
+async function readProviderGitIgnores(
+  provider: FileSystemProvider,
+  items: Array<{ baseDir: string; path: FsPath }>,
+  signal: AbortSignal,
+  checkCancelled: () => void
 ): Promise<FolderGitIgnoreInput[]> {
   const out: FolderGitIgnoreInput[] = [];
-  for (const [relPath, file] of files) {
-    if (isCancelled()) throw new CancelledError();
-    if (relPath === ".gitignore" || relPath.endsWith("/.gitignore")) {
-      try {
-        const content = await file.text();
-        const baseDir = relPath === ".gitignore" ? "" : relPath.slice(0, -"/.gitignore".length);
-        out.push({ baseDir, content });
-      } catch {
-        // Ignore unreadable .gitignore files, matching existing behavior.
+  for (const item of items) {
+    checkCancelled();
+    try {
+      const content = await readStreamText(await provider.read(item.path, { signal }), { signal });
+      out.push({ baseDir: item.baseDir, content });
+    } catch (err) {
+      if (signal.aborted || (err instanceof FsError && err.code === "ECANCELED")) {
+        throw new CancelledError();
       }
+      // Ignore unreadable .gitignore files, matching existing behavior.
     }
   }
   return out;
-}
-
-/**
- * Stream a large binary file pair in 4 MiB chunks with cancellation checks
- * before and after every chunk so cancelling mid-file never retains handles.
- */
-async function streamBinaryEqual(
-  left: File,
-  right: File,
-  isCancelled: () => boolean
-): Promise<boolean> {
-  if (left.size !== right.size) return false;
-  for (let off = 0; off < left.size; off += FOLDER_CHUNK_BYTES) {
-    if (isCancelled()) throw new CancelledError();
-    const end = Math.min(off + FOLDER_CHUNK_BYTES, left.size);
-    const [a, b] = await Promise.all([
-      left.slice(off, end).arrayBuffer(),
-      right.slice(off, end).arrayBuffer(),
-    ]);
-    if (isCancelled()) throw new CancelledError();
-    const va = new Uint8Array(a);
-    const vb = new Uint8Array(b);
-    for (let i = 0; i < va.length; i++) {
-      if (va[i] !== vb[i]) return false;
-    }
-  }
-  return true;
 }
 
 function collectLeafStatuses(entries: FolderEntry[], out: Map<string, EntryStatus>): void {
@@ -477,19 +568,15 @@ function collectLeafStatuses(entries: FolderEntry[], out: Map<string, EntryStatu
 }
 
 /**
- * Run a worker-backed, streaming, cancellable folder scan over two stored
- * directories in `fileStore`.
- *
- * - Metadata-only scans (`content: "none"`) send zero file bytes to the worker.
- * - Binary/rules scans reuse per-pair cached verdicts (invalidated on
- *   `RULES_VERSION`, file mtime/size change, or `bypassCache`), stream multi-MB
- *   binary files in 4 MiB chunks, and batch smaller pairs in <= 16 MiB slices
- *   dispatched to workers so heavy rule tokenization never blocks the UI thread.
+ * Run a worker-backed, streaming, cancellable folder scan over two directories
+ * from any registered `FileSystemProvider`.
  */
 export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderCompareResult> {
   const manager = input.manager ?? getJobManager();
   const cache = input.cache ?? defaultJobCache;
+  const registry = input.registry ?? fsRegistry;
   const listeners = new Set<(p: JobProgress) => void>();
+  const abortCtrl = new AbortController();
   let cancelled = false;
   let activeInner: JobHandle<FolderCompareResult> | null = null;
   const jobId = `folder_${Date.now()}`;
@@ -506,49 +593,61 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
     };
     checkCancelled();
 
-    const leftEntry = getStoredEntry(input.leftKey);
-    if (!leftEntry) throw new Error("Not loaded in this session. Use Browse to pick it again.");
-    if (leftEntry.kind !== "dir") throw new Error(`"${leftEntry.name}" is a file, not a folder`);
-    const rightEntry = getStoredEntry(input.rightKey);
-    if (!rightEntry) throw new Error("Not loaded in this session. Use Browse to pick it again.");
-    if (rightEntry.kind !== "dir") throw new Error(`"${rightEntry.name}" is a file, not a folder`);
-
     emitProgress({ done: 0, total: 1, phase: "indexing" });
 
     const { options } = input;
+    let leftWalk: WalkedJobSide;
+    let rightWalk: WalkedJobSide;
+    try {
+      [leftWalk, rightWalk] = await Promise.all([
+        walkSideForJob(input.leftKey, options, registry, abortCtrl.signal, checkCancelled),
+        walkSideForJob(input.rightKey, options, registry, abortCtrl.signal, checkCancelled),
+      ]);
+    } catch (err) {
+      if (cancelled || (err instanceof FsError && err.code === "ECANCELED")) {
+        throw new CancelledError(jobId);
+      }
+      throw err;
+    }
+    checkCancelled();
+
     const mode = resolveFolderContentMode(options);
     const norm = (p: string) => (options.respect_case ? p : p.toLowerCase());
     const mergedRules = mergeRules(DEFAULT_RULES, options.rules);
 
     const leftMeta: FolderFileInput[] = [];
     const rightMeta: FolderFileInput[] = [];
-    const leftByNorm = new Map<string, { relPath: string; file: File }>();
-    const rightByNorm = new Map<string, { relPath: string; file: File }>();
+    const leftByNorm = new Map<string, ProviderFileRef>();
+    const rightByNorm = new Map<string, ProviderFileRef>();
 
-    for (const [relPath, file] of leftEntry.files) {
+    for (const f of leftWalk.files) {
       checkCancelled();
-      if (!passesFolderFilters(relPath, options)) continue;
-      leftByNorm.set(norm(relPath), { relPath, file });
-      leftMeta.push({ relPath, size: file.size, lastModified: file.lastModified ?? 0 });
+      leftByNorm.set(norm(f.relPath), f);
+      leftMeta.push({ relPath: f.relPath, size: f.size, lastModified: f.mtimeMs });
     }
-    for (const [relPath, file] of rightEntry.files) {
+    for (const f of rightWalk.files) {
       checkCancelled();
-      if (!passesFolderFilters(relPath, options)) continue;
-      rightByNorm.set(norm(relPath), { relPath, file });
-      rightMeta.push({ relPath, size: file.size, lastModified: file.lastModified ?? 0 });
+      rightByNorm.set(norm(f.relPath), f);
+      rightMeta.push({ relPath: f.relPath, size: f.size, lastModified: f.mtimeMs });
     }
 
     const respectGitIgnore = options.respect_gitignore !== false;
     const [leftGitIgnores, rightGitIgnores] = respectGitIgnore
       ? await Promise.all([
-          readGitIgnores(leftEntry.files, () => cancelled),
-          readGitIgnores(rightEntry.files, () => cancelled),
+          readProviderGitIgnores(leftWalk.provider, leftWalk.gitIgnores, abortCtrl.signal, checkCancelled),
+          readProviderGitIgnores(rightWalk.provider, rightWalk.gitIgnores, abortCtrl.signal, checkCancelled),
         ])
       : [[], []];
     checkCancelled();
 
     const precomputedStatuses: Record<string, EntryStatus> = {};
-    const pairsNeedingWorker: Array<{ key: string; relPath: string; left: File; right: File; cacheKey: string }> = [];
+    const pairsNeedingWorker: Array<{
+      key: string;
+      relPath: string;
+      left: ProviderFileRef;
+      right: ProviderFileRef;
+      cacheKey: string;
+    }> = [];
 
     const totalCommon = [...leftByNorm.keys()].filter((k) => rightByNorm.has(k)).length;
     let comparedCount = 0;
@@ -563,8 +662,8 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
           kind: "folder-scan",
           rules: mergedRules,
           formatId: mode,
-          leftHash: `${lItem.file.size}:${lItem.file.lastModified ?? 0}`,
-          rightHash: `${rItem.file.size}:${rItem.file.lastModified ?? 0}`,
+          leftHash: `${lItem.size}:${lItem.mtimeMs}`,
+          rightHash: `${rItem.size}:${rItem.mtimeMs}`,
           extra: [input.leftKey, input.rightKey, lItem.relPath],
         });
 
@@ -578,30 +677,43 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
         }
 
         if (mode === "binary") {
-          if (lItem.file.size !== rItem.file.size) {
+          if (lItem.size !== rItem.size) {
             precomputedStatuses[key] = "different";
             cache.set(pairCacheKey, "different", { bytes: 64, kind: "folder-scan" });
             comparedCount++;
             continue;
           }
-          if (lItem.file.size > FOLDER_CHUNK_BYTES) {
-            // Stream large binary files chunk-by-chunk (4 MiB) to keep memory bounded.
-            const equal = await streamBinaryEqual(lItem.file, rItem.file, () => cancelled);
-            checkCancelled();
-            const verdict: EntryStatus = equal ? "equal" : "different";
-            precomputedStatuses[key] = verdict;
-            cache.set(pairCacheKey, verdict, { bytes: 64, kind: "folder-scan" });
-            comparedCount++;
-            emitProgress({ done: comparedCount, total: Math.max(1, totalCommon), phase: "comparing" });
-            continue;
+          if (lItem.size > FOLDER_CHUNK_BYTES) {
+            try {
+              const [ls, rs] = await Promise.all([
+                leftWalk.provider.read(lItem.path, { signal: abortCtrl.signal }),
+                rightWalk.provider.read(rItem.path, { signal: abortCtrl.signal }),
+              ]);
+              const equal = await streamsEqual(ls, rs, {
+                chunkSize: FOLDER_CHUNK_BYTES,
+                signal: abortCtrl.signal,
+              });
+              checkCancelled();
+              const verdict: EntryStatus = equal ? "equal" : "different";
+              precomputedStatuses[key] = verdict;
+              cache.set(pairCacheKey, verdict, { bytes: 64, kind: "folder-scan" });
+              comparedCount++;
+              emitProgress({ done: comparedCount, total: Math.max(1, totalCommon), phase: "comparing" });
+              continue;
+            } catch (err) {
+              if (cancelled || (err instanceof FsError && err.code === "ECANCELED")) {
+                throw new CancelledError(jobId);
+              }
+              throw err;
+            }
           }
         }
 
         pairsNeedingWorker.push({
           key,
           relPath: lItem.relPath,
-          left: lItem.file,
-          right: rItem.file,
+          left: lItem,
+          right: rItem,
           cacheKey: pairCacheKey,
         });
       }
@@ -628,18 +740,36 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
       for (let bi = 0; bi < batch.length; bi++) {
         const pair = batch[bi];
         checkCancelled();
-        const [lb, rb] = await Promise.all([pair.left.arrayBuffer(), pair.right.arrayBuffer()]);
+        let lb: ArrayBuffer;
+        let rb: ArrayBuffer;
+        try {
+          const [lBytes, rBytes] = await Promise.all([
+            leftWalk.provider
+              .read(pair.left.path, { signal: abortCtrl.signal })
+              .then((s) => readStreamBytes(s, { signal: abortCtrl.signal })),
+            rightWalk.provider
+              .read(pair.right.path, { signal: abortCtrl.signal })
+              .then((s) => readStreamBytes(s, { signal: abortCtrl.signal })),
+          ]);
+          lb = toExactArrayBuffer(lBytes);
+          rb = toExactArrayBuffer(rBytes);
+        } catch (err) {
+          if (cancelled || (err instanceof FsError && err.code === "ECANCELED")) {
+            throw new CancelledError(jobId);
+          }
+          throw err;
+        }
         checkCancelled();
         batchLeft.push({
           relPath: pair.relPath,
           size: pair.left.size,
-          lastModified: pair.left.lastModified ?? 0,
+          lastModified: pair.left.mtimeMs,
           buffer: lb,
         });
         batchRight.push({
           relPath: pair.relPath,
           size: pair.right.size,
-          lastModified: pair.right.lastModified ?? 0,
+          lastModified: pair.right.mtimeMs,
           buffer: rb,
         });
         emitProgress({
@@ -700,6 +830,8 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
         payload: {
           leftFiles: leftMeta,
           rightFiles: rightMeta,
+          ...(leftWalk.dirs.length > 0 ? { leftDirs: leftWalk.dirs } : {}),
+          ...(rightWalk.dirs.length > 0 ? { rightDirs: rightWalk.dirs } : {}),
           leftGitIgnores,
           rightGitIgnores,
           precomputedStatuses,
@@ -730,6 +862,7 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
     promise,
     cancel() {
       cancelled = true;
+      abortCtrl.abort();
       listeners.clear();
       activeInner?.cancel();
     },
@@ -817,25 +950,27 @@ export function startHexDiffJob(input: HexDiffJobInput): JobHandle<HexDiffResult
     await Promise.resolve();
     if (cancelled) throw new CancelledError(jobId);
 
-    const leftFile = input.leftKey ? getStoredFile(input.leftKey) : undefined;
-    const rightFile = input.rightKey ? getStoredFile(input.rightKey) : undefined;
-    if (input.leftKey && !leftFile) {
-      throw new Error("Left file is not loaded in this session. Use Browse to pick it again.");
-    }
-    if (input.rightKey && !rightFile) {
-      throw new Error("Right file is not loaded in this session. Use Browse to pick it again.");
-    }
+    const resolveKey = async (key: string | undefined, side: "Left" | "Right") => {
+      if (!key) return undefined;
+      try {
+        return await resolvePathToBlob(key);
+      } catch {
+        throw new Error(`${side} file is not loaded in this session. Use Browse to pick it again.`);
+      }
+    };
+    const leftFile = await resolveKey(input.leftKey, "Left");
+    const rightFile = await resolveKey(input.rightKey, "Right");
 
-    const leftBlob = input.leftBlob ?? leftFile;
-    const rightBlob = input.rightBlob ?? rightFile;
+    const leftBlob = input.leftBlob ?? leftFile?.blob;
+    const rightBlob = input.rightBlob ?? rightFile?.blob;
 
     const leftSig = leftFile
-      ? `${input.leftKey}:${leftFile.size}:${leftFile.lastModified}`
+      ? `${input.leftKey}:${leftFile.size}:${leftFile.mtimeMs}`
       : leftBlob
         ? `blob:${leftBlob.size}`
         : "empty";
     const rightSig = rightFile
-      ? `${input.rightKey}:${rightFile.size}:${rightFile.lastModified}`
+      ? `${input.rightKey}:${rightFile.size}:${rightFile.mtimeMs}`
       : rightBlob
         ? `blob:${rightBlob.size}`
         : "empty";

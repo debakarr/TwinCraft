@@ -6,8 +6,8 @@ import {
   aliveOrEmpty,
   deadDisplayNames,
   displayName,
-  getStoredFile,
 } from "@/lib/fileStore";
+import { readPathBytes, statPath } from "@/lib/fs";
 import { getFormat, isBinarySample } from "@/lib/formats";
 import { createSession, makeSessionInput, type ViewProps } from "@/lib/views";
 import { Binary, FileText } from "lucide-react";
@@ -77,10 +77,14 @@ function parseTableRows(text: string): string[][] {
 
 async function loadSide(path: string, createImageUrl: boolean): Promise<LoadedSide | null> {
   if (!path) return null;
-  const file = getStoredFile(path);
-  if (!file) return null;
-  const headBuf = await file.slice(0, TEXT_PREVIEW_BYTES).arrayBuffer();
-  const bytes = new Uint8Array(headBuf);
+  let st;
+  try {
+    st = await statPath(path);
+  } catch {
+    return null;
+  }
+  if (st.kind === "dir") return null;
+  const bytes = await readPathBytes(path, { offset: 0, length: TEXT_PREVIEW_BYTES, maxBytes: TEXT_PREVIEW_BYTES });
   const binary = isBinarySample(bytes);
   let text: string | null = null;
   if (!binary) {
@@ -90,12 +94,16 @@ async function loadSide(path: string, createImageUrl: boolean): Promise<LoadedSi
       text = null;
     }
   }
-  const objectUrl = createImageUrl && typeof URL.createObjectURL === "function"
-    ? URL.createObjectURL(file)
-    : null;
+  let objectUrl: string | null = null;
+  if (createImageUrl && typeof URL.createObjectURL === "function") {
+    const fullBytes = st.size <= TEXT_PREVIEW_BYTES ? bytes : await readPathBytes(path);
+    const copy = new Uint8Array(fullBytes.byteLength);
+    copy.set(fullBytes);
+    objectUrl = URL.createObjectURL(new Blob([copy]));
+  }
   return {
-    name: file.name,
-    size: file.size,
+    name: st.name,
+    size: st.size,
     bytes,
     isBinary: binary || text === null,
     text,

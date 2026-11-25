@@ -57,9 +57,9 @@ import {
   aliveOrEmpty,
   deadDisplayNames,
   displayName,
-  getStoredFile,
   isStoredKey,
 } from "@/lib/fileStore";
+import { resolvePathToBlob } from "@/lib/fs";
 import { getFormat } from "@/lib/formats";
 import { isWorkerCrashedError, startHexDiffJob, useJobRunner } from "@/lib/jobs";
 import { LOCKED_TOOLTIP, registerTabSaveHandler } from "@/lib/sessions";
@@ -190,14 +190,32 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
   const [headerRight, setHeaderRight] = useState<Uint8Array | null>(null);
   const [detectedSchema, setDetectedSchema] = useState<HexStructSchema | null>(null);
 
-  const leftFile = useMemo(() => {
+  const [leftFile, setLeftFile] = useState<File | null>(null);
+  const [rightFile, setRightFile] = useState<File | null>(null);
+  // Resolve picked paths through the filesystem provider layer (browser://, input://, mem://, ...).
+  useEffect(() => {
     void fileVersion;
-    return leftPath ? getStoredFile(leftPath) ?? null : null;
-  }, [leftPath, fileVersion]);
-  const rightFile = useMemo(() => {
-    void fileVersion;
-    return rightPath ? getStoredFile(rightPath) ?? null : null;
-  }, [rightPath, fileVersion]);
+    let cancelled = false;
+    const load = async (path: string | undefined, set: (f: File | null) => void) => {
+      if (!path) return set(null);
+      try {
+        const r = await resolvePathToBlob(path);
+        if (cancelled) return;
+        set(
+          r.blob instanceof File
+            ? r.blob
+            : new File([r.blob], r.name, { lastModified: r.mtimeMs })
+        );
+      } catch {
+        if (!cancelled) set(null);
+      }
+    };
+    void load(leftPath, setLeftFile);
+    void load(rightPath, setRightFile);
+    return () => {
+      cancelled = true;
+    };
+  }, [leftPath, rightPath, fileVersion]);
 
   const baseLeftSource = useMemo(
     () => (leftFile ? new FileHexSource(leftFile) : null),

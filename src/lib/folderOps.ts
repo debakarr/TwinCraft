@@ -1,14 +1,29 @@
-import { getDirFile, getStoredEntry, removeStoredEntriesForDir, touchStoredEntry } from "./fileStore";
-import { ensureWriteAccess, isPermissionError, WritePermissionDeniedError } from "./permissions";
-import { buildMatchers, isIgnored } from "./gitignore";
+import { parseGitIgnore, isIgnored, type GitIgnoreMatcher } from "./gitignore";
 import { contentEqual, getGrammar } from "./compare";
 import { resolveFormat, rulesFor } from "./formats";
+import {
+  copyBetweenProviders,
+  DEFAULT_CHUNK_BYTES,
+  FsError,
+  fsRegistry,
+  isPathWritable,
+  joinFsPath,
+  parentFsPath,
+  readStreamBytes,
+  readStreamText,
+  streamsEqual,
+  type FileSystemProvider,
+  type FsDirEntry,
+  type FsPath,
+  type ProviderRegistry,
+} from "./fs";
 import {
   FORMAT_SAMPLE_BYTES,
   MTIME_SKEW_MS,
   passesFolderFilters,
   resolveFolderContentMode,
 } from "./folderScanCore";
+import { WritePermissionDeniedError } from "./permissions";
 import { assertSessionUnlocked } from "./sessions/lock";
 import type {
   FolderCompareOptions,
@@ -30,49 +45,113 @@ export const defaultFolderOptions: FolderCompareOptions = {
   respect_gitignore: true,
 };
 
-interface DirData {
-  name: string;
-  files: Map<string, File>;
-  handle?: FileSystemDirectoryHandle;
-}
-
-function getDirData(key: string): DirData {
-  const entry = getStoredEntry(key);
-  if (!entry) throw new Error("Not loaded in this session. Use Browse to pick it again.");
-  if (entry.kind !== "dir") throw new Error(`"${entry.name}" is a file, not a folder`);
-  return { name: entry.name, files: entry.files, handle: entry.handle };
-}
-
-function filteredMap(files: Map<string, File>, opts: FolderCompareOptions): Map<string, File> {
-  const out = new Map<string, File>();
-  for (const [rel, file] of files) {
-    if (passesFolderFilters(rel, opts)) out.set(rel, file);
-  }
-  return out;
-}
-
 /** Read size for streaming content comparison — bounds memory per file pair. */
-const COMPARE_CHUNK_BYTES = 4 * 1024 * 1024;
+const COMPARE_CHUNK_BYTES = DEFAULT_CHUNK_BYTES;
 /** File pairs compared concurrently. */
 const COMPARE_CONCURRENCY = 8;
 
+interface ScannedFile {
+  relPath: string;
+  path: FsPath;
+  size: number;
+  mtimeMs: number;
+}
+
+interface WalkedTree {
+  provider: FileSystemProvider;
+  rootPath: FsPath;
+  files: Map<string, ScannedFile>;
+  dirs: Set<string>;
+  gitIgnores: Array<{ baseDir: string; path: FsPath }>;
+}
+
 /**
- * Byte-for-byte equality, streamed in chunks with early exit, so multi-GB
- * files never have to fit in memory and the first difference stops the read.
- * Callers have already checked that sizes match.
+ * Recursively walk a directory through its `FileSystemProvider` using only
+ * `stat`/`list`, collecting files, empty directories, and `.gitignore` paths.
  */
-async function sameContents(l: File, r: File): Promise<boolean> {
-  for (let off = 0; off < l.size; off += COMPARE_CHUNK_BYTES) {
-    const end = Math.min(off + COMPARE_CHUNK_BYTES, l.size);
-    const [a, b] = await Promise.all([
-      l.slice(off, end).arrayBuffer(),
-      r.slice(off, end).arrayBuffer(),
-    ]);
-    const va = new Uint8Array(a);
-    const vb = new Uint8Array(b);
-    for (let i = 0; i < va.length; i++) if (va[i] !== vb[i]) return false;
+async function walkProviderDir(
+  rootKey: FsPath,
+  options: FolderCompareOptions,
+  registry: ProviderRegistry,
+  signal?: AbortSignal
+): Promise<WalkedTree> {
+  const { provider, path: rootPath } = registry.resolve(rootKey);
+  const rootStat = await provider.stat(rootPath, { followSymlinks: true, signal });
+  if (rootStat.kind !== "dir") {
+    throw new Error(`"${rootStat.name}" is a file, not a folder`);
   }
-  return true;
+
+  const files = new Map<string, ScannedFile>();
+  const dirs = new Set<string>();
+  const gitIgnores: Array<{ baseDir: string; path: FsPath }> = [];
+  const respectGitIgnore = options.respect_gitignore !== false;
+  const includeSubfolders = options.include_subfolders !== false;
+
+  const visit = async (dirPath: FsPath, relPrefix: string, isHiddenBranch: boolean): Promise<void> => {
+    const entries: FsDirEntry[] = await provider.list(dirPath, { signal });
+    for (const entry of entries) {
+      const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+      const entryHidden = isHiddenBranch || entry.name.startsWith(".");
+
+      if (entry.kind === "dir") {
+        if (includeSubfolders) {
+          if (!entryHidden || options.include_hidden) {
+            // Track directory even when empty so empty folders are preserved.
+            if (!options.exclude_filter || passesFolderFilters(rel, { ...options, file_filter: "" })) {
+              dirs.add(rel);
+            }
+            await visit(entry.path, rel, entryHidden);
+          } else if (respectGitIgnore) {
+            // Hidden dirs excluded from comparison do not contribute .gitignore
+            // rules unless needed; skip descending to match previous behavior.
+          }
+        }
+        continue;
+      }
+
+      if (entry.kind === "file") {
+        if (respectGitIgnore && entry.name === ".gitignore") {
+          gitIgnores.push({ baseDir: relPrefix, path: entry.path });
+        }
+        if (!passesFolderFilters(rel, options)) continue;
+        let size = entry.size;
+        let mtimeMs = entry.mtimeMs;
+        if (size === undefined || mtimeMs === undefined) {
+          const st = await provider.stat(entry.path, { signal });
+          size = st.size;
+          mtimeMs = st.mtimeMs;
+        }
+        files.set(rel, { relPath: rel, path: entry.path, size, mtimeMs });
+      }
+    }
+  };
+
+  await visit(rootPath, "", false);
+  return { provider, rootPath, files, dirs, gitIgnores };
+}
+
+async function buildMatchersFromProvider(
+  provider: FileSystemProvider,
+  gitIgnores: Array<{ baseDir: string; path: FsPath }>,
+  signal?: AbortSignal
+): Promise<GitIgnoreMatcher[]> {
+  if (gitIgnores.length === 0) return [];
+  const sorted = [...gitIgnores].sort(
+    (a, b) =>
+      (a.baseDir === "" ? 0 : a.baseDir.split("/").length) -
+      (b.baseDir === "" ? 0 : b.baseDir.split("/").length)
+  );
+  const out: GitIgnoreMatcher[] = [];
+  for (const item of sorted) {
+    try {
+      const text = await readStreamText(await provider.read(item.path, { signal }), { signal });
+      const m = parseGitIgnore(text, item.baseDir);
+      if (m.patterns.length > 0) out.push(m);
+    } catch {
+      // Unreadable .gitignore contributes no patterns.
+    }
+  }
+  return out;
 }
 
 /** Run `fn` over `items` with at most `limit` in flight, preserving order. */
@@ -93,9 +172,12 @@ type FileStatus = FolderEntry["status"];
 
 async function compareFileStatus(
   relPath: string,
-  l: File | undefined,
-  r: File | undefined,
-  opts: FolderCompareOptions
+  leftProvider: FileSystemProvider,
+  rightProvider: FileSystemProvider,
+  l: ScannedFile | undefined,
+  r: ScannedFile | undefined,
+  opts: FolderCompareOptions,
+  signal?: AbortSignal
 ): Promise<FileStatus> {
   if (l && !r) return "left_only";
   if (!l && r) return "right_only";
@@ -104,22 +186,30 @@ async function compareFileStatus(
   const mode = resolveFolderContentMode(opts);
 
   if (mode === "rules") {
-    const sampleFile = l.size > 0 ? l : r;
-    const sampleBuf = await sampleFile.slice(0, FORMAT_SAMPLE_BYTES).arrayBuffer();
-    const format = resolveFormat({ path: relPath, sample: new Uint8Array(sampleBuf) });
+    const sampleProvider = l.size > 0 ? leftProvider : rightProvider;
+    const samplePath = l.size > 0 ? l.path : r.path;
+    const sampleBytes = await readStreamBytes(
+      await sampleProvider.read(samplePath, { offset: 0, length: FORMAT_SAMPLE_BYTES, signal }),
+      { maxBytes: FORMAT_SAMPLE_BYTES, signal }
+    );
+    const format = resolveFormat({ path: relPath, sample: sampleBytes });
     if (format.view === "hex" || format.view === "picture") {
       if (l.size !== r.size) return "different";
-      return (await sameContents(l, r)) ? "equal" : "different";
+      const [ls, rs] = await Promise.all([
+        leftProvider.read(l.path, { signal }),
+        rightProvider.read(r.path, { signal }),
+      ]);
+      return (await streamsEqual(ls, rs, { chunkSize: COMPARE_CHUNK_BYTES, signal }))
+        ? "equal"
+        : "different";
     }
     const effectiveRules = rulesFor(format, opts.rules ? { rules: opts.rules } : undefined);
     const grammar = format.grammarId ? getGrammar(format.grammarId) : undefined;
-    const [la, ra] = await Promise.all([l.arrayBuffer(), r.arrayBuffer()]);
-    return contentEqual(
-      { bytes: new Uint8Array(la) },
-      { bytes: new Uint8Array(ra) },
-      effectiveRules,
-      grammar
-    )
+    const [la, ra] = await Promise.all([
+      leftProvider.read(l.path, { signal }).then((s) => readStreamBytes(s, { signal })),
+      rightProvider.read(r.path, { signal }).then((s) => readStreamBytes(s, { signal })),
+    ]);
+    return contentEqual({ bytes: la }, { bytes: ra }, effectiveRules, grammar)
       ? "equal"
       : "different";
   }
@@ -127,11 +217,17 @@ async function compareFileStatus(
   if (l.size !== r.size) return "different";
 
   if (mode === "binary") {
-    return (await sameContents(l, r)) ? "equal" : "different";
+    const [ls, rs] = await Promise.all([
+      leftProvider.read(l.path, { signal }),
+      rightProvider.read(r.path, { signal }),
+    ]);
+    return (await streamsEqual(ls, rs, { chunkSize: COMPARE_CHUNK_BYTES, signal }))
+      ? "equal"
+      : "different";
   }
 
-  const lm = l.lastModified ?? 0;
-  const rm = r.lastModified ?? 0;
+  const lm = l.mtimeMs ?? 0;
+  const rm = r.mtimeMs ?? 0;
   if (Math.abs(lm - rm) < MTIME_SKEW_MS) return "equal";
   return lm > rm ? "left_newer" : "right_newer";
 }
@@ -154,45 +250,77 @@ function aggregate(children: FolderEntry[]): Agg {
   return { hasLeft, hasRight, allEqual };
 }
 
-function folderStatusFrom(agg: Agg): FileStatus {
+function folderStatusFrom(agg: Agg, onLeft: boolean, onRight: boolean, hasChildren: boolean): FileStatus {
+  if (!hasChildren) {
+    if (onLeft && onRight) return "folder_equal";
+    if (onLeft) return "folder_left_only";
+    if (onRight) return "folder_right_only";
+    return "folder_equal";
+  }
+  if (agg.allEqual && onLeft === onRight) return "folder_equal";
+  if (!agg.hasLeft && !onLeft) return "folder_right_only";
+  if (!agg.hasRight && !onRight) return "folder_left_only";
   if (agg.allEqual) return "folder_equal";
-  if (!agg.hasLeft) return "folder_right_only";
-  if (!agg.hasRight) return "folder_left_only";
   return "folder_different";
 }
 
 export async function compareFolders(
-  leftKey: string,
-  rightKey: string,
-  options: FolderCompareOptions = defaultFolderOptions
+  leftKey: FsPath,
+  rightKey: FsPath,
+  options: FolderCompareOptions = defaultFolderOptions,
+  ctx?: { registry?: ProviderRegistry; signal?: AbortSignal }
 ): Promise<FolderCompareResult> {
-  const leftData = getDirData(leftKey);
-  const rightData = getDirData(rightKey);
+  const registry = ctx?.registry ?? fsRegistry;
+  const signal = ctx?.signal;
 
-  const leftFiles = filteredMap(leftData.files, options);
-  const rightFiles = filteredMap(rightData.files, options);
+  const [leftTree, rightTree] = await Promise.all([
+    walkProviderDir(leftKey, options, registry, signal),
+    walkProviderDir(rightKey, options, registry, signal),
+  ]);
 
   const norm = (p: string) => (options.respect_case ? p : p.toLowerCase());
 
-  const leftByNorm = new Map<string, File>();
-  for (const [k, f] of leftFiles) leftByNorm.set(norm(k), f);
-  const rightByNorm = new Map<string, File>();
-  for (const [k, f] of rightFiles) rightByNorm.set(norm(k), f);
+  const leftByNorm = new Map<string, ScannedFile>();
+  for (const [k, f] of leftTree.files) leftByNorm.set(norm(k), f);
+  const rightByNorm = new Map<string, ScannedFile>();
+  for (const [k, f] of rightTree.files) rightByNorm.set(norm(k), f);
   const displayByNorm = new Map<string, string>();
-  for (const k of leftFiles.keys()) displayByNorm.set(norm(k), k);
-  for (const k of rightFiles.keys()) if (!displayByNorm.has(norm(k))) displayByNorm.set(norm(k), k);
+  for (const k of leftTree.files.keys()) displayByNorm.set(norm(k), k);
+  for (const k of rightTree.files.keys()) if (!displayByNorm.has(norm(k))) displayByNorm.set(norm(k), k);
 
-  // Build gitignore matchers from the *original* file maps so .gitignore is
-  // available even when hidden files are excluded from the comparison.
+  const leftDirNorms = new Set<string>();
+  const rightDirNorms = new Set<string>();
+  const dirDisplayByNorm = new Map<string, string>();
+  for (const d of leftTree.dirs) {
+    const n = norm(d);
+    leftDirNorms.add(n);
+    dirDisplayByNorm.set(n, d);
+  }
+  for (const d of rightTree.dirs) {
+    const n = norm(d);
+    rightDirNorms.add(n);
+    if (!dirDisplayByNorm.has(n)) dirDisplayByNorm.set(n, d);
+  }
+
   const respectGitIgnore = options.respect_gitignore !== false;
-  const leftMatchers = respectGitIgnore ? await buildMatchers(leftData.files) : [];
-  const rightMatchers = respectGitIgnore ? await buildMatchers(rightData.files) : [];
+  const [leftMatchers, rightMatchers] = respectGitIgnore
+    ? await Promise.all([
+        buildMatchersFromProvider(leftTree.provider, leftTree.gitIgnores, signal),
+        buildMatchersFromProvider(rightTree.provider, rightTree.gitIgnores, signal),
+      ])
+    : [[], []];
 
   const isPathIgnored = (displayPath: string, isDir: boolean): boolean =>
     isIgnored(displayPath, isDir, leftMatchers) ||
     isIgnored(displayPath, isDir, rightMatchers);
 
-  type Node = { name: string; children: Map<string, Node>; entry?: FolderEntry };
+  type Node = {
+    name: string;
+    children: Map<string, Node>;
+    entry?: FolderEntry;
+    onLeft?: boolean;
+    onRight?: boolean;
+  };
   const root: Node = { name: "", children: new Map() };
 
   const ensureNode = (relPath: string): Node => {
@@ -209,6 +337,15 @@ export async function compareFolders(
     return node;
   };
 
+  // Preserve empty directories when no filename include filter restricts to specific files.
+  if (options.include_subfolders !== false && !options.file_filter) {
+    for (const [n, displayDir] of dirDisplayByNorm) {
+      const node = ensureNode(displayDir);
+      if (leftDirNorms.has(n)) node.onLeft = true;
+      if (rightDirNorms.has(n)) node.onRight = true;
+    }
+  }
+
   const stats: FolderStats = {
     equal: 0,
     different: 0,
@@ -217,18 +354,26 @@ export async function compareFolders(
     folders_compared: 0,
   };
 
-  const pairs: Array<[string, File | undefined, File | undefined]> = [];
+  const pairs: Array<[string, ScannedFile | undefined, ScannedFile | undefined]> = [];
   for (const [key, l] of leftByNorm) pairs.push([key, l, rightByNorm.get(key)]);
   for (const [key, r] of rightByNorm) if (!leftByNorm.has(key)) pairs.push([key, undefined, r]);
   const statuses = await mapConcurrent(pairs, COMPARE_CONCURRENCY, ([key, l, r]) =>
-    compareFileStatus(displayByNorm.get(key) ?? key, l, r, options)
+    compareFileStatus(
+      displayByNorm.get(key) ?? key,
+      leftTree.provider,
+      rightTree.provider,
+      l,
+      r,
+      options,
+      signal
+    )
   );
   pairs.forEach(([key, l, r], i) => recordFile(key, l, r, statuses[i]));
 
   function recordFile(
     key: string,
-    l: File | undefined,
-    r: File | undefined,
+    l: ScannedFile | undefined,
+    r: ScannedFile | undefined,
     status: FileStatus
   ) {
     switch (status) {
@@ -248,19 +393,22 @@ export async function compareFolders(
         break;
     }
     const displayPath = displayByNorm.get(key)!;
-    for (let i = 1; i < displayPath.split("/").length; i++) {
-      void ensureNode(displayPath.split("/").slice(0, i).join("/"));
+    const parts = displayPath.split("/");
+    for (let i = 1; i < parts.length; i++) {
+      const anc = ensureNode(parts.slice(0, i).join("/"));
+      if (l) anc.onLeft = true;
+      if (r) anc.onRight = true;
     }
     const node = ensureNode(displayPath);
     node.entry = {
-      name: displayPath.split("/").pop()!,
+      name: parts[parts.length - 1],
       relative_path: displayPath,
       is_directory: false,
       status,
       left_size: l ? l.size : null,
       right_size: r ? r.size : null,
-      left_modified: l ? (l.lastModified ?? null) : null,
-      right_modified: r ? (r.lastModified ?? null) : null,
+      left_modified: l ? (l.mtimeMs ?? null) : null,
+      right_modified: r ? (r.mtimeMs ?? null) : null,
       children: [],
       is_ignored: isPathIgnored(displayPath, false),
     };
@@ -279,7 +427,12 @@ export async function compareFolders(
           name: child.name,
           relative_path: fullPath,
           is_directory: true,
-          status: folderStatusFrom(aggregate(children)),
+          status: folderStatusFrom(
+            aggregate(children),
+            Boolean(child.onLeft),
+            Boolean(child.onRight),
+            children.length > 0
+          ),
           left_size: null,
           right_size: null,
           left_modified: null,
@@ -300,125 +453,141 @@ export async function compareFolders(
   return { entries, stats };
 }
 
-export function canWrite(leftKey: string, rightKey: string): boolean {
-  const l = getStoredEntry(leftKey);
-  const r = getStoredEntry(rightKey);
-  return (
-    !!l && l.kind === "dir" && !!l.handle && !!r && r.kind === "dir" && !!r.handle
-  );
+export function canWrite(
+  leftKey: FsPath,
+  rightKey: FsPath,
+  registry: ProviderRegistry = fsRegistry
+): boolean {
+  return isPathWritable(leftKey, registry) && isPathWritable(rightKey, registry);
 }
 
 /**
- * Map a comparison path (which uses the left side's casing when the compare
- * is case-insensitive) to the name actually present on this side, so a copy
- * overwrites "README.md" instead of creating a sibling "Readme.md", and a
- * delete finds its target on case-sensitive filesystems.
+ * Resolve a comparison-relative path to the existing casing on `provider` so a
+ * copy overwrites `"README.md"` instead of creating a sibling `"Readme.md"`,
+ * and a delete/read locates its target on case-sensitive backends.
  */
-function resolveActualPath(files: Map<string, File>, relPath: string): string {
-  if (files.has(relPath)) return relPath;
-  const lower = relPath.toLowerCase();
-  for (const k of files.keys()) {
-    const kl = k.toLowerCase();
-    if (kl === lower) return k;
-    if (kl.startsWith(lower + "/")) return k.slice(0, relPath.length);
-  }
-  return relPath;
-}
-
-async function resolveParentHandle(
-  root: FileSystemDirectoryHandle,
-  relPath: string,
-  create: boolean
-): Promise<FileSystemDirectoryHandle> {
-  const parts = relPath.split("/");
-  parts.pop();
-  let dir = root;
-  for (const part of parts) {
-    dir = await dir.getDirectoryHandle(part, { create });
-  }
-  return dir;
-}
-
-async function deleteOnSide(key: string, comparePath: string): Promise<void> {
-  const data = getDirData(key);
-  const relPath = resolveActualPath(data.files, comparePath);
-  if (!data.handle)
-    throw new Error("Writing not supported for this folder — use Browse (Chromium) to pick it");
-  try {
-    // Handles picked earlier (or restored after a reload) may only hold
-    // read permission — request the upgrade as part of the delete gesture.
-    await ensureWriteAccess(data.handle, data.name);
-    const parent = await resolveParentHandle(data.handle, relPath, false);
-    const name = relPath.split("/").pop()!;
-    await parent.removeEntry(name, { recursive: true });
-  } catch (e) {
-    if (isPermissionError(e)) {
-      throw e instanceof WritePermissionDeniedError ? e : new WritePermissionDeniedError(data.name);
+async function resolveActualRelPath(
+  provider: FileSystemProvider,
+  rootPath: FsPath,
+  comparePath: string,
+  signal?: AbortSignal
+): Promise<string> {
+  const parts = comparePath.split("/").filter(Boolean);
+  const resolved: string[] = [];
+  let curDir = rootPath;
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+    let matched: string | undefined;
+    try {
+      const entries = await provider.list(curDir, { signal });
+      const exact = entries.find((e) => e.name === part);
+      if (exact) {
+        matched = exact.name;
+      } else {
+        const lower = part.toLowerCase();
+        const ci = entries.find((e) => e.name.toLowerCase() === lower);
+        if (ci) matched = ci.name;
+      }
+    } catch {
+      // Directory does not exist yet (e.g. creating new nested parents): keep remaining parts.
+      resolved.push(...parts.slice(i));
+      return resolved.join("/");
     }
-    throw e;
+    if (!matched) {
+      resolved.push(...parts.slice(i));
+      return resolved.join("/");
+    }
+    resolved.push(matched);
+    curDir = joinFsPath(curDir, matched);
   }
-  // Remove the entry plus any descendants (deleting a folder), then persist
-  // so a reload doesn't resurrect them.
-  removeStoredEntriesForDir(key, relPath);
+  return resolved.join("/");
+}
+
+function unwrapPermissionError(err: unknown): never {
+  if (err instanceof FsError && err.cause instanceof WritePermissionDeniedError) {
+    throw err.cause;
+  }
+  throw err;
+}
+
+async function deleteOnSide(
+  key: FsPath,
+  comparePath: string,
+  registry: ProviderRegistry,
+  signal?: AbortSignal
+): Promise<void> {
+  const { provider, path: rootPath } = registry.resolve(key);
+  if (!provider.remove || !provider.capabilities.has("remove")) {
+    throw new Error("Writing not supported for this folder — use Browse (Chromium) to pick it");
+  }
+  const actualRel = await resolveActualRelPath(provider, rootPath, comparePath, signal);
+  const targetPath = joinFsPath(rootPath, actualRel);
+  try {
+    await provider.remove(targetPath, { recursive: true, signal });
+  } catch (err) {
+    unwrapPermissionError(err);
+  }
 }
 
 export async function deleteEntry(
   side: "left" | "right",
-  leftKey: string,
-  rightKey: string,
+  leftKey: FsPath,
+  rightKey: FsPath,
   relPath: string,
-  opts?: { locked?: boolean }
+  opts?: { locked?: boolean; registry?: ProviderRegistry; signal?: AbortSignal }
 ): Promise<void> {
   assertSessionUnlocked(opts?.locked);
-  await deleteOnSide(side === "left" ? leftKey : rightKey, relPath);
-}
-
-async function writeToSide(key: string, comparePath: string, source: File): Promise<void> {
-  const data = getDirData(key);
-  const relPath = resolveActualPath(data.files, comparePath);
-  if (!data.handle)
-    throw new Error("Writing not supported for this folder — use Browse (Chromium) to pick it");
-  try {
-    // Same story as deleteOnSide: the stored handle may be read-only until
-    // the user grants write access. Without this, getFileHandle(create)
-    // fails with "The request is not allowed ... in the current context".
-    await ensureWriteAccess(data.handle, data.name);
-    const parent = await resolveParentHandle(data.handle, relPath, true);
-    const name = relPath.split("/").pop()!;
-    const fh = await parent.getFileHandle(name, { create: true });
-    const writable = await fh.createWritable();
-    try {
-      // Passing the Blob lets the browser stream it; the target is only
-      // replaced on close(), so an aborted write leaves it untouched.
-      await writable.write(source);
-      await writable.close();
-    } catch (e) {
-      await writable.abort().catch(() => {});
-      throw e;
-    }
-  } catch (e) {
-    if (isPermissionError(e)) {
-      throw e instanceof WritePermissionDeniedError ? e : new WritePermissionDeniedError(data.name);
-    }
-    throw e;
-  }
-  data.files.set(relPath, source);
-  touchStoredEntry(key);
+  const registry = opts?.registry ?? fsRegistry;
+  await deleteOnSide(side === "left" ? leftKey : rightKey, relPath, registry, opts?.signal);
 }
 
 export async function copyToSide(
   direction: "left-to-right" | "right-to-left",
-  leftKey: string,
-  rightKey: string,
+  leftKey: FsPath,
+  rightKey: FsPath,
   relPath: string,
-  opts?: { locked?: boolean }
+  opts?: { locked?: boolean; registry?: ProviderRegistry; signal?: AbortSignal }
 ): Promise<void> {
   assertSessionUnlocked(opts?.locked);
-  const srcKey = direction === "left-to-right" ? leftKey : rightKey;
-  const dstKey = direction === "left-to-right" ? rightKey : leftKey;
-  const src = getDirFile(srcKey, relPath);
-  if (!src) throw new Error(`"${relPath}" not found on source side`);
-  await writeToSide(dstKey, relPath, src);
+  const registry = opts?.registry ?? fsRegistry;
+  const signal = opts?.signal;
+  const srcRootKey = direction === "left-to-right" ? leftKey : rightKey;
+  const dstRootKey = direction === "left-to-right" ? rightKey : leftKey;
+
+  const { provider: srcProvider, path: srcRoot } = registry.resolve(srcRootKey);
+  const { provider: dstProvider, path: dstRoot } = registry.resolve(dstRootKey);
+
+  if (!dstProvider.write || !dstProvider.capabilities.has("write")) {
+    throw new Error("Writing not supported for this folder — use Browse (Chromium) to pick it");
+  }
+
+  const srcRel = await resolveActualRelPath(srcProvider, srcRoot, relPath, signal);
+  const srcFilePath = joinFsPath(srcRoot, srcRel);
+  // Confirm source file exists before creating destination parents.
+  try {
+    const srcStat = await srcProvider.stat(srcFilePath, { signal });
+    if (srcStat.kind !== "file") {
+      throw new Error(`"${relPath}" not found on source side`);
+    }
+  } catch (err) {
+    if (err instanceof FsError && err.code === "ENOENT") {
+      throw new Error(`"${relPath}" not found on source side`);
+    }
+    throw err;
+  }
+
+  const dstRel = await resolveActualRelPath(dstProvider, dstRoot, relPath, signal);
+  const dstFilePath = joinFsPath(dstRoot, dstRel);
+  const dstParent = parentFsPath(dstFilePath);
+
+  try {
+    if (dstParent !== dstRoot && dstProvider.mkdir) {
+      await dstProvider.mkdir(dstParent, { recursive: true, signal });
+    }
+    await copyBetweenProviders(srcProvider, srcFilePath, dstProvider, dstFilePath, { signal });
+  } catch (err) {
+    unwrapPermissionError(err);
+  }
 }
 
 export interface SyncOutcome {
@@ -478,12 +647,14 @@ export function planSync(result: FolderCompareResult, direction: SyncDirection):
 
 export async function syncFolders(
   result: FolderCompareResult,
-  leftKey: string,
-  rightKey: string,
+  leftKey: FsPath,
+  rightKey: FsPath,
   direction: SyncDirection,
-  opts?: { locked?: boolean }
+  opts?: { locked?: boolean; registry?: ProviderRegistry; signal?: AbortSignal }
 ): Promise<SyncOutcome> {
   assertSessionUnlocked(opts?.locked);
+  const registry = opts?.registry ?? fsRegistry;
+  const signal = opts?.signal;
   const outcome: SyncOutcome = {
     copied: 0,
     deleted: 0,
@@ -495,13 +666,13 @@ export async function syncFolders(
     const action = syncActionFor(entry.status, direction);
     try {
       if (action === "copyLR") {
-        await copyToSide("left-to-right", leftKey, rightKey, entry.relative_path);
+        await copyToSide("left-to-right", leftKey, rightKey, entry.relative_path, { registry, signal });
         outcome.copied++;
       } else if (action === "copyRL") {
-        await copyToSide("right-to-left", leftKey, rightKey, entry.relative_path);
+        await copyToSide("right-to-left", leftKey, rightKey, entry.relative_path, { registry, signal });
         outcome.copied++;
       } else if (action === "deleteR") {
-        await deleteOnSide(rightKey, entry.relative_path);
+        await deleteOnSide(rightKey, entry.relative_path, registry, signal);
         outcome.deleted++;
       } else if (action === "conflict") {
         outcome.skipped_conflicts++;

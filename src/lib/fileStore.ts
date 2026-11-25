@@ -11,8 +11,29 @@ export type StoredEntry =
       kind: "dir";
       name: string;
       files: Map<string, File>;
+      emptyDirs?: Set<string>;
       handle?: FileSystemDirectoryHandle;
     };
+
+/**
+ * Lifecycle bridge allowing `@/lib/fs` providers (`browser://`, `input://`,
+ * `desktop://`) to plug into session restore, pruning, dead-key detection, and
+ * test reset without introducing a circular module dependency.
+ */
+export interface ManagedProviderLifecycle {
+  scheme: string;
+  isAlive(path: string): boolean;
+  rehydrate?(): Promise<void>;
+  prune?(keepRootIds: ReadonlySet<string>): Promise<void>;
+  resetForTests?(): void;
+}
+
+const MANAGED_SCHEMES = new Set(["mem", "browser", "input", "desktop"]);
+const providerLifecycles = new Map<string, ManagedProviderLifecycle>();
+
+export function registerManagedProviderLifecycle(lifecycle: ManagedProviderLifecycle): void {
+  providerLifecycles.set(lifecycle.scheme.toLowerCase(), lifecycle);
+}
 
 const store = new Map<string, StoredEntry>();
 let counter = 0;
@@ -23,6 +44,7 @@ interface PersistedEntry {
   name: string;
   file?: File;
   files?: Array<[string, File]>;
+  emptyDirs?: string[];
   // FileSystemHandles are structured-cloneable, so they survive an
   // IndexedDB round-trip in Chromium. Stored best-effort: reads still work
   // from the persisted File blobs even if the handle is dropped.
@@ -60,6 +82,9 @@ async function writeEntry(key: string): Promise<void> {
           kind: "dir",
           name: entry.name,
           files: [...entry.files.entries()],
+          ...(entry.emptyDirs && entry.emptyDirs.size > 0
+            ? { emptyDirs: [...entry.emptyDirs] }
+            : {}),
           handle: entry.handle,
         };
   if (await idbPut(idbStores.ENTRY_STORE, record)) return;
@@ -110,11 +135,12 @@ export function storeFile(file: File, handle?: FileSystemFileHandle): string {
 export function storeDirectory(
   name: string,
   files: Map<string, File>,
-  handle?: FileSystemDirectoryHandle
+  handle?: FileSystemDirectoryHandle,
+  emptyDirs?: Set<string>
 ): string {
   counter += 1;
   const key = `mem://d${counter}/${name}`;
-  store.set(key, { kind: "dir", name, files, handle });
+  store.set(key, { kind: "dir", name, files, emptyDirs, handle });
   persistEntry(key);
   return key;
 }
@@ -123,8 +149,25 @@ export function getStoredEntry(key: string): StoredEntry | undefined {
   return store.get(key);
 }
 
+function parseManagedScheme(key: string): { scheme: string; rest: string } | null {
+  if (typeof key !== "string") return null;
+  const idx = key.indexOf("://");
+  if (idx <= 0) return null;
+  const scheme = key.slice(0, idx).toLowerCase();
+  if (!MANAGED_SCHEMES.has(scheme)) return null;
+  return { scheme, rest: key.slice(idx + 3) };
+}
+
+function memRootKey(key: string): string {
+  if (!key.startsWith("mem://")) return key;
+  const rest = key.slice(6);
+  const parts = rest.split("/");
+  if (parts.length <= 2) return key;
+  return `mem://${parts[0]}/${parts[1]}`;
+}
+
 export function isStoredKey(key: string): boolean {
-  return typeof key === "string" && key.startsWith("mem://");
+  return parseManagedScheme(key) !== null;
 }
 
 export function getStoredFile(key: string): File | undefined {
@@ -143,20 +186,28 @@ export function getDirFile(dirKey: string, relPath: string): File | undefined {
 }
 
 export function displayName(key: string): string {
-  if (key.startsWith("mem://")) {
-    const idx = key.indexOf("/", 6);
-    return idx >= 0 ? key.slice(idx + 1) : key;
+  const managed = parseManagedScheme(key);
+  if (managed) {
+    const idx = managed.rest.indexOf("/");
+    return idx >= 0 ? managed.rest.slice(idx + 1) : managed.rest;
   }
   return key;
 }
 
 /**
- * True when `key` refers to a previous in-memory session that is no longer
- * available — the "couldn't read files" case. Non-mem keys (typed paths)
- * are never dead: they fail later with their own errors, if at all.
+ * True when `key` refers to a previous session handle/snapshot that is no
+ * longer available — the "couldn't read files" case. Non-managed paths
+ * (plain paths, `memory://` test paths) are never flagged dead here.
  */
 export function isDeadKey(key: string | undefined | null): boolean {
-  return !!key && isStoredKey(key) && !store.has(key);
+  if (!key) return false;
+  const managed = parseManagedScheme(key);
+  if (!managed) return false;
+  if (managed.scheme === "mem") {
+    return !store.has(memRootKey(key));
+  }
+  const lifecycle = providerLifecycles.get(managed.scheme);
+  return lifecycle ? !lifecycle.isAlive(key) : true;
 }
 
 /** Keep a path only if it can still be resolved; otherwise reset to "". */
@@ -192,6 +243,12 @@ export function removeStoredEntriesForDir(dirKey: string, relPath: string): void
   for (const k of [...e.files.keys()]) {
     if (k.startsWith(prefix)) e.files.delete(k);
   }
+  if (e.emptyDirs) {
+    e.emptyDirs.delete(relPath);
+    for (const d of [...e.emptyDirs]) {
+      if (d.startsWith(prefix)) e.emptyDirs.delete(d);
+    }
+  }
   persistEntry(dirKey);
 }
 
@@ -216,39 +273,68 @@ export function replaceStoredDirFiles(key: string, files: Map<string, File>): vo
 }
 
 /**
- * Drop every stored entry not in `keep`, from memory and IndexedDB.
- * Without this, each pick adds a full copy of the picked files to browser
- * storage forever.
+ * Drop every stored entry and provider root not in `keep`, from memory and
+ * IndexedDB. Without this, each pick adds a full copy of the picked files to
+ * browser storage forever.
  */
 export async function pruneFileStore(keep: Iterable<string>): Promise<void> {
-  const live = new Set(keep);
+  const liveMem = new Set<string>();
+  const liveByScheme = new Map<string, Set<string>>();
+
+  for (const key of keep) {
+    const managed = parseManagedScheme(key);
+    if (!managed) continue;
+    if (managed.scheme === "mem") {
+      liveMem.add(memRootKey(key));
+    } else {
+      const rootId = managed.rest.split("/")[0];
+      if (!rootId) continue;
+      let set = liveByScheme.get(managed.scheme);
+      if (!set) {
+        set = new Set();
+        liveByScheme.set(managed.scheme, set);
+      }
+      set.add(rootId);
+    }
+  }
+
   for (const key of [...store.keys()]) {
-    if (!live.has(key)) store.delete(key);
+    if (!liveMem.has(key)) store.delete(key);
   }
   try {
     const persisted = await idbGetAllKeys(idbStores.ENTRY_STORE);
     for (const key of persisted ?? []) {
-      if (typeof key === "string" && !live.has(key)) await idbDelete(idbStores.ENTRY_STORE, key);
+      if (typeof key === "string" && !liveMem.has(key)) {
+        await idbDelete(idbStores.ENTRY_STORE, key);
+      }
     }
   } catch {
     // Best-effort, like all persistence here.
   }
+
+  await Promise.all(
+    [...providerLifecycles.entries()].map(([scheme, lc]) =>
+      lc.prune ? lc.prune(liveByScheme.get(scheme) ?? new Set()).catch(() => {}) : Promise.resolve()
+    )
+  );
 }
 
 let readyPromise: Promise<void> | null = null;
 
 /**
- * Restore previously picked files/folders from IndexedDB. Resolves when
- * done (or immediately when persistence is unavailable). Safe to call
- * multiple times; concurrent callers share one round-trip.
- *
- * Must be awaited before the first comparison runs after a page load,
- * otherwise every stored key looks dead and the user gets "Not loaded in
- * this session" for files that are actually restorable.
+ * Restore previously picked files/folders and provider roots from IndexedDB.
+ * Resolves when done (or immediately when persistence is unavailable). Safe to
+ * call multiple times; concurrent callers share one round-trip.
  */
 export function rehydrateFileStore(): Promise<void> {
   if (!readyPromise) {
     readyPromise = (async () => {
+      await Promise.all(
+        [...providerLifecycles.values()].map((lc) =>
+          lc.rehydrate ? lc.rehydrate().catch(() => {}) : Promise.resolve()
+        )
+      );
+
       let records: PersistedEntry[] | undefined;
       let savedCounter: number | undefined;
       try {
@@ -278,15 +364,17 @@ export function rehydrateFileStore(): Promise<void> {
             for (const [rel, f] of r.files) {
               if (typeof rel === "string" && f instanceof File) files.set(rel, f);
             }
+            const emptyDirs = Array.isArray(r.emptyDirs)
+              ? new Set(r.emptyDirs.filter((d): d is string => typeof d === "string"))
+              : undefined;
             store.set(r.key, {
               kind: "dir",
               name: r.name,
               files,
+              emptyDirs,
               handle: r.handle as FileSystemDirectoryHandle | undefined,
             });
           }
-          // Bump the counter past any restored key so fresh picks never
-          // collide with (and silently overwrite) restored entries.
           const m = /^mem:\/\/[fd](\d+)\//.exec(r.key);
           if (m) counter = Math.max(counter, parseInt(m[1], 10));
         } catch {
@@ -298,11 +386,14 @@ export function rehydrateFileStore(): Promise<void> {
   return readyPromise;
 }
 
-/** Test-only reset of the in-memory store (persistence layer untouched). */
+/** Test-only reset of the in-memory store and registered provider roots. */
 export function __resetFileStoreForTests(): void {
   store.clear();
   counter = 0;
   readyPromise = null;
   inFlight.clear();
   rerun.clear();
+  for (const lc of providerLifecycles.values()) {
+    lc.resetForTests?.();
+  }
 }

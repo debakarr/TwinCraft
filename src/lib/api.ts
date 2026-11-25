@@ -1,7 +1,16 @@
-import { getStoredEntry, getStoredFile, storeFile, displayName, touchStoredEntry } from "./fileStore";
-import { ensureWriteAccess, isPermissionError, WritePermissionDeniedError } from "./permissions";
+import { displayName } from "./fileStore";
+import { isPermissionError, WritePermissionDeniedError } from "./permissions";
 import { assertSessionUnlocked } from "./sessions/lock";
 import { browserPickFile, browserPickFolder, reloadFromDisk } from "./browserPicker";
+import {
+  browserFsProvider,
+  desktopFsProvider,
+  FsError,
+  isPathWritable,
+  readPathText,
+  writePath,
+  type FsPath,
+} from "./fs";
 import { diffText, toLines, defaultTextOptions } from "./textDiff";
 import {
   mergeThreeWay,
@@ -39,56 +48,22 @@ export {
 };
 export type { SyncDirection, SyncOutcome, SyncPlan };
 
-export async function pickFile(title: string): Promise<string | null> {
+export async function pickFile(title: string): Promise<FsPath | null> {
+  if (desktopFsProvider.isAvailable()) {
+    return desktopFsProvider.pickFile(title);
+  }
   return browserPickFile(title);
 }
 
-export async function pickFolder(title: string): Promise<string | null> {
+export async function pickFolder(title: string): Promise<FsPath | null> {
+  if (desktopFsProvider.isAvailable()) {
+    return desktopFsProvider.pickFolder(title);
+  }
   return browserPickFolder(title);
 }
 
-export async function readFileText(key: string): Promise<string> {
-  const file = getStoredFile(key);
-  if (!file) throw new Error("Not loaded in this session. Use Browse to pick the file again.");
-  let buf: ArrayBuffer;
-  try {
-    buf = await file.arrayBuffer();
-  } catch (e) {
-    // Chromium invalidates File snapshots once the file changes on disk.
-    if ((e as { name?: string })?.name === "NotReadableError") {
-      throw new Error(`"${file.name}" changed or moved on disk. Click Refresh or pick it again.`);
-    }
-    throw e;
-  }
-  let text = new TextDecoder("utf-8").decode(buf);
-  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
-  return text;
-}
-
-async function writeThroughHandle(key: string, content: string): Promise<boolean> {
-  const entry = getStoredEntry(key);
-  if (!entry || entry.kind !== "file" || !entry.handle) return false;
-  // File handles from the open-picker only carry read permission, and
-  // restored handles lose their grant on reload — request the upgrade as
-  // part of the save gesture. Permission failures throw (never return
-  // false) so callers surface them instead of silently downloading.
-  await ensureWriteAccess(entry.handle, entry.name);
-  try {
-    const writable = await entry.handle.createWritable();
-    await writable.write(content);
-    await writable.close();
-  } catch (e) {
-    if (isPermissionError(e)) {
-      throw e instanceof WritePermissionDeniedError ? e : new WritePermissionDeniedError(entry.name);
-    }
-    throw e;
-  }
-  const name = entry.name;
-  const newFile = new File([content], name, { type: "text/plain" });
-  const stored = getStoredEntry(key);
-  if (stored && stored.kind === "file") stored.file = newFile;
-  touchStoredEntry(key);
-  return true;
+export async function readFileText(key: FsPath): Promise<string> {
+  return readPathText(key);
 }
 
 function downloadContent(name: string, content: string): void {
@@ -102,29 +77,32 @@ function downloadContent(name: string, content: string): void {
 }
 
 export async function saveTextToFile(
-  key: string | null,
+  key: FsPath | null,
   suggestedName: string,
   content: string,
   opts?: { locked?: boolean }
-): Promise<{ key: string | null; mode: "handle" | "picker" | "download" | "cancelled" }> {
+): Promise<{ key: FsPath | null; mode: "handle" | "picker" | "download" | "cancelled" }> {
   assertSessionUnlocked(opts?.locked);
-  if (key) {
-    const entry = getStoredEntry(key);
-    const hasHandle = !!entry && entry.kind === "file" && !!entry.handle;
-    if (hasHandle) {
-      // In-place save or a clear error — a permission denial must NOT fall
-      // through to a surprise download, or "Save" looks like it did nothing.
-      try {
-        const ok = await writeThroughHandle(key, content);
-        if (ok) return { key, mode: "handle" };
-      } catch (e) {
-        if (isPermissionError(e)) throw e;
-        // Non-permission failures (e.g. handles that can't write in this
-        // context) fall through to the save-picker/download flow below.
+  if (key && isPathWritable(key)) {
+    // In-place save through the active provider — a permission denial must NOT
+    // fall through to a surprise download, or "Save" looks like it did nothing.
+    try {
+      await writePath(key, new TextEncoder().encode(content));
+      return { key, mode: "handle" };
+    } catch (e) {
+      if (e instanceof FsError && e.cause instanceof WritePermissionDeniedError) {
+        throw e.cause;
       }
+      if (isPermissionError(e) || (e instanceof FsError && e.code === "EACCES")) {
+        throw e instanceof WritePermissionDeniedError
+          ? e
+          : new WritePermissionDeniedError(displayName(key));
+      }
+      // Non-permission failures (e.g. mocked handles that can't write in this
+      // context) fall through to the save-picker/download flow below.
     }
   }
-  if ("showSaveFilePicker" in window) {
+  if (typeof window !== "undefined" && "showSaveFilePicker" in window) {
     let handle: FileSystemFileHandle | undefined;
     try {
       handle = await (
@@ -147,7 +125,7 @@ export async function saveTextToFile(
         throw e;
       }
       const file = await handle.getFile();
-      return { key: storeFile(file, handle), mode: "picker" };
+      return { key: browserFsProvider.registerFile(handle, { file }), mode: "picker" };
     }
   }
   downloadContent(suggestedName, content);
@@ -155,8 +133,8 @@ export async function saveTextToFile(
 }
 
 export async function compareText(
-  leftKey: string,
-  rightKey: string,
+  leftKey: FsPath,
+  rightKey: FsPath,
   options: TextCompareOptions = defaultTextOptions
 ): Promise<CompareResult> {
   const [leftContent, rightContent] = await Promise.all([
@@ -167,9 +145,9 @@ export async function compareText(
 }
 
 export async function mergeFiles(
-  baseKey: string,
-  leftKey: string,
-  rightKey: string
+  baseKey: FsPath,
+  leftKey: FsPath,
+  rightKey: FsPath
 ): Promise<MergeResult> {
   const [baseContent, leftContent, rightContent] = await Promise.all([
     readFileText(baseKey),

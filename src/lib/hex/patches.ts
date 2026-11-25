@@ -1,9 +1,12 @@
 import { getStoredEntry, replaceStoredFile } from "@/lib/fileStore";
 import { ensureWriteAccess, isPermissionError, WritePermissionDeniedError } from "@/lib/permissions";
 import { assertSessionUnlocked } from "@/lib/sessions/lock";
+import { isPathWritable, resolvePathToBlob, writePath } from "@/lib/fs";
 import type { BytePatch, HexSource } from "./types";
 
 const SAVE_STREAM_CHUNK_BYTES = 1024 * 1024; // 1 MiB
+/** Files up to this size are patched fully in memory before the provider overwrites them. */
+const PROVIDER_IN_MEMORY_MAX_BYTES = 16 * 1024 * 1024;
 
 export interface HexEditState {
   /** offset -> current patched byte */
@@ -198,7 +201,59 @@ export interface SaveHexResult {
 export function canWriteHexFile(key: string): boolean {
   if (!key) return false;
   const entry = getStoredEntry(key);
-  return Boolean(entry && entry.kind === "file" && entry.handle);
+  if (entry) return Boolean(entry.kind === "file" && entry.handle);
+  try {
+    return isPathWritable(key);
+  } catch {
+    return false;
+  }
+}
+
+/** Save patches to a provider path (`browser://`, `desktop://`, ...) that has no legacy stored entry. */
+async function saveHexPatchesViaProvider(
+  key: string,
+  patches: readonly BytePatch[]
+): Promise<SaveHexResult> {
+  if (!isPathWritable(key)) {
+    throw new Error("File is not loaded in this session. Use Browse to pick it again.");
+  }
+  const { blob, size } = await resolvePathToBlob(key);
+  validatePatches(patches, size);
+  if (patches.length === 0) return { mode: "handle", atomic: true, bytesWritten: 0 };
+
+  const patchMap = new Map<number, number>();
+  for (const p of patches) patchMap.set(p.offset, p.newByte & 0xff);
+  const apply = (buf: Uint8Array, start: number) => {
+    for (const [off, val] of patchMap) {
+      if (off >= start && off < start + buf.byteLength) buf[off - start] = val;
+    }
+    return buf;
+  };
+
+  try {
+    if (size <= PROVIDER_IN_MEMORY_MAX_BYTES) {
+      const bytes = apply(new Uint8Array(await blob.arrayBuffer()), 0);
+      await writePath(key, bytes);
+    } else {
+      let offset = 0;
+      const stream = new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          if (offset >= size) {
+            controller.close();
+            return;
+          }
+          const end = Math.min(size, offset + SAVE_STREAM_CHUNK_BYTES);
+          controller.enqueue(apply(new Uint8Array(await blob.slice(offset, end).arrayBuffer()), offset));
+          offset = end;
+        },
+      });
+      await writePath(key, stream);
+    }
+  } catch (e) {
+    if (isPermissionError(e)) throw new WritePermissionDeniedError(key);
+    throw e;
+  }
+  return { mode: "handle", atomic: true, bytesWritten: size };
 }
 
 async function streamPatchedFileToWritable(
@@ -247,8 +302,25 @@ export async function saveHexPatches(
   opts: { locked?: boolean } = {}
 ): Promise<SaveHexResult> {
   assertSessionUnlocked(opts.locked);
-  const entry = getStoredEntry(key);
-  if (!entry || entry.kind !== "file") {
+  let entry = getStoredEntry(key);
+  if (!entry) {
+    // Provider path (`browser://`, `desktop://`, ...). Try a direct provider write; on any
+    // non-permission failure fall through to the Save-As flow below (never overwrite silently).
+    if (isPathWritable(key)) {
+      try {
+        return await saveHexPatchesViaProvider(key, patches);
+      } catch (e) {
+        if (isPermissionError(e) || e instanceof WritePermissionDeniedError) throw e;
+      }
+    }
+    const r = await resolvePathToBlob(key);
+    entry = {
+      kind: "file",
+      name: r.name,
+      file: r.blob instanceof File ? r.blob : new File([r.blob], r.name, { lastModified: r.mtimeMs }),
+    };
+  }
+  if (entry.kind !== "file") {
     throw new Error("File is not loaded in this session. Use Browse to pick it again.");
   }
   const file = entry.file;
