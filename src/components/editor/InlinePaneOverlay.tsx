@@ -33,6 +33,9 @@ export interface InlinePaneOverlayProps {
   wordWrap: boolean;
   tabWidth: number;
   grammar?: Grammar;
+  layout?: "side-by-side" | "over-under";
+  showLineNumbers?: boolean;
+  fontFamily?: string;
   focusRequestToken: number;
   pendingColRef: React.MutableRefObject<number | null>;
   onActivateSide: (side: "left" | "right") => void;
@@ -51,11 +54,15 @@ export interface InlinePaneOverlayProps {
   onEscape: () => void;
   onCompositionChange?: (composing: boolean) => void;
   onSelectionChange?: (side: "left" | "right", sel: EditorSelection) => void;
+  onCaretChange?: (side: "left" | "right", lineNumber: number, column: number, selectionLength: number) => void;
 }
 
 const GUTTER_LINE_WIDTH = 48;
 /** Center gutter is w-11 (44px) + w-1 divider (4px) = 48px total -> 24px per side. */
 const HALF_CENTER_GUTTER = 24;
+/** Over-under gutter: line-number column (72px when shown) + copy button column (28px). */
+const OVER_UNDER_LINE_GUTTER = 72;
+const OVER_UNDER_COPY_GUTTER = 28;
 
 interface SingleSideOverlayProps {
   side: "left" | "right";
@@ -69,6 +76,9 @@ interface SingleSideOverlayProps {
   wordWrap: boolean;
   tabWidth: number;
   grammar?: Grammar;
+  layout: "side-by-side" | "over-under";
+  showLineNumbers: boolean;
+  fontFamily: string;
   focusRequestToken: number;
   pendingColRef: React.MutableRefObject<number | null>;
   onActivateSide: (side: "left" | "right") => void;
@@ -80,6 +90,7 @@ interface SingleSideOverlayProps {
   onEscape: () => void;
   onCompositionChange?: (composing: boolean) => void;
   onSelectionChange?: (side: "left" | "right", sel: EditorSelection) => void;
+  onCaretChange?: InlinePaneOverlayProps["onCaretChange"];
 }
 
 function SingleSideOverlay({
@@ -94,6 +105,9 @@ function SingleSideOverlay({
   wordWrap,
   tabWidth,
   grammar,
+  layout,
+  showLineNumbers,
+  fontFamily,
   focusRequestToken,
   pendingColRef,
   onActivateSide,
@@ -105,6 +119,7 @@ function SingleSideOverlay({
   onEscape,
   onCompositionChange,
   onSelectionChange,
+  onCaretChange,
 }: SingleSideOverlayProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const composingRef = useRef(false);
@@ -458,16 +473,43 @@ function SingleSideOverlay({
   }, [active, activeRange, onSelectionChange, side]);
 
   const visible = active && geom !== null;
+  const gutterW = showLineNumbers ? GUTTER_LINE_WIDTH : 0;
+  const overUnderLeft = (showLineNumbers ? OVER_UNDER_LINE_GUTTER : 0) + OVER_UNDER_COPY_GUTTER;
   const horizontalStyle: React.CSSProperties =
-    side === "left"
+    layout === "over-under"
       ? {
-          left: GUTTER_LINE_WIDTH,
-          width: `calc(50% - ${HALF_CENTER_GUTTER + GUTTER_LINE_WIDTH}px)`,
-        }
-      : {
-          left: `calc(50% + ${HALF_CENTER_GUTTER + GUTTER_LINE_WIDTH}px)`,
+          left: overUnderLeft,
           right: 0,
-        };
+        }
+      : side === "left"
+        ? {
+            left: gutterW,
+            width: `calc(50% - ${HALF_CENTER_GUTTER + gutterW}px)`,
+          }
+        : {
+            left: `calc(50% + ${HALF_CENTER_GUTTER + gutterW}px)`,
+            right: 0,
+          };
+
+  const verticalStyle: React.CSSProperties =
+    visible && geom
+      ? layout === "over-under"
+        ? {
+            top: side === "left" ? geom.top : geom.top + Math.floor(geom.height / 2),
+            height: Math.floor(geom.height / 2),
+          }
+        : {
+            top: geom.top,
+            height: geom.height,
+          }
+      : {};
+
+  const reportCaret = (el: HTMLTextAreaElement) => {
+    if (!active || !onCaretChange) return;
+    const s = el.selectionStart ?? 0;
+    const e = el.selectionEnd ?? s;
+    onCaretChange(side, lineNumber, s + 1, Math.abs(e - s));
+  };
 
   return (
     <textarea
@@ -485,14 +527,22 @@ function SingleSideOverlay({
       autoComplete="off"
       autoCorrect="off"
       value={displayValue}
-      onFocus={() => {
+      onFocus={(e) => {
         if (!active) onActivateSide(side);
+        else reportCaret(e.currentTarget);
       }}
+      onSelect={(e) => {
+        reportCaret(e.currentTarget);
+        emitSelection();
+      }}
+      onKeyUp={(e) => {
+        reportCaret(e.currentTarget);
+        emitSelection();
+      }}
+      onClick={(e) => reportCaret(e.currentTarget)}
+      onMouseUp={emitSelection}
       onChange={handleChange}
       onKeyDown={handleKeyDown}
-      onSelect={emitSelection}
-      onKeyUp={emitSelection}
-      onMouseUp={emitSelection}
       onCompositionStart={handleCompositionStart}
       onCompositionEnd={handleCompositionEnd}
       className={clsx(
@@ -506,11 +556,10 @@ function SingleSideOverlay({
         visible && geom
           ? {
               ...horizontalStyle,
-              top: geom.top,
-              height: geom.height,
+              ...verticalStyle,
               fontSize,
               lineHeight: `${lineHeight}px`,
-              fontFamily: "var(--font-mono)",
+              fontFamily,
               tabSize: tabWidth,
             }
           : {
@@ -540,6 +589,9 @@ export function InlinePaneOverlay({
   wordWrap,
   tabWidth,
   grammar,
+  layout = "side-by-side",
+  showLineNumbers = true,
+  fontFamily = "var(--font-mono)",
   focusRequestToken,
   pendingColRef,
   onActivateSide,
@@ -551,6 +603,7 @@ export function InlinePaneOverlay({
   onEscape,
   onCompositionChange,
   onSelectionChange,
+  onCaretChange,
 }: InlinePaneOverlayProps) {
   const leftActive = activeCell?.side === "left";
   const rightActive = activeCell?.side === "right";
@@ -571,6 +624,9 @@ export function InlinePaneOverlay({
         wordWrap={wordWrap}
         tabWidth={tabWidth}
         grammar={grammar}
+        layout={layout}
+        showLineNumbers={showLineNumbers}
+        fontFamily={fontFamily}
         focusRequestToken={focusRequestToken}
         pendingColRef={pendingColRef}
         onActivateSide={onActivateSide}
@@ -582,6 +638,7 @@ export function InlinePaneOverlay({
         onEscape={onEscape}
         onCompositionChange={onCompositionChange}
         onSelectionChange={onSelectionChange}
+        onCaretChange={onCaretChange}
       />
       <SingleSideOverlay
         side="right"
@@ -595,6 +652,9 @@ export function InlinePaneOverlay({
         wordWrap={wordWrap}
         tabWidth={tabWidth}
         grammar={grammar}
+        layout={layout}
+        showLineNumbers={showLineNumbers}
+        fontFamily={fontFamily}
         focusRequestToken={focusRequestToken}
         pendingColRef={pendingColRef}
         onActivateSide={onActivateSide}
@@ -606,6 +666,7 @@ export function InlinePaneOverlay({
         onEscape={onEscape}
         onCompositionChange={onCompositionChange}
         onSelectionChange={onSelectionChange}
+        onCaretChange={onCaretChange}
       />
     </>
   );

@@ -35,6 +35,14 @@
   --color-bc-unimportant-bg-dark: #14263f;
   --color-bc-unimportant-inline: #bfdbfe;
   --color-bc-unimportant-inline-dark: #1e3a5f;
+  --color-bc-moved-bg: #f3ecff;
+  --color-bc-moved-bg-dark: #251a3d;
+  --color-bc-selected-bg: #dbeafe;
+  --color-bc-selected-bg-dark: #1e325c;
+  --color-bc-ws-glyph: #9ca3af;
+  --color-bc-ws-glyph-dark: #64748b;
+  --color-bc-eof-hatch: #d5dce6;
+  --color-bc-eof-hatch-dark: #242b3d;
   --color-tok-comment: #5c6573;
   --color-tok-comment-dark: #94a3b8;
   --color-tok-string: #0f6d3f;
@@ -75,6 +83,10 @@
   --color-bc-inline-diff: var(--color-bc-inline-diff-dark);
   --color-bc-unimportant-bg: var(--color-bc-unimportant-bg-dark);
   --color-bc-unimportant-inline: var(--color-bc-unimportant-inline-dark);
+  --color-bc-moved-bg: var(--color-bc-moved-bg-dark);
+  --color-bc-selected-bg: var(--color-bc-selected-bg-dark);
+  --color-bc-ws-glyph: var(--color-bc-ws-glyph-dark);
+  --color-bc-eof-hatch: var(--color-bc-eof-hatch-dark);
   --color-tok-comment: var(--color-tok-comment-dark);
   --color-tok-string: var(--color-tok-string-dark);
   --color-tok-keyword: var(--color-tok-keyword-dark);
@@ -210,6 +222,88 @@ body {
 }
 :root.dark .diff-inline-unimportant {
   background: var(--color-bc-unimportant-inline-dark);
+}
+.diff-moved-left,
+.diff-moved-right {
+  background: var(--color-bc-moved-bg);
+}
+:root.dark .diff-moved-left,
+:root.dark .diff-moved-right {
+  background: var(--color-bc-moved-bg-dark);
+}
+.diff-selected-row {
+  background: var(--color-bc-selected-bg);
+}
+:root.dark .diff-selected-row {
+  background: var(--color-bc-selected-bg-dark);
+}
+
+/* Crosshatch beyond EOF so shorter side is visually distinct */
+.diff-eof-crosshatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 5px,
+    color-mix(in srgb, var(--color-bc-eof-hatch) 65%, transparent) 5px,
+    color-mix(in srgb, var(--color-bc-eof-hatch) 65%, transparent) 6px
+  );
+}
+
+/* Dim inactive pane */
+.pane-dimmed {
+  opacity: 0.68;
+  filter: saturate(0.75);
+  transition: opacity 0.12s ease, filter 0.12s ease;
+}
+
+/* Visible whitespace glyphs via pseudo-elements so clipboard copy yields real whitespace */
+.ws-space,
+.ws-tab,
+.ws-nbsp {
+  position: relative;
+  display: inline;
+}
+.ws-space::before {
+  content: "·";
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  color: var(--color-bc-ws-glyph);
+  pointer-events: none;
+  user-select: none;
+}
+.ws-tab::before {
+  content: "→";
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--color-bc-ws-glyph);
+  pointer-events: none;
+  user-select: none;
+}
+.ws-nbsp::before {
+  content: "⍽";
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  color: var(--color-bc-ws-glyph);
+  pointer-events: none;
+  user-select: none;
+}
+.ws-zw {
+  display: inline-block;
+  min-width: 0.45ch;
+  height: 0.9em;
+  vertical-align: middle;
+  border: 1px dotted var(--color-bc-ws-glyph);
+  border-radius: 2px;
+}
+.ws-eol {
+  color: var(--color-bc-ws-glyph);
+  font-size: 0.8em;
+  margin-left: 2px;
+  user-select: none;
+  pointer-events: none;
 }
 
 /* Syntax token colors — WCAG AA contrast on light/dark and diff backgrounds.

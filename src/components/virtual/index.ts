@@ -12,15 +12,22 @@ export {
 export {
   buildDiffGroups,
   buildMergeRows,
+  buildProjectedRowsWithMetrics,
   buildRows,
   buildRowsWithMetrics,
   findDiffGroupIndex,
+  projectMergeRows,
   rowKeyForDiffLine,
   type BuildDiffGroupsOptions,
   type DiffGroup,
   type MergeRow,
   type MergeRowKind,
   type MergeRowsBundle,
+  type ProjectedCollapsedRow,
+  type ProjectedLineRow,
+  type ProjectedMergeRowsBundle,
+  type ProjectedRow,
+  type ProjectedRowsBundle,
   type TextRow,
   type TextRowKind,
   type TextRowsBundle,
@@ -39,4 +46,5 @@ export {
   type VirtualRowsProps,
 } from "./VirtualRows";
 export { DiffRow, type DiffRowProps } from "./DiffRow";
+export { CollapsedRow, type CollapsedRowProps } from "./CollapsedRow";
 export { MergeRowView, type MergeResolveChoice, type MergeRowViewProps } from "./MergeRowView";

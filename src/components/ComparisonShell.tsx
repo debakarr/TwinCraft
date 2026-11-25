@@ -204,7 +204,7 @@ export function ComparisonShell({
 
       {/* Toolbar */}
       {toolbar && (
-        <div className="relative z-20 flex items-center gap-1 border-b border-bc-border bg-bc-panel/50 px-3 py-1 backdrop-blur-sm">
+        <div className="relative z-20 flex flex-wrap items-center gap-1 border-b border-bc-border bg-bc-panel/50 px-3 py-1 backdrop-blur-sm">
           {toolbar}
         </div>
       )}

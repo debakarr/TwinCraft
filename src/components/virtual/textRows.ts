@@ -1,4 +1,10 @@
 import type { TokenSpan } from "@/lib/compare/grammar";
+import {
+  collapsedKey,
+  filterMergeSegments,
+  type DisplayRow,
+  type MergeVisibility,
+} from "@/lib/views/textDisplay";
 import type { DiffLine, InlineDiff, MergeChangeType, MergeSegment } from "@/types";
 
 export type TextRowKind = "equal" | "inserted" | "deleted" | "modified" | "spacer";
@@ -321,4 +327,283 @@ export function buildMergeRows(
   }
 
   return { rows, segmentFirstRow };
+}
+
+export interface ProjectedLineRow extends TextRow {
+  rowKind: "line";
+  /** Original 0-based index in `CompareResult.lines`. */
+  origIndex: number;
+}
+
+export interface ProjectedCollapsedRow {
+  rowKind: "collapsed";
+  key: string;
+  count: number;
+  from: number;
+  to: number;
+  direction: "before" | "after" | "between";
+  height: number;
+}
+
+export type ProjectedRow = ProjectedLineRow | ProjectedCollapsedRow;
+
+export interface ProjectedRowsBundle {
+  rows: ProjectedRow[];
+  maxLeftChars: number;
+  maxRightChars: number;
+  /** Last original row index that has non-null left content (for EOF crosshatch). */
+  lastLeftRowIndex: number;
+  /** Last original row index that has non-null right content (for EOF crosshatch). */
+  lastRightRowIndex: number;
+}
+
+/**
+ * Convert `DisplayRow[]` from `projectRows()` into virtualizer-ready `ProjectedRow[]`
+ * with horizontal scrollbar metrics and EOF boundaries in a single linear pass.
+ */
+export function buildProjectedRowsWithMetrics(
+  displayRows: readonly DisplayRow[],
+  lineHeight: number,
+  overUnder = false
+): ProjectedRowsBundle {
+  const n = displayRows.length;
+  const rows = new Array<ProjectedRow>(n);
+  const rowHeight = overUnder ? lineHeight * 2 : lineHeight;
+  const collapsedHeight = Math.max(26, lineHeight + 6);
+  let maxLeftChars = 0;
+  let maxRightChars = 0;
+  let lastLeftRowIndex = -1;
+  let lastRightRowIndex = -1;
+  let prevKey = "";
+
+  for (let i = 0; i < n; i++) {
+    const d = displayRows[i];
+    if (d.kind === "collapsed") {
+      const key = collapsedKey(d.from, d.to);
+      rows[i] = {
+        rowKind: "collapsed",
+        key,
+        count: d.count,
+        from: d.from,
+        to: d.to,
+        direction: d.direction,
+        height: collapsedHeight,
+      };
+      prevKey = key;
+      continue;
+    }
+
+    if (d.kind === "spacer") {
+      const key = `spacer:${i}`;
+      rows[i] = {
+        rowKind: "line",
+        origIndex: -1,
+        key,
+        kind: "spacer",
+        leftLineNo: null,
+        rightLineNo: null,
+        left: null,
+        right: null,
+        inlineDiffs: [],
+        height: d.height,
+      };
+      prevKey = key;
+      continue;
+    }
+
+    const line = d.left ?? d.right;
+    if (!line) {
+      const key = `empty:${d.index}`;
+      rows[i] = {
+        rowKind: "line",
+        origIndex: d.index,
+        key,
+        kind: "spacer",
+        leftLineNo: null,
+        rightLineNo: null,
+        left: null,
+        right: null,
+        inlineDiffs: [],
+        height: rowHeight,
+      };
+      prevKey = key;
+      continue;
+    }
+
+    const baseKey = `${line.change_type}:${line.line_number_left}:${line.line_number_right}`;
+    const key = baseKey === prevKey ? `${baseKey}#${d.index}` : baseKey;
+    prevKey = baseKey;
+
+    const left = line.left_content;
+    const right = line.right_content;
+    if (left !== null) {
+      if (left.length > maxLeftChars) maxLeftChars = left.length;
+      if (d.index > lastLeftRowIndex) lastLeftRowIndex = d.index;
+    }
+    if (right !== null) {
+      if (right.length > maxRightChars) maxRightChars = right.length;
+      if (d.index > lastRightRowIndex) lastRightRowIndex = d.index;
+    }
+
+    rows[i] = {
+      rowKind: "line",
+      origIndex: d.index,
+      key,
+      kind: line.change_type,
+      leftLineNo: line.line_number_left,
+      rightLineNo: line.line_number_right,
+      left,
+      right,
+      inlineDiffs: line.inline_diffs,
+      height: rowHeight,
+      ...(line.moved ? { moved: true } : undefined),
+      ...(line.move_group_id !== undefined ? { moveGroupId: line.move_group_id } : undefined),
+      ...(line.manual ? { manual: true } : undefined),
+      ...(line.left_tokens ? { leftTokens: line.left_tokens } : undefined),
+      ...(line.right_tokens ? { rightTokens: line.right_tokens } : undefined),
+      ...(line.unimportant ? { unimportant: true } : undefined),
+      ...(line.left_unimportant ? { leftUnimportant: line.left_unimportant } : undefined),
+      ...(line.right_unimportant ? { rightUnimportant: line.right_unimportant } : undefined),
+    };
+  }
+
+  return { rows, maxLeftChars, maxRightChars, lastLeftRowIndex, lastRightRowIndex };
+}
+
+export interface ProjectedMergeRowsBundle extends MergeRowsBundle {
+  visibleSegmentIndices: number[];
+  hiddenSegmentCount: number;
+  hiddenUnresolvedConflicts: number;
+}
+
+/**
+ * Filter merge segments by `MergeVisibility` while preserving original `segIdx`
+ * on every row so conflict resolution and Output Editor line alignment remain exact.
+ */
+export function projectMergeRows(
+  segments: MergeSegment[],
+  visibility: MergeVisibility,
+  lineHeight: number,
+  conflictBarHeight: number = Math.max(lineHeight, 36)
+): ProjectedMergeRowsBundle {
+  const filter = filterMergeSegments(segments, visibility);
+  if (visibility === "all") {
+    const base = buildMergeRows(segments, lineHeight, conflictBarHeight);
+    return {
+      ...base,
+      visibleSegmentIndices: filter.visibleIndices,
+      hiddenSegmentCount: 0,
+      hiddenUnresolvedConflicts: 0,
+    };
+  }
+
+  const rows: MergeRow[] = [];
+  const segmentFirstRow = new Array<number>(segments.length).fill(-1);
+
+  for (let vi = 0; vi < filter.visibleIndices.length; vi++) {
+    const segIdx = filter.visibleIndices[vi];
+    const seg = segments[segIdx];
+    segmentFirstRow[segIdx] = rows.length;
+
+    const lLen = seg.left_lines.length;
+    const bLen = seg.base_lines.length;
+    const rLen = seg.right_lines.length;
+    const oLen = seg.output.length;
+    const lineCount = Math.max(lLen, bLen, rLen, oLen);
+    const startIdx = rows.length;
+
+    if (!seg.resolved) {
+      rows.push({
+        key: `merge:${segIdx}:controls`,
+        kind: "conflict-controls",
+        segIdx,
+        changeType: seg.change_type,
+        resolved: false,
+        isFirstInSegment: true,
+        isLastInSegment: lineCount === 0,
+        leftLineNo: null,
+        baseLineNo: null,
+        rightLineNo: null,
+        left: null,
+        base: null,
+        right: null,
+        output: null,
+        outputCount: 0,
+        height: conflictBarHeight,
+      });
+    }
+
+    if (lineCount === 0 && seg.resolved) {
+      rows.push({
+        key: `merge:${segIdx}:empty`,
+        kind: "empty",
+        segIdx,
+        changeType: seg.change_type,
+        resolved: true,
+        isFirstInSegment: rows.length === startIdx,
+        isLastInSegment: seg.change_type === "stable",
+        leftLineNo: null,
+        baseLineNo: null,
+        rightLineNo: null,
+        left: null,
+        base: null,
+        right: null,
+        output: null,
+        outputCount: 0,
+        height: lineHeight,
+      });
+    } else {
+      for (let k = 0; k < lineCount; k++) {
+        rows.push({
+          key: `merge:${segIdx}:line:${k}`,
+          kind: "line",
+          segIdx,
+          changeType: seg.change_type,
+          resolved: seg.resolved,
+          isFirstInSegment: rows.length === startIdx,
+          isLastInSegment: false,
+          leftLineNo: k < lLen && seg.left_start !== null ? seg.left_start + k + 1 : null,
+          baseLineNo: k < bLen && seg.base_start !== null ? seg.base_start + k + 1 : null,
+          rightLineNo: k < rLen && seg.right_start !== null ? seg.right_start + k + 1 : null,
+          left: k < lLen ? seg.left_lines[k] : null,
+          base: k < bLen ? seg.base_lines[k] : null,
+          right: k < rLen ? seg.right_lines[k] : null,
+          output: k < oLen ? seg.output[k] : null,
+          outputCount: oLen,
+          height: lineHeight,
+        });
+      }
+    }
+
+    if (seg.resolved && seg.change_type !== "stable") {
+      rows.push({
+        key: `merge:${segIdx}:resolved`,
+        kind: "resolved-footer",
+        segIdx,
+        changeType: seg.change_type,
+        resolved: true,
+        isFirstInSegment: rows.length === startIdx,
+        isLastInSegment: true,
+        leftLineNo: null,
+        baseLineNo: null,
+        rightLineNo: null,
+        left: null,
+        base: null,
+        right: null,
+        output: null,
+        outputCount: oLen,
+        height: lineHeight,
+      });
+    } else if (rows.length > startIdx) {
+      rows[rows.length - 1].isLastInSegment = true;
+    }
+  }
+
+  return {
+    rows,
+    segmentFirstRow,
+    visibleSegmentIndices: filter.visibleIndices,
+    hiddenSegmentCount: filter.hiddenSegmentCount,
+    hiddenUnresolvedConflicts: filter.hiddenUnresolvedConflicts,
+  };
 }
