@@ -192,6 +192,7 @@ export interface SaveMergeDialogProps {
   targetHadContent: boolean;
   defaultEncoding: MergeEncoding;
   defaultLineEnding: MergeLineEnding;
+  defaultBackupBeforeOverwrite?: boolean;
   defaultLeftLabel: string;
   defaultBaseLabel: string;
   defaultRightLabel: string;
@@ -219,6 +220,7 @@ export function SaveMergeDialog({
   targetHadContent,
   defaultEncoding,
   defaultLineEnding,
+  defaultBackupBeforeOverwrite = true,
   defaultLeftLabel,
   defaultBaseLabel,
   defaultRightLabel,
@@ -232,7 +234,7 @@ export function SaveMergeDialog({
   );
   const [encoding, setEncoding] = useState<MergeEncoding>(defaultEncoding);
   const [lineEnding, setLineEnding] = useState<MergeLineEnding>(defaultLineEnding);
-  const [backup, setBackup] = useState(true);
+  const [backup, setBackup] = useState(defaultBackupBeforeOverwrite);
   const [saveWithMarkers, setSaveWithMarkers] = useState(false);
   const [leftLabel, setLeftLabel] = useState(defaultLeftLabel || "LEFT");
   const [baseLabel, setBaseLabel] = useState(defaultBaseLabel || "BASE");

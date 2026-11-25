@@ -112,6 +112,7 @@ import {
   type TextChange,
 } from "@/lib/editor";
 import { useAppStore } from "@/stores/appStore";
+import { useSetting } from "@/stores/settingsStore";
 import type { MergeResult, MergeSegment } from "@/types";
 import {
   AlertTriangle,
@@ -184,6 +185,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const fontSize = useAppStore((s) => s.fontSize);
   const activeTabId = useAppStore((s) => s.activeTabId);
   const setTabDirty = useAppStore((s) => s.setTabDirty);
+  const backupBeforeSave = useSetting<boolean>("backups.beforeSave");
   const initialLeft = session.inputs.left?.path;
   const initialRight = session.inputs.right?.path;
   const initialBase = session.inputs.base?.path;
@@ -1461,7 +1463,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
           mode: "save",
           encoding: saveEncoding,
           lineEnding: saveLineEnding,
-          backupBeforeOverwrite: true,
+          backupBeforeOverwrite: backupBeforeSave,
           saveWithMarkers: allowUnresolved,
           allowEmptyOverwrite,
         });
@@ -1470,7 +1472,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
         return false;
       }
     },
-    [executeSave, saveEncoding, saveLineEnding]
+    [executeSave, saveEncoding, saveLineEnding, backupBeforeSave]
   );
 
   const handleSave = useCallback(() => performQuickSave(false), [performQuickSave]);
@@ -2231,6 +2233,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
           targetHadContent={(fingerprints.right?.size ?? 1) > 0}
           defaultEncoding={saveEncoding}
           defaultLineEnding={saveLineEnding}
+          defaultBackupBeforeOverwrite={backupBeforeSave}
           defaultLeftLabel={leftPath ? displayName(leftPath) : "LEFT"}
           defaultBaseLabel={basePath ? displayName(basePath) : "BASE"}
           defaultRightLabel={rightPath ? displayName(rightPath) : "RIGHT"}
