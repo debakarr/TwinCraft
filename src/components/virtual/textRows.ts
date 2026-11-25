@@ -1,5 +1,11 @@
 import type { TokenSpan } from "@/lib/compare/grammar";
 import {
+  formatSegmentRangeSummary,
+  getSegmentStatusLabel,
+  isResolutionDisabled,
+  type SegmentReview,
+} from "@/lib/merge/review";
+import {
   collapsedKey,
   filterMergeSegments,
   type DisplayRow,
@@ -189,7 +195,12 @@ export function findDiffGroupIndex(groups: DiffGroup[], rowIndex: number): numbe
   return -1;
 }
 
-export type MergeRowKind = "line" | "conflict-controls" | "resolved-footer" | "empty";
+export type MergeRowKind =
+  | "line"
+  | "conflict-controls"
+  | "resolved-footer"
+  | "empty"
+  | "collapsed-stable";
 
 export interface MergeRow {
   key: string;
@@ -202,18 +213,41 @@ export interface MergeRow {
   leftLineNo: number | null;
   baseLineNo: number | null;
   rightLineNo: number | null;
+  outputLineNo?: number | null;
   left: string | null;
   base: string | null;
   right: string | null;
   output: string | null;
   outputCount: number;
   height: number;
+  /** Number of unchanged lines hidden inside a `collapsed-stable` summary row. */
+  collapsedCount?: number;
+  /** Review metadata for non-stable segment headers/footers. */
+  auto?: boolean;
+  reviewed?: boolean;
+  statusLabel?: string;
+  rangeSummary?: string;
+  disabledLeft?: string;
+  disabledRight?: string;
+  disabledBase?: string;
+  disabledBoth?: string;
+  leftPreviewLines?: string[];
+  rightPreviewLines?: string[];
 }
 
 export interface MergeRowsBundle {
   rows: MergeRow[];
   /** Maps `segIdx` -> index of its first row in `rows` (for O(1) conflict jumps). */
   segmentFirstRow: number[];
+  /** Longest line character count across visible merge panes (for synced H-scroll). */
+  maxPaneChars?: number;
+}
+
+export interface ProjectMergeRowsOptions {
+  collapseStable?: boolean;
+  contextLines?: number;
+  expandedStable?: Readonly<Record<number, boolean>>;
+  reviews?: readonly SegmentReview[];
 }
 
 /**
@@ -476,84 +510,48 @@ export interface ProjectedMergeRowsBundle extends MergeRowsBundle {
   hiddenUnresolvedConflicts: number;
 }
 
-/**
- * Filter merge segments by `MergeVisibility` while preserving original `segIdx`
- * on every row so conflict resolution and Output Editor line alignment remain exact.
- */
-export function projectMergeRows(
-  segments: MergeSegment[],
-  visibility: MergeVisibility,
+function appendSegmentRows(
+  rows: MergeRow[],
+  seg: MergeSegment,
+  segIdx: number,
+  totalSegments: number,
+  outputBaseLine: number,
   lineHeight: number,
-  conflictBarHeight: number = Math.max(lineHeight, 36)
-): ProjectedMergeRowsBundle {
-  const filter = filterMergeSegments(segments, visibility);
-  if (visibility === "all") {
-    const base = buildMergeRows(segments, lineHeight, conflictBarHeight);
-    return {
-      ...base,
-      visibleSegmentIndices: filter.visibleIndices,
-      hiddenSegmentCount: 0,
-      hiddenUnresolvedConflicts: 0,
-    };
-  }
+  conflictBarHeight: number,
+  options?: ProjectMergeRowsOptions
+): number {
+  const lLen = seg.left_lines.length;
+  const bLen = seg.base_lines.length;
+  const rLen = seg.right_lines.length;
+  const oLen = seg.output.length;
+  const lineCount = Math.max(lLen, bLen, rLen, oLen);
+  const startIdx = rows.length;
+  let maxChars = 0;
 
-  const rows: MergeRow[] = [];
-  const segmentFirstRow = new Array<number>(segments.length).fill(-1);
+  const review = options?.reviews?.[segIdx];
+  const isCollapsedStable =
+    Boolean(options?.collapseStable) &&
+    seg.change_type === "stable" &&
+    !options?.expandedStable?.[segIdx];
 
-  for (let vi = 0; vi < filter.visibleIndices.length; vi++) {
-    const segIdx = filter.visibleIndices[vi];
-    const seg = segments[segIdx];
-    segmentFirstRow[segIdx] = rows.length;
+  if (isCollapsedStable && lineCount > 0) {
+    const ctx = Math.max(0, Math.floor(options?.contextLines ?? 3));
+    const hasPrevChange = segIdx > 0;
+    const hasNextChange = segIdx < totalSegments - 1;
+    const topKeep = hasPrevChange ? Math.min(ctx, lineCount) : 0;
+    const bottomKeep = hasNextChange ? Math.min(ctx, Math.max(0, lineCount - topKeep)) : 0;
+    const hiddenCount = lineCount - topKeep - bottomKeep;
 
-    const lLen = seg.left_lines.length;
-    const bLen = seg.base_lines.length;
-    const rLen = seg.right_lines.length;
-    const oLen = seg.output.length;
-    const lineCount = Math.max(lLen, bLen, rLen, oLen);
-    const startIdx = rows.length;
-
-    if (!seg.resolved) {
-      rows.push({
-        key: `merge:${segIdx}:controls`,
-        kind: "conflict-controls",
-        segIdx,
-        changeType: seg.change_type,
-        resolved: false,
-        isFirstInSegment: true,
-        isLastInSegment: lineCount === 0,
-        leftLineNo: null,
-        baseLineNo: null,
-        rightLineNo: null,
-        left: null,
-        base: null,
-        right: null,
-        output: null,
-        outputCount: 0,
-        height: conflictBarHeight,
-      });
-    }
-
-    if (lineCount === 0 && seg.resolved) {
-      rows.push({
-        key: `merge:${segIdx}:empty`,
-        kind: "empty",
-        segIdx,
-        changeType: seg.change_type,
-        resolved: true,
-        isFirstInSegment: rows.length === startIdx,
-        isLastInSegment: seg.change_type === "stable",
-        leftLineNo: null,
-        baseLineNo: null,
-        rightLineNo: null,
-        left: null,
-        base: null,
-        right: null,
-        output: null,
-        outputCount: 0,
-        height: lineHeight,
-      });
-    } else {
-      for (let k = 0; k < lineCount; k++) {
+    if (hiddenCount > 1) {
+      for (let k = 0; k < topKeep; k++) {
+        const l = k < lLen ? seg.left_lines[k] : null;
+        const b = k < bLen ? seg.base_lines[k] : null;
+        const r = k < rLen ? seg.right_lines[k] : null;
+        const o = k < oLen ? seg.output[k] : null;
+        if (l && l.length > maxChars) maxChars = l.length;
+        if (b && b.length > maxChars) maxChars = b.length;
+        if (r && r.length > maxChars) maxChars = r.length;
+        if (o && o.length > maxChars) maxChars = o.length;
         rows.push({
           key: `merge:${segIdx}:line:${k}`,
           kind: "line",
@@ -565,43 +563,243 @@ export function projectMergeRows(
           leftLineNo: k < lLen && seg.left_start !== null ? seg.left_start + k + 1 : null,
           baseLineNo: k < bLen && seg.base_start !== null ? seg.base_start + k + 1 : null,
           rightLineNo: k < rLen && seg.right_start !== null ? seg.right_start + k + 1 : null,
-          left: k < lLen ? seg.left_lines[k] : null,
-          base: k < bLen ? seg.base_lines[k] : null,
-          right: k < rLen ? seg.right_lines[k] : null,
-          output: k < oLen ? seg.output[k] : null,
+          outputLineNo: k < oLen ? outputBaseLine + k + 1 : null,
+          left: l,
+          base: b,
+          right: r,
+          output: o,
           outputCount: oLen,
           height: lineHeight,
         });
       }
-    }
 
-    if (seg.resolved && seg.change_type !== "stable") {
       rows.push({
-        key: `merge:${segIdx}:resolved`,
-        kind: "resolved-footer",
+        key: `merge:${segIdx}:collapsed`,
+        kind: "collapsed-stable",
         segIdx,
-        changeType: seg.change_type,
+        changeType: "stable",
         resolved: true,
         isFirstInSegment: rows.length === startIdx,
-        isLastInSegment: true,
+        isLastInSegment: bottomKeep === 0,
         leftLineNo: null,
         baseLineNo: null,
         rightLineNo: null,
+        outputLineNo: null,
         left: null,
         base: null,
         right: null,
         output: null,
         outputCount: oLen,
+        collapsedCount: hiddenCount,
+        height: Math.max(26, lineHeight + 4),
+      });
+
+      for (let k = lineCount - bottomKeep; k < lineCount; k++) {
+        const l = k < lLen ? seg.left_lines[k] : null;
+        const b = k < bLen ? seg.base_lines[k] : null;
+        const r = k < rLen ? seg.right_lines[k] : null;
+        const o = k < oLen ? seg.output[k] : null;
+        if (l && l.length > maxChars) maxChars = l.length;
+        if (b && b.length > maxChars) maxChars = b.length;
+        if (r && r.length > maxChars) maxChars = r.length;
+        if (o && o.length > maxChars) maxChars = o.length;
+        rows.push({
+          key: `merge:${segIdx}:line:${k}`,
+          kind: "line",
+          segIdx,
+          changeType: seg.change_type,
+          resolved: seg.resolved,
+          isFirstInSegment: rows.length === startIdx,
+          isLastInSegment: k === lineCount - 1,
+          leftLineNo: k < lLen && seg.left_start !== null ? seg.left_start + k + 1 : null,
+          baseLineNo: k < bLen && seg.base_start !== null ? seg.base_start + k + 1 : null,
+          rightLineNo: k < rLen && seg.right_start !== null ? seg.right_start + k + 1 : null,
+          outputLineNo: k < oLen ? outputBaseLine + k + 1 : null,
+          left: l,
+          base: b,
+          right: r,
+          output: o,
+          outputCount: oLen,
+          height: lineHeight,
+        });
+      }
+      return maxChars;
+    }
+  }
+
+  const leftAvail = seg.change_type !== "stable" ? isResolutionDisabled(seg, "left") : { disabled: false };
+  const rightAvail = seg.change_type !== "stable" ? isResolutionDisabled(seg, "right") : { disabled: false };
+  const baseAvail = seg.change_type !== "stable" ? isResolutionDisabled(seg, "base") : { disabled: false };
+  const bothAvail = seg.change_type !== "stable" ? isResolutionDisabled(seg, "both") : { disabled: false };
+  const statusLabel = review ? getSegmentStatusLabel(review) : undefined;
+  const rangeSummary = review ? formatSegmentRangeSummary(review.ranges) : undefined;
+
+  if (!seg.resolved) {
+    rows.push({
+      key: `merge:${segIdx}:controls`,
+      kind: "conflict-controls",
+      segIdx,
+      changeType: seg.change_type,
+      resolved: false,
+      isFirstInSegment: true,
+      isLastInSegment: lineCount === 0,
+      leftLineNo: null,
+      baseLineNo: null,
+      rightLineNo: null,
+      outputLineNo: null,
+      left: null,
+      base: null,
+      right: null,
+      output: null,
+      outputCount: 0,
+      height: conflictBarHeight,
+      auto: review?.auto ?? false,
+      reviewed: review?.reviewed ?? false,
+      statusLabel: statusLabel ?? "Unresolved",
+      rangeSummary,
+      disabledLeft: leftAvail.disabled ? leftAvail.reason : undefined,
+      disabledRight: rightAvail.disabled ? rightAvail.reason : undefined,
+      disabledBase: baseAvail.disabled ? baseAvail.reason : undefined,
+      disabledBoth: bothAvail.disabled ? bothAvail.reason : undefined,
+      leftPreviewLines: seg.left_lines,
+      rightPreviewLines: seg.right_lines,
+    });
+  }
+
+  if (lineCount === 0 && seg.resolved) {
+    rows.push({
+      key: `merge:${segIdx}:empty`,
+      kind: "empty",
+      segIdx,
+      changeType: seg.change_type,
+      resolved: true,
+      isFirstInSegment: rows.length === startIdx,
+      isLastInSegment: seg.change_type === "stable",
+      leftLineNo: null,
+      baseLineNo: null,
+      rightLineNo: null,
+      outputLineNo: null,
+      left: null,
+      base: null,
+      right: null,
+      output: null,
+      outputCount: 0,
+      height: lineHeight,
+    });
+  } else {
+    for (let k = 0; k < lineCount; k++) {
+      const l = k < lLen ? seg.left_lines[k] : null;
+      const b = k < bLen ? seg.base_lines[k] : null;
+      const r = k < rLen ? seg.right_lines[k] : null;
+      const o = k < oLen ? seg.output[k] : null;
+      if (l && l.length > maxChars) maxChars = l.length;
+      if (b && b.length > maxChars) maxChars = b.length;
+      if (r && r.length > maxChars) maxChars = r.length;
+      if (o && o.length > maxChars) maxChars = o.length;
+      rows.push({
+        key: `merge:${segIdx}:line:${k}`,
+        kind: "line",
+        segIdx,
+        changeType: seg.change_type,
+        resolved: seg.resolved,
+        isFirstInSegment: rows.length === startIdx,
+        isLastInSegment: false,
+        leftLineNo: k < lLen && seg.left_start !== null ? seg.left_start + k + 1 : null,
+        baseLineNo: k < bLen && seg.base_start !== null ? seg.base_start + k + 1 : null,
+        rightLineNo: k < rLen && seg.right_start !== null ? seg.right_start + k + 1 : null,
+        outputLineNo: k < oLen ? outputBaseLine + k + 1 : null,
+        left: l,
+        base: b,
+        right: r,
+        output: o,
+        outputCount: oLen,
         height: lineHeight,
       });
-    } else if (rows.length > startIdx) {
-      rows[rows.length - 1].isLastInSegment = true;
     }
+  }
+
+  if (seg.resolved && seg.change_type !== "stable") {
+    rows.push({
+      key: `merge:${segIdx}:resolved`,
+      kind: "resolved-footer",
+      segIdx,
+      changeType: seg.change_type,
+      resolved: true,
+      isFirstInSegment: rows.length === startIdx,
+      isLastInSegment: true,
+      leftLineNo: null,
+      baseLineNo: null,
+      rightLineNo: null,
+      outputLineNo: null,
+      left: null,
+      base: null,
+      right: null,
+      output: null,
+      outputCount: oLen,
+      height: Math.max(lineHeight + 6, 28),
+      auto: review?.auto ?? (seg.change_type !== "conflict"),
+      reviewed: review?.reviewed ?? false,
+      statusLabel,
+      rangeSummary,
+      disabledLeft: leftAvail.disabled ? leftAvail.reason : undefined,
+      disabledRight: rightAvail.disabled ? rightAvail.reason : undefined,
+      disabledBase: baseAvail.disabled ? baseAvail.reason : undefined,
+      disabledBoth: bothAvail.disabled ? bothAvail.reason : undefined,
+      leftPreviewLines: seg.left_lines,
+      rightPreviewLines: seg.right_lines,
+    });
+  } else if (rows.length > startIdx) {
+    rows[rows.length - 1].isLastInSegment = true;
+  }
+
+  return maxChars;
+}
+
+/**
+ * Filter merge segments by `MergeVisibility` while preserving original `segIdx`
+ * on every row so conflict resolution and Output Editor line alignment remain exact.
+ */
+export function projectMergeRows(
+  segments: MergeSegment[],
+  visibility: MergeVisibility,
+  lineHeight: number,
+  conflictBarHeight: number = Math.max(lineHeight, 36),
+  options?: ProjectMergeRowsOptions
+): ProjectedMergeRowsBundle {
+  const filter = filterMergeSegments(segments, visibility);
+  const rows: MergeRow[] = [];
+  const segmentFirstRow = new Array<number>(segments.length).fill(-1);
+  let maxPaneChars = 0;
+
+  // Precompute 0-based output start lines for every segment so output line numbers stay exact.
+  const outputStarts = new Array<number>(segments.length);
+  let outCursor = 0;
+  for (let i = 0; i < segments.length; i++) {
+    outputStarts[i] = outCursor;
+    outCursor += segments[i].output.length;
+  }
+
+  for (let vi = 0; vi < filter.visibleIndices.length; vi++) {
+    const segIdx = filter.visibleIndices[vi];
+    const seg = segments[segIdx];
+    segmentFirstRow[segIdx] = rows.length;
+    const segMax = appendSegmentRows(
+      rows,
+      seg,
+      segIdx,
+      segments.length,
+      outputStarts[segIdx],
+      lineHeight,
+      conflictBarHeight,
+      options
+    );
+    if (segMax > maxPaneChars) maxPaneChars = segMax;
   }
 
   return {
     rows,
     segmentFirstRow,
+    maxPaneChars,
     visibleSegmentIndices: filter.visibleIndices,
     hiddenSegmentCount: filter.hiddenSegmentCount,
     hiddenUnresolvedConflicts: filter.hiddenUnresolvedConflicts,
