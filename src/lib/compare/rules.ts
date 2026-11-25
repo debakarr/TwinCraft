@@ -2,6 +2,7 @@ import type { TextCompareOptions } from "@/types";
 import {
   ALL_TOKEN_KINDS,
   INITIAL_GRAMMAR_STATE,
+  TokenLruCache,
   type Grammar,
   type GrammarState,
   type TokenKind,
@@ -20,6 +21,32 @@ export type CaseMode = "sensitive" | "insensitive";
 export type LineEndingMode = "compare" | "ignore";
 export type BlankLineMode = "compare" | "ignore";
 export type CommentMode = "compare" | "ignore";
+
+export type TokenImportance = "important" | "unimportant";
+export type IgnorableTokenImportance = "important" | "unimportant" | "ignore";
+
+export interface ImportanceRules {
+  comments: IgnorableTokenImportance;
+  strings: TokenImportance;
+  keywords: TokenImportance;
+  numbers: TokenImportance;
+  identifiers: TokenImportance;
+  operators: TokenImportance;
+  whitespace: IgnorableTokenImportance;
+  /** A line containing only unimportant tokens is itself unimportant. */
+  unimportantLines: "compare" | "ignore";
+}
+
+export const DEFAULT_IMPORTANCE_RULES: Readonly<ImportanceRules> = Object.freeze({
+  comments: "unimportant",
+  strings: "important",
+  keywords: "important",
+  numbers: "important",
+  identifiers: "important",
+  operators: "important",
+  whitespace: "important",
+  unimportantLines: "compare",
+});
 
 export interface ReplacementRule {
   /** Regex source. Compiled with the `u` flag plus any explicit flags. */
@@ -44,6 +71,8 @@ export interface ComparisonRules {
   comments: CommentMode;
   /** Token kinds treated as important. Everything else diffs as unimportant. */
   importantTokens: TokenKind[];
+  /** Per-token-kind importance rules (`important` / `unimportant` / `ignore`). */
+  importance?: ImportanceRules;
   replacements: ReplacementRule[];
   /** Per-line regex filters, e.g. drop generated headers. */
   lineFilters: LineFilterRule[];
@@ -68,6 +97,10 @@ export const DEFAULT_RULES: ComparisonRules = {
 export interface LineModel {
   raw: string;
   comparisonKey: string;
+  /** Normalized key with both `ignore` and `unimportant` spans stripped. */
+  importantKey: string;
+  /** True when the line has at least one unimportant/ignored token and no important non-whitespace tokens. */
+  isUnimportantOnly: boolean;
   tokens: TokenSpan[];
   unimportantSpans: TokenSpan[];
   hasUnimportantChanges: boolean;
@@ -143,6 +176,51 @@ function compileRuleRegex(pattern: string, flags: string | undefined, ensureGlob
   return re;
 }
 
+export function resolveImportanceRules(rules: ComparisonRules): ImportanceRules {
+  const imp = rules.importance;
+  return {
+    comments: imp?.comments ?? (rules.comments === "ignore" ? "ignore" : DEFAULT_IMPORTANCE_RULES.comments),
+    strings: imp?.strings ?? DEFAULT_IMPORTANCE_RULES.strings,
+    keywords: imp?.keywords ?? DEFAULT_IMPORTANCE_RULES.keywords,
+    numbers: imp?.numbers ?? DEFAULT_IMPORTANCE_RULES.numbers,
+    identifiers: imp?.identifiers ?? DEFAULT_IMPORTANCE_RULES.identifiers,
+    operators: imp?.operators ?? DEFAULT_IMPORTANCE_RULES.operators,
+    whitespace: imp?.whitespace ?? DEFAULT_IMPORTANCE_RULES.whitespace,
+    unimportantLines: imp?.unimportantLines ?? DEFAULT_IMPORTANCE_RULES.unimportantLines,
+  };
+}
+
+function importanceForKind(
+  kind: TokenKind,
+  importance: ImportanceRules,
+  hasExplicitImportance: boolean,
+  importantSet: ReadonlySet<TokenKind>,
+  allImportant: boolean
+): IgnorableTokenImportance {
+  if (!hasExplicitImportance && !allImportant && !importantSet.has(kind)) {
+    // Preserve #1 legacy behavior when callers filter `importantTokens` without `importance`.
+    return "ignore";
+  }
+  switch (kind) {
+    case "comment":
+      return importance.comments;
+    case "string":
+      return importance.strings;
+    case "keyword":
+      return importance.keywords;
+    case "number":
+      return importance.numbers;
+    case "identifier":
+      return importance.identifiers;
+    case "operator":
+      return importance.operators;
+    case "whitespace":
+      return importance.whitespace;
+    case "other":
+      return "important";
+  }
+}
+
 export function cloneRules(rules: ComparisonRules): ComparisonRules {
   return {
     whitespace: rules.whitespace,
@@ -151,6 +229,7 @@ export function cloneRules(rules: ComparisonRules): ComparisonRules {
     blankLines: rules.blankLines,
     comments: rules.comments,
     importantTokens: [...rules.importantTokens],
+    ...(rules.importance !== undefined ? { importance: { ...rules.importance } } : {}),
     replacements: rules.replacements.map((r) => ({
       pattern: r.pattern,
       ...(r.flags !== undefined ? { flags: r.flags } : {}),
@@ -177,8 +256,26 @@ export function mergeRules(
     if (patch.case !== undefined) result.case = patch.case;
     if (patch.lineEndings !== undefined) result.lineEndings = patch.lineEndings;
     if (patch.blankLines !== undefined) result.blankLines = patch.blankLines;
-    if (patch.comments !== undefined) result.comments = patch.comments;
+    if (patch.comments !== undefined) {
+      result.comments = patch.comments;
+      if (result.importance && patch.importance === undefined) {
+        if (patch.comments === "ignore") {
+          result.importance = { ...result.importance, comments: "ignore" };
+        } else if (result.importance.comments === "ignore") {
+          result.importance = { ...result.importance, comments: "unimportant" };
+        }
+      }
+    }
     if (patch.importantTokens !== undefined) result.importantTokens = [...patch.importantTokens];
+    if (patch.importance !== undefined) {
+      result.importance = {
+        ...resolveImportanceRules(result),
+        ...patch.importance,
+      };
+      if (patch.comments === undefined) {
+        result.comments = result.importance.comments === "ignore" ? "ignore" : "compare";
+      }
+    }
     if (patch.replacements !== undefined) {
       result.replacements = patch.replacements.map((r) => ({
         pattern: r.pattern,
@@ -322,66 +419,156 @@ function shouldKeepLineByFilters(raw: string, filters: LineFilterRule[]): boolea
   return hasKeepRule ? matchedKeep : true;
 }
 
+interface CompiledLineContext {
+  rules: ComparisonRules;
+  grammar?: Grammar;
+  importance: ImportanceRules;
+  hasExplicitImportance: boolean;
+  importantSet: ReadonlySet<TokenKind>;
+  allImportant: boolean;
+  scopedReplacements: ReplacementRule[];
+  unscopedReplacements: ReplacementRule[];
+  tokenCache?: TokenLruCache;
+}
+
+function finalizeNormalizedText(
+  text: string,
+  eol: LineEnding,
+  rules: ComparisonRules,
+  unscopedReplacements: ReplacementRule[]
+): { key: string; body: string } {
+  let working = text;
+  if (unscopedReplacements.length > 0) {
+    working = applyReplacementsToText(working, unscopedReplacements);
+  }
+  working = applyWhitespaceMode(working, rules.whitespace);
+  if (rules.case === "insensitive") {
+    working = working.toLowerCase();
+  }
+  const key = rules.lineEndings === "compare" ? `${working}${eol}` : working;
+  return { key, body: working };
+}
+
 function buildLineModelInternal(
   rawText: string,
   eol: LineEnding,
-  options: LineModelOptions,
-  state: GrammarState,
-  importantSet: ReadonlySet<TokenKind>,
-  allImportant: boolean
+  ctx: CompiledLineContext,
+  state: GrammarState
 ): { model: LineModel; state: GrammarState; bodyKey: string } {
-  const { rules, grammar } = options;
-  const scopedReplacements = rules.replacements.filter((r) => r.scope && r.scope.length > 0);
-  const unscopedReplacements = rules.replacements.filter((r) => !r.scope || r.scope.length === 0);
+  const {
+    rules,
+    grammar,
+    importance,
+    hasExplicitImportance,
+    importantSet,
+    allImportant,
+    scopedReplacements,
+    unscopedReplacements,
+    tokenCache,
+  } = ctx;
 
   let tokens: TokenSpan[] = [];
   let nextState = state;
   const unimportantSpans: TokenSpan[] = [];
   let working: string;
+  let importantWorking: string;
+  let isUnimportantOnly = false;
 
   if (grammar) {
-    const res = grammar.tokenize(rawText, state);
+    const res = tokenCache
+      ? tokenCache.tokenize(grammar, rawText, state)
+      : grammar.tokenize(rawText, state);
     tokens = res.tokens;
     nextState = res.state;
 
-    const pieces: string[] = [];
-    let droppedAnyUnimportant = false;
-    let lastDroppedTrailing = false;
+    // Fast path: check if every token is important and there are no scoped replacements.
+    let anyIgnored = false;
+    let anyUnimportant = false;
+    let hasImportantNonWs = false;
+    let hasUnimportantOrIgnored = false;
 
     for (let idx = 0; idx < tokens.length; idx++) {
-      const span = tokens[idx];
-      const isIgnoredComment = rules.comments === "ignore" && span.kind === "comment";
-      const isUnimportant = isIgnoredComment || (!allImportant && !importantSet.has(span.kind));
-
-      if (isUnimportant) {
-        unimportantSpans.push(span);
-        droppedAnyUnimportant = true;
-        // Check if nothing important remains after this span on the line.
-        lastDroppedTrailing = true;
-        continue;
+      const kind = tokens[idx].kind;
+      const imp = importanceForKind(kind, importance, hasExplicitImportance, importantSet, allImportant);
+      if (imp === "ignore") {
+        anyIgnored = true;
+        hasUnimportantOrIgnored = true;
+      } else if (imp === "unimportant") {
+        anyUnimportant = true;
+        hasUnimportantOrIgnored = true;
+      } else if (kind !== "whitespace") {
+        hasImportantNonWs = true;
       }
+    }
 
-      if (span.kind !== "whitespace") {
-        lastDroppedTrailing = false;
-      }
+    isUnimportantOnly = hasUnimportantOrIgnored && !hasImportantNonWs;
 
-      let slice = rawText.slice(span.start, span.end);
-      if (scopedReplacements.length > 0) {
-        for (const repl of scopedReplacements) {
-          if (repl.scope!.includes(span.kind)) {
-            const re = compileRuleRegex(repl.pattern, repl.flags, true);
-            slice = slice.replace(re, repl.replacement);
+    if (!anyIgnored && !anyUnimportant && scopedReplacements.length === 0) {
+      working = rawText;
+      importantWorking = rawText;
+    } else {
+      const cmpPieces: string[] = [];
+      const impPieces: string[] = [];
+      let lastIgnoredTrailing = false;
+      let lastUnimportantTrailing = false;
+
+      for (let idx = 0; idx < tokens.length; idx++) {
+        const span = tokens[idx];
+        const imp = importanceForKind(
+          span.kind,
+          importance,
+          hasExplicitImportance,
+          importantSet,
+          allImportant
+        );
+
+        if (imp === "ignore") {
+          unimportantSpans.push(span);
+          lastIgnoredTrailing = true;
+          lastUnimportantTrailing = true;
+          continue;
+        }
+
+        let slice = rawText.slice(span.start, span.end);
+        if (scopedReplacements.length > 0) {
+          for (let rIdx = 0; rIdx < scopedReplacements.length; rIdx++) {
+            const repl = scopedReplacements[rIdx];
+            if (repl.scope!.includes(span.kind)) {
+              const re = compileRuleRegex(repl.pattern, repl.flags, true);
+              slice = slice.replace(re, repl.replacement);
+            }
+          }
+        }
+
+        // Kept in comparisonKey for both `important` and `unimportant`.
+        cmpPieces.push(slice);
+        if (span.kind !== "whitespace") {
+          lastIgnoredTrailing = false;
+        }
+
+        if (imp === "unimportant") {
+          unimportantSpans.push(span);
+          lastUnimportantTrailing = true;
+        } else {
+          impPieces.push(slice);
+          if (span.kind !== "whitespace") {
+            lastUnimportantTrailing = false;
           }
         }
       }
-      pieces.push(slice);
-    }
 
-    working = pieces.join("");
-    // If an unimportant/comment span at the end of the line was stripped, trim
-    // separator whitespace that only preceded that stripped span.
-    if (droppedAnyUnimportant && lastDroppedTrailing) {
-      working = working.trimEnd();
+      working = cmpPieces.join("");
+      if (anyIgnored && lastIgnoredTrailing) {
+        working = working.trimEnd();
+      }
+      if (!anyUnimportant) {
+        importantWorking = working;
+      } else {
+        importantWorking = impPieces.join("");
+        if (lastUnimportantTrailing) {
+          importantWorking = importantWorking.trimEnd();
+        }
+      }
     }
   } else {
     working = rawText;
@@ -393,30 +580,46 @@ function buildLineModelInternal(
         }
       }
     }
+    importantWorking = working;
   }
 
-  if (unscopedReplacements.length > 0) {
-    working = applyReplacementsToText(working, unscopedReplacements);
-  }
-
-  working = applyWhitespaceMode(working, rules.whitespace);
-
-  if (rules.case === "insensitive") {
-    working = working.toLowerCase();
-  }
-
-  const comparisonKey = rules.lineEndings === "compare" ? `${working}${eol}` : working;
+  const cmpFinal = finalizeNormalizedText(working, eol, rules, unscopedReplacements);
+  const impFinal =
+    importantWorking === working
+      ? cmpFinal
+      : finalizeNormalizedText(importantWorking, eol, rules, unscopedReplacements);
 
   return {
     model: {
       raw: rawText,
-      comparisonKey,
+      comparisonKey: cmpFinal.key,
+      importantKey: impFinal.key,
+      isUnimportantOnly,
       tokens,
       unimportantSpans,
       hasUnimportantChanges: false,
     },
     state: nextState,
-    bodyKey: working,
+    bodyKey: cmpFinal.body,
+  };
+}
+
+function makeCompiledContext(
+  rules: ComparisonRules,
+  grammar?: Grammar,
+  tokenCache?: TokenLruCache
+): CompiledLineContext {
+  const importantSet = new Set<TokenKind>(rules.importantTokens);
+  return {
+    rules,
+    grammar,
+    importance: resolveImportanceRules(rules),
+    hasExplicitImportance: rules.importance !== undefined,
+    importantSet,
+    allImportant: importantSet.size >= ALL_TOKEN_KINDS.length,
+    scopedReplacements: rules.replacements.filter((r) => r.scope && r.scope.length > 0),
+    unscopedReplacements: rules.replacements.filter((r) => !r.scope || r.scope.length === 0),
+    tokenCache,
   };
 }
 
@@ -442,16 +645,8 @@ export function buildLineModel(
   state: GrammarState = INITIAL_GRAMMAR_STATE
 ): { model: LineModel; state: GrammarState } {
   const { text, eol } = splitSingleLineEnding(raw);
-  const importantSet = new Set<TokenKind>(options.rules.importantTokens);
-  const allImportant = importantSet.size >= ALL_TOKEN_KINDS.length;
-  const { model, state: nextState } = buildLineModelInternal(
-    text,
-    eol,
-    options,
-    state,
-    importantSet,
-    allImportant
-  );
+  const ctx = makeCompiledContext(options.rules, options.grammar);
+  const { model, state: nextState } = buildLineModelInternal(text, eol, ctx, state);
   return { model, state: nextState };
 }
 
@@ -466,6 +661,7 @@ const STREAM_CHECK_INTERVAL = 4096;
 
 /**
  * Extract the normalized comparison stream for a full text document.
+ * Tokenizes sequentially once so grammar state carries over across lines.
  * Shared by `diffText` and `contentEqual` so Text Compare and Folder Compare
  * always produce identical equality verdicts.
  */
@@ -473,7 +669,7 @@ export function extractComparisonStream(
   content: string,
   rules: ComparisonRules,
   grammar?: Grammar,
-  tabWidth = 4,
+  _tabWidth = 4,
   hooks?: ExtractStreamHooks
 ): ComparisonStream {
   const split = splitLinesWithEndings(content);
@@ -482,10 +678,10 @@ export function extractComparisonStream(
   const keepIndices: number[] = [];
   const keys: string[] = [];
 
-  const options: LineModelOptions = { rules, grammar, tabWidth };
-  const importantSet = new Set<TokenKind>(rules.importantTokens);
-  const allImportant = importantSet.size >= ALL_TOKEN_KINDS.length;
+  const tokenCache = grammar ? new TokenLruCache() : undefined;
+  const ctx = makeCompiledContext(rules, grammar, tokenCache);
   const ignoreBlanks = rules.blankLines === "ignore";
+  const ignoreUnimportantLines = ctx.importance.unimportantLines === "ignore";
   const hasFilters = rules.lineFilters.length > 0;
 
   let state: GrammarState = INITIAL_GRAMMAR_STATE;
@@ -498,18 +694,14 @@ export function extractComparisonStream(
     const { text, eol } = split[i];
     rawLines[i] = text;
 
-    const { model, state: nextState, bodyKey } = buildLineModelInternal(
-      text,
-      eol,
-      options,
-      state,
-      importantSet,
-      allImportant
-    );
+    const { model, state: nextState, bodyKey } = buildLineModelInternal(text, eol, ctx, state);
     state = nextState;
     models[i] = model;
 
     if (hasFilters && !shouldKeepLineByFilters(text, rules.lineFilters)) {
+      continue;
+    }
+    if (ignoreUnimportantLines && model.isUnimportantOnly) {
       continue;
     }
     if (ignoreBlanks && bodyKey.trim() === "") {

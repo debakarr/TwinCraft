@@ -2,11 +2,13 @@ import type { ArrayChange } from "diff";
 import type { CompareResult, DiffLine, InlineDiff, TextCompareOptions } from "@/types";
 import {
   DEFAULT_RULES,
+  MAX_HIGHLIGHT_LINE_CHARS,
   extractComparisonStream,
   fromTextOptions,
   isComparisonRules,
   type ComparisonRules,
   type Grammar,
+  type LineModel,
 } from "@/lib/compare";
 import {
   DEFAULT_DIFF_OPTIONS,
@@ -190,7 +192,10 @@ function buildRow(
   rc: string | null,
   changeType: DiffLine["change_type"],
   inline: InlineDiff[],
-  op?: DiffOp
+  op?: DiffOp,
+  leftModel?: LineModel,
+  rightModel?: LineModel,
+  attachTokens = false
 ): DiffLine {
   const row: DiffLine = {
     line_number_left: ln,
@@ -204,6 +209,44 @@ function buildRow(
   if (op?.moved) row.moved = true;
   if (op?.moveGroupId !== undefined) row.move_group_id = op.moveGroupId;
   if (op?.manual) row.manual = true;
+
+  if (attachTokens) {
+    if (
+      leftModel &&
+      leftModel.raw.length <= MAX_HIGHLIGHT_LINE_CHARS &&
+      leftModel.tokens.length > 0
+    ) {
+      row.left_tokens = leftModel.tokens;
+    }
+    if (
+      rightModel &&
+      rightModel.raw.length <= MAX_HIGHLIGHT_LINE_CHARS &&
+      rightModel.tokens.length > 0
+    ) {
+      row.right_tokens = rightModel.tokens;
+    }
+  }
+
+  if (changeType !== "equal") {
+    let isUnimportant = false;
+    if (changeType === "modified" && leftModel && rightModel) {
+      isUnimportant = leftModel.importantKey === rightModel.importantKey;
+    } else if (changeType === "deleted" && leftModel) {
+      isUnimportant = leftModel.isUnimportantOnly;
+    } else if (changeType === "inserted" && rightModel) {
+      isUnimportant = rightModel.isUnimportantOnly;
+    }
+    if (isUnimportant) {
+      row.unimportant = true;
+    }
+    if (leftModel && leftModel.unimportantSpans.length > 0) {
+      row.left_unimportant = leftModel.unimportantSpans;
+    }
+    if (rightModel && rightModel.unimportantSpans.length > 0) {
+      row.right_unimportant = rightModel.unimportantSpans;
+    }
+  }
+
   return row;
 }
 
@@ -236,6 +279,9 @@ export function diffText(
 
   const leftAll = leftStream.rawLines;
   const rightAll = rightStream.rawLines;
+  const leftModels = leftStream.models;
+  const rightModels = rightStream.models;
+  const attachTokens = Boolean(grammar && grammar.id !== "none");
   const lKeep = leftStream.keepIndices;
   const rKeep = rightStream.keepIndices;
   const leftCmp = leftStream.keys;
@@ -274,24 +320,36 @@ export function diffText(
     total_left: leftAll.length,
     total_right: rightAll.length,
   };
+  let unimportantLines = 0;
 
   let li = 0;
   let ri = 0;
 
+  const pushDiffRow = (row: DiffLine) => {
+    if (row.unimportant) unimportantLines++;
+    lines.push(row);
+  };
+
   const flushGaps = (lTarget: number, rTarget: number) => {
     while (li < lTarget && ri < rTarget) {
-      lines.push(buildRow(li + 1, ri + 1, leftAll[li], rightAll[ri], "equal", []));
+      lines.push(
+        buildRow(li + 1, ri + 1, leftAll[li], rightAll[ri], "equal", [], undefined, leftModels[li], rightModels[ri], attachTokens)
+      );
       stats.equal_lines++;
       li++;
       ri++;
     }
     while (li < lTarget) {
-      lines.push(buildRow(li + 1, null, leftAll[li], null, "equal", []));
+      lines.push(
+        buildRow(li + 1, null, leftAll[li], null, "equal", [], undefined, leftModels[li], undefined, attachTokens)
+      );
       stats.equal_lines++;
       li++;
     }
     while (ri < rTarget) {
-      lines.push(buildRow(null, ri + 1, null, rightAll[ri], "equal", []));
+      lines.push(
+        buildRow(null, ri + 1, null, rightAll[ri], "equal", [], undefined, undefined, rightModels[ri], attachTokens)
+      );
       stats.equal_lines++;
       ri++;
     }
@@ -314,7 +372,9 @@ export function diffText(
         if (hooks && ((k - op.leftStart) & BUILD_CHECK_MASK) === 0) hooks.checkCancelled?.();
         const lo = lKeep[k];
         const ro = rKeep[k - op.leftStart + op.rightStart];
-        lines.push(buildRow(lo + 1, ro + 1, leftAll[lo], rightAll[ro], "equal", [], op));
+        lines.push(
+          buildRow(lo + 1, ro + 1, leftAll[lo], rightAll[ro], "equal", [], op, leftModels[lo], rightModels[ro], attachTokens)
+        );
         stats.equal_lines++;
       }
       if (op.leftEnd > op.leftStart) li = lKeep[op.leftEnd - 1] + 1;
@@ -323,7 +383,9 @@ export function diffText(
       for (let k = op.leftStart; k < op.leftEnd; k++) {
         if (hooks && ((k - op.leftStart) & BUILD_CHECK_MASK) === 0) hooks.checkCancelled?.();
         const lo = lKeep[k];
-        lines.push(buildRow(lo + 1, null, leftAll[lo], null, "deleted", [], op));
+        pushDiffRow(
+          buildRow(lo + 1, null, leftAll[lo], null, "deleted", [], op, leftModels[lo], undefined, attachTokens)
+        );
         stats.deleted_lines++;
       }
       if (op.leftEnd > op.leftStart) li = lKeep[op.leftEnd - 1] + 1;
@@ -331,7 +393,9 @@ export function diffText(
       for (let k = op.rightStart; k < op.rightEnd; k++) {
         if (hooks && ((k - op.rightStart) & BUILD_CHECK_MASK) === 0) hooks.checkCancelled?.();
         const ro = rKeep[k];
-        lines.push(buildRow(null, ro + 1, null, rightAll[ro], "inserted", [], op));
+        pushDiffRow(
+          buildRow(null, ro + 1, null, rightAll[ro], "inserted", [], op, undefined, rightModels[ro], attachTokens)
+        );
         stats.inserted_lines++;
       }
       if (op.rightEnd > op.rightStart) ri = rKeep[op.rightEnd - 1] + 1;
@@ -345,12 +409,16 @@ export function diffText(
         const pair = pairs[pIdx];
         for (let k = lCur; k < pair.left; k++) {
           const lo = lKeep[k];
-          lines.push(buildRow(lo + 1, null, leftAll[lo], null, "deleted", [], op));
+          pushDiffRow(
+            buildRow(lo + 1, null, leftAll[lo], null, "deleted", [], op, leftModels[lo], undefined, attachTokens)
+          );
           stats.deleted_lines++;
         }
         for (let k = rCur; k < pair.right; k++) {
           const ro = rKeep[k];
-          lines.push(buildRow(null, ro + 1, null, rightAll[ro], "inserted", [], op));
+          pushDiffRow(
+            buildRow(null, ro + 1, null, rightAll[ro], "inserted", [], op, undefined, rightModels[ro], attachTokens)
+          );
           stats.inserted_lines++;
         }
         const lo = lKeep[pair.left];
@@ -358,10 +426,12 @@ export function diffText(
         const lt = leftAll[lo];
         const rt = rightAll[ro];
         if (op.manual && leftCmp[pair.left] === rightCmp[pair.right]) {
-          lines.push(buildRow(lo + 1, ro + 1, lt, rt, "equal", [], op));
+          lines.push(
+            buildRow(lo + 1, ro + 1, lt, rt, "equal", [], op, leftModels[lo], rightModels[ro], attachTokens)
+          );
           stats.equal_lines++;
         } else {
-          lines.push(
+          pushDiffRow(
             buildRow(
               lo + 1,
               ro + 1,
@@ -369,7 +439,10 @@ export function diffText(
               rt,
               "modified",
               computeWordInlineDiff(lt, rt, rules.inlineDiffMaxChars, diffOpts.wordSegmenter).segments,
-              op
+              op,
+              leftModels[lo],
+              rightModels[ro],
+              attachTokens
             )
           );
           stats.modified_lines++;
@@ -380,13 +453,17 @@ export function diffText(
       for (let k = lCur; k < op.leftEnd; k++) {
         if (hooks && ((k - lCur) & BUILD_CHECK_MASK) === 0) hooks.checkCancelled?.();
         const lo = lKeep[k];
-        lines.push(buildRow(lo + 1, null, leftAll[lo], null, "deleted", [], op));
+        pushDiffRow(
+          buildRow(lo + 1, null, leftAll[lo], null, "deleted", [], op, leftModels[lo], undefined, attachTokens)
+        );
         stats.deleted_lines++;
       }
       for (let k = rCur; k < op.rightEnd; k++) {
         if (hooks && ((k - rCur) & BUILD_CHECK_MASK) === 0) hooks.checkCancelled?.();
         const ro = rKeep[k];
-        lines.push(buildRow(null, ro + 1, null, rightAll[ro], "inserted", [], op));
+        pushDiffRow(
+          buildRow(null, ro + 1, null, rightAll[ro], "inserted", [], op, undefined, rightModels[ro], attachTokens)
+        );
         stats.inserted_lines++;
       }
       if (op.leftEnd > op.leftStart) li = lKeep[op.leftEnd - 1] + 1;
@@ -397,9 +474,10 @@ export function diffText(
   flushGaps(leftAll.length, rightAll.length);
   hooks?.onProgress?.(100, 100, "done");
 
+  const finalStats = unimportantLines > 0 ? { ...stats, unimportant_lines: unimportantLines } : stats;
   return meta.degraded
-    ? { lines, stats, degraded: true, meta }
-    : { lines, stats, meta };
+    ? { lines, stats: finalStats, degraded: true, meta }
+    : { lines, stats: finalStats, meta };
 }
 
 /**
@@ -451,6 +529,9 @@ export async function diffTextAsync(
 
   const leftAll = leftStream.rawLines;
   const rightAll = rightStream.rawLines;
+  const leftModels = leftStream.models;
+  const rightModels = rightStream.models;
+  const attachTokens = Boolean(grammar && grammar.id !== "none");
   const lKeep = leftStream.keepIndices;
   const rKeep = rightStream.keepIndices;
   const leftCmp = leftStream.keys;
@@ -488,24 +569,36 @@ export async function diffTextAsync(
     total_left: leftAll.length,
     total_right: rightAll.length,
   };
+  let unimportantLines = 0;
 
   let li = 0;
   let ri = 0;
 
+  const pushDiffRow = (row: DiffLine) => {
+    if (row.unimportant) unimportantLines++;
+    lines.push(row);
+  };
+
   const flushGaps = (lTarget: number, rTarget: number) => {
     while (li < lTarget && ri < rTarget) {
-      lines.push(buildRow(li + 1, ri + 1, leftAll[li], rightAll[ri], "equal", []));
+      lines.push(
+        buildRow(li + 1, ri + 1, leftAll[li], rightAll[ri], "equal", [], undefined, leftModels[li], rightModels[ri], attachTokens)
+      );
       stats.equal_lines++;
       li++;
       ri++;
     }
     while (li < lTarget) {
-      lines.push(buildRow(li + 1, null, leftAll[li], null, "equal", []));
+      lines.push(
+        buildRow(li + 1, null, leftAll[li], null, "equal", [], undefined, leftModels[li], undefined, attachTokens)
+      );
       stats.equal_lines++;
       li++;
     }
     while (ri < rTarget) {
-      lines.push(buildRow(null, ri + 1, null, rightAll[ri], "equal", []));
+      lines.push(
+        buildRow(null, ri + 1, null, rightAll[ri], "equal", [], undefined, undefined, rightModels[ri], attachTokens)
+      );
       stats.equal_lines++;
       ri++;
     }
@@ -528,7 +621,9 @@ export async function diffTextAsync(
         if (((k - op.leftStart) & 4095) === 0) await maybeYield();
         const lo = lKeep[k];
         const ro = rKeep[k - op.leftStart + op.rightStart];
-        lines.push(buildRow(lo + 1, ro + 1, leftAll[lo], rightAll[ro], "equal", [], op));
+        lines.push(
+          buildRow(lo + 1, ro + 1, leftAll[lo], rightAll[ro], "equal", [], op, leftModels[lo], rightModels[ro], attachTokens)
+        );
         stats.equal_lines++;
       }
       if (op.leftEnd > op.leftStart) li = lKeep[op.leftEnd - 1] + 1;
@@ -537,7 +632,9 @@ export async function diffTextAsync(
       for (let k = op.leftStart; k < op.leftEnd; k++) {
         if (((k - op.leftStart) & 4095) === 0) await maybeYield();
         const lo = lKeep[k];
-        lines.push(buildRow(lo + 1, null, leftAll[lo], null, "deleted", [], op));
+        pushDiffRow(
+          buildRow(lo + 1, null, leftAll[lo], null, "deleted", [], op, leftModels[lo], undefined, attachTokens)
+        );
         stats.deleted_lines++;
       }
       if (op.leftEnd > op.leftStart) li = lKeep[op.leftEnd - 1] + 1;
@@ -545,7 +642,9 @@ export async function diffTextAsync(
       for (let k = op.rightStart; k < op.rightEnd; k++) {
         if (((k - op.rightStart) & 4095) === 0) await maybeYield();
         const ro = rKeep[k];
-        lines.push(buildRow(null, ro + 1, null, rightAll[ro], "inserted", [], op));
+        pushDiffRow(
+          buildRow(null, ro + 1, null, rightAll[ro], "inserted", [], op, undefined, rightModels[ro], attachTokens)
+        );
         stats.inserted_lines++;
       }
       if (op.rightEnd > op.rightStart) ri = rKeep[op.rightEnd - 1] + 1;
@@ -558,12 +657,16 @@ export async function diffTextAsync(
         const pair = pairs[pIdx];
         for (let k = lCur; k < pair.left; k++) {
           const lo = lKeep[k];
-          lines.push(buildRow(lo + 1, null, leftAll[lo], null, "deleted", [], op));
+          pushDiffRow(
+            buildRow(lo + 1, null, leftAll[lo], null, "deleted", [], op, leftModels[lo], undefined, attachTokens)
+          );
           stats.deleted_lines++;
         }
         for (let k = rCur; k < pair.right; k++) {
           const ro = rKeep[k];
-          lines.push(buildRow(null, ro + 1, null, rightAll[ro], "inserted", [], op));
+          pushDiffRow(
+            buildRow(null, ro + 1, null, rightAll[ro], "inserted", [], op, undefined, rightModels[ro], attachTokens)
+          );
           stats.inserted_lines++;
         }
         const lo = lKeep[pair.left];
@@ -571,10 +674,12 @@ export async function diffTextAsync(
         const lt = leftAll[lo];
         const rt = rightAll[ro];
         if (op.manual && leftCmp[pair.left] === rightCmp[pair.right]) {
-          lines.push(buildRow(lo + 1, ro + 1, lt, rt, "equal", [], op));
+          lines.push(
+            buildRow(lo + 1, ro + 1, lt, rt, "equal", [], op, leftModels[lo], rightModels[ro], attachTokens)
+          );
           stats.equal_lines++;
         } else {
-          lines.push(
+          pushDiffRow(
             buildRow(
               lo + 1,
               ro + 1,
@@ -582,7 +687,10 @@ export async function diffTextAsync(
               rt,
               "modified",
               computeWordInlineDiff(lt, rt, rules.inlineDiffMaxChars, diffOpts.wordSegmenter).segments,
-              op
+              op,
+              leftModels[lo],
+              rightModels[ro],
+              attachTokens
             )
           );
           stats.modified_lines++;
@@ -593,13 +701,17 @@ export async function diffTextAsync(
       for (let k = lCur; k < op.leftEnd; k++) {
         if (((k - lCur) & 4095) === 0) await maybeYield();
         const lo = lKeep[k];
-        lines.push(buildRow(lo + 1, null, leftAll[lo], null, "deleted", [], op));
+        pushDiffRow(
+          buildRow(lo + 1, null, leftAll[lo], null, "deleted", [], op, leftModels[lo], undefined, attachTokens)
+        );
         stats.deleted_lines++;
       }
       for (let k = rCur; k < op.rightEnd; k++) {
         if (((k - rCur) & 4095) === 0) await maybeYield();
         const ro = rKeep[k];
-        lines.push(buildRow(null, ro + 1, null, rightAll[ro], "inserted", [], op));
+        pushDiffRow(
+          buildRow(null, ro + 1, null, rightAll[ro], "inserted", [], op, undefined, rightModels[ro], attachTokens)
+        );
         stats.inserted_lines++;
       }
       if (op.leftEnd > op.leftStart) li = lKeep[op.leftEnd - 1] + 1;
@@ -610,7 +722,8 @@ export async function diffTextAsync(
   flushGaps(leftAll.length, rightAll.length);
   hooks?.onProgress?.(100, 100, "done");
 
+  const finalStats = unimportantLines > 0 ? { ...stats, unimportant_lines: unimportantLines } : stats;
   return meta.degraded
-    ? { lines, stats, degraded: true, meta }
-    : { lines, stats, meta };
+    ? { lines, stats: finalStats, degraded: true, meta }
+    : { lines, stats: finalStats, meta };
 }

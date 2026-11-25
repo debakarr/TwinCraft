@@ -1,3 +1,4 @@
+import type { TokenSpan } from "@/lib/compare/grammar";
 import type { ComparisonRules } from "@/lib/compare/rules";
 import type { DiffMeta } from "@/lib/diff/strategy";
 import type { ViewKind } from "@/lib/formats/registry";
@@ -27,6 +28,16 @@ export interface DiffLine {
   move_group_id?: number;
   /** True when this row's pairing came from a manual alignment command. */
   manual?: boolean;
+  /** Syntax token spans for `left_content` (omitted when no grammar or line > 10k chars). */
+  left_tokens?: TokenSpan[];
+  /** Syntax token spans for `right_content` (omitted when no grammar or line > 10k chars). */
+  right_tokens?: TokenSpan[];
+  /** True when this changed line differs only in unimportant tokens. */
+  unimportant?: boolean;
+  /** Unimportant token spans on the left side (for secondary diff styling). */
+  left_unimportant?: TokenSpan[];
+  /** Unimportant token spans on the right side (for secondary diff styling). */
+  right_unimportant?: TokenSpan[];
 }
 
 export interface CompareStats {
@@ -34,6 +45,8 @@ export interface CompareStats {
   inserted_lines: number;
   deleted_lines: number;
   modified_lines: number;
+  /** Count of changed lines whose differences are solely unimportant. */
+  unimportant_lines?: number;
   total_left: number;
   total_right: number;
 }

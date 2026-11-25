@@ -192,6 +192,82 @@ const MATRIX: MatrixCase[] = [
     }),
     expectedEqual: true,
   },
+  {
+    name: "importance comments ignore (TS): code // note equals code",
+    fileName: "service.ts",
+    left: "const value = 42; // note A\n",
+    right: "const value = 42;\n",
+    rules: mergeRules(DEFAULT_RULES, {
+      importance: {
+        comments: "ignore",
+        strings: "important",
+        keywords: "important",
+        numbers: "important",
+        identifiers: "important",
+        operators: "important",
+        whitespace: "important",
+        unimportantLines: "compare",
+      },
+    }),
+    expectedEqual: true,
+  },
+  {
+    name: "importance comments unimportant (TS): still differs in comparisonKey",
+    fileName: "service.ts",
+    left: "const value = 42; // note A\n",
+    right: "const value = 42; // note B\n",
+    rules: mergeRules(DEFAULT_RULES, {
+      importance: {
+        comments: "unimportant",
+        strings: "important",
+        keywords: "important",
+        numbers: "important",
+        identifiers: "important",
+        operators: "important",
+        whitespace: "important",
+        unimportantLines: "compare",
+      },
+    }),
+    expectedEqual: false,
+  },
+  {
+    name: "importance unimportantLines ignore (Python): comment-only line ignored",
+    fileName: "app.py",
+    left: "# header v1\ndef main():\n    return 1\n",
+    right: "def main():\n    return 1\n",
+    rules: mergeRules(DEFAULT_RULES, {
+      importance: {
+        comments: "unimportant",
+        strings: "important",
+        keywords: "important",
+        numbers: "important",
+        identifiers: "important",
+        operators: "important",
+        whitespace: "important",
+        unimportantLines: "ignore",
+      },
+    }),
+    expectedEqual: true,
+  },
+  {
+    name: "importance whitespace ignore (TS): spacing differences ignored",
+    fileName: "math.ts",
+    left: "const x = 1 + 2;\n",
+    right: "const x=1+2;\n",
+    rules: mergeRules(DEFAULT_RULES, {
+      importance: {
+        comments: "unimportant",
+        strings: "important",
+        keywords: "important",
+        numbers: "important",
+        identifiers: "important",
+        operators: "important",
+        whitespace: "ignore",
+        unimportantLines: "compare",
+      },
+    }),
+    expectedEqual: true,
+  },
 ];
 
 describe("single equality contract: Text Compare vs Folder Compare vs contentEqual", () => {

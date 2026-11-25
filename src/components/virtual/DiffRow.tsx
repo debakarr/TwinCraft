@@ -2,9 +2,10 @@ import { memo } from "react";
 import { clsx } from "clsx";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { LineRangeSelection } from "@/components/DiffStrategyControls";
+import { tokenKindToClass } from "@/lib/compare/streamAdapter";
 import type { CopyDirection } from "@/lib/textOps";
-import type { InlineDiff } from "@/types";
 import type { TextRow } from "./textRows";
+import { buildRenderedSegments } from "./tokenSegments";
 
 export interface DiffRowProps {
   row: TextRow;
@@ -14,6 +15,12 @@ export interface DiffRowProps {
   wordWrap: boolean;
   inCurrentGroup: boolean;
   isActive: boolean;
+  /** Enable syntax token foreground colors (default: true). */
+  syntaxHighlighting?: boolean;
+  /** Highlight syntax tokens on changed diff lines as well as equal lines (default: true). */
+  highlightChangedLines?: boolean;
+  /** Hide unimportant-only diff styling when "ignore unimportant differences" is enabled. */
+  ignoreUnimportant?: boolean;
   leftSelection?: LineRangeSelection | null;
   rightSelection?: LineRangeSelection | null;
   onSelectLine?: (side: "left" | "right", lineNo: number, extend: boolean) => void;
@@ -24,30 +31,83 @@ export interface DiffRowProps {
 
 const GUTTER_LINE_WIDTH = 48;
 
-function renderInline(
+function renderLineContent(
   content: string,
-  diffs: InlineDiff[],
-  side: "left" | "right"
+  row: TextRow,
+  side: "left" | "right",
+  syntaxHighlighting: boolean,
+  highlightChangedLines: boolean,
+  ignoreUnimportant: boolean
 ): React.ReactNode {
-  const startKey = side === "left" ? "left_start" : "right_start";
-  const endKey = side === "left" ? "left_end" : "right_end";
-  const pieces: React.ReactNode[] = [];
-  let pos = 0;
-  diffs.forEach((d, di) => {
-    const s = d[startKey];
-    const e = d[endKey];
-    if (s > pos) pieces.push(<span key={`t${di}`}>{content.slice(pos, s)}</span>);
-    if (e > s) {
-      pieces.push(
-        <mark key={`d${di}`} className="diff-inline-highlight">
-          {content.slice(s, e)}
+  if (content === "") return "\u00a0";
+
+  const isChanged = row.kind !== "equal" && row.kind !== "spacer";
+  const tokens = side === "left" ? row.leftTokens : row.rightTokens;
+  const unimportantSpans = side === "left" ? row.leftUnimportant : row.rightUnimportant;
+  const enableSyntax = syntaxHighlighting && (!isChanged || highlightChangedLines);
+  const inlineDiffs =
+    row.kind === "modified" && !(ignoreUnimportant && row.unimportant) ? row.inlineDiffs : [];
+
+  const hasTokens = enableSyntax && tokens !== undefined && tokens.length > 0;
+  const hasInline = inlineDiffs.length > 0;
+  const hasUnimportant =
+    isChanged &&
+    !ignoreUnimportant &&
+    (Boolean(row.unimportant) || (unimportantSpans !== undefined && unimportantSpans.length > 0));
+
+  if (!hasTokens && !hasInline && !hasUnimportant) {
+    return content;
+  }
+
+  const segments = buildRenderedSegments(content, {
+    side,
+    tokens: hasTokens ? tokens : undefined,
+    inlineDiffs,
+    unimportantSpans: isChanged && !ignoreUnimportant ? unimportantSpans : undefined,
+    syntaxHighlighting: enableSyntax,
+    rowUnimportant: isChanged && !ignoreUnimportant && Boolean(row.unimportant),
+  });
+
+  const nodes: React.ReactNode[] = [];
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
+    const text = content.slice(seg.start, seg.end);
+    const tokClass = seg.tokenKind ? tokenKindToClass(seg.tokenKind) : null;
+    const unimpClass =
+      isChanged && !ignoreUnimportant && seg.isUnimportant && !seg.isInlineDiff
+        ? "tok-unimportant"
+        : null;
+
+    if (seg.isInlineDiff) {
+      nodes.push(
+        <mark
+          key={`m${i}`}
+          data-token={seg.tokenKind ?? undefined}
+          data-unimportant={seg.isUnimportant ? "true" : undefined}
+          className={clsx(
+            seg.isUnimportant ? "diff-inline-unimportant" : "diff-inline-highlight",
+            tokClass
+          )}
+        >
+          {text}
         </mark>
       );
+    } else if (tokClass || unimpClass) {
+      nodes.push(
+        <span
+          key={`s${i}`}
+          data-token={seg.tokenKind ?? undefined}
+          data-unimportant={seg.isUnimportant && isChanged && !ignoreUnimportant ? "true" : undefined}
+          className={clsx(tokClass, unimpClass)}
+        >
+          {text}
+        </span>
+      );
+    } else {
+      nodes.push(text);
     }
-    pos = Math.max(pos, e);
-  });
-  if (pos < content.length) pieces.push(<span key="tail">{content.slice(pos)}</span>);
-  return <>{pieces}</>;
+  }
+  return <>{nodes}</>;
 }
 
 interface PaneCellProps {
@@ -58,6 +118,9 @@ interface PaneCellProps {
   lineHeight: number;
   wordWrap: boolean;
   inCurrentGroup: boolean;
+  syntaxHighlighting: boolean;
+  highlightChangedLines: boolean;
+  ignoreUnimportant: boolean;
   selection?: LineRangeSelection | null;
   onSelectLine?: (side: "left" | "right", lineNo: number, extend: boolean) => void;
   onStartEdit?: (side: "left" | "right", rowIndex: number, lineNo: number) => void;
@@ -71,6 +134,9 @@ function PaneCell({
   lineHeight,
   wordWrap,
   inCurrentGroup,
+  syntaxHighlighting,
+  highlightChangedLines,
+  ignoreUnimportant,
   selection,
   onSelectLine,
   onStartEdit,
@@ -113,7 +179,11 @@ function PaneCell({
     lineNo <= selection.end;
 
   let bgClass = "";
-  if (row.kind === "modified") {
+  if (row.unimportant) {
+    if (!ignoreUnimportant) {
+      bgClass = side === "left" ? "diff-unimportant-left" : "diff-unimportant-right";
+    }
+  } else if (row.kind === "modified") {
     bgClass = side === "left" ? "diff-modified-left" : "diff-modified-right";
   } else if (row.kind === "inserted") {
     bgClass = "diff-added-right";
@@ -129,6 +199,9 @@ function PaneCell({
       data-pane={side}
       data-moved={row.moved ? String(row.moveGroupId ?? "true") : undefined}
       data-manual={row.manual ? "true" : undefined}
+      data-unimportant={
+        row.unimportant ? (ignoreUnimportant ? "ignored" : "true") : undefined
+      }
       className={clsx(
         "flex flex-1 min-w-0 items-start h-full",
         bgClass,
@@ -194,11 +267,14 @@ function PaneCell({
         >
           {content === null
             ? "\u00a0"
-            : row.inlineDiffs.length > 0 && row.kind === "modified"
-              ? renderInline(content, row.inlineDiffs, side)
-              : content === ""
-                ? "\u00a0"
-                : content}
+            : renderLineContent(
+                content,
+                row,
+                side,
+                syntaxHighlighting,
+                highlightChangedLines,
+                ignoreUnimportant
+              )}
         </div>
       </div>
     </div>
@@ -218,6 +294,9 @@ export const DiffRow = memo(function DiffRow({
   wordWrap,
   inCurrentGroup,
   isActive,
+  syntaxHighlighting = true,
+  highlightChangedLines = true,
+  ignoreUnimportant = false,
   leftSelection,
   rightSelection,
   onSelectLine,
@@ -246,6 +325,9 @@ export const DiffRow = memo(function DiffRow({
         lineHeight={lineHeight}
         wordWrap={wordWrap}
         inCurrentGroup={inCurrentGroup}
+        syntaxHighlighting={syntaxHighlighting}
+        highlightChangedLines={highlightChangedLines}
+        ignoreUnimportant={ignoreUnimportant}
         selection={leftSelection}
         onSelectLine={onSelectLine}
         onStartEdit={onStartEdit}
@@ -298,6 +380,9 @@ export const DiffRow = memo(function DiffRow({
         lineHeight={lineHeight}
         wordWrap={wordWrap}
         inCurrentGroup={inCurrentGroup}
+        syntaxHighlighting={syntaxHighlighting}
+        highlightChangedLines={highlightChangedLines}
+        ignoreUnimportant={ignoreUnimportant}
         selection={rightSelection}
         onSelectLine={onSelectLine}
         onStartEdit={onStartEdit}

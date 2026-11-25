@@ -16,6 +16,7 @@ export {
   buildRowsWithMetrics,
   findDiffGroupIndex,
   rowKeyForDiffLine,
+  type BuildDiffGroupsOptions,
   type DiffGroup,
   type MergeRow,
   type MergeRowKind,
@@ -24,6 +25,11 @@ export {
   type TextRowKind,
   type TextRowsBundle,
 } from "./textRows";
+export {
+  buildRenderedSegments,
+  type BuildSegmentsOptions,
+  type RenderedSegment,
+} from "./tokenSegments";
 export {
   VirtualRows,
   type VirtualOverlayHelpers,

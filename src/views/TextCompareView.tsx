@@ -5,6 +5,11 @@ import {
   readPersistedDiffOptions,
   type LineRangeSelection,
 } from "@/components/DiffStrategyControls";
+import {
+  SyntaxImportanceControls,
+  readPersistedSyntaxOptions,
+  type SyntaxDisplayOptions,
+} from "@/components/SyntaxImportanceControls";
 import { RestoreBanner } from "@/components/RestoreBanner";
 import { InlinePaneOverlay, type ActivePaneCell } from "@/components/editor";
 import {
@@ -40,10 +45,11 @@ import {
 } from "@/lib/fileStore";
 import {
   DEFAULT_RULES,
-  fromTextOptions,
   getGrammar,
   mergeRules,
+  resolveImportanceRules,
   toTextOptions,
+  type ImportanceRules,
 } from "@/lib/compare";
 import { getFormat, isBinarySample, resolveFormat, rulesFor } from "@/lib/formats";
 import { createSession, makeSessionInput, type ViewProps } from "@/lib/views";
@@ -256,9 +262,15 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     return name ? resolveFormat({ path: name }) : getFormat("text.plain");
   }, [session.formatId, session.inputs.left?.displayName, session.inputs.right?.displayName]);
 
+  const [syntaxOptions, setSyntaxOptions] = useState<SyntaxDisplayOptions>(() =>
+    readPersistedSyntaxOptions(session.options)
+  );
+  const ignoreUnimportantRef = useRef(syntaxOptions.ignoreUnimportant);
+  ignoreUnimportantRef.current = syntaxOptions.ignoreUnimportant;
+  const effectiveGrammarId = syntaxOptions.grammarId ?? activeFormat?.grammarId;
   const activeGrammar = useMemo(
-    () => (activeFormat?.grammarId ? getGrammar(activeFormat.grammarId) : undefined),
-    [activeFormat?.grammarId]
+    () => (effectiveGrammarId ? getGrammar(effectiveGrammarId) : undefined),
+    [effectiveGrammarId]
   );
   const tabWidth = activeFormat?.tabWidth ?? 4;
 
@@ -267,6 +279,12 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       ? rulesFor(activeFormat, session.rules ? { rules: session.rules } : undefined)
       : mergeRules(DEFAULT_RULES, session.rules);
     return toTextOptions(base);
+  });
+  const [importanceRules, setImportanceRules] = useState<ImportanceRules>(() => {
+    const base = activeFormat
+      ? rulesFor(activeFormat, session.rules ? { rules: session.rules } : undefined)
+      : mergeRules(DEFAULT_RULES, session.rules);
+    return resolveImportanceRules(base);
   });
   const [diffOptions, setDiffOptions] = useState<DiffOptions>(() =>
     readPersistedDiffOptions(session.options)
@@ -311,13 +329,20 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   const lineHeight = fontSize * 1.5;
 
   const resolveCurrentRules = useCallback(() => {
+    const textRulePatch = {
+      whitespace: options.ignore_whitespace ? ("ignore-all" as const) : ("exact" as const),
+      case: options.ignore_case ? ("insensitive" as const) : ("sensitive" as const),
+      blankLines: options.ignore_blank_lines ? ("ignore" as const) : ("compare" as const),
+      comments: importanceRules.comments === "ignore" ? ("ignore" as const) : ("compare" as const),
+      importance: importanceRules,
+    };
     return activeFormat
       ? mergeRules(
           rulesFor(activeFormat, session.rules ? { rules: session.rules } : undefined),
-          fromTextOptions(options)
+          textRulePatch
         )
-      : mergeRules(DEFAULT_RULES, session.rules, fromTextOptions(options));
-  }, [activeFormat, session.rules, options]);
+      : mergeRules(DEFAULT_RULES, session.rules, textRulePatch);
+  }, [activeFormat, session.rules, options, importanceRules]);
 
   const runLiveDiff = useCallback(
     (immediate = false) => {
@@ -332,9 +357,8 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           rightText: rt,
           rules: resolvedRules,
           options: {
-            ...(activeFormat
-              ? { formatId: activeFormat.id, grammarId: activeFormat.grammarId }
-              : {}),
+            ...(activeFormat ? { formatId: activeFormat.id } : {}),
+            ...(effectiveGrammarId ? { grammarId: effectiveGrammarId } : {}),
             diffOptions,
           },
           sessionKey: `text:${sessionKey}`,
@@ -354,10 +378,12 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         }
         setCurrentDiff((prev) => {
           if (out.result.lines.length === 0) return -1;
-          if (prev >= 0 && prev < out.result.lines.length && out.result.lines[prev].change_type !== "equal") {
+          const isRealDiff = (l: DiffLine) =>
+            l.change_type !== "equal" && !(ignoreUnimportantRef.current && l.unimportant);
+          if (prev >= 0 && prev < out.result.lines.length && isRealDiff(out.result.lines[prev])) {
             return prev;
           }
-          return out.result.lines.findIndex((l) => l.change_type !== "equal");
+          return out.result.lines.findIndex(isRealDiff);
         });
       };
 
@@ -396,7 +422,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           .catch(handleDiffError);
       }
     },
-    [resolveCurrentRules, activeFormat, diffOptions, sessionKey, jobTrack]
+    [resolveCurrentRules, activeFormat, effectiveGrammarId, diffOptions, sessionKey, jobTrack]
   );
 
   const runCompare = useCallback(
@@ -426,9 +452,8 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           rightKey: rightPath,
           rules: resolvedRules,
           options: {
-            ...(activeFormat
-              ? { formatId: activeFormat.id, grammarId: activeFormat.grammarId }
-              : {}),
+            ...(activeFormat ? { formatId: activeFormat.id } : {}),
+            ...(effectiveGrammarId ? { grammarId: effectiveGrammarId } : {}),
             diffOptions,
           },
           sessionKey: `text:${sessionKey}`,
@@ -457,7 +482,9 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         setActiveCell(null);
         setResult(out.result);
         setDirty({ left: false, right: false });
-        const first = out.result.lines.findIndex((l) => l.change_type !== "equal");
+        const first = out.result.lines.findIndex(
+          (l) => l.change_type !== "equal" && !(ignoreUnimportantRef.current && l.unimportant)
+        );
         setCurrentDiff(first);
         setActiveRow(first >= 0 ? first : out.result.lines.length > 0 ? 0 : -1);
         if (out.memoryWarning) setStatusMsg(out.memoryWarning);
@@ -470,7 +497,16 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         }
       }
     },
-    [leftPath, rightPath, resolveCurrentRules, diffOptions, activeFormat, sessionKey, jobTrack]
+    [
+      leftPath,
+      rightPath,
+      resolveCurrentRules,
+      effectiveGrammarId,
+      diffOptions,
+      activeFormat,
+      sessionKey,
+      jobTrack,
+    ]
   );
 
   useEffect(() => {
@@ -643,11 +679,47 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     (updater: (prev: TextCompareOptions) => TextCompareOptions) => {
       setOptions((prev) => {
         const next = updater(prev);
-        onUpdateSession({ rules: { ...(session.rules ?? {}), ...fromTextOptions(next) } });
+        onUpdateSession({
+          rules: {
+            ...(session.rules ?? {}),
+            whitespace: next.ignore_whitespace ? "ignore-all" : "exact",
+            case: next.ignore_case ? "insensitive" : "sensitive",
+            blankLines: next.ignore_blank_lines ? "ignore" : "compare",
+          },
+        });
         return next;
       });
     },
     [onUpdateSession, session.rules]
+  );
+
+  const updateImportanceRules = useCallback(
+    (next: ImportanceRules) => {
+      setImportanceRules(next);
+      onUpdateSession({
+        rules: {
+          ...(session.rules ?? {}),
+          importance: next,
+          comments: next.comments === "ignore" ? "ignore" : "compare",
+        },
+      });
+    },
+    [onUpdateSession, session.rules]
+  );
+
+  const updateSyntaxOptions = useCallback(
+    (next: SyntaxDisplayOptions) => {
+      setSyntaxOptions(next);
+      onUpdateSession({
+        options: {
+          syntaxHighlighting: next.syntaxHighlighting,
+          highlightChangedLines: next.highlightChangedLines,
+          ignoreUnimportant: next.ignoreUnimportant,
+          grammarId: next.grammarId ?? "",
+        },
+      });
+    },
+    [onUpdateSession]
   );
 
   const updateDiffOptions = useCallback(
@@ -706,7 +778,13 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   );
   const rows = rowsBundle?.rows ?? [];
 
-  const diffGroups = useMemo(() => (result ? buildDiffGroups(result.lines) : []), [result]);
+  const diffGroups = useMemo(
+    () =>
+      result
+        ? buildDiffGroups(result.lines, { ignoreUnimportant: syntaxOptions.ignoreUnimportant })
+        : [],
+    [result, syntaxOptions.ignoreUnimportant]
+  );
   const currentGroupIdx = useMemo(
     () => findDiffGroupIndex(diffGroups, currentDiff),
     [diffGroups, currentDiff]
@@ -1216,6 +1294,9 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           currentGroup !== null && index >= currentGroup.start && index <= currentGroup.end
         }
         isActive={meta.isActive}
+        syntaxHighlighting={syntaxOptions.syntaxHighlighting}
+        highlightChangedLines={syntaxOptions.highlightChangedLines}
+        ignoreUnimportant={syntaxOptions.ignoreUnimportant}
         leftSelection={leftSelection}
         rightSelection={rightSelection}
         onSelectLine={handleSelectLine}
@@ -1229,6 +1310,9 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       lineHeight,
       wordWrap,
       currentGroup,
+      syntaxOptions.syntaxHighlighting,
+      syntaxOptions.highlightChangedLines,
+      syntaxOptions.ignoreUnimportant,
       leftSelection,
       rightSelection,
       handleSelectLine,
@@ -1414,6 +1498,17 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
             <AlignJustify size={16} />
           </ToolButton>
           <ToolSeparator />
+          <SyntaxImportanceControls
+            syntaxOptions={syntaxOptions}
+            onChangeSyntaxOptions={updateSyntaxOptions}
+            importance={importanceRules}
+            onChangeImportance={guarded(updateImportanceRules)}
+            detectedGrammarLabel={
+              activeFormat?.grammarId ? getGrammar(activeFormat.grammarId)?.label : undefined
+            }
+            disabled={!leftPath || !rightPath}
+          />
+          <ToolSeparator />
           <DiffStrategyControls
             diffOptions={diffOptions}
             onChangeDiffOptions={guarded(updateDiffOptions)}
@@ -1442,6 +1537,11 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
               <span className="text-bc-diff">Modified: {stats.modified_lines}</span>
               <span className="text-bc-equal">Added: {stats.inserted_lines}</span>
               <span className="text-bc-left">Deleted: {stats.deleted_lines}</span>
+              {stats.unimportant_lines !== undefined && stats.unimportant_lines > 0 && (
+                <span data-testid="unimportant-lines-count" className="text-bc-blue">
+                  Minor: {stats.unimportant_lines}
+                </span>
+              )}
               <span>
                 Lines: {stats.total_left} / {stats.total_right}
               </span>
