@@ -104,14 +104,27 @@ export function buildFsPath(providerId: string, ...segments: string[]): FsPath {
 
 /**
  * Join relative segments onto an existing `FsPath`, clamping `..` to the base
- * root authority so callers cannot escape across sibling opaque roots.
+ * root authority (or outermost `!` archive boundary) so callers cannot escape
+ * across sibling opaque roots or outside an archive virtual root.
  */
 export function joinFsPath(base: FsPath, ...segments: string[]): FsPath {
   const { providerId, inner } = parseFsPath(base);
-  const baseParts = inner ? inner.split("/") : [];
   if (segments.length === 0) {
     return `${providerId}://${inner}`;
   }
+
+  // Clamp `..` at the outermost archive `!` virtual root boundary when present.
+  const archiveBang = inner.endsWith("!") ? inner.length - 1 : inner.lastIndexOf("!/");
+  if (archiveBang > 0 && providerId.includes("+")) {
+    const archivePrefix = inner.slice(0, archiveBang + 1);
+    const entryTail = inner.slice(archiveBang + 1).replace(/^\/+/, "");
+    const joinedTail = normalizeInnerPath(
+      [...(entryTail ? [entryTail] : []), ...segments].join("/")
+    );
+    return joinedTail ? `${providerId}://${archivePrefix}/${joinedTail}` : `${providerId}://${archivePrefix}`;
+  }
+
+  const baseParts = inner ? inner.split("/") : [];
 
   // Clamp `..` against the opaque root authority for root-scoped providers
   // (`browser`, `desktop`, `input`, `mem`), or the full provider root otherwise.
@@ -132,9 +145,23 @@ export function joinFsPath(base: FsPath, ...segments: string[]): FsPath {
   return `${providerId}://${combined}`;
 }
 
-/** Return the parent `FsPath` of `path` (clamped at its root). */
+/** Return the parent `FsPath` of `path` (clamped at its root or archive `!` boundary). */
 export function parentFsPath(path: FsPath): FsPath {
   const { providerId, inner } = parseFsPath(path);
+  const archiveBang = inner.endsWith("!") ? inner.length - 1 : inner.lastIndexOf("!/");
+  if (archiveBang > 0 && providerId.includes("+")) {
+    const archivePrefix = inner.slice(0, archiveBang + 1);
+    const entryTail = inner.slice(archiveBang + 1).replace(/^\/+/, "");
+    if (!entryTail) {
+      return `${providerId}://${archivePrefix}`;
+    }
+    const tailParts = entryTail.split("/").filter(Boolean);
+    if (tailParts.length <= 1) {
+      return `${providerId}://${archivePrefix}`;
+    }
+    return `${providerId}://${archivePrefix}/${tailParts.slice(0, -1).join("/")}`;
+  }
+
   const parts = inner ? inner.split("/") : [];
   const minDepth =
     providerId === "mem"

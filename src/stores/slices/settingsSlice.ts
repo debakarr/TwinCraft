@@ -1,5 +1,11 @@
 import type { StateCreator } from "zustand";
 import { DEFAULT_RULES, mergeRules, type ComparisonRules } from "@/lib/compare";
+import {
+  DEFAULT_ARCHIVE_OPEN_SETTINGS,
+  type ArchiveOpenBehavior,
+  type ArchiveOpenSettings,
+  type SupportedArchiveFormat,
+} from "@/lib/fs/archive/types";
 import { MAX_PATTERN_LENGTH, type SearchQuery } from "@/lib/search";
 import type { StorageHealth, ThemePreference } from "@/lib/sessions";
 import type { TextDisplaySettings } from "@/lib/views/textDisplay";
@@ -28,6 +34,10 @@ export interface SettingsSlice {
   /** Per-format column line guide (e.g. `{ "text.typescript": 100 }`). */
   formatColumnLines: Record<string, number | null>;
   setFormatColumnLine: (formatId: string, col: number | null) => void;
+
+  /** Per-archive-format open behavior ("open-as-folder" | "treat-as-file" | "ask"). */
+  archiveOpenSettings: ArchiveOpenSettings;
+  setArchiveOpenBehavior: (format: SupportedArchiveFormat, behavior: ArchiveOpenBehavior) => void;
 
   storageHealth: StorageHealth;
   setStoragePersisted: (persisted: boolean | null) => void;
@@ -88,6 +98,16 @@ export const createSettingsSlice: StateCreator<SettingsSlice, [], [], SettingsSl
   setFormatColumnLine: (formatId, col) =>
     set((s) => ({
       formatColumnLines: { ...s.formatColumnLines, [formatId]: col },
+    })),
+
+  archiveOpenSettings: { ...DEFAULT_ARCHIVE_OPEN_SETTINGS },
+  setArchiveOpenBehavior: (format, behavior) =>
+    set((s) => ({
+      archiveOpenSettings: {
+        ...DEFAULT_ARCHIVE_OPEN_SETTINGS,
+        ...(s.archiveOpenSettings ?? {}),
+        [format]: behavior,
+      },
     })),
 
   storageHealth: {

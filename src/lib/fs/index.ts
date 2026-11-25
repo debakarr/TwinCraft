@@ -5,6 +5,7 @@
  * the shared `fsRegistry` and exports provider-agnostic convenience helpers.
  */
 import { registerManagedProviderLifecycle } from "@/lib/fileStore";
+import { registerArchiveProviders } from "./archive";
 import { BrowserFsProvider } from "./browserProvider";
 import { DesktopFsProvider } from "./desktopProvider";
 import { InputSnapshotProvider } from "./inputSnapshotProvider";
@@ -26,6 +27,7 @@ export * from "./types";
 export * from "./errors";
 export * from "./registry";
 export * from "./streams";
+export * from "./archive";
 export { MemoryProvider, type MemoryFaultOp, type MemoryFaultRule, type MemoryProviderOptions, type VirtualFileSpec } from "./memoryProvider";
 export { BrowserFsProvider } from "./browserProvider";
 export { InputSnapshotProvider } from "./inputSnapshotProvider";
@@ -44,6 +46,7 @@ export function registerDefaultProviders(registry: ProviderRegistry = fsRegistry
   registry.register(inputSnapshotProvider);
   registry.register(desktopFsProvider);
   registry.register(memCompatProvider);
+  registerArchiveProviders(registry);
 }
 
 // Seed default singleton registry and wire fileStore lifecycle hooks on module load.
