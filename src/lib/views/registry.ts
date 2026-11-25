@@ -165,6 +165,7 @@ function validateArchiveInputs(ctx: ViewResolveContext): ViewAcceptResult {
 const loadFolderView = () => import("@/views/FolderCompareView");
 const loadTextView = () => import("@/views/TextCompareView");
 const loadMergeView = () => import("@/views/TextMergeView");
+const loadHexView = () => import("@/views/HexCompareView");
 const loadFormatPreviewView = () => import("@/views/FormatPreviewView");
 
 export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
@@ -231,7 +232,7 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
     ],
     validate: (ctx) => validateFileOnly(ctx, "Hex Compare"),
     accepts: (ctx) => validateFileOnly(ctx, "Hex Compare").ok,
-    load: loadFormatPreviewView,
+    load: loadHexView,
   },
   {
     kind: "table",

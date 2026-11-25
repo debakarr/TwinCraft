@@ -14,6 +14,7 @@ export {
   type FolderFileInput,
   type FolderGitIgnoreInput,
   type FolderScanPayload,
+  type HexDiffPayload,
   type JobEvent,
   type JobKind,
   type JobPayloadMap,
@@ -67,10 +68,12 @@ export {
 
 export {
   startFolderScanJob,
+  startHexDiffJob,
   startMerge3Job,
   startSearchJob,
   startTextCompareJob,
   type FolderScanJobInput,
+  type HexDiffJobInput,
   type Merge3JobInput,
   type SearchJobInput,
   type TextCompareJobInput,

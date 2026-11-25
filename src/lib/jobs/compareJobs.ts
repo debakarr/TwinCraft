@@ -36,6 +36,7 @@ import type {
   FolderEntry,
   MergeResult,
 } from "@/types";
+import type { HexDiffOptions, HexDiffResult } from "@/lib/hex/types";
 import { ByteLruCache, buildRulesCacheKey, defaultJobCache } from "./cache";
 import { hashBytes, hashString } from "./hash";
 import {
@@ -777,6 +778,134 @@ export function startSearchJob(input: SearchJobInput): JobHandle<SearchResult> {
       timeoutMs,
     }
   );
+}
+
+export interface HexDiffJobInput {
+  leftKey?: string;
+  rightKey?: string;
+  leftBlob?: Blob;
+  rightBlob?: Blob;
+  leftPatches?: Array<[number, number]>;
+  rightPatches?: Array<[number, number]>;
+  options?: Partial<HexDiffOptions>;
+  timeoutMs?: number;
+  sessionKey?: string;
+  bypassCache?: boolean;
+  manager?: JobManager;
+  cache?: ByteLruCache;
+  inline?: boolean;
+}
+
+/**
+ * Run a worker-backed binary hex diff over stored files or Blobs without
+ * loading full files into memory.
+ */
+export function startHexDiffJob(input: HexDiffJobInput): JobHandle<HexDiffResult> {
+  const manager = input.manager ?? getJobManager();
+  const cache = input.cache ?? defaultJobCache;
+  const listeners = new Set<(p: JobProgress) => void>();
+  let cancelled = false;
+  let innerHandle: JobHandle<HexDiffResult> | null = null;
+  let jobId = `hex_${Date.now()}`;
+
+  const emitProgress = (p: JobProgress) => {
+    if (cancelled) return;
+    for (const cb of listeners) cb(p);
+  };
+
+  const promise = (async (): Promise<HexDiffResult> => {
+    await Promise.resolve();
+    if (cancelled) throw new CancelledError(jobId);
+
+    const leftFile = input.leftKey ? getStoredFile(input.leftKey) : undefined;
+    const rightFile = input.rightKey ? getStoredFile(input.rightKey) : undefined;
+    if (input.leftKey && !leftFile) {
+      throw new Error("Left file is not loaded in this session. Use Browse to pick it again.");
+    }
+    if (input.rightKey && !rightFile) {
+      throw new Error("Right file is not loaded in this session. Use Browse to pick it again.");
+    }
+
+    const leftBlob = input.leftBlob ?? leftFile;
+    const rightBlob = input.rightBlob ?? rightFile;
+
+    const leftSig = leftFile
+      ? `${input.leftKey}:${leftFile.size}:${leftFile.lastModified}`
+      : leftBlob
+        ? `blob:${leftBlob.size}`
+        : "empty";
+    const rightSig = rightFile
+      ? `${input.rightKey}:${rightFile.size}:${rightFile.lastModified}`
+      : rightBlob
+        ? `blob:${rightBlob.size}`
+        : "empty";
+
+    const cacheKey = buildRulesCacheKey({
+      kind: "hex-diff",
+      rules: DEFAULT_RULES,
+      leftHash: leftSig,
+      rightHash: rightSig,
+      extra: [input.options ?? null, input.leftPatches ?? null, input.rightPatches ?? null],
+    });
+
+    if (!input.bypassCache) {
+      const cached = cache.get<HexDiffResult>(cacheKey);
+      if (cached) return cached;
+    }
+
+    const handle = manager.runJob(
+      {
+        kind: "hex-diff",
+        rulesVersion: RULES_VERSION,
+        payload: {
+          leftBlob,
+          rightBlob,
+          leftPatches: input.leftPatches,
+          rightPatches: input.rightPatches,
+          options: input.options,
+          timeoutMs: input.timeoutMs,
+        },
+      },
+      {
+        sessionKey: input.sessionKey,
+        inline: input.inline,
+      }
+    );
+    jobId = handle.id;
+    innerHandle = handle;
+    const unsub = handle.onProgress(emitProgress);
+
+    if (cancelled) handle.cancel();
+
+    try {
+      const result = await handle.promise;
+      if (!result.degraded) {
+        cache.set(cacheKey, result, { kind: "hex-diff" });
+      }
+      return result;
+    } finally {
+      unsub();
+      if (innerHandle === handle) innerHandle = null;
+    }
+  })();
+
+  return {
+    get id() {
+      return jobId;
+    },
+    promise,
+    cancel() {
+      cancelled = true;
+      listeners.clear();
+      innerHandle?.cancel();
+    },
+    onProgress(cb) {
+      listeners.add(cb);
+      return () => {
+        listeners.delete(cb);
+      };
+    },
+  };
 }
 
 export { isCancelledError, makeResolvedHandle };
