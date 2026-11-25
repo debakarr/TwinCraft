@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "global": {
+    "appearance.theme": "high-contrast",
+    "appearance.accentColor": "#2563eb",
+    "appearance.fontSize": 15,
+    "fileOps.confirmDelete": false,
+    "folder.excludePatterns": [".git", "dist", "coverage"]
+  },
+  "byView": {
+    "text": {
+      "appearance.fontSize": 18,
+      "fileViews.wordWrap": true
+    },
+    "folder": {
+      "folder.includeHidden": true
+    }
+  },
+  "legacy": {
+    "experimental.futureToggle": true
+  }
+}

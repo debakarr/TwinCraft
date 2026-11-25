@@ -37,7 +37,9 @@ import {
   Layers,
   Lock,
   ClipboardPaste,
+  Settings,
 } from "lucide-react";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { clsx } from "clsx";
 
 export function Home() {
@@ -187,6 +189,16 @@ export function Home() {
               </button>
             </>
           )}
+          <button
+            type="button"
+            onClick={() => useSettingsStore.getState().openSettings({ view: null, scope: "global" })}
+            data-testid="home-settings-btn"
+            aria-label="Open Settings"
+            title="Settings (Cmd/Ctrl+,)"
+            className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+          >
+            <Settings size={18} />
+          </button>
           <ThemeToggle size={18} />
         </div>
       </div>

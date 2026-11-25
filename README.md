@@ -39,7 +39,7 @@ A modern cross-platform file and folder comparison & three-way merge tool, built
 
 - **Folder picking & reading** works in all modern browsers (`showDirectoryPicker` on Chromium, `webkitdirectory` fallback elsewhere)
 - **Writing** (copy/sync/save-through-handle) requires a Chromium-based browser; other browsers fall back to file downloads
-- Dark/light theme (animated toggle), saved sessions, and preferences persist via localStorage
+- Dark/light/system/high-contrast themes, saved sessions, and schema-driven preferences persist via localStorage (`diverge.settings` with scoped global/view/session resolution, import/export preview, and automatic backup recovery; open via gear icon, `Cmd/Ctrl+,`, menu, or `diverge://settings?section=...`)
 
 ## Getting Started
 

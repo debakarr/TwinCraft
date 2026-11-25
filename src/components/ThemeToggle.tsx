@@ -1,12 +1,21 @@
-import { useAppStore } from "@/stores/appStore";
+import { useSetting, useSettingsStore } from "@/stores/settingsStore";
+import type { AppThemeSetting } from "@/lib/settings";
 import { Moon, Sun } from "lucide-react";
 import { clsx } from "clsx";
 
 export function ThemeToggle({ size = 16, className }: { size?: number; className?: string }) {
-  const { theme, toggleTheme } = useAppStore();
+  const theme = useSetting<AppThemeSetting>("appearance.theme");
+  const isDark = theme === "dark" || theme === "high-contrast";
+
+  const handleToggle = () => {
+    useSettingsStore
+      .getState()
+      .set("appearance.theme", isDark ? "light" : "dark");
+  };
+
   return (
     <button
-      onClick={toggleTheme}
+      onClick={handleToggle}
       title="Toggle theme"
       className={clsx(
         "app-no-drag toolbar-btn relative rounded-md p-1.5 text-bc-text-muted transition-colors hover:text-bc-text",
@@ -18,14 +27,14 @@ export function ThemeToggle({ size = 16, className }: { size?: number; className
           size={size}
           className={clsx(
             "theme-icon absolute inset-0",
-            theme === "dark" ? "theme-icon-visible" : "theme-icon-hidden"
+            isDark ? "theme-icon-visible" : "theme-icon-hidden"
           )}
         />
         <Moon
           size={size}
           className={clsx(
             "theme-icon absolute inset-0",
-            theme !== "dark" ? "theme-icon-visible" : "theme-icon-hidden"
+            !isDark ? "theme-icon-visible" : "theme-icon-hidden"
           )}
         />
       </span>

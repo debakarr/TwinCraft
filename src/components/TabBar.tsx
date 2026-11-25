@@ -12,7 +12,9 @@ import {
   BookmarkPlus,
   TriangleAlert,
   RotateCcw,
+  Settings,
 } from "lucide-react";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { ViewIcon } from "@/components/ViewIcon";
 import { getView } from "@/lib/views";
 import {
@@ -436,6 +438,23 @@ export function TabBar() {
                   </button>
                 </>
               )}
+              {activeTab && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    const info = describeTab(activeTab);
+                    useSettingsStore.getState().openSettings({
+                      view: info.viewDef?.kind ?? "text",
+                      scope: "session",
+                    });
+                    setOverflowOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-bc-text hover:bg-bc-bg"
+                >
+                  <Settings size={12} /> Session settings…
+                </button>
+              )}
               <div className="my-1 border-t border-bc-border" />
               <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-bc-text-muted">
                 Open Tabs ({tabs.length})
@@ -500,6 +519,21 @@ export function TabBar() {
             >
               {info.locked ? <Unlock size={12} /> : <Lock size={12} />}
               {info.locked ? "Unlock session" : "Lock session (read-only)"}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                if (target.id !== activeTabId) activateTab(target.id);
+                useSettingsStore.getState().openSettings({
+                  view: info.viewDef?.kind ?? "text",
+                  scope: "session",
+                });
+                setMenu(null);
+              }}
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-bc-text hover:bg-bc-bg"
+            >
+              <Settings size={12} /> Session settings…
             </button>
             <div className="my-1 border-t border-bc-border" />
             <button

@@ -1,12 +1,28 @@
 import { TriangleAlert, X } from "lucide-react";
+import { t } from "@/lib/settings";
 import { useAppStore } from "@/stores/appStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 
 export function StorageNoticeBanner() {
   const quotaError = useAppStore((s) => s.storageHealth.quotaError);
   const migrationNotice = useAppStore((s) => s.storageHealth.migrationNotice);
   const clearStorageNotices = useAppStore((s) => s.clearStorageNotices);
 
-  const message = quotaError ?? migrationNotice;
+  const settingsWarnings = useSettingsStore((s) => s.warnings);
+  const settingsQuotaError = useSettingsStore((s) => s.quotaError);
+  const dismissSettingsWarnings = useSettingsStore((s) => s.dismissWarnings);
+  const openSettings = useSettingsStore((s) => s.openSettings);
+
+  const settingsMessage =
+    settingsQuotaError ??
+    (settingsWarnings.length > 0
+      ? t(settingsWarnings[0].messageKey, settingsWarnings[0].detail ?? "Settings warning", {
+          settingId: settingsWarnings[0].settingId ?? "",
+        })
+      : null);
+
+  const message = quotaError ?? migrationNotice ?? settingsMessage;
+  const isSettingsNotice = !quotaError && !migrationNotice && Boolean(settingsMessage);
   if (!message) return null;
 
   return (
@@ -17,9 +33,21 @@ export function StorageNoticeBanner() {
     >
       <TriangleAlert size={14} className="shrink-0" />
       <span className="flex-1">{message}</span>
+      {isSettingsNotice && (
+        <button
+          type="button"
+          onClick={() => openSettings({ section: "privacy-storage" })}
+          className="rounded border border-amber-500/40 px-2 py-0.5 text-xs font-medium hover:bg-amber-200/60 dark:hover:bg-amber-900/60"
+        >
+          Open Settings
+        </button>
+      )}
       <button
         type="button"
-        onClick={clearStorageNotices}
+        onClick={() => {
+          if (isSettingsNotice) dismissSettingsWarnings();
+          else clearStorageNotices();
+        }}
         aria-label="Dismiss notice"
         className="rounded p-0.5 hover:bg-amber-200/60 dark:hover:bg-amber-900/60"
       >

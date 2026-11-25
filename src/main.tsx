@@ -10,11 +10,15 @@ import {
   referencedFileKeys,
   useAppStore,
 } from "@/stores/appStore";
+import { attachSettingsLifecycle } from "@/stores/settingsStore";
+import { attachAppStoreSettingsBridge } from "@/stores/settingsBridge";
 
 const rootEl = document.getElementById("root") as HTMLElement;
 
 // Ensure debounced store writes flush before reload/hide.
 attachPersistenceLifecycle();
+attachSettingsLifecycle();
+attachAppStoreSettingsBridge();
 
 // Request persistent storage once and surface the result in Settings.
 void requestPersistentStorage().then((granted) => {

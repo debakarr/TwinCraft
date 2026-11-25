@@ -127,6 +127,7 @@ import {
   type TextChange,
 } from "@/lib/editor";
 import { useAppStore } from "@/stores/appStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import type { CompareResult, DiffLine, TextCompareOptions } from "@/types";
 import {
   ChevronUp,
@@ -371,13 +372,29 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   }, [session.formatId, session.inputs.left?.displayName, session.inputs.right?.displayName]);
 
   const formatColLine = activeFormat ? formatColumnLines[activeFormat.id] : undefined;
-  const [displaySettings, setDisplaySettings] = useState<TextDisplaySettings>(() =>
-    readPersistedDisplaySettings(
-      session.options,
-      { fontSize: appFontSize, ...textDisplayDefaults },
-      formatColLine
-    )
+  const sessionSettingOverrides = useMemo(
+    () =>
+      session.options && typeof session.options.settings === "object" && session.options.settings !== null
+        ? (session.options.settings as Record<string, unknown>)
+        : undefined,
+    [session.options]
   );
+  const [displaySettings, setDisplaySettings] = useState<TextDisplaySettings>(() => {
+    const s = useSettingsStore.getState();
+    const resolvedFontSize = s.get<number>("appearance.fontSize", "text", sessionSettingOverrides);
+    const settingsDefaults: Partial<TextDisplaySettings> = {
+      fontSize: resolvedFontSize !== 14 ? resolvedFontSize : appFontSize,
+      showWhitespace: s.get<boolean>("fileViews.showWhitespace", "text", sessionSettingOverrides),
+      showLineNumbers: s.get<boolean>("fileViews.showLineNumbers", "text", sessionSettingOverrides),
+      dimInactivePane: s.get<boolean>("fileViews.dimInactivePane", "text", sessionSettingOverrides),
+      crosshatchBeyondEof: s.get<boolean>("fileViews.eofCrosshatch", "text", sessionSettingOverrides),
+      syntaxHighlighting: s.get<boolean>("fileViews.syntaxHighlighting", "text", sessionSettingOverrides),
+      wordWrap: s.get<boolean>("fileViews.wordWrap", "text", sessionSettingOverrides),
+      contextLines: s.get<number>("textEditing.contextLines", "text", sessionSettingOverrides),
+      ...textDisplayDefaults,
+    };
+    return readPersistedDisplaySettings(session.options, settingsDefaults, formatColLine);
+  });
   const wordWrap = displaySettings.wordWrap;
   const [expandedRanges, setExpandedRanges] = useState<Set<string>>(() => new Set());
   const [narrowContainer, setNarrowContainer] = useState(false);
@@ -447,7 +464,20 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     const base = activeFormat
       ? rulesFor(activeFormat, session.rules ? { rules: session.rules } : undefined)
       : mergeRules(DEFAULT_RULES, session.rules);
-    return toTextOptions(base);
+    const fromRules = toTextOptions(base);
+    if (session.rules) return fromRules;
+    const s = useSettingsStore.getState();
+    return {
+      ignore_whitespace:
+        fromRules.ignore_whitespace ||
+        s.get<boolean>("fileViews.ignoreWhitespace", "text", sessionSettingOverrides),
+      ignore_case:
+        fromRules.ignore_case ||
+        s.get<boolean>("fileViews.ignoreCase", "text", sessionSettingOverrides),
+      ignore_blank_lines:
+        fromRules.ignore_blank_lines ||
+        s.get<boolean>("fileViews.ignoreBlankLines", "text", sessionSettingOverrides),
+    };
   });
   const [importanceRules, setImportanceRules] = useState<ImportanceRules>(() => {
     const base = activeFormat

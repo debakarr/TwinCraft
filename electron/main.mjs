@@ -47,7 +47,7 @@ function sampleClipboardHistory() {
   }
 }
 
-/** @param {"find" | "goto" | "compare-clipboard"} action */
+/** @param {"find" | "goto" | "compare-clipboard" | "open-settings"} action */
 function sendMenuAction(action) {
   const target = BrowserWindow.getFocusedWindow() ?? mainWindow;
   if (target && !target.isDestroyed()) {
@@ -166,6 +166,12 @@ function buildMenu() {
             submenu: [
               { role: "about" },
               { type: "separator" },
+              {
+                label: "Settings…",
+                accelerator: "CmdOrCtrl+,",
+                click: () => sendMenuAction("open-settings"),
+              },
+              { type: "separator" },
               { role: "hide" },
               { role: "unhide" },
               { type: "separator" },
@@ -184,6 +190,16 @@ function buildMenu() {
             sendMenuAction("compare-clipboard");
           },
         },
+        ...(!isMac
+          ? [
+              { type: "separator" },
+              {
+                label: "Settings…",
+                accelerator: "CmdOrCtrl+,",
+                click: () => sendMenuAction("open-settings"),
+              },
+            ]
+          : []),
         { type: "separator" },
         isMac ? { role: "close" } : { role: "quit" },
       ],

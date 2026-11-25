@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "global": {
+    "appearance.theme": "neon-magenta",
+    "appearance.fontSize": 999,
+    "appearance.accentColor": "not-a-color",
+    "fileOps.confirmDelete": "yes",
+    "startup.restoreLastWorkspace": false,
+    "unknown.pluginKey": { "enabled": true }
+  },
+  "byView": {
+    "text": {
+      "appearance.theme": "dark",
+      "appearance.fontSize": 16
+    }
+  }
+}
