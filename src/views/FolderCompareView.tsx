@@ -35,6 +35,7 @@ import {
   type SupportedArchiveFormat,
 } from "@/lib/fs";
 import { useAppStore } from "@/stores/appStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { assertSessionUnlocked } from "@/lib/sessions";
 import { DEFAULT_RULES, mergeRules, resolveImportanceRules, resultCacheKey } from "@/lib/compare";
 import { resolveFolderContentMode } from "@/lib/folderScanCore";
@@ -468,19 +469,44 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     [leftPath, rightPath, runCompare, session.readOnly]
   );
 
+  const performDelete = useCallback(
+    async (side: "left" | "right", entry: FolderEntry) => {
+      try {
+        await deleteEntry(side, leftPath, rightPath, entry.relative_path, {
+          locked: Boolean(session.readOnly),
+        });
+        await runCompare(true);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+      }
+    },
+    [leftPath, rightPath, runCompare, session.readOnly]
+  );
+
+  const handleRequestDelete = useCallback(
+    (side: "left" | "right", entry: FolderEntry) => {
+      const sessionSettings =
+        session.options && typeof session.options.settings === "object" && session.options.settings !== null
+          ? (session.options.settings as Record<string, unknown>)
+          : undefined;
+      const shouldConfirm = useSettingsStore
+        .getState()
+        .get<boolean>("fileOps.confirmDelete", "folder", sessionSettings);
+      if (!shouldConfirm) {
+        void performDelete(side, entry);
+        return;
+      }
+      setConfirmDelete({ side, entry });
+    },
+    [performDelete, session.options]
+  );
+
   const handleDeleteConfirmed = useCallback(async () => {
     if (!confirmDelete) return;
     const { side, entry } = confirmDelete;
     setConfirmDelete(null);
-    try {
-      await deleteEntry(side, leftPath, rightPath, entry.relative_path, {
-        locked: Boolean(session.readOnly),
-      });
-      await runCompare(true);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-  }, [confirmDelete, leftPath, rightPath, runCompare, session.readOnly]);
+    await performDelete(side, entry);
+  }, [confirmDelete, performDelete]);
 
   const runExtractFromArchive = useCallback(
     async (
@@ -791,7 +817,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                 onSelect={() => setSelected(entry.relative_path)}
                 onHover={setHovered}
                 onCopy={(dir) => handleCopy(entry, dir)}
-                onDelete={(s) => setConfirmDelete({ side: s, entry })}
+                onDelete={(s) => handleRequestDelete(s, entry)}
                 onOpen={() => void handleOpenInDiff(entry)}
                 onContextMenu={(e) => {
                   e.preventDefault();

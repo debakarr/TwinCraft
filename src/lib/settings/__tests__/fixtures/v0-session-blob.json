@@ -1,0 +1,28 @@
+{
+  "theme": "dark",
+  "fontSize": 16,
+  "autoRestore": false,
+  "folderOptions": {
+    "compare_contents": true,
+    "content": "rules",
+    "include_hidden": true,
+    "include_subfolders": false,
+    "respect_gitignore": true,
+    "respect_case": false,
+    "file_filter": "*.ts"
+  },
+  "textOptions": {
+    "ignore_whitespace": true,
+    "ignore_case": true,
+    "ignore_blank_lines": false
+  },
+  "textDisplayDefaults": {
+    "visibleWhitespace": true,
+    "showLineNumbers": false,
+    "dimInactivePane": true,
+    "eofCrosshatch": false,
+    "wordWrap": true,
+    "contextLines": 5
+  },
+  "customFutureFlag": "preserve-me"
+}

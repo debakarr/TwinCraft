@@ -560,3 +560,38 @@ body {
   outline-offset: -1px;
   border-radius: 2px;
 }
+
+/* High-contrast theme overrides (WCAG AAA contrast tokens via var indirection, matching dark mode) */
+:root.high-contrast {
+  color-scheme: dark;
+  --hc-bg: #000000;
+  --hc-panel: #0a0a0a;
+  --hc-border: #ffffff;
+  --hc-text: #ffffff;
+  --hc-text-muted: #e5e7eb;
+  --hc-blue: #60a5fa;
+  --hc-diff: #ff6b6b;
+  --hc-equal: #4ade80;
+  --color-bc-bg: var(--hc-bg);
+  --color-bc-bg-dark: var(--hc-bg);
+  --color-bc-panel: var(--hc-panel);
+  --color-bc-panel-dark: var(--hc-panel);
+  --color-bc-border: var(--hc-border);
+  --color-bc-border-dark: var(--hc-border);
+  --color-bc-text: var(--hc-text);
+  --color-bc-text-dark: var(--hc-text);
+  --color-bc-text-muted: var(--hc-text-muted);
+  --color-bc-text-muted-dark: var(--hc-text-muted);
+  --color-bc-blue: var(--hc-blue);
+  --color-bc-diff: var(--hc-diff);
+  --color-bc-equal: var(--hc-equal);
+}
+
+/* Reduced motion override */
+:root[data-reduced-motion="on"] *,
+:root[data-reduced-motion="on"] *::before,
+:root[data-reduced-motion="on"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}

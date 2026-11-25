@@ -7,7 +7,8 @@ import { TabBar } from "@/components/TabBar";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { isMac } from "@/lib/platform";
 import { useWorkerPoolStatus, type JobProgress } from "@/lib/jobs";
-import { Home as HomeIcon, RefreshCw, ArrowLeft, ArrowRight, Lock, TriangleAlert, X } from "lucide-react";
+import { Home as HomeIcon, RefreshCw, ArrowLeft, ArrowRight, Lock, Settings, TriangleAlert, X } from "lucide-react";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useState } from "react";
 
@@ -196,6 +197,16 @@ export function ComparisonShell({
             <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
           </button>
         )}
+        <button
+          type="button"
+          onClick={() => useSettingsStore.getState().openSettings({ view: type, scope: "session" })}
+          data-testid="shell-settings-btn"
+          aria-label="Open Settings"
+          title="Settings (Cmd/Ctrl+,)"
+          className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+        >
+          <Settings size={16} />
+        </button>
         <ThemeToggle size={16} />
       </div>
 

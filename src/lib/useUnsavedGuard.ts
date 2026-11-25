@@ -1,16 +1,18 @@
 import { useCallback, useEffect } from "react";
+import { useSettingsStore } from "@/stores/settingsStore";
 
 /**
  * Protects in-memory edits (copied lines, resolved conflicts) from being
  * silently discarded by a recompare, a navigation, or closing the window.
  *
- * Returns `confirmDiscard()`: call it before any action that would throw
- * the edits away; it resolves to true when there is nothing to lose or the
- * user agrees to lose it.
+ * Respects the `tabs.confirmCloseDirty` setting (default `true`).
  */
 export function useUnsavedGuard(dirty: boolean): () => boolean {
   useEffect(() => {
     if (!dirty) return;
+    if (!useSettingsStore.getState().get<boolean>("tabs.confirmCloseDirty")) {
+      return;
+    }
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       // Legacy browsers (and Electron) need returnValue set.
@@ -20,8 +22,11 @@ export function useUnsavedGuard(dirty: boolean): () => boolean {
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty]);
 
-  return useCallback(
-    () => !dirty || window.confirm("You have unsaved changes. Discard them?"),
-    [dirty]
-  );
+  return useCallback(() => {
+    if (!dirty) return true;
+    if (!useSettingsStore.getState().get<boolean>("tabs.confirmCloseDirty")) {
+      return true;
+    }
+    return window.confirm("You have unsaved changes. Discard them?");
+  }, [dirty]);
 }
