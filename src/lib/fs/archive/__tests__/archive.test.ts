@@ -8,7 +8,9 @@ import { join } from "node:path";
 import { DEFAULT_RULES } from "@/lib/compare";
 import { compareFolders, defaultFolderOptions } from "@/lib/folderOps";
 import { ByteLruCache, JobManager, startTextCompareJob } from "@/lib/jobs";
+import { SessionLockedError } from "@/lib/sessions/lock";
 import {
+  ArchiveConflictError,
   ArchiveError,
   BoundArchiveProvider,
   DefaultProviderRegistry,
@@ -939,6 +941,165 @@ describe("Nested archives, compound paths, ZIP update, extract + cancel, and eng
 
     // All partial files and newly created subdirectories were cleaned up!
     expect(await mem.list("memory://dest")).toEqual([]);
+  });
+
+  it("enforces extract overwrite protection (fail default, skip, overwrite) without half-writing", async () => {
+    const reg = new DefaultProviderRegistry();
+    const mem = new MemoryProvider();
+    reg.register(mem);
+    registerArchiveProviders(reg);
+
+    const zip = await createZipBytes([
+      { path: "fresh.txt", data: "new file" },
+      { path: "sub/existing.txt", data: "archive version" },
+      { path: "other.txt", data: "archive other" },
+    ]);
+    await mem.write("memory://pkg.zip", zip);
+    await mem.mkdir("memory://dest/sub", { recursive: true });
+    await mem.write("memory://dest/sub/existing.txt", enc("user original"));
+    await mem.write("memory://dest/other.txt", enc("other original"));
+
+    const archiveRoot = buildArchiveRootPath("zip", "memory://pkg.zip");
+
+    // 1. Default policy ("fail"): preflight catches ALL conflicts before any write
+    try {
+      await extractArchiveEntries({
+        archiveRoot,
+        destinationDir: "memory://dest",
+        registry: reg,
+      });
+      expect.unreachable("should have thrown ArchiveConflictError");
+    } catch (err) {
+      expect(err).toBeInstanceOf(ArchiveConflictError);
+      const conflictErr = err as ArchiveConflictError;
+      expect(conflictErr.code).toBe("EEXIST");
+      expect([...conflictErr.conflicts].sort()).toEqual(["other.txt", "sub/existing.txt"]);
+    }
+    // Nothing was half-written!
+    await expect(mem.stat("memory://dest/fresh.txt")).rejects.toMatchObject({ code: "ENOENT" });
+    expect(await readStreamText(await mem.read("memory://dest/sub/existing.txt"))).toBe("user original");
+
+    // 2. Policy "skip": extracts non-conflicting files, leaves existing intact, reports skippedPaths
+    const skipRes = await extractArchiveEntries({
+      archiveRoot,
+      destinationDir: "memory://dest",
+      onConflict: "skip",
+      registry: reg,
+    });
+    expect(skipRes.extractedFiles).toBe(1);
+    expect([...skipRes.skippedPaths].sort()).toEqual(["other.txt", "sub/existing.txt"]);
+    expect(await readStreamText(await mem.read("memory://dest/fresh.txt"))).toBe("new file");
+    expect(await readStreamText(await mem.read("memory://dest/sub/existing.txt"))).toBe("user original");
+
+    // 3. Policy "overwrite": replaces existing files cleanly with no temp files left behind
+    const owRes = await extractArchiveEntries({
+      archiveRoot,
+      destinationDir: "memory://dest",
+      onConflict: "overwrite",
+      registry: reg,
+    });
+    expect(owRes.extractedFiles).toBe(3);
+    expect(owRes.skippedPaths).toEqual([]);
+    expect(await readStreamText(await mem.read("memory://dest/sub/existing.txt"))).toBe("archive version");
+    expect(await readStreamText(await mem.read("memory://dest/other.txt"))).toBe("archive other");
+    const subEntries = (await mem.list("memory://dest/sub")).map((e) => e.name);
+    expect(subEntries).toEqual(["existing.txt"]);
+  });
+
+  it("preserves pre-existing files with original bytes when extraction is cancelled mid-run", async () => {
+    const reg = new DefaultProviderRegistry();
+    const mem = new MemoryProvider();
+    reg.register(mem);
+    registerArchiveProviders(reg);
+
+    const zip = await createZipBytes([
+      { path: "sub/existing.txt", data: "new bytes from zip" },
+      { path: "sub/created-before-cancel.txt", data: "temp created" },
+      { path: "sub/after-cancel.txt", data: "never reached" },
+    ]);
+    await mem.write("memory://midcancel.zip", zip);
+    await mem.mkdir("memory://dest/sub", { recursive: true });
+    await mem.write("memory://dest/sub/existing.txt", enc("precious original bytes"));
+
+    const ctrl = new AbortController();
+    const archiveRoot = buildArchiveRootPath("zip", "memory://midcancel.zip");
+
+    // Cancel mid-extract even under onConflict: "overwrite"
+    await expect(
+      extractArchiveEntries({
+        archiveRoot,
+        destinationDir: "memory://dest",
+        onConflict: "overwrite",
+        registry: reg,
+        signal: ctrl.signal,
+        onProgress(p) {
+          if (p.doneEntries >= 2) ctrl.abort();
+        },
+      })
+    ).rejects.toMatchObject({ code: "ECANCELED" });
+
+    // Pre-existing file MUST still exist with its exact original bytes!
+    expect(await readStreamText(await mem.read("memory://dest/sub/existing.txt"))).toBe(
+      "precious original bytes"
+    );
+    // Newly created file and any temp sibling MUST be rolled back!
+    const remaining = (await mem.list("memory://dest/sub")).map((e) => e.name);
+    expect(remaining).toEqual(["existing.txt"]);
+  });
+
+  it("enforces session lock and overwrite protection on extractArchiveEntries and compressToZip", async () => {
+    const reg = new DefaultProviderRegistry();
+    const mem = new MemoryProvider();
+    reg.register(mem);
+    registerArchiveProviders(reg);
+
+    await mem.mkdir("memory://src", { recursive: true });
+    await mem.write("memory://src/a.txt", enc("hello"));
+    await mem.write("memory://out.zip", await createZipBytes([{ path: "old.txt", data: "original zip" }]));
+    await mem.mkdir("memory://dest", { recursive: true });
+
+    const archiveRoot = buildArchiveRootPath("zip", "memory://out.zip");
+
+    // Locked session rejects both extract and compress at the operation layer
+    await expect(
+      extractArchiveEntries({
+        archiveRoot,
+        destinationDir: "memory://dest",
+        locked: true,
+        registry: reg,
+      })
+    ).rejects.toBeInstanceOf(SessionLockedError);
+
+    await expect(
+      compressToZip({
+        sources: [{ path: "memory://src/a.txt", archiveName: "a.txt" }],
+        destinationZipPath: "memory://fresh.zip",
+        locked: true,
+        registry: reg,
+      })
+    ).rejects.toBeInstanceOf(SessionLockedError);
+
+    // compressToZip refuses to overwrite existing destination archive by default
+    await expect(
+      compressToZip({
+        sources: [{ path: "memory://src/a.txt", archiveName: "a.txt" }],
+        destinationZipPath: "memory://out.zip",
+        registry: reg,
+      })
+    ).rejects.toBeInstanceOf(ArchiveConflictError);
+
+    // Original archive untouched
+    const { provider } = reg.resolve(archiveRoot);
+    expect((await provider.list(archiveRoot)).map((e) => e.name)).toEqual(["old.txt"]);
+
+    // compressToZip overwrites cleanly when overwrite: true
+    await compressToZip({
+      sources: [{ path: "memory://src/a.txt", archiveName: "a.txt" }],
+      destinationZipPath: "memory://out.zip",
+      overwrite: true,
+      registry: reg,
+    });
+    expect((await provider.list(archiveRoot)).map((e) => e.name)).toEqual(["a.txt"]);
   });
 
   it("keeps src/lib/fs/archive/ worker-safe (no React, DOM, window, localStorage, or node:* imports)", () => {

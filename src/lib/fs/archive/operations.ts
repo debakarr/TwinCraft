@@ -3,21 +3,54 @@
  * (issue #16).
  *
  * Guarantees:
- * - Streaming transfer with bounded memory.
+ * - Enforces session write lock (`assertSessionUnlocked`) in the operation layer.
+ * - Preflight overwrite protection: never silently overwrites existing files or
+ *   archives; `onConflict: "fail"` (default) reports all conflicts before the
+ *   first write so nothing is half-written.
+ * - Transactional rollback on cancel/error: removes only files and directories
+ *   created by this run; pre-existing files are preserved via temp-sibling
+ *   staging and never deleted on rollback.
  * - Symlink confinement: never writes outside the destination root; skips
  *   symlinks during extraction with a warning.
- * - Cancellation stops work promptly and removes all partial files and newly
- *   created directories left by the cancelled operation.
  *
  * Worker-safe: zero React, DOM, or Node-only imports.
  */
+import { assertSessionUnlocked } from "@/lib/sessions/lock";
 import { checkAborted, FsError } from "../errors";
 import { fsRegistry, joinFsPath, parentFsPath } from "../registry";
 import { readStreamBytes } from "../streams";
 import type { FileSystemProvider, FsPath, ProviderRegistry } from "../types";
 import { normalizeArchiveEntryPath } from "./paths";
+import { invalidateArchiveCache } from "./provider";
 import { ArchiveError, type ArchiveProgress, type ArchiveWarning } from "./types";
 import { createZipBytes, type ZipWriteEntry } from "./zipWriter";
+
+export type ExtractConflictPolicy = "skip" | "overwrite" | "fail";
+
+/**
+ * Structured `FsError("EEXIST")` thrown when extraction or ZIP creation would
+ * overwrite existing destination file(s) under the default non-overwriting policy.
+ */
+export class ArchiveConflictError extends FsError {
+  readonly conflicts: readonly string[];
+
+  constructor(conflicts: readonly string[], path?: string, message?: string) {
+    const preview = conflicts.slice(0, 3).join(", ");
+    const extra = conflicts.length > 3 ? ` (+${conflicts.length - 3} more)` : "";
+    super(
+      "EEXIST",
+      message ??
+        `${conflicts.length} destination file(s) already exist (${preview}${extra}).`,
+      { path }
+    );
+    this.name = "ArchiveConflictError";
+    this.conflicts = [...conflicts];
+  }
+}
+
+export function isArchiveConflictError(err: unknown): err is ArchiveConflictError {
+  return err instanceof ArchiveConflictError;
+}
 
 export interface ExtractArchiveOptions {
   /** Root `FsPath` of the archive (e.g. `zip+browser://d1/bundle.zip!`). */
@@ -29,6 +62,16 @@ export interface ExtractArchiveOptions {
    * archive to extract. When omitted, extracts the entire archive.
    */
   entryPaths?: readonly string[];
+  /**
+   * Conflict policy when a destination file already exists:
+   * - `"fail"` (default): preflight-checks all targets and throws
+   *   `ArchiveConflictError` before writing anything.
+   * - `"skip"`: leaves existing files untouched and lists them in `skippedPaths`.
+   * - `"overwrite"`: replaces existing files safely via temp-sibling staging.
+   */
+  onConflict?: ExtractConflictPolicy;
+  /** Session lock state; throws `SessionLockedError` when `true`. */
+  locked?: boolean;
   registry?: ProviderRegistry;
   signal?: AbortSignal;
   onProgress?: (progress: ArchiveProgress) => void;
@@ -38,6 +81,7 @@ export interface ExtractArchiveResult {
   extractedFiles: number;
   extractedDirs: number;
   bytesWritten: number;
+  skippedPaths: string[];
   warnings: ArchiveWarning[];
 }
 
@@ -47,6 +91,30 @@ interface ExtractItem {
   kind: "file" | "dir";
   size: number;
   mode?: number;
+}
+
+let tempSeq = 0;
+function makeTempSiblingPath(targetPath: FsPath): FsPath {
+  tempSeq += 1;
+  const parent = parentFsPath(targetPath);
+  const token = `${Date.now().toString(36)}-${tempSeq.toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  return joinFsPath(parent, `.diverge-tmp-${token}`);
+}
+
+async function pathExists(
+  provider: FileSystemProvider,
+  path: FsPath,
+  signal?: AbortSignal
+): Promise<boolean> {
+  try {
+    await provider.stat(path, { followSymlinks: false, signal });
+    return true;
+  } catch (err) {
+    if (err instanceof FsError && (err.code === "ENOENT" || err.code === "ENOTDIR")) {
+      return false;
+    }
+    throw err;
+  }
 }
 
 async function collectExtractItems(
@@ -135,10 +203,10 @@ async function ensureDirTracked(
   dirPath: FsPath,
   rootPath: FsPath,
   createdDirs: FsPath[],
+  createdDirSet: Set<FsPath>,
   signal?: AbortSignal
 ): Promise<void> {
   if (dirPath === rootPath || !dstProvider.mkdir) return;
-  // Walk ancestors from root down so we know exactly which directories we created
   const toCreate: FsPath[] = [];
   let cur = dirPath;
   while (cur !== rootPath) {
@@ -146,7 +214,7 @@ async function ensureDirTracked(
       const st = await dstProvider.stat(cur, { signal });
       if (st.kind === "dir") break;
     } catch {
-      toCreate.push(cur);
+      if (!createdDirSet.has(cur)) toCreate.push(cur);
     }
     const parent = parentFsPath(cur);
     if (parent === cur) break;
@@ -156,19 +224,24 @@ async function ensureDirTracked(
   for (const d of toCreate) {
     checkAborted(signal, d);
     await dstProvider.mkdir(d, { recursive: true, signal });
+    createdDirSet.add(d);
     createdDirs.push(d);
   }
 }
 
 /**
  * Extract selected entries (or the full archive) from an archive provider into
- * a writable folder provider, cleaning up all partial output on cancellation.
+ * a writable folder provider, honoring session locks, overwrite protection,
+ * and safe rollback that never deletes pre-existing destination files.
  */
 export async function extractArchiveEntries(
   opts: ExtractArchiveOptions
 ): Promise<ExtractArchiveResult> {
+  assertSessionUnlocked(opts.locked);
+
   const registry = opts.registry ?? fsRegistry;
   const signal = opts.signal;
+  const onConflict: ExtractConflictPolicy = opts.onConflict ?? "fail";
   checkAborted(signal, opts.archiveRoot);
 
   const { provider: srcProvider, path: canonicalRoot } = registry.resolve(opts.archiveRoot);
@@ -189,22 +262,69 @@ export async function extractArchiveEntries(
     signal
   );
 
-  const totalEntries = items.length;
-  const totalBytes = items.reduce((s, item) => s + item.size, 0);
+  // Preflight: validate confinement and stat every target file BEFORE writing anything.
+  const existingTargets = new Set<FsPath>();
+  const conflicts: string[] = [];
 
+  for (const item of items) {
+    checkAborted(signal, canonicalDest);
+    const dstPath = joinFsPath(canonicalDest, item.relPath);
+    if (dstPath !== canonicalDest && !dstPath.startsWith(canonicalDest + "/")) {
+      throw new ArchiveError(
+        "PATH_TRAVERSAL",
+        `Refusing to extract "${item.relPath}" outside destination root.`,
+        { path: dstPath }
+      );
+    }
+    if (item.kind === "file") {
+      if (await pathExists(dstProvider, dstPath, signal)) {
+        existingTargets.add(dstPath);
+        conflicts.push(item.relPath);
+      }
+    }
+  }
+
+  if (conflicts.length > 0 && onConflict === "fail") {
+    throw new ArchiveConflictError(conflicts, canonicalDest);
+  }
+
+  const skippedPaths: string[] = [];
+  const totalEntries = items.length;
+  const totalBytes = items.reduce(
+    (s, item) =>
+      onConflict === "skip" &&
+      item.kind === "file" &&
+      existingTargets.has(joinFsPath(canonicalDest, item.relPath))
+        ? s
+        : s + item.size,
+    0
+  );
+
+  // Track ONLY paths newly created by this run (never pre-existing destination files).
   const createdFiles: FsPath[] = [];
+  const tempFiles: FsPath[] = [];
+  const stagedOverwrites: Array<{ tempPath: FsPath; targetPath: FsPath }> = [];
+  const deferredDirectOverwrites: Array<{ item: ExtractItem; dstPath: FsPath }> = [];
   const createdDirs: FsPath[] = [];
+  const createdDirSet = new Set<FsPath>();
+  const canStageViaMove = Boolean(dstProvider.move && dstProvider.capabilities.has("move"));
+
   let extractedFiles = 0;
   let extractedDirs = 0;
   let bytesWritten = 0;
 
   const cleanupPartial = async () => {
     if (!dstProvider.remove || !dstProvider.capabilities.has("remove")) return;
+    for (let i = tempFiles.length - 1; i >= 0; i--) {
+      await dstProvider.remove(tempFiles[i], { recursive: false }).catch(() => {});
+    }
     for (let i = createdFiles.length - 1; i >= 0; i--) {
       await dstProvider.remove(createdFiles[i], { recursive: false }).catch(() => {});
     }
+    // Remove only newly created directories that are now empty (recursive: false
+    // ensures any pre-existing files inside a directory are never touched).
     for (let i = createdDirs.length - 1; i >= 0; i--) {
-      await dstProvider.remove(createdDirs[i], { recursive: true }).catch(() => {});
+      await dstProvider.remove(createdDirs[i], { recursive: false }).catch(() => {});
     }
   };
 
@@ -213,26 +333,39 @@ export async function extractArchiveEntries(
       checkAborted(signal, canonicalDest);
       const item = items[i];
       const dstPath = joinFsPath(canonicalDest, item.relPath);
-      // Belt-and-suspenders confinement check: dstPath must remain inside canonicalDest
-      if (dstPath !== canonicalDest && !dstPath.startsWith(canonicalDest + "/")) {
-        throw new ArchiveError(
-          "PATH_TRAVERSAL",
-          `Refusing to extract "${item.relPath}" outside destination root.`,
-          { path: dstPath }
-        );
-      }
 
       if (item.kind === "dir") {
-        await ensureDirTracked(dstProvider, dstPath, canonicalDest, createdDirs, signal);
+        await ensureDirTracked(dstProvider, dstPath, canonicalDest, createdDirs, createdDirSet, signal);
         extractedDirs++;
       } else {
-        const parent = parentFsPath(dstPath);
-        await ensureDirTracked(dstProvider, parent, canonicalDest, createdDirs, signal);
-        const stream = await srcProvider.read(item.srcPath, { signal });
-        createdFiles.push(dstPath);
-        await dstProvider.write(dstPath, stream, { signal, mode: item.mode });
-        extractedFiles++;
-        bytesWritten += item.size;
+        const alreadyExists = existingTargets.has(dstPath);
+        if (alreadyExists && onConflict === "skip") {
+          skippedPaths.push(item.relPath);
+        } else if (alreadyExists && onConflict === "overwrite") {
+          if (canStageViaMove) {
+            // Stage overwrite into a temp sibling and commit only after all entries succeed,
+            // so cancelling mid-extract leaves pre-existing files with their original bytes.
+            const tempPath = makeTempSiblingPath(dstPath);
+            const stream = await srcProvider.read(item.srcPath, { signal });
+            tempFiles.push(tempPath);
+            await dstProvider.write(tempPath, stream, { signal, mode: item.mode });
+            stagedOverwrites.push({ tempPath, targetPath: dstPath });
+            extractedFiles++;
+            bytesWritten += item.size;
+          } else {
+            // Provider lacks `move`: defer overwrites until all new files succeed so an
+            // earlier cancellation never modifies pre-existing targets.
+            deferredDirectOverwrites.push({ item, dstPath });
+          }
+        } else {
+          const parent = parentFsPath(dstPath);
+          await ensureDirTracked(dstProvider, parent, canonicalDest, createdDirs, createdDirSet, signal);
+          const stream = await srcProvider.read(item.srcPath, { signal });
+          createdFiles.push(dstPath);
+          await dstProvider.write(dstPath, stream, { signal, mode: item.mode });
+          extractedFiles++;
+          bytesWritten += item.size;
+        }
       }
 
       opts.onProgress?.({
@@ -244,7 +377,22 @@ export async function extractArchiveEntries(
       });
     }
 
-    return { extractedFiles, extractedDirs, bytesWritten, warnings };
+    // Commit staged overwrites (move temp sibling -> target) after all reads succeeded
+    for (const staged of stagedOverwrites) {
+      checkAborted(signal, staged.targetPath);
+      await dstProvider.move!(staged.tempPath, staged.targetPath, { overwrite: true, signal });
+    }
+
+    // For providers without `move`, perform direct overwrites last (never in createdFiles)
+    for (const { item, dstPath } of deferredDirectOverwrites) {
+      checkAborted(signal, dstPath);
+      const stream = await srcProvider.read(item.srcPath, { signal });
+      await dstProvider.write(dstPath, stream, { signal, mode: item.mode });
+      extractedFiles++;
+      bytesWritten += item.size;
+    }
+
+    return { extractedFiles, extractedDirs, bytesWritten, skippedPaths, warnings };
   } catch (err) {
     await cleanupPartial();
     if (signal?.aborted) {
@@ -268,6 +416,10 @@ export interface CompressToZipOptions {
   sources: readonly CompressSource[];
   destinationZipPath: FsPath;
   compression?: "store" | "deflate";
+  /** Overwrite an existing destination archive (default `false` -> throws `ArchiveConflictError`). */
+  overwrite?: boolean;
+  /** Session lock state; throws `SessionLockedError` when `true`. */
+  locked?: boolean;
   registry?: ProviderRegistry;
   signal?: AbortSignal;
   onProgress?: (progress: ArchiveProgress) => void;
@@ -283,8 +435,12 @@ export interface CompressToZipResult {
 /**
  * Create a ZIP archive from selected files and folders across any
  * `FileSystemProvider` and write it atomically to `destinationZipPath`.
+ * Enforces session lock and refuses to overwrite an existing archive unless
+ * `overwrite: true` is explicitly passed.
  */
 export async function compressToZip(opts: CompressToZipOptions): Promise<CompressToZipResult> {
+  assertSessionUnlocked(opts.locked);
+
   const registry = opts.registry ?? fsRegistry;
   const signal = opts.signal;
   checkAborted(signal, opts.destinationZipPath);
@@ -294,6 +450,15 @@ export async function compressToZip(opts: CompressToZipOptions): Promise<Compres
     throw new FsError("EPERM", `Destination provider "${dstProvider.label}" does not support writing.`, {
       path: canonicalDst,
     });
+  }
+
+  const destAlreadyExists = await pathExists(dstProvider, canonicalDst, signal);
+  if (destAlreadyExists && !opts.overwrite) {
+    throw new ArchiveConflictError(
+      [canonicalDst],
+      canonicalDst,
+      `Destination archive "${canonicalDst}" already exists.`
+    );
   }
 
   const writeEntries: ZipWriteEntry[] = [];
@@ -358,7 +523,22 @@ export async function compressToZip(opts: CompressToZipOptions): Promise<Compres
     onProgress: opts.onProgress,
   });
 
-  await dstProvider.write(canonicalDst, zipBytes, { signal });
+  if (destAlreadyExists && dstProvider.move && dstProvider.capabilities.has("move")) {
+    const tempPath = makeTempSiblingPath(canonicalDst);
+    try {
+      await dstProvider.write(tempPath, zipBytes, { signal });
+      await dstProvider.move(tempPath, canonicalDst, { overwrite: true, signal });
+    } catch (err) {
+      if (dstProvider.remove && dstProvider.capabilities.has("remove")) {
+        await dstProvider.remove(tempPath, { recursive: false }).catch(() => {});
+      }
+      throw err;
+    }
+  } else {
+    await dstProvider.write(canonicalDst, zipBytes, { signal });
+  }
+
+  invalidateArchiveCache(canonicalDst);
   return {
     destinationZipPath: canonicalDst,
     entryCount: writeEntries.length,

@@ -14,6 +14,7 @@ import {
   formatFsError,
   fsRegistry,
   getSupportedArchiveFormat,
+  isArchiveConflictError,
   isArchivePath,
   joinFsPath,
   openArchiveReader,
@@ -21,9 +22,11 @@ import {
   type ArchiveOpenBehavior,
   type ArchiveProgress,
   type ArchiveWarning,
+  type ExtractConflictPolicy,
   type FsPath,
   type SupportedArchiveFormat,
 } from "@/lib/fs";
+import { LOCKED_TOOLTIP } from "@/lib/sessions";
 import { resolveFormat } from "@/lib/formats";
 import {
   createSession,
@@ -191,6 +194,12 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [extractProgress, setExtractProgress] = useState<ArchiveProgress | null>(null);
+  const [extractConflict, setExtractConflict] = useState<{
+    archiveRoot: FsPath;
+    destinationDir: FsPath;
+    entryPaths?: string[];
+    conflicts: readonly string[];
+  } | null>(null);
   const extractAbortRef = useRef<AbortController | null>(null);
 
   const archiveOpenSettings = useAppStore((s) => s.archiveOpenSettings ?? DEFAULT_ARCHIVE_OPEN_SETTINGS);
@@ -352,7 +361,7 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
             createSession(inputs, {
               view: "archive",
               formatId: "archive.bundle",
-              readOnly: true,
+              ...(session.readOnly ? { readOnly: true } : {}),
               title: entry.name,
               sample,
             })
@@ -366,7 +375,7 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
           createSession(inputs, {
             view: singleSided && format.view === "text" ? "editor" : undefined,
             formatId: format.id,
-            readOnly: true,
+            ...(session.readOnly || singleSided ? { readOnly: true } : {}),
             sample,
           })
         );
@@ -374,7 +383,7 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
         setError(formatFsError(err));
       }
     },
-    [leftSide, rightSide, onOpen, toggleExpand]
+    [leftSide, rightSide, onOpen, toggleExpand, session.readOnly]
   );
 
   const handleOpenAsFolderCompare = useCallback(() => {
@@ -387,12 +396,12 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
         },
         {
           view: "folder",
-          readOnly: true,
+          ...(session.readOnly ? { readOnly: true } : {}),
           title: `${displayName(leftSide.filePath)} ↔ ${displayName(rightSide.filePath)}`,
         }
       )
     );
-  }, [leftSide, rightSide, onOpen]);
+  }, [leftSide, rightSide, onOpen, session.readOnly]);
 
   const handleOpenInHex = useCallback(() => {
     onOpen(
@@ -403,35 +412,63 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
     );
   }, [session.inputs, onOpen]);
 
+  const runExtract = useCallback(
+    async (
+      archiveRoot: FsPath,
+      destinationDir: FsPath,
+      entryPaths: string[] | undefined,
+      onConflict: ExtractConflictPolicy
+    ) => {
+      const ctrl = new AbortController();
+      extractAbortRef.current = ctrl;
+      setExtractProgress({ doneEntries: 0, totalEntries: 0, doneBytes: 0, totalBytes: 0 });
+      try {
+        const res = await extractArchiveEntries({
+          archiveRoot,
+          destinationDir,
+          ...(entryPaths ? { entryPaths } : {}),
+          onConflict,
+          locked: Boolean(session.readOnly),
+          signal: ctrl.signal,
+          onProgress: setExtractProgress,
+        });
+        const skippedNote =
+          res.skippedPaths.length > 0 ? `, skipped ${res.skippedPaths.length} existing` : "";
+        setStatusMsg(
+          `Extracted ${res.extractedFiles} file(s)${skippedNote} (${formatBytes(res.bytesWritten)}) to ${displayName(destinationDir)}`
+        );
+      } catch (err) {
+        if (isArchiveConflictError(err)) {
+          setExtractConflict({
+            archiveRoot,
+            destinationDir,
+            entryPaths,
+            conflicts: err.conflicts,
+          });
+          return;
+        }
+        setError(formatFsError(err));
+      } finally {
+        extractAbortRef.current = null;
+        setExtractProgress(null);
+      }
+    },
+    [session.readOnly]
+  );
+
   const handleExtract = useCallback(async () => {
     const activeSide = leftSide ?? rightSide;
     if (!activeSide) return;
     setError(null);
     setStatusMsg(null);
+    if (session.readOnly) {
+      setError(LOCKED_TOOLTIP);
+      return;
+    }
     const dest = await pickFolder("Select destination folder for extraction");
     if (!dest) return;
-
-    const ctrl = new AbortController();
-    extractAbortRef.current = ctrl;
-    setExtractProgress({ doneEntries: 0, totalEntries: 0, doneBytes: 0, totalBytes: 0 });
-    try {
-      const res = await extractArchiveEntries({
-        archiveRoot: activeSide.rootPath,
-        destinationDir: dest,
-        ...(selected ? { entryPaths: [selected] } : {}),
-        signal: ctrl.signal,
-        onProgress: setExtractProgress,
-      });
-      setStatusMsg(
-        `Extracted ${res.extractedFiles} file(s) (${formatBytes(res.bytesWritten)}) to ${displayName(dest)}`
-      );
-    } catch (err) {
-      setError(formatFsError(err));
-    } finally {
-      extractAbortRef.current = null;
-      setExtractProgress(null);
-    }
-  }, [leftSide, rightSide, selected]);
+    await runExtract(activeSide.rootPath, dest, selected ? [selected] : undefined, "fail");
+  }, [leftSide, rightSide, selected, session.readOnly, runExtract]);
 
   const cancelExtract = useCallback(() => {
     extractAbortRef.current?.abort();
@@ -461,7 +498,7 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
       onRightPathChange={handleRightChange}
       onRefresh={() => void loadArchives()}
       loading={loading || extractProgress !== null}
-      readOnly
+      readOnly={session.readOnly}
       toolbar={
         <>
           <span
@@ -484,9 +521,15 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
           )}
           <ToolSeparator />
           <ToolButton
-            title={selected ? `Extract "${selected}" to a folder…` : "Extract all entries to a folder…"}
+            title={
+              session.readOnly
+                ? LOCKED_TOOLTIP
+                : selected
+                  ? `Extract "${selected}" to a folder…`
+                  : "Extract all entries to a folder…"
+            }
             onClick={() => void handleExtract()}
-            disabled={(!leftSide && !rightSide) || extractProgress !== null}
+            disabled={(!leftSide && !rightSide) || extractProgress !== null || Boolean(session.readOnly)}
           >
             <Download size={14} /> {selected ? "Extract Selected…" : "Extract…"}
           </ToolButton>
@@ -703,6 +746,67 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
             </div>
           )}
         </div>
+        {extractConflict && (
+          <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/40">
+            <div
+              role="dialog"
+              aria-modal="true"
+              data-testid="extract-conflict-dialog"
+              className="max-w-md rounded-lg border border-bc-border bg-bc-panel p-4 shadow-xl"
+            >
+              <h3 className="mb-2 font-semibold">Overwrite existing files?</h3>
+              <p className="mb-2 text-sm text-bc-text-muted">
+                <span className="font-mono text-bc-text">{extractConflict.conflicts.length}</span>{" "}
+                conflicting file(s) already exist in{" "}
+                <span className="font-mono text-bc-text">
+                  {displayName(extractConflict.destinationDir)}
+                </span>
+                :
+              </p>
+              <ul className="mb-4 max-h-32 list-disc overflow-auto pl-5 font-mono text-xs text-bc-text-muted">
+                {extractConflict.conflicts.slice(0, 5).map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+                {extractConflict.conflicts.length > 5 && (
+                  <li className="italic">
+                    …and {extractConflict.conflicts.length - 5} more
+                  </li>
+                )}
+              </ul>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setExtractConflict(null)}
+                  className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const c = extractConflict;
+                    setExtractConflict(null);
+                    void runExtract(c.archiveRoot, c.destinationDir, c.entryPaths, "skip");
+                  }}
+                  className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm"
+                >
+                  Skip
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const c = extractConflict;
+                    setExtractConflict(null);
+                    void runExtract(c.archiveRoot, c.destinationDir, c.entryPaths, "overwrite");
+                  }}
+                  className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700"
+                >
+                  Overwrite
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </ComparisonShell>
   );

@@ -25,11 +25,14 @@ export {
   registerArchiveProviders,
 } from "./provider";
 export {
+  ArchiveConflictError,
   compressToZip,
   extractArchiveEntries,
+  isArchiveConflictError,
   type CompressSource,
   type CompressToZipOptions,
   type CompressToZipResult,
   type ExtractArchiveOptions,
   type ExtractArchiveResult,
+  type ExtractConflictPolicy,
 } from "./operations";

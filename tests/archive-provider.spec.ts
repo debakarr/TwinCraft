@@ -184,4 +184,150 @@ test.describe("Archive provider UI workflows (#16)", () => {
     await page.getByRole("button", { name: "Treat as file", exact: true }).click();
     await expect(page.locator('[data-view-kind="hex"]')).toBeVisible({ timeout: 10000 });
   });
+
+  test("shows extract overwrite confirmation dialog (Skip / Overwrite / Cancel) on destination conflict", async ({
+    page,
+  }) => {
+    const zipA = makeStoredZip([
+      { name: "keep.txt", data: "archive keep" },
+      { name: "fresh.txt", data: "archive fresh" },
+    ]);
+    const zipB = makeStoredZip([
+      { name: "keep.txt", data: "archive keep" },
+      { name: "fresh.txt", data: "archive fresh" },
+    ]);
+
+    await page.addInitScript(
+      ({ zipBytesA, zipBytesB }) => {
+        type MockFileNode = { kind: "file"; data: Uint8Array };
+        type MockDirNode = { kind: "directory"; children: Map<string, MockFileNode | MockDirNode> };
+
+        const makeFileHandle = (name: string, node: MockFileNode) => ({
+          kind: "file" as const,
+          name,
+          async getFile() {
+            const copy = new Uint8Array(node.data.byteLength);
+            copy.set(node.data);
+            return new File([copy], name);
+          },
+          async createWritable() {
+            const chunks: Uint8Array[] = [];
+            return {
+              async write(chunk: Uint8Array | Blob | string) {
+                if (chunk instanceof Uint8Array) chunks.push(chunk.slice());
+                else if (typeof chunk === "string") chunks.push(new TextEncoder().encode(chunk));
+                else chunks.push(new Uint8Array(await chunk.arrayBuffer()));
+              },
+              async close() {
+                const total = chunks.reduce((s, c) => s + c.byteLength, 0);
+                const merged = new Uint8Array(total);
+                let off = 0;
+                for (const c of chunks) {
+                  merged.set(c, off);
+                  off += c.byteLength;
+                }
+                node.data = merged;
+              },
+              async abort() {},
+            };
+          },
+        });
+
+        const makeDirHandle = (name: string, dir: MockDirNode): unknown => ({
+          kind: "directory" as const,
+          name,
+          async *entries() {
+            for (const [k, v] of dir.children) {
+              yield [k, v.kind === "directory" ? makeDirHandle(k, v) : makeFileHandle(k, v)];
+            }
+          },
+          async getFileHandle(childName: string, opts?: { create?: boolean }) {
+            let child = dir.children.get(childName);
+            if (!child && opts?.create) {
+              child = { kind: "file", data: new Uint8Array(0) };
+              dir.children.set(childName, child);
+            }
+            if (!child) throw new DOMException(childName, "NotFoundError");
+            if (child.kind !== "file") throw new DOMException("Is dir", "TypeMismatchError");
+            return makeFileHandle(childName, child);
+          },
+          async getDirectoryHandle(childName: string, opts?: { create?: boolean }) {
+            let child = dir.children.get(childName);
+            if (!child && opts?.create) {
+              child = { kind: "directory", children: new Map() };
+              dir.children.set(childName, child);
+            }
+            if (!child) throw new DOMException(childName, "NotFoundError");
+            if (child.kind !== "directory") throw new DOMException("Not dir", "TypeMismatchError");
+            return makeDirHandle(childName, child);
+          },
+          async removeEntry(childName: string) {
+            if (!dir.children.delete(childName)) throw new DOMException(childName, "NotFoundError");
+          },
+        });
+
+        const destTree: MockDirNode = {
+          kind: "directory",
+          children: new Map([
+            ["keep.txt", { kind: "file", data: new TextEncoder().encode("original user file") }],
+          ]),
+        };
+        (window as unknown as Record<string, unknown>).__destTree = destTree;
+
+        const queue = [
+          makeDirHandle("left-src", {
+            kind: "directory",
+            children: new Map([["bundle.zip", { kind: "file", data: new Uint8Array(zipBytesA) }]]),
+          }),
+          makeDirHandle("right-src", {
+            kind: "directory",
+            children: new Map([["bundle.zip", { kind: "file", data: new Uint8Array(zipBytesB) }]]),
+          }),
+          makeDirHandle("extract-dest", destTree),
+        ];
+
+        (window as unknown as Record<string, unknown>).showDirectoryPicker = async () => {
+          const next = queue.shift();
+          if (!next) throw new Error("Directory queue exhausted");
+          return next;
+        };
+      },
+      { zipBytesA: zipA, zipBytesB: zipB }
+    );
+
+    await page.goto("/");
+    await page.getByRole("button", { name: /Folder Compare/ }).click();
+    await page.locator("button[title='Browse...']").first().click();
+    await page.locator("button[title='Browse...']").nth(1).click();
+    await page.getByRole("button", { name: "Compare", exact: true }).click();
+    await page.locator('[data-row="bundle.zip"][data-side="left"]').dblclick();
+    await expect(page.locator('[data-view-kind="archive"]')).toBeVisible({ timeout: 10000 });
+
+    // Click Extract… -> picks extract-dest which already contains keep.txt -> conflict dialog appears!
+    await page.getByRole("button", { name: /Extract…/ }).click();
+    const dialog = page.getByTestId("extract-conflict-dialog");
+    await expect(dialog).toBeVisible({ timeout: 10000 });
+    await expect(dialog).toContainText("1 conflicting file(s)");
+    await expect(dialog).toContainText("keep.txt");
+
+    // Choose Skip -> fresh.txt extracted, keep.txt preserves original user bytes
+    await dialog.getByRole("button", { name: "Skip", exact: true }).click();
+    await expect(page.locator("text=/Extracted 1 file\\(s\\), skipped 1 existing/")).toBeVisible({
+      timeout: 10000,
+    });
+
+    const destContents = await page.evaluate(() => {
+      const tree = (window as unknown as { __destTree: { children: Map<string, { data: Uint8Array }> } })
+        .__destTree;
+      const dec = new TextDecoder();
+      return {
+        keep: dec.decode(tree.children.get("keep.txt")!.data),
+        fresh: dec.decode(tree.children.get("fresh.txt")!.data),
+      };
+    });
+    expect(destContents).toEqual({
+      keep: "original user file",
+      fresh: "archive fresh",
+    });
+  });
 });
