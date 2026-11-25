@@ -31,6 +31,24 @@
   --color-bc-del-bg-dark: #1a1c33;
   --color-bc-inline-diff: #fde68a;
   --color-bc-inline-diff-dark: #6b5518;
+  --color-bc-unimportant-bg: #eaf3ff;
+  --color-bc-unimportant-bg-dark: #14263f;
+  --color-bc-unimportant-inline: #bfdbfe;
+  --color-bc-unimportant-inline-dark: #1e3a5f;
+  --color-tok-comment: #5c6573;
+  --color-tok-comment-dark: #94a3b8;
+  --color-tok-string: #0f6d3f;
+  --color-tok-string-dark: #6ee7b7;
+  --color-tok-keyword: #6d28d9;
+  --color-tok-keyword-dark: #c4b5fd;
+  --color-tok-number: #9a4408;
+  --color-tok-number-dark: #fcd34d;
+  --color-tok-identifier: #111827;
+  --color-tok-identifier-dark: #e5e7ef;
+  --color-tok-operator: #0369a1;
+  --color-tok-operator-dark: #7dd3fc;
+  --color-tok-other: #374151;
+  --color-tok-other-dark: #cbd5e1;
   --color-bc-conflict: #ef4444;
   --color-bc-conflict-bg: #fee2e2;
   --color-bc-conflict-bg-dark: #451a1a;
@@ -55,6 +73,15 @@
   --color-bc-add-bg: var(--color-bc-add-bg-dark);
   --color-bc-del-bg: var(--color-bc-del-bg-dark);
   --color-bc-inline-diff: var(--color-bc-inline-diff-dark);
+  --color-bc-unimportant-bg: var(--color-bc-unimportant-bg-dark);
+  --color-bc-unimportant-inline: var(--color-bc-unimportant-inline-dark);
+  --color-tok-comment: var(--color-tok-comment-dark);
+  --color-tok-string: var(--color-tok-string-dark);
+  --color-tok-keyword: var(--color-tok-keyword-dark);
+  --color-tok-number: var(--color-tok-number-dark);
+  --color-tok-identifier: var(--color-tok-identifier-dark);
+  --color-tok-operator: var(--color-tok-operator-dark);
+  --color-tok-other: var(--color-tok-other-dark);
   --color-bc-conflict-bg: var(--color-bc-conflict-bg-dark);
 }
 
@@ -167,6 +194,58 @@ body {
 }
 :root.dark .diff-inline-highlight {
   background: var(--color-bc-inline-diff-dark);
+}
+.diff-unimportant-left,
+.diff-unimportant-right {
+  background: var(--color-bc-unimportant-bg);
+}
+:root.dark .diff-unimportant-left,
+:root.dark .diff-unimportant-right {
+  background: var(--color-bc-unimportant-bg-dark);
+}
+.diff-inline-unimportant {
+  background: var(--color-bc-unimportant-inline);
+  border-radius: 3px;
+  padding: 0 1px;
+}
+:root.dark .diff-inline-unimportant {
+  background: var(--color-bc-unimportant-inline-dark);
+}
+
+/* Syntax token colors — WCAG AA contrast on light/dark and diff backgrounds.
+   Shared by DiffRow (.tok-*) and CodeMirror stream adapter (.cm-tok-*). */
+.tok-comment,
+.cm-tok-comment {
+  color: var(--color-tok-comment);
+  font-style: italic;
+}
+.tok-string,
+.cm-tok-string {
+  color: var(--color-tok-string);
+}
+.tok-keyword,
+.cm-tok-keyword {
+  color: var(--color-tok-keyword);
+  font-weight: 500;
+}
+.tok-number,
+.cm-tok-number {
+  color: var(--color-tok-number);
+}
+.tok-identifier,
+.cm-tok-identifier {
+  color: var(--color-tok-identifier);
+}
+.tok-operator,
+.cm-tok-operator {
+  color: var(--color-tok-operator);
+}
+.tok-other,
+.cm-tok-other {
+  color: var(--color-tok-other);
+}
+.tok-unimportant {
+  opacity: 0.78;
 }
 
 /* Conflict */

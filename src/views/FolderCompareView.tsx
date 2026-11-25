@@ -24,7 +24,8 @@ import {
 } from "@/lib/fileStore";
 import { useAppStore } from "@/stores/appStore";
 import { assertSessionUnlocked } from "@/lib/sessions";
-import { DEFAULT_RULES, mergeRules, resultCacheKey } from "@/lib/compare";
+import { DEFAULT_RULES, mergeRules, resolveImportanceRules, resultCacheKey } from "@/lib/compare";
+import { resolveFolderContentMode } from "@/lib/folderScanCore";
 import { resolveFormat, type FileFormat } from "@/lib/formats";
 import {
   createSession,
@@ -61,6 +62,8 @@ import {
   XCircle,
   FolderOpen,
   ExternalLink,
+  Sparkles,
+  MessageSquareOff,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -679,10 +682,86 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           <ToolButton
             title="Compare file contents byte-by-byte (off: size + modified time)"
             active={options.compare_contents}
-            onClick={() => updateOptions((o) => ({ ...o, compare_contents: !o.compare_contents }))}
+            onClick={() =>
+              updateOptions((o) => ({
+                ...o,
+                compare_contents: !o.compare_contents,
+                content: !o.compare_contents ? (o.content === "rules" ? "rules" : "binary") : "none",
+              }))
+            }
           >
             <Hash size={16} /> Contents
           </ToolButton>
+          {(() => {
+            const contentMode = resolveFolderContentMode(options);
+            const isRulesMode = contentMode === "rules";
+            const effRules = mergeRules(DEFAULT_RULES, options.rules);
+            const commentsIgnored = resolveImportanceRules(effRules).comments === "ignore";
+            return (
+              <>
+                <button
+                  type="button"
+                  title="Rules-based content comparison (uses language grammar and importance rules)"
+                  aria-label="Rules-based content comparison"
+                  aria-pressed={isRulesMode}
+                  data-testid="folder-rules-mode-toggle"
+                  onClick={() =>
+                    updateOptions((o) => {
+                      const nextRules = resolveFolderContentMode(o) !== "rules";
+                      return {
+                        ...o,
+                        compare_contents: nextRules ? true : o.compare_contents,
+                        content: nextRules ? "rules" : o.compare_contents ? "binary" : "none",
+                      };
+                    })
+                  }
+                  className={clsx(
+                    "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
+                    isRulesMode
+                      ? "bg-bc-blue/10 text-bc-blue ring-1 ring-bc-blue/20"
+                      : "text-bc-text-muted hover:text-bc-text"
+                  )}
+                >
+                  <Sparkles size={14} /> Rules
+                </button>
+                {isRulesMode && (
+                  <button
+                    type="button"
+                    title="Ignore comments in rules-based folder comparison"
+                    aria-label="Ignore comments in folder comparison"
+                    aria-pressed={commentsIgnored}
+                    data-testid="folder-ignore-comments-toggle"
+                    onClick={() =>
+                      updateOptions((o) => {
+                        const base = mergeRules(DEFAULT_RULES, o.rules);
+                        const prevImp = resolveImportanceRules(base);
+                        const nextIgnore = prevImp.comments !== "ignore";
+                        return {
+                          ...o,
+                          rules: {
+                            ...(o.rules ?? {}),
+                            comments: nextIgnore ? "ignore" : "compare",
+                            importance: {
+                              ...prevImp,
+                              comments: nextIgnore ? "ignore" : "unimportant",
+                            },
+                          },
+                        };
+                      })
+                    }
+                    className={clsx(
+                      "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
+                      commentsIgnored
+                        ? "bg-bc-blue/10 text-bc-blue ring-1 ring-bc-blue/20"
+                        : "text-bc-text-muted hover:text-bc-text"
+                    )}
+                  >
+                    <MessageSquareOff size={14} /> Ignore comments
+                  </button>
+                )}
+              </>
+            );
+          })()}
           <ToolButton
             title={options.include_hidden ? "Hide hidden files" : "Show hidden files"}
             active={options.include_hidden}

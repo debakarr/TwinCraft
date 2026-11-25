@@ -1,3 +1,4 @@
+import type { TokenSpan } from "@/lib/compare/grammar";
 import type { DiffLine, InlineDiff, MergeChangeType, MergeSegment } from "@/types";
 
 export type TextRowKind = "equal" | "inserted" | "deleted" | "modified" | "spacer";
@@ -19,6 +20,16 @@ export interface TextRow {
   moveGroupId?: number;
   /** True when paired via manual alignment command. */
   manual?: boolean;
+  /** Syntax token spans for `left` (omitted for plain text or very long lines). */
+  leftTokens?: TokenSpan[];
+  /** Syntax token spans for `right` (omitted for plain text or very long lines). */
+  rightTokens?: TokenSpan[];
+  /** True when this changed row differs solely in unimportant tokens. */
+  unimportant?: boolean;
+  /** Unimportant token spans on the left side. */
+  leftUnimportant?: TokenSpan[];
+  /** Unimportant token spans on the right side. */
+  rightUnimportant?: TokenSpan[];
 }
 
 export interface TextRowsBundle {
@@ -62,6 +73,11 @@ export function buildRows(lines: DiffLine[], lineHeight: number): TextRow[] {
       ...(line.moved ? { moved: true } : undefined),
       ...(line.move_group_id !== undefined ? { moveGroupId: line.move_group_id } : undefined),
       ...(line.manual ? { manual: true } : undefined),
+      ...(line.left_tokens ? { leftTokens: line.left_tokens } : undefined),
+      ...(line.right_tokens ? { rightTokens: line.right_tokens } : undefined),
+      ...(line.unimportant ? { unimportant: true } : undefined),
+      ...(line.left_unimportant ? { leftUnimportant: line.left_unimportant } : undefined),
+      ...(line.right_unimportant ? { rightUnimportant: line.right_unimportant } : undefined),
     };
   }
   return rows;
@@ -98,6 +114,11 @@ export function buildRowsWithMetrics(lines: DiffLine[], lineHeight: number): Tex
       ...(line.moved ? { moved: true } : undefined),
       ...(line.move_group_id !== undefined ? { moveGroupId: line.move_group_id } : undefined),
       ...(line.manual ? { manual: true } : undefined),
+      ...(line.left_tokens ? { leftTokens: line.left_tokens } : undefined),
+      ...(line.right_tokens ? { rightTokens: line.right_tokens } : undefined),
+      ...(line.unimportant ? { unimportant: true } : undefined),
+      ...(line.left_unimportant ? { leftUnimportant: line.left_unimportant } : undefined),
+      ...(line.right_unimportant ? { rightUnimportant: line.right_unimportant } : undefined),
     };
   }
   return { rows, maxLeftChars, maxRightChars };
@@ -109,15 +130,26 @@ export interface DiffGroup {
   end: number;
 }
 
+export interface BuildDiffGroupsOptions {
+  /** When true, rows marked `unimportant` are excluded from diff groups & counts. */
+  ignoreUnimportant?: boolean;
+}
+
 /**
  * Group contiguous changed rows into compact `[start, end]` ranges.
  * O(N) time and O(groups) memory (avoids allocating per-row arrays on huge diffs).
  */
-export function buildDiffGroups(lines: DiffLine[]): DiffGroup[] {
+export function buildDiffGroups(
+  lines: DiffLine[],
+  options?: BuildDiffGroupsOptions
+): DiffGroup[] {
+  const ignoreUnimportant = Boolean(options?.ignoreUnimportant);
   const groups: DiffGroup[] = [];
   let start = -1;
   for (let i = 0; i < lines.length; i++) {
-    if (lines[i].change_type !== "equal") {
+    const line = lines[i];
+    const isDiff = line.change_type !== "equal" && !(ignoreUnimportant && line.unimportant);
+    if (isDiff) {
       if (start === -1) start = i;
     } else if (start !== -1) {
       groups.push({ start, end: i - 1 });
