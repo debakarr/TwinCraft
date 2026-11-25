@@ -101,6 +101,18 @@ function lineBgClass(kind: DiffDecorationKind | undefined, unimportant: boolean)
   }
 }
 
+function decorationPriority(kind: InlineDecorationRange["kind"]): number {
+  if (kind === "search-match-active") return 3;
+  if (kind === "search-match") return 2;
+  return 1;
+}
+
+function inlineDecorationClass(kind: InlineDecorationRange["kind"]): string {
+  if (kind === "search-match-active") return "cm-search-match-active text-transparent";
+  if (kind === "search-match") return "cm-search-match text-transparent";
+  return "cm-diff-inline text-transparent";
+}
+
 function renderBackdropLineContent(
   text: string,
   lineFrom: number,
@@ -109,23 +121,62 @@ function renderBackdropLineContent(
   if (!ranges || ranges.length === 0) {
     return text.length === 0 ? "\u00a0" : text;
   }
-  const pieces: React.ReactNode[] = [];
-  let pos = 0;
+  const len = text.length;
+  // Collect clamped segment boundaries so overlapping diff + search ranges render cleanly.
+  const clamped: Array<{ s: number; e: number; kind: InlineDecorationRange["kind"] }> = [];
+  const cuts = new Set<number>([0, len]);
   for (let i = 0; i < ranges.length; i++) {
     const r = ranges[i];
-    const s = Math.max(0, Math.min(text.length, r.from - lineFrom));
-    const e = Math.max(s, Math.min(text.length, r.to - lineFrom));
-    if (s > pos) pieces.push(<span key={`t${i}`}>{text.slice(pos, s)}</span>);
+    const s = Math.max(0, Math.min(len, r.from - lineFrom));
+    const e = Math.max(s, Math.min(len, r.to - lineFrom));
     if (e > s) {
+      clamped.push({ s, e, kind: r.kind });
+      cuts.add(s);
+      cuts.add(e);
+    }
+  }
+  if (clamped.length === 0) {
+    return len === 0 ? "\u00a0" : text;
+  }
+  const points = [...cuts].sort((a, b) => a - b);
+  const pieces: React.ReactNode[] = [];
+  for (let i = 0; i + 1 < points.length; i++) {
+    const a = points[i];
+    const b = points[i + 1];
+    if (b <= a) continue;
+    let bestKind: InlineDecorationRange["kind"] | null = null;
+    let bestPri = 0;
+    for (let j = 0; j < clamped.length; j++) {
+      const c = clamped[j];
+      if (c.s <= a && c.e >= b) {
+        const pri = decorationPriority(c.kind);
+        if (pri > bestPri) {
+          bestPri = pri;
+          bestKind = c.kind;
+        }
+      }
+    }
+    const slice = text.slice(a, b);
+    if (bestKind) {
       pieces.push(
-        <mark key={`m${i}`} className="cm-diff-inline text-transparent">
-          {text.slice(s, e)}
+        <mark
+          key={`m${i}`}
+          data-search-match={
+            bestKind === "search-match-active"
+              ? "active"
+              : bestKind === "search-match"
+                ? "match"
+                : undefined
+          }
+          className={inlineDecorationClass(bestKind)}
+        >
+          {slice}
         </mark>
       );
+    } else {
+      pieces.push(<span key={`t${i}`}>{slice}</span>);
     }
-    pos = Math.max(pos, e);
   }
-  if (pos < text.length) pieces.push(<span key="tail">{text.slice(pos)}</span>);
   return pieces.length > 0 ? pieces : "\u00a0";
 }
 
@@ -139,10 +190,19 @@ function groupInlineRangesByLine(
   for (let i = 0; i < ranges.length; i++) {
     const r = ranges[i];
     if (r.to <= r.from || r.from >= doc.length) continue;
-    const { line } = offsetToLineCol(lineStarts, r.from);
-    const list = map.get(line);
-    if (list) list.push(r);
-    else map.set(line, [r]);
+    const { line: startLine } = offsetToLineCol(lineStarts, r.from);
+    const { line: endLine } = offsetToLineCol(lineStarts, Math.max(r.from, Math.min(doc.length, r.to - 1)));
+    for (let ln = startLine; ln <= endLine; ln++) {
+      const { from: lf, to: lt } = getLineRange(doc, lineStarts, ln);
+      const segFrom = Math.max(lf, r.from);
+      const segTo = Math.min(lt, r.to);
+      if (segTo <= segFrom) continue;
+      const seg: InlineDecorationRange =
+        segFrom === r.from && segTo === r.to ? r : { from: segFrom, to: segTo, kind: r.kind };
+      const list = map.get(ln);
+      if (list) list.push(seg);
+      else map.set(ln, [seg]);
+    }
   }
   return map;
 }
@@ -720,6 +780,7 @@ export function EditorPane({
             const kind = decorations.lineClasses.get(row.lineNo);
             const unimportant = Boolean(decorations.unimportantLines?.has(row.lineNo));
             const isCurrent = decorations.currentLine === row.lineNo;
+            const bookmark = decorations.bookmarks?.get(row.lineNo);
             const bg = lineBgClass(kind, unimportant);
             return (
               <div
@@ -737,10 +798,25 @@ export function EditorPane({
               >
                 {lineNumbers && (
                   <div
-                    className="shrink-0 select-none border-r border-bc-border pr-2 text-right text-bc-text-muted"
+                    className="shrink-0 select-none border-r border-bc-border pr-2 text-right text-bc-text-muted flex items-center justify-end gap-0.5"
                     style={{ width: GUTTER_WIDTH, fontSize: fontSize * 0.8 }}
+                    title={bookmark ? `Bookmark${bookmark.slot !== undefined ? ` #${bookmark.slot}` : ""}${bookmark.moved ? " (moved)" : ""}: ${bookmark.preview ?? text}` : undefined}
                   >
-                    {row.lineNo}
+                    {bookmark && (
+                      <span
+                        data-bookmark={bookmark.slot !== undefined ? String(bookmark.slot) : "unnumbered"}
+                        data-bookmark-moved={bookmark.moved ? "true" : undefined}
+                        className={clsx(
+                          "inline-flex h-3.5 min-w-[14px] items-center justify-center rounded px-0.5 text-[9px] font-bold leading-none",
+                          bookmark.moved
+                            ? "bg-amber-500/80 text-white"
+                            : "bg-bc-blue text-white"
+                        )}
+                      >
+                        {bookmark.slot !== undefined ? bookmark.slot : "•"}
+                      </span>
+                    )}
+                    <span>{row.lineNo}</span>
                   </div>
                 )}
                 <div className="flex-1 min-w-0 px-2 whitespace-pre overflow-hidden text-bc-text">
@@ -836,17 +912,35 @@ export function EditorPane({
     const top = i * lineHeight;
 
     if (lineNumbers) {
+      const bookmark = decorations.bookmarks?.get(lineNo);
       gutterLines.push(
         <div
           key={`g-${lineNo}`}
+          title={
+            bookmark
+              ? `Bookmark${bookmark.slot !== undefined ? ` #${bookmark.slot}` : ""}${bookmark.moved ? " (moved)" : ""}: ${bookmark.preview ?? text}`
+              : undefined
+          }
           className={clsx(
-            "absolute left-0 right-0 pr-2 text-right select-none text-bc-text-muted",
+            "absolute left-0 right-0 pr-2 text-right select-none text-bc-text-muted flex items-center justify-end gap-0.5",
             bg,
             isCurrent && "cm-diff-current"
           )}
           style={{ top, height: lineHeight, fontSize: fontSize * 0.8, lineHeight: `${lineHeight}px` }}
         >
-          {lineNo}
+          {bookmark && (
+            <span
+              data-bookmark={bookmark.slot !== undefined ? String(bookmark.slot) : "unnumbered"}
+              data-bookmark-moved={bookmark.moved ? "true" : undefined}
+              className={clsx(
+                "inline-flex h-3.5 min-w-[14px] items-center justify-center rounded px-0.5 text-[9px] font-bold leading-none",
+                bookmark.moved ? "bg-amber-500/80 text-white" : "bg-bc-blue text-white"
+              )}
+            >
+              {bookmark.slot !== undefined ? bookmark.slot : "•"}
+            </span>
+          )}
+          <span>{lineNo}</span>
         </div>
       );
     }

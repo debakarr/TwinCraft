@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { useAppStore } from "@/stores/appStore";
 import {
   createSession,
@@ -16,6 +16,12 @@ import {
   sessionInputsAlive,
   type SessionRecord,
 } from "@/lib/sessions";
+import { displayName } from "@/lib/fileStore";
+import {
+  readSystemClipboardText,
+  setClipboardText,
+} from "@/lib/search";
+import { ClipboardCompareModal } from "@/components/search";
 import { ViewIcon, viewTileBg } from "@/components/ViewIcon";
 import { PathPicker } from "@/components/PathPicker";
 import { TabBar } from "@/components/TabBar";
@@ -30,6 +36,7 @@ import {
   FolderKanban,
   Layers,
   Lock,
+  ClipboardPaste,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -49,6 +56,46 @@ export function Home() {
   const [slotValues, setSlotValues] = useState<Partial<Record<InputSlot, string>>>({});
   const [error, setError] = useState<string | null>(null);
   const [sessionQuery, setSessionQuery] = useState("");
+  const [clipboardFallbackMsg, setClipboardFallbackMsg] = useState<string | null>(null);
+
+  const openClipboardComparison = useCallback(
+    (clipText: string) => {
+      const clipKey = setClipboardText(clipText);
+      const rightRaw = slotValues.right?.trim() || slotValues.left?.trim() || "";
+      const rightName = rightRaw ? displayName(rightRaw) : "";
+      const inputs: Partial<Record<InputSlot, SessionInput>> = {
+        left: { slot: "left", path: clipKey, displayName: "Clipboard", kind: "file" },
+        ...(rightRaw
+          ? { right: { slot: "right", path: rightRaw, displayName: rightName, kind: "file" } }
+          : {}),
+      };
+      const title = rightName ? `Clipboard ↔ ${rightName}` : "Clipboard";
+      const descriptor = createSession(inputs, { view: "text", title });
+      openTab(descriptor, { title });
+    },
+    [slotValues.left, slotValues.right, openTab]
+  );
+
+  const handleCompareWithClipboard = useCallback(async () => {
+    setError(null);
+    const res = await readSystemClipboardText();
+    if (res.ok) {
+      openClipboardComparison(res.text);
+    } else {
+      setClipboardFallbackMsg(res.message);
+    }
+  }, [openClipboardComparison]);
+
+  useEffect(() => {
+    const off = window.bcDesktop?.onMenuAction?.((action) => {
+      if (action === "compare-clipboard") {
+        void handleCompareWithClipboard();
+      }
+    });
+    return () => {
+      off?.();
+    };
+  }, [handleCompareWithClipboard]);
 
   const selectedDef = useMemo(
     () => homeViews.find((v) => v.kind === selectedView) ?? homeViews[0],
@@ -223,13 +270,26 @@ export function Home() {
                   {error}
                 </p>
               )}
-              <button
-                onClick={handleOpen}
-                disabled={!hasAnyInput}
-                className="btn-primary mt-4 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white"
-              >
-                Compare <ArrowRight size={16} />
-              </button>
+              <div className="mt-4 flex gap-2">
+                <button
+                  onClick={handleOpen}
+                  disabled={!hasAnyInput}
+                  className="btn-primary flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white"
+                >
+                  Compare <ArrowRight size={16} />
+                </button>
+                {selectedDef.kind === "text" && (
+                  <button
+                    type="button"
+                    data-testid="home-compare-clipboard-btn"
+                    onClick={() => void handleCompareWithClipboard()}
+                    title="Compare clipboard text with the selected file"
+                    className="toolbar-btn flex items-center gap-1.5 rounded-lg border border-bc-border px-3 py-2 text-sm font-medium text-bc-text hover:border-bc-blue"
+                  >
+                    <ClipboardPaste size={15} /> Compare with Clipboard
+                  </button>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -316,6 +376,23 @@ export function Home() {
           </div>
         </div>
       </div>
+      {clipboardFallbackMsg && (
+        <ClipboardCompareModal
+          message={clipboardFallbackMsg}
+          targetDescription={
+            slotValues.right?.trim()
+              ? displayName(slotValues.right.trim())
+              : slotValues.left?.trim()
+                ? displayName(slotValues.left.trim())
+                : undefined
+          }
+          onConfirm={(pasted) => {
+            setClipboardFallbackMsg(null);
+            openClipboardComparison(pasted);
+          }}
+          onClose={() => setClipboardFallbackMsg(null)}
+        />
+      )}
     </div>
   );
 }

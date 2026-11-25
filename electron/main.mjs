@@ -1,5 +1,5 @@
 // @ts-check
-import { app, BrowserWindow, Menu, nativeTheme, session, shell } from "electron";
+import { app, BrowserWindow, clipboard, ipcMain, Menu, nativeTheme, session, shell } from "electron";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -16,7 +16,39 @@ const INDEX_URL = pathToFileURL(INDEX_HTML).href;
  * permission (camera, mic, geolocation, notifications…) by default.
  * "fileSystem" backs the File System Access API pickers and write grants.
  */
-const ALLOWED_PERMISSIONS = new Set(["fileSystem", "clipboard-sanitized-write"]);
+const ALLOWED_PERMISSIONS = new Set([
+  "fileSystem",
+  "clipboard-read",
+  "clipboard-sanitized-write",
+]);
+
+/**
+ * In-memory two-entry clipboard history (Electron only; never persisted to disk).
+ * Sampled only on explicit user gestures (`Compare with Clipboard` menu action or
+ * `clipboard:history` IPC call) — never polled in the background.
+ */
+/** @type {string[]} */
+const clipboardHistory = [];
+
+function sampleClipboardHistory() {
+  try {
+    const text = clipboard.readText();
+    if (!text) return;
+    if (clipboardHistory[0] === text) return;
+    clipboardHistory.unshift(text);
+    if (clipboardHistory.length > 2) clipboardHistory.length = 2;
+  } catch {
+    // Ignore clipboard read errors in headless/locked environments.
+  }
+}
+
+/** @param {"find" | "goto" | "compare-clipboard"} action */
+function sendMenuAction(action) {
+  const target = BrowserWindow.getFocusedWindow() ?? mainWindow;
+  if (target && !target.isDestroyed()) {
+    target.webContents.send("menu:action", action);
+  }
+}
 
 /**
  * True when `url` is the app itself — same dev-server origin, or our own index.html.
@@ -119,7 +151,17 @@ function buildMenu() {
       : []),
     {
       label: "File",
-      submenu: [isMac ? { role: "close" } : { role: "quit" }],
+      submenu: [
+        {
+          label: "Compare with Clipboard",
+          click: () => {
+            sampleClipboardHistory();
+            sendMenuAction("compare-clipboard");
+          },
+        },
+        { type: "separator" },
+        isMac ? { role: "close" } : { role: "quit" },
+      ],
     },
     {
       // Edit menu with standard roles is required for clipboard shortcuts to work.
@@ -133,7 +175,16 @@ function buildMenu() {
         { role: "paste" },
         { role: "selectAll" },
         { type: "separator" },
-        { role: "find" },
+        {
+          label: "Find",
+          accelerator: "CmdOrCtrl+F",
+          click: () => sendMenuAction("find"),
+        },
+        {
+          label: "Go to Line...",
+          accelerator: "CmdOrCtrl+G",
+          click: () => sendMenuAction("goto"),
+        },
       ],
     },
     {
@@ -195,6 +246,10 @@ app.whenReady().then(() => {
   });
 
   buildMenu();
+  ipcMain.handle("clipboard:history", () => {
+    sampleClipboardHistory();
+    return [...clipboardHistory];
+  });
   mainWindow = createWindow();
 
   app.on("activate", () => {

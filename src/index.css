@@ -289,6 +289,39 @@ body {
   background: var(--color-bc-inline-diff-dark);
 }
 
+/* Search match highlights */
+.search-match,
+.cm-search-match {
+  background: #fef08a;
+  color: inherit;
+  border-radius: 2px;
+}
+.search-match-active,
+.cm-search-match-active {
+  background: #fb923c;
+  color: #111827;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #ea580c;
+}
+.cm-search-match,
+.cm-search-match-active {
+  color: transparent;
+}
+:root.dark .search-match,
+:root.dark .cm-search-match {
+  background: #713f12;
+}
+:root.dark .search-match-active,
+:root.dark .cm-search-match-active {
+  background: #c2410c;
+  color: #ffffff;
+  box-shadow: 0 0 0 1px #fb923c;
+}
+:root.dark .cm-search-match,
+:root.dark .cm-search-match-active {
+  color: transparent;
+}
+
 /* Connection lines gutter */
 .gutter-line {
   pointer-events: none;

@@ -10,6 +10,7 @@ import { getFormat } from "@/lib/formats";
 import { diffTextAsync } from "@/lib/textDiff";
 import { mergeThreeWayAsync } from "@/lib/merge3";
 import { compareFolderScanAsync } from "@/lib/folderScanCore";
+import { executeSearch } from "@/lib/search/execute";
 import {
   CancelledError,
   UnsupportedJobError,
@@ -19,6 +20,7 @@ import {
   type JobRequest,
   type JobResultMap,
   type Merge3Payload,
+  type SearchJobPayload,
   type TextDiffPayload,
 } from "./protocol";
 
@@ -106,6 +108,25 @@ export async function executeJob<K extends JobKind>(
       });
       checkCancelled();
       return result as JobResultMap[K];
+    }
+
+    case "search": {
+      const payload = request.payload as SearchJobPayload;
+      const deadlineMs =
+        typeof payload.timeoutMs === "number" && payload.timeoutMs > 0
+          ? Date.now() + payload.timeoutMs
+          : undefined;
+      const outcome = executeSearch(payload.docs, payload.query, {
+        selections: payload.selections,
+        maxMatches: payload.maxMatches,
+        checkCancelled,
+        deadlineMs,
+      });
+      checkCancelled();
+      if ("error" in outcome) {
+        throw new Error(outcome.error);
+      }
+      return outcome.result as JobResultMap[K];
     }
 
     case "hex-diff":

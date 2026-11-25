@@ -1,5 +1,6 @@
 import type { StateCreator } from "zustand";
 import { DEFAULT_RULES, mergeRules, type ComparisonRules } from "@/lib/compare";
+import { MAX_PATTERN_LENGTH, type SearchQuery } from "@/lib/search";
 import type { StorageHealth, ThemePreference } from "@/lib/sessions";
 
 export type ActiveModal = "sessions" | "workspaces" | null;
@@ -14,6 +15,10 @@ export interface SettingsSlice {
 
   comparisonRules: ComparisonRules;
   setComparisonRules: (r: ComparisonRules) => void;
+
+  /** Last search query and toggles persisted per workspace (never per file). */
+  workspaceSearchQueries: Record<string, SearchQuery>;
+  setWorkspaceSearchQuery: (workspaceKey: string, query: SearchQuery) => void;
 
   storageHealth: StorageHealth;
   setStoragePersisted: (persisted: boolean | null) => void;
@@ -38,6 +43,33 @@ export const createSettingsSlice: StateCreator<SettingsSlice, [], [], SettingsSl
 
   comparisonRules: mergeRules(DEFAULT_RULES),
   setComparisonRules: (r) => set({ comparisonRules: r }),
+
+  workspaceSearchQueries: {},
+  setWorkspaceSearchQuery: (workspaceKey, query) =>
+    set((s) => {
+      const safeText = query.text.slice(0, MAX_PATTERN_LENGTH);
+      const next: SearchQuery = { ...query, text: safeText };
+      const key = workspaceKey || "__default__";
+      const prev = s.workspaceSearchQueries?.[key];
+      if (
+        prev &&
+        prev.text === next.text &&
+        prev.regex === next.regex &&
+        prev.caseSensitive === next.caseSensitive &&
+        prev.wholeWord === next.wholeWord &&
+        prev.inSelection === next.inSelection &&
+        prev.scope === next.scope &&
+        prev.multiline === next.multiline
+      ) {
+        return {};
+      }
+      return {
+        workspaceSearchQueries: {
+          ...(s.workspaceSearchQueries ?? {}),
+          [key]: next,
+        },
+      };
+    }),
 
   storageHealth: {
     persisted: null,

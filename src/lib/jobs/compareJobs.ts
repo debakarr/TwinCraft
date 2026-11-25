@@ -16,6 +16,14 @@ import {
   type ComparisonRules,
 } from "@/lib/compare";
 import { getStoredEntry, getStoredFile } from "@/lib/fileStore";
+import { getEphemeralText, isEphemeralKey } from "@/lib/search/clipboard";
+import { SEARCH_BUDGET_MS } from "@/lib/search/compile";
+import type {
+  SearchDocuments,
+  SearchQuery,
+  SearchResult,
+  SearchSelections,
+} from "@/lib/search/types";
 import {
   passesFolderFilters,
   resolveFolderContentMode,
@@ -126,17 +134,39 @@ export function startTextCompareJob(input: TextCompareJobInput): JobHandle<TextC
     let totalBytes = 0;
 
     if (leftText === undefined || rightText === undefined) {
-      if (!input.leftKey || !input.rightKey) {
+      if ((leftText === undefined && !input.leftKey) || (rightText === undefined && !input.rightKey)) {
         throw new Error("Both left and right files are required.");
       }
       emitProgress({ done: 0, total: 100, phase: "reading" });
+      const readSide = async (
+        key: string | undefined,
+        existingText: string | undefined
+      ): Promise<{ text?: string; buffer?: ArrayBuffer; size: number }> => {
+        if (existingText !== undefined) {
+          return { text: existingText, size: existingText.length };
+        }
+        if (!key) throw new Error("Both left and right files are required.");
+        if (isEphemeralKey(key)) {
+          const text = getEphemeralText(key);
+          if (text === undefined) {
+            throw new Error(
+              "Clipboard or selection content is held in memory only and is no longer available after reload."
+            );
+          }
+          return { text, size: text.length };
+        }
+        const stored = await readStoredBuffer(key);
+        return { buffer: stored.buffer, size: stored.size };
+      };
       const [l, r] = await Promise.all([
-        readStoredBuffer(input.leftKey),
-        readStoredBuffer(input.rightKey),
+        readSide(input.leftKey, leftText),
+        readSide(input.rightKey, rightText),
       ]);
       if (cancelled) throw new CancelledError(jobId);
       leftBuffer = l.buffer;
       rightBuffer = r.buffer;
+      leftText = l.text;
+      rightText = r.text;
       totalBytes = l.size + r.size;
     }
 
@@ -709,6 +739,44 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
       };
     },
   };
+}
+
+export interface SearchJobInput {
+  docs: SearchDocuments;
+  query: SearchQuery;
+  selections?: SearchSelections;
+  maxMatches?: number;
+  timeoutMs?: number;
+  sessionKey?: string;
+  manager?: JobManager;
+  inline?: boolean;
+}
+
+/**
+ * Run a worker-backed search job with a hard termination budget (default 2 s)
+ * so large documents and catastrophic backtracking regexes never freeze the UI.
+ */
+export function startSearchJob(input: SearchJobInput): JobHandle<SearchResult> {
+  const manager = input.manager ?? getJobManager();
+  const timeoutMs = input.timeoutMs ?? SEARCH_BUDGET_MS;
+  return manager.runJob(
+    {
+      kind: "search",
+      rulesVersion: RULES_VERSION,
+      payload: {
+        docs: input.docs,
+        query: input.query,
+        selections: input.selections,
+        maxMatches: input.maxMatches,
+        timeoutMs,
+      },
+    },
+    {
+      sessionKey: input.sessionKey,
+      inline: input.inline,
+      timeoutMs,
+    }
+  );
 }
 
 export { isCancelledError, makeResolvedHandle };
