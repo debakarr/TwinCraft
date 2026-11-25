@@ -23,8 +23,8 @@ export const INPUT_SLOTS: readonly InputSlot[] = [
  */
 export function inferInputKind(input: SessionInput): "file" | "folder" | undefined {
   if (input.kind) return input.kind;
-  if (input.path.startsWith("mem://d")) return "folder";
-  if (input.path.startsWith("mem://f")) return "file";
+  if (/^(?:mem|browser|input|desktop):\/\/d[^/]*(?:\/|$)/i.test(input.path)) return "folder";
+  if (/^(?:mem|browser|input|desktop):\/\/f[^/]*(?:\/|$)/i.test(input.path)) return "file";
   if (input.path.endsWith("/") && input.path.length > 1) return "folder";
   return undefined;
 }

@@ -1,6 +1,6 @@
-// Sandboxed preload scripts must be CommonJS. Expose a minimal, safe API —
-// the renderer keeps using the File System Access API directly (Electron is
-// Chromium), so no privileged surface is needed here yet.
+// Sandboxed preload scripts must be CommonJS. Expose only minimal, typed IPC
+// bridges (DesktopFsProvider, menu actions, clipboard history) — never expose
+// Node `fs`, `path`, `child_process`, or raw `ipcRenderer`.
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("bcDesktop", {
@@ -17,5 +17,10 @@ contextBridge.exposeInMainWorld("bcDesktop", {
   },
   getClipboardHistory() {
     return ipcRenderer.invoke("clipboard:history");
+  },
+  fs: {
+    pickFile: (title) => ipcRenderer.invoke("bc:fs:pickFile", { title }),
+    pickFolder: (title) => ipcRenderer.invoke("bc:fs:pickFolder", { title }),
+    request: (req) => ipcRenderer.invoke("bc:fs:request", req),
   },
 });

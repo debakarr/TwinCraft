@@ -10,8 +10,9 @@
  */
 
 const DB_NAME = "diverge-fs";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const ENTRY_STORE = "entries";
+const ROOT_STORE = "roots";
 const META_STORE = "meta";
 
 function idb(): IDBFactory | undefined {
@@ -33,6 +34,9 @@ function openDb(): Promise<IDBDatabase | undefined> {
         const db = req.result;
         if (!db.objectStoreNames.contains(ENTRY_STORE)) {
           db.createObjectStore(ENTRY_STORE, { keyPath: "key" });
+        }
+        if (!db.objectStoreNames.contains(ROOT_STORE)) {
+          db.createObjectStore(ROOT_STORE, { keyPath: "key" });
         }
         if (!db.objectStoreNames.contains(META_STORE)) {
           db.createObjectStore(META_STORE);
@@ -134,4 +138,4 @@ export async function idbGetAllKeys(store: string): Promise<IDBValidKey[] | unde
   }
 }
 
-export const idbStores = { ENTRY_STORE, META_STORE };
+export const idbStores = { ENTRY_STORE, ROOT_STORE, META_STORE };

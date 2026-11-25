@@ -72,9 +72,8 @@ import {
   aliveOrEmpty,
   deadDisplayNames,
   displayName,
-  getStoredEntry,
-  getStoredFile,
 } from "@/lib/fileStore";
+import { readPathBytes, readPathSample, statPath } from "@/lib/fs";
 import {
   DEFAULT_RULES,
   getGrammar,
@@ -153,36 +152,28 @@ import {
 } from "lucide-react";
 
 async function fileIsBinary(key: string): Promise<boolean> {
-  if (isEphemeralKey(key)) return false;
-  const file = getStoredFile(key);
-  if (!file) return false;
-  const buf = await file.slice(0, 8192).arrayBuffer();
-  return isBinarySample(new Uint8Array(buf));
-}
-
-function snapshotFileStat(key: string): FileStatSnapshot | null {
-  const file = getStoredFile(key);
-  if (!file) return null;
-  return { size: file.size, lastModified: file.lastModified ?? 0 };
-}
-
-async function statStoredFileSilently(key: string): Promise<FileStatSnapshot | null> {
-  if (!key) return null;
-  const entry = getStoredEntry(key);
-  if (!entry || entry.kind !== "file" || !entry.handle) return null;
+  if (!key || isEphemeralKey(key)) return false;
   try {
-    const h = entry.handle as unknown as {
-      queryPermission?: (d: { mode: "read" }) => Promise<string>;
-      getFile: () => Promise<File>;
-    };
-    if (typeof h.queryPermission === "function") {
-      if ((await h.queryPermission({ mode: "read" })) !== "granted") return null;
-    }
-    const file = await h.getFile();
-    return { size: file.size, lastModified: file.lastModified ?? 0 };
+    const sample = await readPathSample(key, 8192);
+    return isBinarySample(sample);
+  } catch {
+    return false;
+  }
+}
+
+async function snapshotFileStat(key: string): Promise<FileStatSnapshot | null> {
+  if (!key || isEphemeralKey(key)) return null;
+  try {
+    const st = await statPath(key);
+    if (st.kind !== "file") return null;
+    return { size: st.size, lastModified: st.mtimeMs };
   } catch {
     return null;
   }
+}
+
+async function statStoredFileSilently(key: string): Promise<FileStatSnapshot | null> {
+  return snapshotFileStat(key);
 }
 
 function applyOptimisticLineEdit(
@@ -257,20 +248,28 @@ async function inspectStoredFileMeta(key: string): Promise<{
   size: number;
   lastModified: number;
 } | null> {
-  const file = getStoredFile(key);
-  if (!file) return null;
+  if (!key || isEphemeralKey(key)) return null;
+  let st;
+  try {
+    st = await statPath(key);
+  } catch {
+    return null;
+  }
+  if (st.kind !== "file") return null;
   const maxFullRead = 2 * 1024 * 1024;
-  const sliceLen = Math.min(file.size, file.size <= maxFullRead ? file.size : 65_536);
-  const buf = await file.slice(0, sliceLen).arrayBuffer();
-  const bytes = new Uint8Array(buf);
+  const sliceLen = Math.min(st.size, st.size <= maxFullRead ? st.size : 65_536);
+  const bytes =
+    sliceLen > 0
+      ? await readPathBytes(key, { offset: 0, length: sliceLen, maxBytes: sliceLen })
+      : new Uint8Array(0);
   const encoding = detectEncodingFromBytes(bytes);
   const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
   return {
     encoding,
     lineEndings: detectLineEndings(text),
     sampleBytes: bytes.byteLength > 8192 ? bytes.subarray(0, 8192) : bytes,
-    size: file.size,
-    lastModified: file.lastModified ?? 0,
+    size: st.size,
+    lastModified: st.mtimeMs ?? 0,
   };
 }
 
@@ -672,9 +671,13 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           left: digestDoc(initLeft),
           right: digestDoc(initRight),
         };
+        const [leftStat, rightStat] = await Promise.all([
+          snapshotFileStat(leftPath),
+          snapshotFileStat(rightPath),
+        ]);
         fileStatRef.current = {
-          left: snapshotFileStat(leftPath),
-          right: snapshotFileStat(rightPath),
+          left: leftStat,
+          right: rightStat,
         };
         leftUndoRef.current.clear();
         rightUndoRef.current.clear();
@@ -2061,7 +2064,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         setStatusMsg(res.mode === "download" ? `Downloaded ${name}` : `Saved ${name}`);
         if (res.key) {
           savedDigestRef.current[side] = digestDoc(content);
-          fileStatRef.current[side] = snapshotFileStat(res.key);
+          fileStatRef.current[side] = await snapshotFileStat(res.key);
           const currentDoc = side === "left" ? leftDocRef.current : rightDocRef.current;
           setDirty((d) => ({
             ...d,

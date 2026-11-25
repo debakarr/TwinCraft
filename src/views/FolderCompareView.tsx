@@ -17,11 +17,8 @@ import { formatBytes, formatTimestamp } from "@/lib/format";
 import {
   aliveOrEmpty,
   deadDisplayNames,
-  getDirFile,
-  getStoredEntry,
-  storeDirectory,
-  storeFile,
 } from "@/lib/fileStore";
+import { joinFsPath, readPathSample } from "@/lib/fs";
 import { useAppStore } from "@/stores/appStore";
 import { assertSessionUnlocked } from "@/lib/sessions";
 import { DEFAULT_RULES, mergeRules, resolveImportanceRules, resultCacheKey } from "@/lib/compare";
@@ -78,22 +75,8 @@ const OPEN_IN_CANDIDATES: readonly ViewKind[] = [
   "archive",
 ];
 
-async function readFileSample(file: File, maxBytes = 8192): Promise<Uint8Array> {
-  const buf = await file.slice(0, maxBytes).arrayBuffer();
-  return new Uint8Array(buf);
-}
-
-function sliceSubDirectory(dirKey: string, relDirPath: string, name: string): string | null {
-  const entry = getStoredEntry(dirKey);
-  if (!entry || entry.kind !== "dir") return null;
-  const prefix = `${relDirPath}/`;
-  const subFiles = new Map<string, File>();
-  for (const [k, f] of entry.files) {
-    if (k.startsWith(prefix)) {
-      subFiles.set(k.slice(prefix.length), f);
-    }
-  }
-  return storeDirectory(name, subFiles);
+async function readEntrySample(path: string, maxBytes = 8192): Promise<Uint8Array> {
+  return readPathSample(path, maxBytes);
 }
 
 interface ContextMenuState {
@@ -283,10 +266,15 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       }
       const initialFormat = resolveFormat({ path: entry.name });
       setContextMenu({ x, y, entry, format: initialFormat });
-      const primaryFile =
-        getDirFile(leftPath, entry.relative_path) ?? getDirFile(rightPath, entry.relative_path);
-      if (primaryFile) {
-        void readFileSample(primaryFile)
+      const hasLeft = entry.status !== "right_only" && entry.status !== "folder_right_only";
+      const hasRight = entry.status !== "left_only" && entry.status !== "folder_left_only";
+      const sampleTarget = hasLeft && leftPath
+        ? joinFsPath(leftPath, entry.relative_path)
+        : hasRight && rightPath
+          ? joinFsPath(rightPath, entry.relative_path)
+          : null;
+      if (sampleTarget) {
+        void readEntrySample(sampleTarget)
           .then((sample) => {
             const sniffed = resolveFormat({ path: entry.name, sample });
             setContextMenu((prev) =>
@@ -306,23 +294,23 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       if (entry.is_directory) return;
       const hasLeft = entry.status !== "right_only" && entry.status !== "folder_right_only";
       const hasRight = entry.status !== "left_only" && entry.status !== "folder_left_only";
-      const lf = hasLeft ? getDirFile(leftPath, entry.relative_path) : undefined;
-      const rf = hasRight ? getDirFile(rightPath, entry.relative_path) : undefined;
-      if (!lf && !rf) return;
+      const leftFilePath = hasLeft && leftPath ? joinFsPath(leftPath, entry.relative_path) : undefined;
+      const rightFilePath = hasRight && rightPath ? joinFsPath(rightPath, entry.relative_path) : undefined;
+      if (!leftFilePath && !rightFilePath) return;
 
       if (leftScrollRef.current) {
         onUpdateSession({ options: { scrollTop: leftScrollRef.current.scrollTop } });
       }
 
       try {
-        const primaryFile = lf ?? rf!;
-        const sample = await readFileSample(primaryFile);
+        const primaryPath = leftFilePath ?? rightFilePath!;
+        const sample = await readEntrySample(primaryPath);
         const format = resolveFormat({ path: entry.name, sample });
         const inputs: Partial<Record<InputSlot, SessionInput>> = {};
-        if (lf) inputs.left = makeSessionInput("left", storeFile(lf), entry.name, "file");
-        if (rf) inputs.right = makeSessionInput("right", storeFile(rf), entry.name, "file");
+        if (leftFilePath) inputs.left = makeSessionInput("left", leftFilePath, entry.name, "file");
+        if (rightFilePath) inputs.right = makeSessionInput("right", rightFilePath, entry.name, "file");
 
-        const singleSided = Boolean(lf) !== Boolean(rf);
+        const singleSided = Boolean(leftFilePath) !== Boolean(rightFilePath);
         if (singleSided && !explicitView) {
           onOpen(
             createSession(inputs, {
@@ -351,10 +339,9 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
 
   const handleCompareSubfolder = useCallback(
     (entry: FolderEntry) => {
-      if (!entry.is_directory) return;
-      const leftSub = sliceSubDirectory(leftPath, entry.relative_path, entry.name);
-      const rightSub = sliceSubDirectory(rightPath, entry.relative_path, entry.name);
-      if (!leftSub || !rightSub) return;
+      if (!entry.is_directory || !leftPath || !rightPath) return;
+      const leftSub = joinFsPath(leftPath, entry.relative_path);
+      const rightSub = joinFsPath(rightPath, entry.relative_path);
       if (leftScrollRef.current) {
         onUpdateSession({ options: { scrollTop: leftScrollRef.current.scrollTop } });
       }

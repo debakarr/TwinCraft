@@ -10,6 +10,7 @@ interface DesktopBridge {
   isDesktop: boolean;
   onMenuAction?: (cb: (action: DesktopMenuAction) => void) => () => void;
   getClipboardHistory?: () => Promise<string[]>;
+  fs?: import("./lib/fs/types").DesktopFsBridge;
 }
 
 interface Window {

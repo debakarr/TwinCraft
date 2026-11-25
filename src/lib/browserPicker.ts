@@ -2,11 +2,10 @@ import {
   getStoredEntry,
   replaceStoredDirFiles,
   replaceStoredFile,
-  storeDirectory,
-  storeFile,
 } from "./fileStore";
+import { browserFsProvider, desktopFsProvider, inputSnapshotProvider, type FsPath } from "./fs";
 
-export async function browserPickFile(title: string): Promise<string | null> {
+export async function browserPickFile(title: string): Promise<FsPath | null> {
   if ("showOpenFilePicker" in window) {
     try {
       const [handle] = await (
@@ -15,7 +14,7 @@ export async function browserPickFile(title: string): Promise<string | null> {
         }
       ).showOpenFilePicker({ title, multiple: false });
       const file = await handle.getFile();
-      return storeFile(file, handle);
+      return browserFsProvider.registerFile(handle, { file });
     } catch {
       return null;
     }
@@ -23,7 +22,7 @@ export async function browserPickFile(title: string): Promise<string | null> {
   return inputPickFile();
 }
 
-export async function browserPickFolder(title: string): Promise<string | null> {
+export async function browserPickFolder(title: string): Promise<FsPath | null> {
   if ("showDirectoryPicker" in window) {
     try {
       const handle = await (
@@ -32,12 +31,10 @@ export async function browserPickFolder(title: string): Promise<string | null> {
         }
         // Ask for readwrite up front so copy/sync/delete work without a
         // second prompt. Some browsers still only grant read here (and
-        // grants never survive a reload), so folderOps re-requests write
+        // grants never survive a reload), so BrowserFsProvider re-requests write
         // access at write time via ensureWriteAccess.
       ).showDirectoryPicker({ title, mode: "readwrite" });
-      const files = new Map<string, File>();
-      await collectDirFiles(handle, "", files);
-      return storeDirectory(handle.name, files, handle);
+      return browserFsProvider.registerDirectory(handle);
     } catch {
       return null;
     }
@@ -61,7 +58,7 @@ async function collectDirFiles(
   }
 }
 
-function inputPickFile(): Promise<string | null> {
+function inputPickFile(): Promise<FsPath | null> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
@@ -69,7 +66,7 @@ function inputPickFile(): Promise<string | null> {
     input.style.top = "-9999px";
     input.onchange = () => {
       const file = input.files?.[0];
-      resolve(file ? storeFile(file) : null);
+      resolve(file ? inputSnapshotProvider.registerFile(file) : null);
       input.remove();
     };
     // Without this the promise never settles when the dialog is dismissed.
@@ -82,7 +79,7 @@ function inputPickFile(): Promise<string | null> {
   });
 }
 
-function inputPickFolder(): Promise<string | null> {
+function inputPickFolder(): Promise<FsPath | null> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
@@ -102,7 +99,7 @@ function inputPickFolder(): Promise<string | null> {
           parts.shift();
           files.set(parts.join("/"), f);
         }
-        resolve(storeDirectory(dirName || "folder", files));
+        resolve(inputSnapshotProvider.registerDirectory(dirName || "folder", files));
       } else {
         resolve(null);
       }
@@ -135,13 +132,23 @@ async function ensureReadAccess(handle: FileSystemHandle): Promise<boolean> {
 }
 
 /**
- * Re-read a picked file/folder from disk through its retained handle, so
- * Refresh reflects edits made outside the app. Picks without a handle
- * (`<input>` fallback) are snapshots and are left unchanged.
+ * Re-read a picked file/folder from disk through its provider handle, so
+ * Refresh reflects edits made outside the app. Read-only `<input>` snapshots
+ * are left unchanged.
  *
- * Resolves true when the stored contents were refreshed.
+ * Resolves true when the backing provider was refreshed.
  */
-export async function reloadFromDisk(key: string): Promise<boolean> {
+export async function reloadFromDisk(key: FsPath): Promise<boolean> {
+  if (key.startsWith("browser://")) {
+    return browserFsProvider.reload(key);
+  }
+  if (key.startsWith("desktop://")) {
+    return desktopFsProvider.isAlive(key);
+  }
+  if (key.startsWith("input://")) {
+    return false;
+  }
+  // Legacy mem:// shim fallback.
   const entry = getStoredEntry(key);
   if (!entry?.handle || !(await ensureReadAccess(entry.handle))) return false;
   try {

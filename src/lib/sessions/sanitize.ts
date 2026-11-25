@@ -12,7 +12,18 @@ import type {
 const MAX_VIEW_STATE_BYTES = 16_384;
 const MAX_SCROLL_MAP_ENTRIES = 64;
 
-const ALLOWED_SCHEMES = new Set(["mem:", "local:", "zip:", "tar:", "gzip:", "snapshot:"]);
+const ALLOWED_SCHEMES = new Set([
+  "mem:",
+  "browser:",
+  "input:",
+  "desktop:",
+  "memory:",
+  "local:",
+  "zip:",
+  "tar:",
+  "gzip:",
+  "snapshot:",
+]);
 const DISALLOWED_SCHEMES = new Set(["javascript:", "data:", "vbscript:", "http:", "https:", "file:"]);
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -225,7 +236,15 @@ export function isAllowedImportPath(
     if (scheme.length === 2 && /^[a-z]:$/i.test(scheme)) {
       return allowedSchemes.has("local:");
     }
-    return allowedSchemes.has(scheme);
+    if (allowedSchemes.has(scheme)) return true;
+    // Allow compound archive schemes like `zip+browser:` when both halves are allowed.
+    const plus = scheme.indexOf("+");
+    if (plus > 0) {
+      const primary = `${scheme.slice(0, plus)}:`;
+      const secondary = scheme.slice(plus + 1);
+      return allowedSchemes.has(primary) && allowedSchemes.has(secondary);
+    }
+    return false;
   }
   // Bare absolute or relative paths are only permitted when local provider is allowed.
   return allowedSchemes.has("local:");

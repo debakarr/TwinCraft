@@ -134,10 +134,22 @@ function aggregate(children: FolderEntry[]): Agg {
   return { hasLeft, hasRight, allEqual };
 }
 
-function folderStatusFrom(agg: Agg): EntryStatus {
+function folderStatusFrom(
+  agg: Agg,
+  onLeft: boolean,
+  onRight: boolean,
+  hasChildren: boolean
+): EntryStatus {
+  if (!hasChildren) {
+    if (onLeft && onRight) return "folder_equal";
+    if (onLeft) return "folder_left_only";
+    if (onRight) return "folder_right_only";
+    return "folder_equal";
+  }
+  if (agg.allEqual && onLeft === onRight) return "folder_equal";
+  if (!agg.hasLeft && !onLeft) return "folder_right_only";
+  if (!agg.hasRight && !onRight) return "folder_left_only";
   if (agg.allEqual) return "folder_equal";
-  if (!agg.hasLeft) return "folder_right_only";
-  if (!agg.hasRight) return "folder_left_only";
   return "folder_different";
 }
 
@@ -214,7 +226,13 @@ export async function compareFolderScanAsync(
     if (!leftByNorm.has(key)) pairs.push([key, undefined, r]);
   }
 
-  type Node = { name: string; children: Map<string, Node>; entry?: FolderEntry };
+  type Node = {
+    name: string;
+    children: Map<string, Node>;
+    entry?: FolderEntry;
+    onLeft?: boolean;
+    onRight?: boolean;
+  };
   const root: Node = { name: "", children: new Map() };
 
   const ensureNode = (relPath: string): Node => {
@@ -230,6 +248,27 @@ export async function compareFolderScanAsync(
     }
     return node;
   };
+
+  if (options.include_subfolders !== false && !options.file_filter) {
+    const leftDirNorms = new Set<string>();
+    const rightDirNorms = new Set<string>();
+    const dirDisplay = new Map<string, string>();
+    for (const d of payload.leftDirs ?? []) {
+      const n = norm(d);
+      leftDirNorms.add(n);
+      dirDisplay.set(n, d);
+    }
+    for (const d of payload.rightDirs ?? []) {
+      const n = norm(d);
+      rightDirNorms.add(n);
+      if (!dirDisplay.has(n)) dirDisplay.set(n, d);
+    }
+    for (const [n, displayDir] of dirDisplay) {
+      const node = ensureNode(displayDir);
+      if (leftDirNorms.has(n)) node.onLeft = true;
+      if (rightDirNorms.has(n)) node.onRight = true;
+    }
+  }
 
   const stats: FolderStats = {
     equal: 0,
@@ -277,7 +316,9 @@ export async function compareFolderScanAsync(
 
     const parts = displayPath.split("/");
     for (let p = 1; p < parts.length; p++) {
-      void ensureNode(parts.slice(0, p).join("/"));
+      const anc = ensureNode(parts.slice(0, p).join("/"));
+      if (l) anc.onLeft = true;
+      if (r) anc.onRight = true;
     }
     const node = ensureNode(displayPath);
     node.entry = {
@@ -312,7 +353,12 @@ export async function compareFolderScanAsync(
           name: child.name,
           relative_path: fullPath,
           is_directory: true,
-          status: folderStatusFrom(aggregate(children)),
+          status: folderStatusFrom(
+            aggregate(children),
+            Boolean(child.onLeft),
+            Boolean(child.onRight),
+            children.length > 0
+          ),
           left_size: null,
           right_size: null,
           left_modified: null,

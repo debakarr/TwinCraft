@@ -1,7 +1,8 @@
 // @ts-check
-import { app, BrowserWindow, clipboard, ipcMain, Menu, nativeTheme, session, shell } from "electron";
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, session, shell } from "electron";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { createDesktopFsHandler } from "./fsIpc.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -78,6 +79,31 @@ function openExternalSafely(url) {
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
+const desktopFs = createDesktopFsHandler();
+
+function registerFsIpc() {
+  ipcMain.handle("bc:fs:pickFile", async (_event, opts) => {
+    const title = typeof opts?.title === "string" ? opts.title : "Select file";
+    const res = mainWindow
+      ? await dialog.showOpenDialog(mainWindow, { title, properties: ["openFile"] })
+      : await dialog.showOpenDialog({ title, properties: ["openFile"] });
+    if (res.canceled || res.filePaths.length === 0) return null;
+    return desktopFs.registerRoot(res.filePaths[0], "file");
+  });
+
+  ipcMain.handle("bc:fs:pickFolder", async (_event, opts) => {
+    const title = typeof opts?.title === "string" ? opts.title : "Select folder";
+    const res = mainWindow
+      ? await dialog.showOpenDialog(mainWindow, { title, properties: ["openDirectory"] })
+      : await dialog.showOpenDialog({ title, properties: ["openDirectory"] });
+    if (res.canceled || res.filePaths.length === 0) return null;
+    return desktopFs.registerRoot(res.filePaths[0], "dir");
+  });
+
+  ipcMain.handle("bc:fs:request", async (_event, req) => {
+    return desktopFs.handleRequest(req);
+  });
+}
 
 function themeBackground() {
   return nativeTheme.shouldUseDarkColors ? "#1e1e2e" : "#ffffff";
@@ -250,6 +276,7 @@ app.whenReady().then(() => {
     sampleClipboardHistory();
     return [...clipboardHistory];
   });
+  registerFsIpc();
   mainWindow = createWindow();
 
   app.on("activate", () => {
@@ -257,6 +284,10 @@ app.whenReady().then(() => {
       mainWindow = createWindow();
     }
   });
+});
+
+app.on("before-quit", () => {
+  void desktopFs.dispose();
 });
 
 app.on("window-all-closed", () => {

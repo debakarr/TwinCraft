@@ -82,6 +82,9 @@ export interface FolderGitIgnoreInput {
 export interface FolderScanPayload {
   leftFiles: FolderFileInput[];
   rightFiles: FolderFileInput[];
+  /** Optional relative directory paths (including empty directories) discovered by providers. */
+  leftDirs?: string[];
+  rightDirs?: string[];
   leftGitIgnores?: FolderGitIgnoreInput[];
   rightGitIgnores?: FolderGitIgnoreInput[];
   /**
