@@ -13,6 +13,7 @@ import type {
   SearchResult,
   SearchSelections,
 } from "@/lib/search/types";
+import type { HexDiffOptions, HexDiffResult } from "@/lib/hex/types";
 
 /**
  * Memory warning threshold for single-file transfer to workers.
@@ -99,6 +100,20 @@ export interface SearchJobPayload {
   timeoutMs?: number;
 }
 
+export interface HexDiffPayload {
+  /** Optional raw file bytes (transferable to worker). */
+  leftBuffer?: ArrayBuffer;
+  rightBuffer?: ArrayBuffer;
+  /** Optional Blob/File reference (structured-cloned without reading full file into RAM). */
+  leftBlob?: Blob;
+  rightBlob?: Blob;
+  /** Optional pending overwrite byte patches `[offset, byteValue][]`. */
+  leftPatches?: Array<[number, number]>;
+  rightPatches?: Array<[number, number]>;
+  options?: Partial<HexDiffOptions>;
+  timeoutMs?: number;
+}
+
 export interface PlaceholderPayload {
   [key: string]: unknown;
 }
@@ -108,7 +123,7 @@ export interface JobPayloadMap {
   merge3: Merge3Payload;
   "folder-scan": FolderScanPayload;
   search: SearchJobPayload;
-  "hex-diff": PlaceholderPayload;
+  "hex-diff": HexDiffPayload;
   "table-diff": PlaceholderPayload;
   report: PlaceholderPayload;
 }
@@ -118,7 +133,7 @@ export interface JobResultMap {
   merge3: MergeResult;
   "folder-scan": FolderCompareResult;
   search: SearchResult;
-  "hex-diff": unknown;
+  "hex-diff": HexDiffResult;
   "table-diff": unknown;
   report: unknown;
 }
@@ -287,6 +302,10 @@ export function collectTransferables(request: JobRequest): Transferable[] {
     const p = request.payload as FolderScanPayload;
     for (const f of p.leftFiles) add(f.buffer);
     for (const f of p.rightFiles) add(f.buffer);
+  } else if (request.kind === "hex-diff") {
+    const p = request.payload as HexDiffPayload;
+    add(p.leftBuffer);
+    add(p.rightBuffer);
   }
   return out;
 }

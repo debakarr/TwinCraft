@@ -12,9 +12,17 @@ import { mergeThreeWayAsync } from "@/lib/merge3";
 import { compareFolderScanAsync } from "@/lib/folderScanCore";
 import { executeSearch } from "@/lib/search/execute";
 import {
+  BufferHexSource,
+  FileHexSource,
+  PatchedHexSource,
+  diffHexSources,
+  type HexSource,
+} from "@/lib/hex";
+import {
   CancelledError,
   UnsupportedJobError,
   type FolderScanPayload,
+  type HexDiffPayload,
   type JobKind,
   type JobProgress,
   type JobRequest,
@@ -129,7 +137,30 @@ export async function executeJob<K extends JobKind>(
       return outcome.result as JobResultMap[K];
     }
 
-    case "hex-diff":
+    case "hex-diff": {
+      const payload = request.payload as HexDiffPayload;
+      const toHexSource = (
+        buffer?: ArrayBuffer,
+        blob?: Blob,
+        patches?: Array<[number, number]>
+      ): HexSource => {
+        const base: HexSource = buffer
+          ? new BufferHexSource(buffer)
+          : blob
+            ? new FileHexSource(blob)
+            : new BufferHexSource(new Uint8Array(0));
+        return patches && patches.length > 0 ? new PatchedHexSource(base, new Map(patches)) : base;
+      };
+      const leftSource = toHexSource(payload.leftBuffer, payload.leftBlob, payload.leftPatches);
+      const rightSource = toHexSource(payload.rightBuffer, payload.rightBlob, payload.rightPatches);
+      const result = await diffHexSources(leftSource, rightSource, payload.options, {
+        checkCancelled,
+        onProgress,
+        timeoutMs: payload.timeoutMs,
+      });
+      checkCancelled();
+      return result as JobResultMap[K];
+    }
     case "table-diff":
     case "report":
       throw new UnsupportedJobError(request.kind);

@@ -523,3 +523,40 @@ body {
 .app-no-drag {
   -webkit-app-region: no-drag;
 }
+
+/* Hex Compare cell & row styling */
+.hex-row-diff {
+  background: color-mix(in srgb, var(--color-bc-diff) 7%, transparent);
+}
+.hex-row-shifted {
+  background: color-mix(in srgb, var(--color-bc-accent) 7%, transparent);
+}
+.hex-byte-diff {
+  background: color-mix(in srgb, var(--color-bc-diff) 28%, transparent);
+  color: var(--color-bc-diff);
+  font-weight: 600;
+  border-radius: 2px;
+}
+.hex-byte-shifted {
+  background: color-mix(in srgb, var(--color-bc-accent) 18%, transparent);
+  border-bottom: 1px dashed var(--color-bc-accent);
+  border-radius: 2px;
+}
+.hex-byte-selected {
+  background: color-mix(in srgb, var(--color-bc-blue) 26%, transparent);
+  border-radius: 2px;
+}
+.hex-byte-match {
+  background: var(--color-bc-inline-diff);
+  border-radius: 2px;
+}
+.hex-byte-dirty {
+  background: color-mix(in srgb, var(--color-bc-newer) 28%, transparent);
+  text-decoration: underline;
+  border-radius: 2px;
+}
+.hex-byte-cursor {
+  outline: 1.5px solid var(--color-bc-blue);
+  outline-offset: -1px;
+  border-radius: 2px;
+}
