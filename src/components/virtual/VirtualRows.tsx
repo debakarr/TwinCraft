@@ -36,6 +36,10 @@ export interface VirtualRowMeta {
   isActive: boolean;
 }
 
+export interface VirtualOverlayHelpers {
+  getRowGeometry: (index: number) => { top: number; height: number } | null;
+}
+
 export interface VirtualRowsProps<T extends VirtualRowItem> {
   ref?: React.Ref<VirtualRowsHandle>;
   rows: T[];
@@ -50,6 +54,8 @@ export interface VirtualRowsProps<T extends VirtualRowItem> {
   /** Keep viewport anchored to current row on edits above viewport unless true. */
   followChanges?: boolean;
   renderRow: (row: T, index: number, meta: VirtualRowMeta) => React.ReactNode;
+  /** Optional persistent overlay rendered inside the scroll spacer (never unmounts on row re-key). */
+  renderOverlay?: (helpers: VirtualOverlayHelpers) => React.ReactNode;
   onRangeChange?: (start: number, end: number) => void;
   onScrollTopChange?: (scrollTop: number) => void;
   onApproximateChange?: (approximate: boolean) => void;
@@ -81,6 +87,7 @@ export function VirtualRows<T extends VirtualRowItem>({
   maxCachedHeights = DEFAULT_MAX_CACHED_HEIGHTS,
   followChanges = false,
   renderRow,
+  renderOverlay,
   onRangeChange,
   onScrollTopChange,
   onApproximateChange,
@@ -509,6 +516,17 @@ export function VirtualRows<T extends VirtualRowItem>({
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (rows.length === 0) return;
+      // Never hijack keystrokes while an inline editor inside the grid has focus.
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "TEXTAREA" ||
+          target.tagName === "INPUT" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
       // Do not intercept Alt+Arrow shortcuts handled at view level (e.g. next/prev diff).
       if (e.altKey || e.ctrlKey || e.metaKey) return;
 
@@ -655,6 +673,16 @@ export function VirtualRows<T extends VirtualRowItem>({
           }}
         >
           {renderedRows}
+          {renderOverlay?.({
+            getRowGeometry(index: number) {
+              if (index < 0 || index >= rows.length) return null;
+              const rowOffset = model.offsetForIndex(index);
+              const top = scrollMetrics.compressed
+                ? domScrollTop + (rowOffset - clampedVirtualTop)
+                : rowOffset;
+              return { top, height: model.heightOf(index) };
+            },
+          })}
         </div>
       )}
     </div>

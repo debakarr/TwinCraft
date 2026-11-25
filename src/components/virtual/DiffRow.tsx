@@ -19,6 +19,7 @@ export interface DiffRowProps {
   onSelectLine?: (side: "left" | "right", lineNo: number, extend: boolean) => void;
   onCopyRow: (dir: CopyDirection, rowIndex: number) => void;
   onSelectRow: (rowIndex: number) => void;
+  onStartEdit?: (side: "left" | "right", rowIndex: number, lineNo: number) => void;
 }
 
 const GUTTER_LINE_WIDTH = 48;
@@ -52,23 +53,27 @@ function renderInline(
 interface PaneCellProps {
   side: "left" | "right";
   row: TextRow;
+  index: number;
   fontSize: number;
   lineHeight: number;
   wordWrap: boolean;
   inCurrentGroup: boolean;
   selection?: LineRangeSelection | null;
   onSelectLine?: (side: "left" | "right", lineNo: number, extend: boolean) => void;
+  onStartEdit?: (side: "left" | "right", rowIndex: number, lineNo: number) => void;
 }
 
 function PaneCell({
   side,
   row,
+  index,
   fontSize,
   lineHeight,
   wordWrap,
   inCurrentGroup,
   selection,
   onSelectLine,
+  onStartEdit,
 }: PaneCellProps) {
   const isSpacer =
     row.kind === "spacer" ||
@@ -167,7 +172,15 @@ function PaneCell({
         )}
         {lineNo ?? ""}
       </div>
-      <div className="flex-1 min-w-0 overflow-hidden px-2">
+      <div
+        className="flex-1 min-w-0 overflow-hidden px-2 cursor-text"
+        onClick={(e) => {
+          if (lineNo !== null && onStartEdit) {
+            e.stopPropagation();
+            onStartEdit(side, index, lineNo);
+          }
+        }}
+      >
         <div
           className={clsx(
             "whitespace-pre",
@@ -210,6 +223,7 @@ export const DiffRow = memo(function DiffRow({
   onSelectLine,
   onCopyRow,
   onSelectRow,
+  onStartEdit,
 }: DiffRowProps) {
   const changed = row.kind !== "equal" && row.kind !== "spacer";
   const canL2R = changed && row.left !== null;
@@ -227,12 +241,14 @@ export const DiffRow = memo(function DiffRow({
       <PaneCell
         side="left"
         row={row}
+        index={index}
         fontSize={fontSize}
         lineHeight={lineHeight}
         wordWrap={wordWrap}
         inCurrentGroup={inCurrentGroup}
         selection={leftSelection}
         onSelectLine={onSelectLine}
+        onStartEdit={onStartEdit}
       />
 
       <div
@@ -277,12 +293,14 @@ export const DiffRow = memo(function DiffRow({
       <PaneCell
         side="right"
         row={row}
+        index={index}
         fontSize={fontSize}
         lineHeight={lineHeight}
         wordWrap={wordWrap}
         inCurrentGroup={inCurrentGroup}
         selection={rightSelection}
         onSelectLine={onSelectLine}
+        onStartEdit={onStartEdit}
       />
     </div>
   );

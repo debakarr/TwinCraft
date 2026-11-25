@@ -26,6 +26,7 @@ export {
 } from "./textRows";
 export {
   VirtualRows,
+  type VirtualOverlayHelpers,
   type VirtualRowItem,
   type VirtualRowMeta,
   type VirtualRowsHandle,
