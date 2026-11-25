@@ -1,7 +1,14 @@
 import { useState, useEffect, useRef, useCallback, useMemo, useId } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { RestoreBanner } from "@/components/RestoreBanner";
-import { EditorPane, type EditorPaneHandle } from "@/components/editor";
+import { type EditorPaneHandle } from "@/components/editor";
+import {
+  BulkResolveConfirmDialog,
+  MergeReportDialog,
+  MergeWorkspace,
+  RestartMergeDialog,
+  SaveMergeDialog,
+} from "@/components/merge";
 import {
   BookmarksMenu,
   FindReplaceBar,
@@ -11,7 +18,6 @@ import {
 import {
   MergeRowView,
   projectMergeRows,
-  VirtualRows,
   type MergeResolveChoice,
   type MergeRow,
   type VirtualRowsHandle,
@@ -32,10 +38,49 @@ import {
   type SearchPane,
   type SearchSelections,
 } from "@/lib/search";
-import { reloadFromDisk, resolveSegment, saveTextToFile } from "@/lib/api";
+import { reloadFromDisk } from "@/lib/api";
 import { getGrammar } from "@/lib/compare";
 import { getFormat, resolveFormat } from "@/lib/formats";
+import { isPathWritable } from "@/lib/fs";
 import { isWorkerCrashedError, startMerge3Job, useJobRunner } from "@/lib/jobs";
+import {
+  applyBulkMarkReviewed,
+  applyBulkResolution,
+  applyResetAllResolutions,
+  applySingleResolution,
+  buildMergeReportData,
+  buildOutputWithConflictMarkers,
+  checkInputsStale,
+  computeCounters,
+  countManualResolutions,
+  createMergeReviewState,
+  deriveResolvedSegments,
+  filterQueueSegments,
+  fingerprintInputs,
+  navigateSegments,
+  planBulkResolution,
+  recomputeOutputRanges,
+  resetSegmentResolution,
+  resolutionLines,
+  saveMergeOutput,
+  setLayoutPreset,
+  setSegmentNote,
+  toggleManualResolved,
+  toggleSegmentReviewed,
+  type ConflictMarkerLabels,
+  type InputFileFingerprint,
+  type MergeEncoding,
+  type MergeLayoutPreset,
+  type MergeLineEnding,
+  type MergeReportOptions,
+  type MergeReviewState,
+  type MergeSaveMode,
+  type QueueFilter,
+  type Resolution,
+  type SaveMergeOutputResult,
+  type SegmentReview,
+  type StaleCheckResult,
+} from "@/lib/merge";
 import { useUnsavedGuard } from "@/lib/useUnsavedGuard";
 import { aliveOrEmpty, deadDisplayNames, displayName } from "@/lib/fileStore";
 import {
@@ -47,6 +92,7 @@ import {
 import { assertSessionUnlocked, registerTabSaveHandler } from "@/lib/sessions";
 import {
   applySegmentTakeToDoc,
+  buildConflictMarkerLines,
   buildInitialMergeOutput,
   buildMergeOutputDecorations,
   computeLineStarts,
@@ -66,36 +112,84 @@ import {
   type TextChange,
 } from "@/lib/editor";
 import { useAppStore } from "@/stores/appStore";
+import { useSetting } from "@/stores/settingsStore";
 import type { MergeResult, MergeSegment } from "@/types";
 import {
-  ChevronUp,
-  ChevronDown,
-  Save,
-  WrapText,
-  Undo2,
-  Redo2,
-  GitMerge,
   AlertTriangle,
-  Search,
+  ChevronDown,
+  ChevronUp,
+  FileText,
+  FoldVertical,
+  GitMerge,
+  ListChecks,
   Navigation,
+  Redo2,
+  RotateCcw,
+  Save,
+  Search,
+  Sparkles,
+  Undo2,
+  WrapText,
 } from "lucide-react";
 import { clsx } from "clsx";
 
 interface MergeUndoMeta {
-  segments: MergeSegment[];
+  reviewSegments: SegmentReview[];
+  cursor: number;
   ranges: MergeSegmentRange[];
-  conflictCount: number;
+}
+
+interface RestartBackup {
+  reviewState: MergeReviewState;
+  outputDoc: string;
+  ranges: MergeSegmentRange[];
+}
+
+interface PendingBulkAction {
+  scope: "filter" | "selected" | "filter-unresolved";
+  scopeLabel: string;
+  resolution: Resolution;
+}
+
+function splitLogicalLines(doc: string): string[] {
+  if (!doc) return [];
+  const stripped = doc.endsWith("\n") ? doc.slice(0, -1) : doc;
+  if (!stripped && !doc.endsWith("\n")) return [];
+  return stripped.split("\n");
+}
+
+function arraysEqual(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+function computeMinimalChange(prevDoc: string, nextDoc: string): TextChange {
+  let p = 0;
+  const minLen = Math.min(prevDoc.length, nextDoc.length);
+  while (p < minLen && prevDoc.charCodeAt(p) === nextDoc.charCodeAt(p)) p++;
+  let oldE = prevDoc.length;
+  let newE = nextDoc.length;
+  while (oldE > p && newE > p && prevDoc.charCodeAt(oldE - 1) === nextDoc.charCodeAt(newE - 1)) {
+    oldE--;
+    newE--;
+  }
+  return {
+    from: p,
+    to: oldE,
+    insert: nextDoc.slice(p, newE),
+  };
 }
 
 export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const fontSize = useAppStore((s) => s.fontSize);
   const activeTabId = useAppStore((s) => s.activeTabId);
   const setTabDirty = useAppStore((s) => s.setTabDirty);
+  const backupBeforeSave = useSetting<boolean>("backups.beforeSave");
   const initialLeft = session.inputs.left?.path;
   const initialRight = session.inputs.right?.path;
   const initialBase = session.inputs.base?.path;
-  // See TextCompareView: dead keys from a previous session reset to "" with
-  // a recovery banner instead of a dead error.
+
   const [leftPath, setLeftPath] = useState(() => aliveOrEmpty(initialLeft));
   const [rightPath, setRightPath] = useState(() => aliveOrEmpty(initialRight));
   const [basePath, setBasePath] = useState(() => aliveOrEmpty(initialBase));
@@ -105,12 +199,19 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const sessionKey = useId();
   const job = useJobRunner();
   const jobTrack = job.track;
-  const [result, setResult] = useState<MergeResult | null>(null);
-  const resultRef = useRef<MergeResult | null>(null);
-  resultRef.current = result;
+
+  // Immutable engine result + separate review layer.
+  const [baseResult, setBaseResult] = useState<MergeResult | null>(null);
+  const baseResultRef = useRef<MergeResult | null>(null);
+  baseResultRef.current = baseResult;
+
+  const [reviewState, setReviewState] = useState<MergeReviewState | null>(null);
+  const reviewStateRef = useRef<MergeReviewState | null>(null);
+  reviewStateRef.current = reviewState;
+
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [currentConflict, setCurrentConflict] = useState(-1);
+  const [liveActionAnnouncement, setLiveActionAnnouncement] = useState<string>("");
   const [activeRow, setActiveRow] = useState(-1);
   const [wordWrap, setWordWrap] = useState(() => Boolean(session.options?.wordWrap));
   const [mergeVisibility, setMergeVisibility] = useState<MergeVisibility>(() =>
@@ -121,6 +222,31 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const forceMarkersRef = useRef(false);
   forceMarkersRef.current = forceMarkers;
 
+  // Side panel state (self-contained; #37 layout primitives not on main yet).
+  const [showQueue, setShowQueue] = useState(true);
+  const [queueDock, setQueueDock] = useState<"left" | "right">("left");
+  const lastSelectionAnchorRef = useRef<number | null>(null);
+
+  // Save/report/stale state.
+  const [fingerprints, setFingerprints] = useState<
+    Record<"base" | "left" | "right", InputFileFingerprint | null>
+  >({ base: null, left: null, right: null });
+  const fingerprintsRef = useRef(fingerprints);
+  fingerprintsRef.current = fingerprints;
+
+  const [staleInputs, setStaleInputs] = useState<StaleCheckResult>({ stale: false, changed: [] });
+  const [saveEncoding, setSaveEncoding] = useState<MergeEncoding>("utf-8");
+  const [saveLineEnding, setSaveLineEnding] = useState<MergeLineEnding>("lf");
+  const [lastSaveResult, setLastSaveResult] = useState<SaveMergeOutputResult | null>(null);
+  const [hasSavedCurrentOutput, setHasSavedCurrentOutput] = useState(false);
+
+  // Dialogs.
+  const [pendingBulk, setPendingBulk] = useState<PendingBulkAction | null>(null);
+  const [saveDialogMode, setSaveDialogMode] = useState<MergeSaveMode | null>(null);
+  const [reportDialogOpen, setReportDialogOpen] = useState(false);
+  const [restartDialogOpen, setRestartDialogOpen] = useState(false);
+  const [restartBackup, setRestartBackup] = useState<RestartBackup | null>(null);
+
   // Authoritative editable output document, dynamic segment ranges, and unified undo/redo stack.
   const [outputDoc, setOutputDoc] = useState("");
   const outputDocRef = useRef("");
@@ -130,10 +256,9 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const segmentRangesRef = useRef<MergeSegmentRange[]>([]);
   segmentRangesRef.current = segmentRanges;
   const savedOutputDigestRef = useRef<DocDigest | null>(null);
-  const mergeUndoRef = useRef<UndoStack<MergeUndoMeta>>(new UndoStack());
+  const mergeUndoRef = useRef<UndoStack<MergeUndoMeta>>(new UndoStack({ maxDepth: 100 }));
   const [, setHistoryTick] = useState(0);
 
-  // Manual resolutions and output edits live only in memory until saved.
   const [dirty, setDirty] = useState(false);
   const confirmDiscard = useUnsavedGuard(dirty);
   const virtualRef = useRef<VirtualRowsHandle>(null);
@@ -168,13 +293,49 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
     [activeFormat?.grammarId]
   );
   const tabWidth = activeFormat?.tabWidth ?? 4;
-
   const lineHeight = fontSize * 1.5;
 
-  const mergeBundle = useMemo(
-    () => (result ? projectMergeRows(result.segments, mergeVisibility, lineHeight) : null),
-    [result, mergeVisibility, lineHeight]
+  // Derived effective segments & counters (keeps `baseResult` immutable).
+  const effectiveSegments = useMemo<MergeSegment[]>(() => {
+    if (!baseResult || !reviewState) return [];
+    return deriveResolvedSegments(baseResult, reviewState.segments);
+  }, [baseResult, reviewState]);
+
+  const counters = useMemo(
+    () =>
+      reviewState
+        ? computeCounters(reviewState)
+        : {
+            totalSegments: 0,
+            nonStableCount: 0,
+            stableCount: 0,
+            totalConflicts: 0,
+            unresolvedCount: 0,
+            resolvedCount: 0,
+            autoResolvedCount: 0,
+            userResolvedCount: 0,
+            reviewedCount: 0,
+            currentSegmentNumber: 0,
+            currentConflictNumber: 0,
+          },
+    [reviewState]
   );
+
+  const queueItems = useMemo(() => {
+    if (!baseResult || !reviewState) return [];
+    return filterQueueSegments(baseResult, reviewState);
+  }, [baseResult, reviewState]);
+
+  const mergeBundle = useMemo(() => {
+    if (!baseResult || !reviewState) return null;
+    return projectMergeRows(effectiveSegments, mergeVisibility, lineHeight, Math.max(lineHeight, 56), {
+      collapseStable: reviewState.collapseStable,
+      contextLines: reviewState.contextLines,
+      expandedStable: reviewState.expandedStable,
+      reviews: reviewState.segments,
+    });
+  }, [baseResult, reviewState, effectiveSegments, mergeVisibility, lineHeight]);
+
   const rows = mergeBundle?.rows ?? [];
   const hiddenUnresolvedConflicts = mergeBundle?.hiddenUnresolvedConflicts ?? 0;
 
@@ -187,14 +348,14 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   );
 
   const leftMergeDoc = useMemo(() => {
-    if (!result) return "";
-    return result.segments.flatMap((s) => s.left_lines).join("\n");
-  }, [result]);
+    if (!baseResult) return "";
+    return baseResult.segments.flatMap((s) => s.left_lines).join("\n");
+  }, [baseResult]);
 
   const rightMergeDoc = useMemo(() => {
-    if (!result) return "";
-    return result.segments.flatMap((s) => s.right_lines).join("\n");
-  }, [result]);
+    if (!baseResult) return "";
+    return baseResult.segments.flatMap((s) => s.right_lines).join("\n");
+  }, [baseResult]);
 
   const searchDocs = useMemo(
     () => ({ left: leftMergeDoc, right: rightMergeDoc, output: outputDoc }),
@@ -277,10 +438,12 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
     [leftMergeDoc, rightMergeDoc]
   );
 
+  const cursor = reviewState?.cursor ?? -1;
+
   const outputDecorations = useMemo(() => {
     const base = buildMergeOutputDecorations(
       segmentRanges,
-      currentConflict >= 0 ? currentConflict : undefined
+      cursor >= 0 ? cursor : undefined
     );
     const inlineRanges: InlineDecorationRange[] = [...base.inlineRanges];
     if (search.open && search.result && search.result.matches.length > 0) {
@@ -310,26 +473,42 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
       inlineRanges,
       bookmarks: outputBookmarks.size > 0 ? outputBookmarks : undefined,
     };
-  }, [segmentRanges, currentConflict, search.open, search.result, search.activeIndex, bookmarks]);
+  }, [segmentRanges, cursor, search.open, search.result, search.activeIndex, bookmarks]);
 
-  const initializeOutputFromResult = useCallback((r: MergeResult, markers: boolean) => {
-    const initial = buildInitialMergeOutput(r, markers);
-    outputDocRef.current = initial.doc;
-    segmentRangesRef.current = initial.ranges;
-    savedOutputDigestRef.current = digestDoc(initial.doc);
-    mergeUndoRef.current.clear();
-    setHistoryTick((t) => t + 1);
-    setOutputDoc(initial.doc);
-    setSegmentRanges(initial.ranges);
-    setOutputDocKey((k) => k + 1);
-    setDirty(false);
-    const reconciled = reconcilePersistedBookmarks(sessionBookmarksRef.current, {
-      left: r.segments.flatMap((s) => s.left_lines).join("\n"),
-      right: r.segments.flatMap((s) => s.right_lines).join("\n"),
-      output: initial.doc,
-    });
-    setBookmarks(reconciled.bookmarks);
-  }, []);
+  const initializeFromResult = useCallback(
+    (r: MergeResult, markers: boolean, preserveViewOptions?: MergeReviewState | null) => {
+      const initialReview = createMergeReviewState(r, {
+        layoutPreset: preserveViewOptions?.layoutPreset ?? "four-pane",
+        collapseStable: preserveViewOptions?.collapseStable ?? false,
+        contextLines: preserveViewOptions?.contextLines ?? 3,
+        filter: preserveViewOptions?.filter ?? "all",
+      });
+      const initial = buildInitialMergeOutput(r, markers);
+      baseResultRef.current = r;
+      reviewStateRef.current = initialReview;
+      outputDocRef.current = initial.doc;
+      segmentRangesRef.current = initial.ranges;
+      savedOutputDigestRef.current = digestDoc(initial.doc);
+      mergeUndoRef.current.clear();
+      setHistoryTick((t) => t + 1);
+      setBaseResult(r);
+      setReviewState(initialReview);
+      setOutputDoc(initial.doc);
+      setSegmentRanges(initial.ranges);
+      setOutputDocKey((k) => k + 1);
+      setDirty(false);
+      setHasSavedCurrentOutput(false);
+      setLastSaveResult(null);
+      setActiveRow(r.segments.length > 0 ? 0 : -1);
+      const reconciled = reconcilePersistedBookmarks(sessionBookmarksRef.current, {
+        left: r.segments.flatMap((s) => s.left_lines).join("\n"),
+        right: r.segments.flatMap((s) => s.right_lines).join("\n"),
+        output: initial.doc,
+      });
+      setBookmarks(reconciled.bookmarks);
+    },
+    []
+  );
 
   const runMerge = useCallback(
     async (force = false) => {
@@ -344,34 +523,85 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
         bypassCache: force,
       });
       try {
-        const r = await jobTrack(handle, resultRef.current !== null);
-        if (!r) return; // Cancelled or superseded; keep previous merge result visible.
-        setResult(r);
-        initializeOutputFromResult(r, forceMarkersRef.current);
-        const firstConflict = r.segments.findIndex((s) => !s.resolved);
-        setCurrentConflict(firstConflict);
-        setActiveRow(r.segments.length > 0 ? 0 : -1);
+        const [r, fps] = await Promise.all([
+          jobTrack(handle, baseResultRef.current !== null),
+          fingerprintInputs({ base: basePath, left: leftPath, right: rightPath }),
+        ]);
+        if (!r) return;
+        setFingerprints(fps);
+        fingerprintsRef.current = fps;
+        setStaleInputs({ stale: false, changed: [] });
+        if (fps.right) {
+          setSaveEncoding(fps.right.encoding);
+          setSaveLineEnding(fps.right.lineEnding);
+        }
+        initializeFromResult(r, forceMarkersRef.current, reviewStateRef.current);
       } catch (e) {
         if (isWorkerCrashedError(e)) {
           setError("Comparison worker stopped unexpectedly. Click Refresh to retry.");
         } else {
           setError(e instanceof Error ? e.message : String(e));
-          setResult(null);
+          setBaseResult(null);
+          setReviewState(null);
         }
       }
     },
-    [basePath, leftPath, rightPath, sessionKey, jobTrack, initializeOutputFromResult]
+    [basePath, leftPath, rightPath, sessionKey, jobTrack, initializeFromResult]
   );
 
   useEffect(() => {
     if (leftPath && rightPath && basePath) void runMerge(false);
   }, [runMerge]);
 
+  // Check for externally modified/missing input files when window regains focus.
+  useEffect(() => {
+    const onFocus = () => {
+      if (!baseResultRef.current) return;
+      void checkInputsStale(fingerprintsRef.current).then((res) => {
+        setStaleInputs(res);
+      });
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, []);
+
   const handleRefresh = useCallback(async () => {
     if (!confirmDiscard()) return;
+    setRestartBackup(null);
     await Promise.all([basePath, leftPath, rightPath].map((k) => reloadFromDisk(k)));
     await runMerge(true);
   }, [confirmDiscard, basePath, leftPath, rightPath, runMerge]);
+
+  const handleRestartMerge = useCallback(async () => {
+    const rev = reviewStateRef.current;
+    if (rev) {
+      setRestartBackup({
+        reviewState: rev,
+        outputDoc: outputDocRef.current,
+        ranges: segmentRangesRef.current,
+      });
+    }
+    setRestartDialogOpen(false);
+    await Promise.all([basePath, leftPath, rightPath].map((k) => reloadFromDisk(k)));
+    await runMerge(true);
+    setStatusMsg("Merge restarted.");
+    setLiveActionAnnouncement("Merge restarted. Previous resolutions backed up for one step.");
+  }, [basePath, leftPath, rightPath, runMerge]);
+
+  const handleRestoreRestartBackup = useCallback(() => {
+    if (!restartBackup || !baseResultRef.current) return;
+    reviewStateRef.current = restartBackup.reviewState;
+    outputDocRef.current = restartBackup.outputDoc;
+    segmentRangesRef.current = restartBackup.ranges;
+    setReviewState(restartBackup.reviewState);
+    setOutputDoc(restartBackup.outputDoc);
+    setSegmentRanges(restartBackup.ranges);
+    setOutputDocKey((k) => k + 1);
+    setDirty(isDocDirty(restartBackup.outputDoc, savedOutputDigestRef.current));
+    setRestartBackup(null);
+    setStatusMsg("Restored previous merge resolutions.");
+    setLiveActionAnnouncement("Restored previous merge resolutions.");
+  }, [restartBackup]);
 
   const guardedPath =
     (slot: "left" | "right" | "base", set: (v: string) => void) => (v: string) => {
@@ -394,135 +624,347 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
     });
   }, [onUpdateSession]);
 
-  const toggleForceMarkers = useCallback(() => {
-    const current = resultRef.current;
-    if (!current) {
-      setForceMarkers((v) => !v);
-      return;
-    }
-    const nextMarkers = !forceMarkersRef.current;
-    // Rebuild unresolved conflict ranges with/without marker text as one undoable edit.
-    const next = buildInitialMergeOutput(current, nextMarkers);
-    const prevDoc = outputDocRef.current;
-    const prevMeta: MergeUndoMeta = {
-      segments: current.segments,
-      ranges: segmentRangesRef.current,
-      conflictCount: current.conflict_count,
-    };
-    const nextMeta: MergeUndoMeta = {
-      segments: current.segments,
-      ranges: next.ranges,
-      conflictCount: current.conflict_count,
-    };
-    const change: TextChange = { from: 0, to: prevDoc.length, insert: next.doc };
-    mergeUndoRef.current.record({
-      change,
-      deleted: prevDoc,
-      selectionBefore: { anchor: 0, head: 0 },
-      selectionAfter: { anchor: 0, head: 0 },
-      coalescable: false,
-      metaBefore: prevMeta,
-      metaAfter: nextMeta,
-    });
-    setHistoryTick((t) => t + 1);
-    outputDocRef.current = next.doc;
-    segmentRangesRef.current = next.ranges;
-    setForceMarkers(nextMarkers);
-    setOutputDoc(next.doc);
-    setSegmentRanges(next.ranges);
-    outputEditorRef.current?.applyExternalChange(change, next.doc, { anchor: 0, head: 0 }, false);
-    setDirty(isDocDirty(next.doc, savedOutputDigestRef.current));
-  }, []);
-
-  const conflictSegIdxs = useMemo(() => {
-    if (!result) return [];
-    return result.segments.map((s, i) => (!s.resolved ? i : -1)).filter((i) => i >= 0);
-  }, [result]);
-
-  const visibleConflictSegIdxs = useMemo(() => {
-    if (!result || !mergeBundle) return [];
-    return mergeBundle.visibleSegmentIndices.filter((i) => !result.segments[i]?.resolved);
-  }, [result, mergeBundle]);
-
-  const goToConflict = useCallback(
-    (dir: "next" | "prev") => {
-      if (visibleConflictSegIdxs.length === 0) return;
-      let idx: number;
-      if (dir === "next") {
-        idx = visibleConflictSegIdxs.find((i) => i > currentConflict) ?? visibleConflictSegIdxs[0];
-      } else {
-        idx =
-          [...visibleConflictSegIdxs].reverse().find((i) => i < currentConflict) ??
-          visibleConflictSegIdxs[visibleConflictSegIdxs.length - 1];
-      }
-      setCurrentConflict(idx);
-      const rowIdx = mergeBundle?.segmentFirstRow[idx];
+  const scrollToSegment = useCallback(
+    (segIdx: number, focusOutput = false) => {
+      if (segIdx < 0) return;
+      setReviewState((prev) => (prev ? { ...prev, cursor: segIdx } : prev));
+      const rowIdx = mergeBundle?.segmentFirstRow[segIdx];
       if (rowIdx !== undefined && rowIdx >= 0) {
         setActiveRow(rowIdx);
         virtualRef.current?.scrollToIndex(rowIdx, "center");
       }
-      const segRange = segmentRangesRef.current.find((r) => r.segIdx === idx);
+      const segRange = segmentRangesRef.current.find((r) => r.segIdx === segIdx);
       if (segRange) {
         outputEditorRef.current?.scrollToLine(segRange.startLine + 1);
+        if (focusOutput) {
+          const doc = outputDocRef.current;
+          const starts = computeLineStarts(doc);
+          const offset = lineColToOffset(doc, starts, segRange.startLine + 1, 0);
+          outputEditorRef.current?.setSelection({ anchor: offset, head: offset });
+          outputEditorRef.current?.focus();
+        }
       }
     },
-    [visibleConflictSegIdxs, currentConflict, mergeBundle]
+    [mergeBundle]
   );
 
-  // Manual edit inside the Output EditorPane: remap segment ranges & record in unified undo stack.
-  const handleOutputDocChange = useCallback(
-    (nextDoc: string, change?: TextChange) => {
-      const current = resultRef.current;
-      const prevDoc = outputDocRef.current;
-      const effectiveChange: TextChange = change ?? {
-        from: 0,
-        to: prevDoc.length,
-        insert: nextDoc,
-      };
-      const prevRanges = segmentRangesRef.current;
-      const nextRanges = remapSegmentRanges(prevRanges, prevDoc, effectiveChange);
+  // Commit a review state transition that also updates affected output segments atomically.
+  const commitReviewTransition = useCallback(
+    (
+      nextState: MergeReviewState,
+      changedSegIndices: number[],
+      message: string
+    ) => {
+      const base = baseResultRef.current;
+      const prevReview = reviewStateRef.current;
+      if (!base || !prevReview) return;
 
-      if (current) {
-        const metaBefore: MergeUndoMeta = {
-          segments: current.segments,
-          ranges: prevRanges,
-          conflictCount: current.conflict_count,
-        };
-        const metaAfter: MergeUndoMeta = {
-          segments: current.segments,
-          ranges: nextRanges,
-          conflictCount: current.conflict_count,
-        };
-        mergeUndoRef.current.record({
-          change: effectiveChange,
-          deleted: prevDoc.slice(effectiveChange.from, effectiveChange.to),
-          selectionBefore: { anchor: effectiveChange.from, head: effectiveChange.from },
-          selectionAfter: {
-            anchor: effectiveChange.from + effectiveChange.insert.length,
-            head: effectiveChange.from + effectiveChange.insert.length,
-          },
-          coalescable: false,
-          metaBefore,
-          metaAfter,
-        });
-        setHistoryTick((t) => t + 1);
+      const prevDoc = outputDocRef.current;
+      const prevRanges = segmentRangesRef.current;
+      let workingDoc = prevDoc;
+      let workingRanges = prevRanges;
+
+      // Sort indices descending or ascending — `applySegmentTakeToDoc` updates subsequent ranges cleanly.
+      const sorted = [...new Set(changedSegIndices)].sort((a, b) => a - b);
+      for (const segIdx of sorted) {
+        const seg = base.segments[segIdx];
+        const nextRev = nextState.segments[segIdx];
+        if (!seg || !nextRev) continue;
+        const isResolved = nextRev.resolution.kind !== "unresolved";
+        const replacement =
+          !isResolved && forceMarkersRef.current
+            ? buildConflictMarkerLines(seg)
+            : resolutionLines(seg, nextRev.resolution);
+        const applied = applySegmentTakeToDoc(
+          workingDoc,
+          workingRanges,
+          segIdx,
+          replacement,
+          base.trailing_newline
+        );
+        if (!applied) continue;
+        workingDoc = applied.doc;
+        workingRanges = applied.ranges.map((r) =>
+          r.segIdx === segIdx ? { ...r, resolved: isResolved } : r
+        );
       }
 
-      outputDocRef.current = nextDoc;
-      segmentRangesRef.current = nextRanges;
-      setOutputDoc(nextDoc);
-      setSegmentRanges(nextRanges);
-      setResult((prev) =>
-        prev ? { ...prev, total_output_lines: countDocLines(nextDoc) } : prev
-      );
-      setDirty(isDocDirty(nextDoc, savedOutputDigestRef.current));
+      const change = computeMinimalChange(prevDoc, workingDoc);
+      mergeUndoRef.current.record({
+        change,
+        deleted: prevDoc.slice(change.from, change.to),
+        selectionBefore: { anchor: change.from, head: change.from },
+        selectionAfter: {
+          anchor: change.from + change.insert.length,
+          head: change.from + change.insert.length,
+        },
+        coalescable: false,
+        metaBefore: {
+          reviewSegments: prevReview.segments,
+          cursor: prevReview.cursor,
+          ranges: prevRanges,
+        },
+        metaAfter: {
+          reviewSegments: nextState.segments,
+          cursor: nextState.cursor,
+          ranges: workingRanges,
+        },
+      });
+      setHistoryTick((t) => t + 1);
+      setRestartBackup(null);
+
+      reviewStateRef.current = nextState;
+      outputDocRef.current = workingDoc;
+      segmentRangesRef.current = workingRanges;
+      setReviewState(nextState);
+      setOutputDoc(workingDoc);
+      setSegmentRanges(workingRanges);
+      if (workingDoc !== prevDoc) {
+        outputEditorRef.current?.applyExternalChange(
+          change,
+          workingDoc,
+          { anchor: change.from + change.insert.length, head: change.from + change.insert.length },
+          false
+        );
+        setHasSavedCurrentOutput(false);
+      }
+      setDirty(isDocDirty(workingDoc, savedOutputDigestRef.current) || workingDoc !== prevDoc);
+
+      const nextCounters = computeCounters(nextState);
+      const announce =
+        nextCounters.unresolvedCount === 0
+          ? `${message}. All conflicts resolved.`
+          : `${message}. ${nextCounters.unresolvedCount} unresolved ${
+              nextCounters.unresolvedCount === 1 ? "conflict" : "conflicts"
+            } remaining.`;
+      setStatusMsg(message);
+      setLiveActionAnnouncement(announce);
     },
     []
   );
 
+  const handleResolveResolution = useCallback(
+    (segIdx: number, resolution: Resolution) => {
+      const base = baseResultRef.current;
+      const rev = reviewStateRef.current;
+      if (!base || !rev) return;
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      const label =
+        resolution.kind === "left"
+          ? `Took left for segment ${segIdx + 1}`
+          : resolution.kind === "right"
+            ? `Took right for segment ${segIdx + 1}`
+            : resolution.kind === "base"
+              ? `Took base for segment ${segIdx + 1}`
+              : resolution.kind === "both"
+                ? `Took both (${resolution.order === "left-right" ? "L+R" : "R+L"}) for segment ${segIdx + 1}`
+                : `Updated segment ${segIdx + 1}`;
+      const next = applySingleResolution(rev, base, segIdx, resolution, label);
+      commitReviewTransition(next, [segIdx], label);
+    },
+    [session.readOnly, commitReviewTransition]
+  );
+
+  const handleResolveChoice = useCallback(
+    (segIdx: number, choice: MergeResolveChoice, bothOrder: "left-right" | "right-left" = "left-right") => {
+      const resolution: Resolution =
+        choice === "both" ? { kind: "both", order: bothOrder } : { kind: choice };
+      handleResolveResolution(segIdx, resolution);
+    },
+    [handleResolveResolution]
+  );
+
+  const handleResetSegment = useCallback(
+    (segIdx: number) => {
+      const base = baseResultRef.current;
+      const rev = reviewStateRef.current;
+      if (!base || !rev) return;
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      const next = resetSegmentResolution(rev, base, segIdx);
+      commitReviewTransition(next, [segIdx], `Reset segment ${segIdx + 1}`);
+    },
+    [session.readOnly, commitReviewTransition]
+  );
+
+  const handleToggleManualResolved = useCallback(
+    (segIdx: number) => {
+      const base = baseResultRef.current;
+      const rev = reviewStateRef.current;
+      if (!base || !rev) return;
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      const wasUnresolved = rev.segments[segIdx]?.resolution.kind === "unresolved";
+      const next = toggleManualResolved(rev, base, segIdx);
+      commitReviewTransition(
+        next,
+        [segIdx],
+        wasUnresolved ? `Marked segment ${segIdx + 1} resolved` : `Marked segment ${segIdx + 1} unresolved`
+      );
+    },
+    [session.readOnly, commitReviewTransition]
+  );
+
+  const handleToggleReviewed = useCallback(
+    (segIdx: number) => {
+      const rev = reviewStateRef.current;
+      if (!rev) return;
+      const next = toggleSegmentReviewed(rev, segIdx);
+      if (next === rev) return;
+      const nowReviewed = next.segments[segIdx]?.reviewed;
+      commitReviewTransition(
+        next,
+        [],
+        nowReviewed ? `Marked segment ${segIdx + 1} reviewed` : `Unmarked segment ${segIdx + 1} reviewed`
+      );
+    },
+    [commitReviewTransition]
+  );
+
+  const handleNoteChange = useCallback((segIdx: number, note: string) => {
+    setReviewState((prev) => (prev ? setSegmentNote(prev, segIdx, note) : prev));
+  }, []);
+
+  const handleToggleForceMarkers = useCallback(() => {
+    const base = baseResultRef.current;
+    const rev = reviewStateRef.current;
+    if (!base || !rev) {
+      setForceMarkers((v) => !v);
+      return;
+    }
+    try {
+      assertSessionUnlocked(session.readOnly);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      return;
+    }
+    const nextMarkers = !forceMarkersRef.current;
+    forceMarkersRef.current = nextMarkers;
+    setForceMarkers(nextMarkers);
+
+    const derivedResult: MergeResult = {
+      ...base,
+      segments: deriveResolvedSegments(base, rev.segments),
+    };
+    const next = buildInitialMergeOutput(derivedResult, nextMarkers);
+    const prevDoc = outputDocRef.current;
+    const prevRanges = segmentRangesRef.current;
+    const change = computeMinimalChange(prevDoc, next.doc);
+    mergeUndoRef.current.record({
+      change,
+      deleted: prevDoc.slice(change.from, change.to),
+      selectionBefore: { anchor: 0, head: 0 },
+      selectionAfter: { anchor: 0, head: 0 },
+      coalescable: false,
+      metaBefore: { reviewSegments: rev.segments, cursor: rev.cursor, ranges: prevRanges },
+      metaAfter: { reviewSegments: rev.segments, cursor: rev.cursor, ranges: next.ranges },
+    });
+    setHistoryTick((t) => t + 1);
+    outputDocRef.current = next.doc;
+    segmentRangesRef.current = next.ranges;
+    setOutputDoc(next.doc);
+    setSegmentRanges(next.ranges);
+    outputEditorRef.current?.applyExternalChange(change, next.doc, { anchor: 0, head: 0 }, false);
+    setDirty(isDocDirty(next.doc, savedOutputDigestRef.current));
+  }, [session.readOnly]);
+
+  const handleOutputDocChange = useCallback((nextDoc: string, change?: TextChange) => {
+    const base = baseResultRef.current;
+    const rev = reviewStateRef.current;
+    const prevDoc = outputDocRef.current;
+    const effectiveChange: TextChange = change ?? {
+      from: 0,
+      to: prevDoc.length,
+      insert: nextDoc,
+    };
+    const prevRanges = segmentRangesRef.current;
+    const nextRanges = remapSegmentRanges(prevRanges, prevDoc, effectiveChange);
+
+    let nextReviewSegments = rev?.segments ?? [];
+    if (base && rev) {
+      const prevLines = splitLogicalLines(prevDoc);
+      const nextLines = splitLogicalLines(nextDoc);
+      const updated = rev.segments.slice();
+      let reviewChanged = false;
+
+      for (let i = 0; i < nextRanges.length; i++) {
+        const nr = nextRanges[i];
+        const pr = prevRanges[i];
+        const curSegRev = updated[nr.segIdx];
+        if (!curSegRev || curSegRev.changeType === "stable") continue;
+
+        const beforeSegLines = pr ? prevLines.slice(pr.startLine, pr.endLine) : [];
+        const afterSegLines = nextLines.slice(nr.startLine, nr.endLine);
+
+        if (!arraysEqual(beforeSegLines, afterSegLines)) {
+          updated[nr.segIdx] = {
+            ...curSegRev,
+            resolution: { kind: "custom", lines: afterSegLines },
+            auto: false,
+          };
+          nextRanges[i] = { ...nr, resolved: true };
+          reviewChanged = true;
+        }
+      }
+
+      if (reviewChanged) {
+        nextReviewSegments = recomputeOutputRanges(base, updated);
+      }
+
+      mergeUndoRef.current.record({
+        change: effectiveChange,
+        deleted: prevDoc.slice(effectiveChange.from, effectiveChange.to),
+        selectionBefore: { anchor: effectiveChange.from, head: effectiveChange.from },
+        selectionAfter: {
+          anchor: effectiveChange.from + effectiveChange.insert.length,
+          head: effectiveChange.from + effectiveChange.insert.length,
+        },
+        coalescable: false,
+        metaBefore: {
+          reviewSegments: rev.segments,
+          cursor: rev.cursor,
+          ranges: prevRanges,
+        },
+        metaAfter: {
+          reviewSegments: nextReviewSegments,
+          cursor: rev.cursor,
+          ranges: nextRanges,
+        },
+      });
+      setHistoryTick((t) => t + 1);
+      setRestartBackup(null);
+
+      if (reviewChanged) {
+        const nextState = { ...rev, segments: nextReviewSegments };
+        reviewStateRef.current = nextState;
+        setReviewState(nextState);
+      }
+    }
+
+    outputDocRef.current = nextDoc;
+    segmentRangesRef.current = nextRanges;
+    setOutputDoc(nextDoc);
+    setSegmentRanges(nextRanges);
+    setHasSavedCurrentOutput(false);
+    setDirty(isDocDirty(nextDoc, savedOutputDigestRef.current));
+  }, []);
+
   const handleMergeUndo = useCallback((): boolean => {
-    const current = resultRef.current;
-    if (!current) return false;
+    const rev = reviewStateRef.current;
+    if (!rev) return false;
     try {
       assertSessionUnlocked(session.readOnly);
     } catch (e) {
@@ -533,37 +975,42 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
     if (!undone) return false;
 
     setHistoryTick((t) => t + 1);
+    const prevDoc = outputDocRef.current;
     outputDocRef.current = undone.doc;
     setOutputDoc(undone.doc);
-    outputEditorRef.current?.applyExternalChange(
-      undone.change,
-      undone.doc,
-      undone.selection,
-      false
-    );
+    if (undone.doc !== prevDoc) {
+      outputEditorRef.current?.applyExternalChange(
+        undone.change,
+        undone.doc,
+        undone.selection,
+        false
+      );
+      setHasSavedCurrentOutput(false);
+    }
 
     if (undone.meta) {
       segmentRangesRef.current = undone.meta.ranges;
       setSegmentRanges(undone.meta.ranges);
-      setResult({
-        ...current,
-        segments: undone.meta.segments,
-        conflict_count: undone.meta.conflictCount,
-        total_output_lines: countDocLines(undone.doc),
-      });
-      const firstUnresolved = undone.meta.segments.findIndex((s) => !s.resolved);
-      setCurrentConflict(firstUnresolved);
-    } else {
-      setResult({ ...current, total_output_lines: countDocLines(undone.doc) });
+      const nextState: MergeReviewState = {
+        ...rev,
+        segments: undone.meta.reviewSegments,
+        cursor: undone.meta.cursor,
+      };
+      reviewStateRef.current = nextState;
+      setReviewState(nextState);
+      const nextCounters = computeCounters(nextState);
+      setLiveActionAnnouncement(
+        `Undid last action. ${nextCounters.unresolvedCount} unresolved remaining.`
+      );
     }
     setDirty(isDocDirty(undone.doc, savedOutputDigestRef.current));
-    setStatusMsg("Undid merge output edit.");
+    setStatusMsg("Undid merge action.");
     return true;
   }, [session.readOnly]);
 
   const handleMergeRedo = useCallback((): boolean => {
-    const current = resultRef.current;
-    if (!current) return false;
+    const rev = reviewStateRef.current;
+    if (!rev) return false;
     try {
       assertSessionUnlocked(session.readOnly);
     } catch (e) {
@@ -574,53 +1021,63 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
     if (!redone) return false;
 
     setHistoryTick((t) => t + 1);
+    const prevDoc = outputDocRef.current;
     outputDocRef.current = redone.doc;
     setOutputDoc(redone.doc);
-    outputEditorRef.current?.applyExternalChange(
-      redone.change,
-      redone.doc,
-      redone.selection,
-      false
-    );
+    if (redone.doc !== prevDoc) {
+      outputEditorRef.current?.applyExternalChange(
+        redone.change,
+        redone.doc,
+        redone.selection,
+        false
+      );
+      setHasSavedCurrentOutput(false);
+    }
 
     if (redone.meta) {
       segmentRangesRef.current = redone.meta.ranges;
       setSegmentRanges(redone.meta.ranges);
-      setResult({
-        ...current,
-        segments: redone.meta.segments,
-        conflict_count: redone.meta.conflictCount,
-        total_output_lines: countDocLines(redone.doc),
-      });
-      const firstUnresolved = redone.meta.segments.findIndex((s) => !s.resolved);
-      setCurrentConflict(firstUnresolved);
-    } else {
-      setResult({ ...current, total_output_lines: countDocLines(redone.doc) });
+      const nextState: MergeReviewState = {
+        ...rev,
+        segments: redone.meta.reviewSegments,
+        cursor: redone.meta.cursor,
+      };
+      reviewStateRef.current = nextState;
+      setReviewState(nextState);
+      const nextCounters = computeCounters(nextState);
+      setLiveActionAnnouncement(
+        `Redid action. ${nextCounters.unresolvedCount} unresolved remaining.`
+      );
     }
     setDirty(isDocDirty(redone.doc, savedOutputDigestRef.current));
-    setStatusMsg("Redid merge output edit.");
+    setStatusMsg("Redid merge action.");
     return true;
   }, [session.readOnly]);
 
   const applyOutputReplaceTransaction = useCallback(
     (nextDoc: string, change: TextChange, nextSelection: EditorSelection, message: string) => {
-      const current = resultRef.current;
-      if (!current) return;
+      const base = baseResultRef.current;
+      const rev = reviewStateRef.current;
+      if (!base || !rev) return;
       const prevDoc = outputDocRef.current;
       const prevRanges = segmentRangesRef.current;
+      const currentEffective = deriveResolvedSegments(base, rev.segments);
       const remapped = remapSegmentRanges(prevRanges, prevDoc, change);
-      const reeval = reevaluateMergeConflicts(prevDoc, nextDoc, current.segments, remapped);
+      const reeval = reevaluateMergeConflicts(prevDoc, nextDoc, currentEffective, remapped);
 
-      const metaBefore: MergeUndoMeta = {
-        segments: current.segments,
-        ranges: prevRanges,
-        conflictCount: current.conflict_count,
-      };
-      const metaAfter: MergeUndoMeta = {
-        segments: reeval.segments,
-        ranges: reeval.ranges,
-        conflictCount: reeval.conflictCount,
-      };
+      const nextReviewSegs = rev.segments.map((sr, i) => {
+        const eff = reeval.segments[i];
+        if (!eff || sr.changeType === "stable") return sr;
+        if (!eff.resolved) {
+          return { ...sr, resolution: { kind: "unresolved" as const }, auto: false };
+        }
+        if (sr.resolution.kind === "unresolved" && eff.resolved) {
+          return { ...sr, resolution: { kind: "custom" as const, lines: eff.output }, auto: false };
+        }
+        return sr;
+      });
+      const recomputedSegs = recomputeOutputRanges(base, nextReviewSegs);
+      const nextState: MergeReviewState = { ...rev, segments: recomputedSegs };
 
       mergeUndoRef.current.record({
         change,
@@ -628,29 +1085,18 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
         selectionBefore: outputEditorRef.current?.getSelection() ?? { anchor: change.from, head: change.from },
         selectionAfter: nextSelection,
         coalescable: false,
-        metaBefore,
-        metaAfter,
+        metaBefore: { reviewSegments: rev.segments, cursor: rev.cursor, ranges: prevRanges },
+        metaAfter: { reviewSegments: recomputedSegs, cursor: nextState.cursor, ranges: reeval.ranges },
       });
       setHistoryTick((t) => t + 1);
 
+      reviewStateRef.current = nextState;
       outputDocRef.current = nextDoc;
       segmentRangesRef.current = reeval.ranges;
+      setReviewState(nextState);
       setOutputDoc(nextDoc);
       setSegmentRanges(reeval.ranges);
       outputEditorRef.current?.applyExternalChange(change, nextDoc, nextSelection, false);
-
-      setResult({
-        ...current,
-        segments: reeval.segments,
-        conflict_count: reeval.conflictCount,
-        total_output_lines: countDocLines(nextDoc),
-      });
-      if (reeval.conflictCount === 0) {
-        setCurrentConflict(-1);
-      } else {
-        const firstUnresolved = reeval.segments.findIndex((s) => !s.resolved);
-        if (firstUnresolved >= 0) setCurrentConflict(firstUnresolved);
-      }
 
       const shiftedBms = adjustBookmarksForEdit(bookmarksRef.current, "output", prevDoc, change, nextDoc);
       if (shiftedBms !== bookmarksRef.current) {
@@ -661,6 +1107,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
         });
       }
 
+      setHasSavedCurrentOutput(false);
       setDirty(isDocDirty(nextDoc, savedOutputDigestRef.current));
       setStatusMsg(message);
       search.recomputeNow({ left: leftMergeDoc, right: rightMergeDoc, output: nextDoc });
@@ -769,6 +1216,315 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
     setStatusMsg("Cleared all bookmarks.");
   }, [persistBookmarks]);
 
+  const goToSegmentMode = useCallback(
+    (dir: "next" | "prev", mode: "unresolved" | "filtered" | "auto") => {
+      const base = baseResultRef.current;
+      const rev = reviewStateRef.current;
+      if (!base || !rev) return;
+      const nextIdx = navigateSegments(base, rev, dir, mode);
+      if (nextIdx >= 0) {
+        scrollToSegment(nextIdx, false);
+      }
+    },
+    [scrollToSegment]
+  );
+
+  const goToConflict = useCallback(
+    (dir: "next" | "prev") => {
+      const rev = reviewStateRef.current;
+      if (rev?.filter === "auto") {
+        goToSegmentMode(dir, "auto");
+        return;
+      }
+      goToSegmentMode(dir, "unresolved");
+    },
+    [goToSegmentMode]
+  );
+
+  // Bulk actions: always show count + preview confirmation & operate on filter/selection.
+  const handleRequestBulkResolve = useCallback(
+    (scope: "filter" | "selected" | "filter-unresolved", resolution: Resolution) => {
+      const base = baseResultRef.current;
+      const rev = reviewStateRef.current;
+      if (!base || !rev) return;
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      const plan = planBulkResolution(base, rev, scope);
+      if (plan.totalCount === 0) {
+        setStatusMsg("No matching segments to resolve in current scope.");
+        return;
+      }
+      const scopeLabel =
+        scope === "selected"
+          ? `${plan.totalCount} selected segment(s)`
+          : scope === "filter-unresolved"
+            ? `Unresolved in "${rev.filter}" filter`
+            : `All segments in "${rev.filter}" filter`;
+      setPendingBulk({ scope, scopeLabel, resolution });
+    },
+    [session.readOnly]
+  );
+
+  const handleConfirmBulkResolve = useCallback(() => {
+    const base = baseResultRef.current;
+    const rev = reviewStateRef.current;
+    if (!base || !rev || !pendingBulk) return;
+    const plan = planBulkResolution(base, rev, pendingBulk.scope);
+    const label = `Resolved ${plan.totalCount} segment(s) with ${pendingBulk.resolution.kind}`;
+    const next = applyBulkResolution(rev, base, plan.targetIndices, pendingBulk.resolution, label);
+    setPendingBulk(null);
+    commitReviewTransition(next, plan.targetIndices, label);
+  }, [pendingBulk, commitReviewTransition]);
+
+  const handleBulkMarkReviewed = useCallback(
+    (scope: "filter" | "selected") => {
+      const base = baseResultRef.current;
+      const rev = reviewStateRef.current;
+      if (!base || !rev) return;
+      const plan = planBulkResolution(base, rev, scope);
+      if (plan.totalCount === 0) return;
+      const next = applyBulkMarkReviewed(rev, plan.targetIndices, true);
+      commitReviewTransition(next, [], `Marked ${plan.totalCount} segment(s) reviewed`);
+    },
+    [commitReviewTransition]
+  );
+
+  const handleRequestResetAll = useCallback(() => {
+    const base = baseResultRef.current;
+    const rev = reviewStateRef.current;
+    if (!base || !rev) return;
+    try {
+      assertSessionUnlocked(session.readOnly);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      return;
+    }
+    const { manualCount, customCount } = countManualResolutions(rev);
+    if (
+      !window.confirm(
+        `Reset all resolutions back to engine defaults? (${manualCount} manual resolution(s)${
+          customCount > 0 ? `, including ${customCount} custom edit(s)` : ""
+        }). This can be undone in one step.`
+      )
+    ) {
+      return;
+    }
+    const next = applyResetAllResolutions(rev, base);
+    const changed: number[] = [];
+    for (let i = 0; i < next.segments.length; i++) {
+      if (next.segments[i].resolution !== rev.segments[i].resolution) changed.push(i);
+    }
+    commitReviewTransition(next, changed, "Reset all resolutions to engine defaults");
+  }, [session.readOnly, commitReviewTransition]);
+
+  // Multi-selection in queue.
+  const handleToggleMultiSelect = useCallback(
+    (segIdx: number, shiftKey: boolean) => {
+      setReviewState((prev) => {
+        if (!prev) return prev;
+        const selected = new Set(prev.selectedIndices);
+        if (shiftKey && lastSelectionAnchorRef.current !== null) {
+          const anchor = lastSelectionAnchorRef.current;
+          const visible = queueItems.map((it) => it.index);
+          const aPos = visible.indexOf(anchor);
+          const bPos = visible.indexOf(segIdx);
+          if (aPos >= 0 && bPos >= 0) {
+            const [lo, hi] = aPos <= bPos ? [aPos, bPos] : [bPos, aPos];
+            for (let i = lo; i <= hi; i++) selected.add(visible[i]);
+            return { ...prev, selectedIndices: [...selected] };
+          }
+        }
+        if (selected.has(segIdx)) selected.delete(segIdx);
+        else selected.add(segIdx);
+        lastSelectionAnchorRef.current = segIdx;
+        return { ...prev, selectedIndices: [...selected] };
+      });
+    },
+    [queueItems]
+  );
+
+  // Guarded Save path via `@/lib/fs` (`writePath`) & `saveMergeOutput`.
+  const executeSave = useCallback(
+    async (params: {
+      mode: MergeSaveMode;
+      encoding: MergeEncoding;
+      lineEnding: MergeLineEnding;
+      backupBeforeOverwrite: boolean;
+      saveWithMarkers: boolean;
+      markerLabels?: ConflictMarkerLabels;
+      allowEmptyOverwrite: boolean;
+    }): Promise<boolean> => {
+      const base = baseResultRef.current;
+      const rev = reviewStateRef.current;
+      if (!base || !rev) return false;
+
+      // Always re-check inputs on disk before saving.
+      const freshStale = await checkInputsStale(fingerprintsRef.current);
+      setStaleInputs(freshStale);
+
+      const curCounters = computeCounters(rev);
+      const content =
+        params.saveWithMarkers && curCounters.unresolvedCount > 0 && !forceMarkersRef.current
+          ? buildOutputWithConflictMarkers(
+              base,
+              rev.segments,
+              params.markerLabels,
+              outputDocRef.current,
+              segmentRangesRef.current
+            )
+          : outputDocRef.current;
+
+      const suggestedName = rightPath ? displayName(rightPath) : "merged.txt";
+      const targetHadContent = (fingerprintsRef.current.right?.size ?? 1) > 0;
+
+      const res = await saveMergeOutput({
+        mode: params.mode,
+        targetPath: rightPath || null,
+        suggestedName,
+        content,
+        encoding: params.encoding,
+        lineEnding: params.lineEnding,
+        locked: Boolean(session.readOnly),
+        unresolvedCount: curCounters.unresolvedCount,
+        allowConflicts: params.saveWithMarkers,
+        backupBeforeOverwrite: params.backupBeforeOverwrite,
+        stale: freshStale,
+        targetHadContent,
+        allowEmptyOverwrite: params.allowEmptyOverwrite,
+        originalTargetText: rightMergeDoc,
+      });
+
+      if (!res.saved || res.cancelled) return false;
+
+      setError(null);
+      setLastSaveResult(res);
+      if (res.clearsDirty) {
+        savedOutputDigestRef.current = digestDoc(outputDocRef.current);
+        setDirty(false);
+        setHasSavedCurrentOutput(true);
+        // Refresh right fingerprint so our own save does not immediately trigger stale warning.
+        if (rightPath) {
+          const updatedFps = await fingerprintInputs({
+            base: basePath,
+            left: leftPath,
+            right: rightPath,
+          });
+          setFingerprints(updatedFps);
+          fingerprintsRef.current = updatedFps;
+        }
+      }
+      setStatusMsg(
+        res.mode === "download"
+          ? `Downloaded ${res.displayName} (${res.bytesWritten.toLocaleString()} bytes)`
+          : params.mode === "save-copy"
+            ? `Saved copy to ${res.displayName} (${res.bytesWritten.toLocaleString()} bytes)`
+            : `Saved ${res.displayName} (${res.bytesWritten.toLocaleString()} bytes)`
+      );
+      setLiveActionAnnouncement(`Write complete for ${res.displayName}, ${res.bytesWritten} bytes.`);
+      return true;
+    },
+    [basePath, leftPath, rightPath, rightMergeDoc, session.readOnly]
+  );
+
+  // Quick Save Output (toolbar button & Ctrl+S).
+  const performQuickSave = useCallback(
+    async (allowUnresolved: boolean): Promise<boolean> => {
+      const base = baseResultRef.current;
+      const rev = reviewStateRef.current;
+      if (!base || !rev) return false;
+      const curCounters = computeCounters(rev);
+      if (curCounters.unresolvedCount > 0 && !allowUnresolved) {
+        setError(`Resolve ${curCounters.unresolvedCount} remaining conflict(s) before saving.`);
+        return false;
+      }
+      if (curCounters.unresolvedCount > 0 && allowUnresolved) {
+        if (
+          !window.confirm(
+            `${curCounters.unresolvedCount} unresolved conflict(s) remain. Save output with conflicts anyway?`
+          )
+        ) {
+          return false;
+        }
+      }
+      const targetHadContent = (fingerprintsRef.current.right?.size ?? 1) > 0;
+      let allowEmptyOverwrite = false;
+      if (outputDocRef.current.length === 0 && targetHadContent) {
+        if (!window.confirm("Merged output is empty while the target file has content. Overwrite anyway?")) {
+          return false;
+        }
+        allowEmptyOverwrite = true;
+      }
+      try {
+        return await executeSave({
+          mode: "save",
+          encoding: saveEncoding,
+          lineEnding: saveLineEnding,
+          backupBeforeOverwrite: backupBeforeSave,
+          saveWithMarkers: allowUnresolved,
+          allowEmptyOverwrite,
+        });
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return false;
+      }
+    },
+    [executeSave, saveEncoding, saveLineEnding, backupBeforeSave]
+  );
+
+  const handleSave = useCallback(() => performQuickSave(false), [performQuickSave]);
+
+  const handleDownloadBackupSnapshot = useCallback(() => {
+    const bytes = lastSaveResult?.backupBytes;
+    if (!bytes) return;
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes);
+    const blob = new Blob([copy], { type: "application/octet-stream" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${rightPath ? displayName(rightPath) : "merged.txt"}.bak`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }, [lastSaveResult, rightPath]);
+
+  const handleGenerateReport = useCallback(
+    async (options: MergeReportOptions) => {
+      const base = baseResultRef.current!;
+      const rev = reviewStateRef.current!;
+      return buildMergeReportData({
+        result: base,
+        reviewState: rev,
+        outputDoc: outputDocRef.current,
+        encoding: saveEncoding,
+        lineEnding: saveLineEnding,
+        saved: hasSavedCurrentOutput && !dirty,
+        savedPath: hasSavedCurrentOutput && !dirty ? (lastSaveResult?.path ?? rightPath) : null,
+        savedAt: hasSavedCurrentOutput && !dirty ? (lastSaveResult?.savedAt ?? null) : null,
+        sources: {
+          base: { fp: fingerprints.base, displayName: basePath ? displayName(basePath) : "base", path: basePath },
+          left: { fp: fingerprints.left, displayName: leftPath ? displayName(leftPath) : "left", path: leftPath },
+          right: { fp: fingerprints.right, displayName: rightPath ? displayName(rightPath) : "right", path: rightPath },
+        },
+        options,
+      });
+    },
+    [saveEncoding, saveLineEnding, hasSavedCurrentOutput, dirty, lastSaveResult, fingerprints, basePath, leftPath, rightPath]
+  );
+
+  useEffect(() => {
+    if (!activeTabId) return;
+    setTabDirty(activeTabId, dirty);
+  }, [activeTabId, dirty, setTabDirty]);
+
+  useEffect(() => {
+    if (!activeTabId) return;
+    return registerTabSaveHandler(activeTabId, handleSave);
+  }, [activeTabId, handleSave]);
+
   useEffect(() => {
     const off = window.bcDesktop?.onMenuAction?.((action) => {
       if (action === "find") {
@@ -783,6 +1539,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
     };
   }, [search]);
 
+  // Global keyboard shortcuts (preserving Alt+Up/Down & adding Alt+Left/Right/B/Shift+B, Space, Enter).
   useEffect(() => {
     const clearChord = () => {
       setBookmarkChordActive(false);
@@ -869,12 +1626,53 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
       }
 
       const target = e.target as HTMLElement | null;
-      if (
+      const isTextInput = Boolean(
         target &&
-        (target.tagName === "TEXTAREA" || target.tagName === "INPUT" || target.isContentEditable)
-      ) {
-        return;
+          (target.tagName === "TEXTAREA" ||
+            target.tagName === "INPUT" ||
+            target.tagName === "SELECT" ||
+            target.isContentEditable)
+      );
+      if (isTextInput) return;
+
+      // Segment resolution shortcuts on active non-stable segment.
+      const rev = reviewStateRef.current;
+      const curSeg = rev && rev.cursor >= 0 ? rev.segments[rev.cursor] : null;
+      if (curSeg && curSeg.changeType !== "stable") {
+        if (!session.readOnly && e.altKey && e.key === "ArrowLeft") {
+          e.preventDefault();
+          e.stopPropagation();
+          handleResolveResolution(curSeg.index, { kind: "left" });
+          return;
+        }
+        if (!session.readOnly && e.altKey && e.key === "ArrowRight") {
+          e.preventDefault();
+          e.stopPropagation();
+          handleResolveResolution(curSeg.index, { kind: "right" });
+          return;
+        }
+        if (!session.readOnly && e.altKey && lower === "b") {
+          e.preventDefault();
+          e.stopPropagation();
+          handleResolveResolution(
+            curSeg.index,
+            e.shiftKey ? { kind: "both", order: "left-right" } : { kind: "base" }
+          );
+          return;
+        }
+        const isInteractiveButton = target?.tagName === "BUTTON" || target?.tagName === "A";
+        if (!e.altKey && !mod && !isInteractiveButton && e.key === " ") {
+          e.preventDefault();
+          handleToggleReviewed(curSeg.index);
+          return;
+        }
+        if (!e.altKey && !mod && !isInteractiveButton && !session.readOnly && e.key === "Enter") {
+          e.preventDefault();
+          scrollToSegment(curSeg.index, true);
+          return;
+        }
       }
+
       if (mod && lower === "z") {
         e.preventDefault();
         if (e.shiftKey) handleMergeRedo();
@@ -884,247 +1682,114 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
         handleMergeRedo();
       }
     };
-    window.addEventListener("keydown", handler);
+    window.addEventListener("keydown", handler, true);
     return () => {
-      window.removeEventListener("keydown", handler);
+      window.removeEventListener("keydown", handler, true);
       if (bookmarkChordTimerRef.current) {
         clearTimeout(bookmarkChordTimerRef.current);
         bookmarkChordTimerRef.current = null;
       }
     };
   }, [
+    session.readOnly,
     goToConflict,
     handleMergeUndo,
     handleMergeRedo,
+    handleResolveResolution,
+    handleToggleReviewed,
+    scrollToSegment,
     search,
     handleToggleBookmarkCurrent,
     handleCycleBookmark,
   ]);
 
-  const applyTransactionalResolution = useCallback(
-    (targets: Array<{ segIdx: number; replacement: string[] }>) => {
-      const current = resultRef.current;
-      if (!current || targets.length === 0) return;
-      try {
-        assertSessionUnlocked(session.readOnly);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
-        return;
-      }
-
-      const prevDoc = outputDocRef.current;
-      const prevRanges = segmentRangesRef.current;
-      const prevSegments = current.segments;
-      const prevConflictCount = current.conflict_count;
-
-      let workingDoc = prevDoc;
-      let workingRanges = prevRanges;
-      const nextSegments = prevSegments.slice();
-
-      for (const { segIdx, replacement } of targets) {
-        const applied = applySegmentTakeToDoc(
-          workingDoc,
-          workingRanges,
-          segIdx,
-          replacement,
-          current.trailing_newline
-        );
-        if (!applied) continue;
-        workingDoc = applied.doc;
-        workingRanges = applied.ranges;
-        nextSegments[segIdx] = {
-          ...nextSegments[segIdx],
-          resolved: true,
-          output: replacement,
-        };
-      }
-
-      const unresolved = nextSegments
-        .map((s, i) => (!s.resolved ? i : -1))
-        .filter((i) => i >= 0);
-
-      // Compute single minimal delta for the whole resolution batch so Undo reverts atomically.
-      let p = 0;
-      const minLen = Math.min(prevDoc.length, workingDoc.length);
-      while (p < minLen && prevDoc.charCodeAt(p) === workingDoc.charCodeAt(p)) p++;
-      let oldE = prevDoc.length;
-      let newE = workingDoc.length;
-      while (oldE > p && newE > p && prevDoc.charCodeAt(oldE - 1) === workingDoc.charCodeAt(newE - 1)) {
-        oldE--;
-        newE--;
-      }
-      const change: TextChange = {
-        from: p,
-        to: oldE,
-        insert: workingDoc.slice(p, newE),
-      };
-
-      mergeUndoRef.current.record({
-        change,
-        deleted: prevDoc.slice(change.from, change.to),
-        selectionBefore: { anchor: change.from, head: change.from },
-        selectionAfter: {
-          anchor: change.from + change.insert.length,
-          head: change.from + change.insert.length,
-        },
-        coalescable: false,
-        metaBefore: {
-          segments: prevSegments,
-          ranges: prevRanges,
-          conflictCount: prevConflictCount,
-        },
-        metaAfter: {
-          segments: nextSegments,
-          ranges: workingRanges,
-          conflictCount: unresolved.length,
-        },
-      });
-      setHistoryTick((t) => t + 1);
-
-      outputDocRef.current = workingDoc;
-      segmentRangesRef.current = workingRanges;
-      setOutputDoc(workingDoc);
-      setSegmentRanges(workingRanges);
-      outputEditorRef.current?.applyExternalChange(
-        change,
-        workingDoc,
-        { anchor: change.from + change.insert.length, head: change.from + change.insert.length },
-        false
-      );
-
-      setResult({
-        ...current,
-        segments: nextSegments,
-        conflict_count: unresolved.length,
-        total_output_lines: countDocLines(workingDoc),
-      });
-      if (unresolved.length > 0 && !unresolved.includes(currentConflict)) {
-        setCurrentConflict(unresolved[0]);
-      } else if (unresolved.length === 0) {
-        setCurrentConflict(-1);
-      }
-      setDirty(true);
-    },
-    [currentConflict, session.readOnly]
-  );
-
-  const handleResolve = useCallback(
-    (segIdx: number, choice: MergeResolveChoice) => {
-      const current = resultRef.current;
-      if (!current || !current.segments[segIdx]) return;
-      applyTransactionalResolution([
-        { segIdx, replacement: resolveSegment(current.segments[segIdx], choice) },
-      ]);
-    },
-    [applyTransactionalResolution]
-  );
-
-  const handleResolveAll = useCallback(
-    (choice: Extract<MergeResolveChoice, "left" | "right">) => {
-      const current = resultRef.current;
-      if (!current) return;
-      const targets: Array<{ segIdx: number; replacement: string[] }> = [];
-      current.segments.forEach((seg, i) => {
-        if (!seg.resolved) {
-          targets.push({ segIdx: i, replacement: resolveSegment(seg, choice) });
-        }
-      });
-      applyTransactionalResolution(targets);
-      setStatusMsg(`All conflicts resolved with ${choice}`);
-    },
-    [applyTransactionalResolution]
-  );
-
-  const performSave = useCallback(
-    async (allowUnresolved: boolean): Promise<boolean> => {
-      const current = resultRef.current;
-      if (!current) return false;
-      if (current.conflict_count > 0 && !allowUnresolved) {
-        setError(`Resolve ${current.conflict_count} remaining conflict(s) before saving.`);
-        return false;
-      }
-      if (current.conflict_count > 0 && allowUnresolved) {
-        if (
-          !window.confirm(
-            `${current.conflict_count} unresolved conflict(s) remain. Save output with conflicts anyway?`
-          )
-        ) {
-          return false;
-        }
-      }
-      const content = outputDocRef.current;
-      const name = rightPath ? displayName(rightPath) : "merged.txt";
-      try {
-        const res = await saveTextToFile(rightPath || null, name, content, {
-          locked: Boolean(session.readOnly),
-        });
-        if (res.mode === "cancelled") return false;
-        setError(null);
-        savedOutputDigestRef.current = digestDoc(content);
-        setDirty(isDocDirty(outputDocRef.current, savedOutputDigestRef.current));
-        setStatusMsg(
-          res.mode === "download"
-            ? `Downloaded ${name}`
-            : res.mode === "picker"
-              ? `Saved to ${res.key ? displayName(res.key) : name}`
-              : `Saved ${name}`
-        );
-        return true;
-      } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
-        return false;
+  const handleSelectRow = useCallback(
+    (rowIndex: number) => {
+      setActiveRow(rowIndex);
+      const row = rows[rowIndex];
+      if (row) {
+        setReviewState((prev) => (prev ? { ...prev, cursor: row.segIdx } : prev));
       }
     },
-    [rightPath, session.readOnly]
+    [rows]
   );
 
-  const handleSave = useCallback(() => performSave(false), [performSave]);
-
-  useEffect(() => {
-    if (!activeTabId) return;
-    setTabDirty(activeTabId, dirty);
-  }, [activeTabId, dirty, setTabDirty]);
-
-  useEffect(() => {
-    if (!activeTabId) return;
-    return registerTabSaveHandler(activeTabId, handleSave);
-  }, [activeTabId, handleSave]);
-
-  const handleSelectRow = useCallback((rowIndex: number) => {
-    setActiveRow(rowIndex);
+  const handleExpandStable = useCallback((segIdx: number) => {
+    setReviewState((prev) =>
+      prev
+        ? {
+            ...prev,
+            expandedStable: { ...prev.expandedStable, [segIdx]: true },
+          }
+        : prev
+    );
   }, []);
 
+  const showBase = reviewState?.showBase ?? true;
+
   const renderMergeRow = useCallback(
-    (row: MergeRow, index: number, meta: { isActive: boolean }) => (
+    (row: MergeRow, index: number, meta: { isActive: boolean }, hScrollLeft: number) => (
       <MergeRowView
         row={row}
         index={index}
         fontSize={fontSize}
         lineHeight={lineHeight}
         wordWrap={wordWrap}
-        isCurrentConflict={currentConflict === row.segIdx && !row.resolved}
+        isCurrentConflict={cursor === row.segIdx && !row.resolved}
+        isCurrentSegment={cursor === row.segIdx && row.changeType !== "stable"}
         isActive={meta.isActive}
-        onResolve={handleResolve}
+        showBase={showBase}
+        readOnly={Boolean(session.readOnly)}
+        horizontalScrollLeft={hScrollLeft}
+        onResolve={handleResolveChoice}
         onSelectRow={handleSelectRow}
+        onEditSegmentOutput={(segIdx) => scrollToSegment(segIdx, true)}
+        onToggleReviewed={handleToggleReviewed}
+        onToggleManualResolved={handleToggleManualResolved}
+        onResetSegment={handleResetSegment}
+        onExpandStable={handleExpandStable}
       />
     ),
-    [fontSize, lineHeight, wordWrap, currentConflict, handleResolve, handleSelectRow]
+    [
+      fontSize,
+      lineHeight,
+      wordWrap,
+      cursor,
+      showBase,
+      session.readOnly,
+      handleResolveChoice,
+      handleSelectRow,
+      scrollToSegment,
+      handleToggleReviewed,
+      handleToggleManualResolved,
+      handleResetSegment,
+      handleExpandStable,
+    ]
   );
 
-  const activeConflictPosition =
-    currentConflict >= 0 ? conflictSegIdxs.indexOf(currentConflict) : -1;
-
   const liveAnnouncement =
-    !result
+    liveActionAnnouncement ||
+    (!baseResult
       ? ""
-      : conflictSegIdxs.length === 0
+      : counters.unresolvedCount === 0
         ? "All conflicts resolved"
-        : activeConflictPosition >= 0
-          ? `Conflict ${activeConflictPosition + 1} of ${conflictSegIdxs.length}`
-          : `${conflictSegIdxs.length} conflicts remaining`;
+        : `Conflict ${counters.currentConflictNumber} of ${counters.unresolvedCount}`);
 
   const canUndo = mergeUndoRef.current.canUndo();
   const canRedo = mergeUndoRef.current.canRedo();
+  const outputLineCount = useMemo(() => countDocLines(outputDoc), [outputDoc]);
+  const activeReview = reviewState && cursor >= 0 ? (reviewState.segments[cursor] ?? null) : null;
+  const targetWritable = !rightPath || isPathWritable(rightPath);
+
+  const pendingBulkPlan = useMemo(() => {
+    if (!pendingBulk || !baseResult || !reviewState) return null;
+    return planBulkResolution(baseResult, reviewState, pendingBulk.scope);
+  }, [pendingBulk, baseResult, reviewState]);
+
+  const manualCounts = useMemo(
+    () => (reviewState ? countManualResolutions(reviewState) : { manualCount: 0, customCount: 0 }),
+    [reviewState]
+  );
 
   return (
     <ComparisonShell
@@ -1140,29 +1805,53 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
       loading={job.running}
       progress={job.visibleProgress}
       onCancel={job.cancel}
-      stale={job.stale}
+      stale={job.stale || staleInputs.stale}
       confirmLeave={confirmDiscard}
       toolbar={
         <>
           <ToolButton
+            title={showQueue ? "Hide conflict queue" : "Show conflict queue"}
+            active={showQueue}
+            onClick={() => setShowQueue((v) => !v)}
+          >
+            <ListChecks size={15} /> Queue
+          </ToolButton>
+          <ToolSeparator />
+          <ToolButton
             title="Previous unresolved (Alt+↑)"
             onClick={() => goToConflict("prev")}
-            disabled={visibleConflictSegIdxs.length === 0}
+            disabled={counters.unresolvedCount === 0 && reviewState?.filter !== "auto"}
           >
             <ChevronUp size={16} />
           </ToolButton>
           <ToolButton
             title="Next unresolved (Alt+↓)"
             onClick={() => goToConflict("next")}
-            disabled={visibleConflictSegIdxs.length === 0}
+            disabled={counters.unresolvedCount === 0 && reviewState?.filter !== "auto"}
           >
             <ChevronDown size={16} />
           </ToolButton>
-          <span className="text-xs text-bc-text-muted px-1">
-            {conflictSegIdxs.length > 0
-              ? `${activeConflictPosition >= 0 ? activeConflictPosition + 1 : "–"}/${conflictSegIdxs.length} unresolved`
+          <span
+            data-testid="merge-toolbar-counter"
+            className="text-xs text-bc-text-muted px-1 tabular-nums"
+          >
+            {counters.unresolvedCount > 0
+              ? `${counters.currentConflictNumber}/${counters.unresolvedCount} unresolved`
               : "No unresolved conflicts"}
           </span>
+          {counters.autoResolvedCount > 0 && (
+            <ToolButton
+              title="Step through engine auto-resolved changes"
+              active={reviewState?.filter === "auto"}
+              onClick={() => {
+                setShowQueue(true);
+                setReviewState((prev) => (prev ? { ...prev, filter: "auto" } : prev));
+                goToSegmentMode("next", "auto");
+              }}
+            >
+              <Sparkles size={13} /> Auto ({counters.autoResolvedCount})
+            </ToolButton>
+          )}
           <ToolSeparator />
           <select
             aria-label="Merge display filter"
@@ -1180,6 +1869,53 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
             <option value="mergeable">Mergeable</option>
             <option value="unchanged">Unchanged</option>
           </select>
+          <select
+            aria-label="Merge layout preset"
+            title="Layout preset"
+            data-testid="merge-layout-select"
+            value={reviewState?.layoutPreset ?? "four-pane"}
+            onChange={(e) =>
+              setReviewState((prev) =>
+                prev ? setLayoutPreset(prev, e.target.value as MergeLayoutPreset) : prev
+              )
+            }
+            className="rounded-md border border-bc-border bg-bc-bg px-1.5 py-1 text-xs text-bc-text"
+          >
+            <option value="four-pane">4-pane</option>
+            <option value="three-pane">3-pane (no Base)</option>
+            <option value="focus-output">Focus Output</option>
+            <option value="review">Review Cards</option>
+          </select>
+          <ToolButton
+            title="Collapse unchanged stable segments"
+            active={Boolean(reviewState?.collapseStable)}
+            onClick={() =>
+              setReviewState((prev) =>
+                prev ? { ...prev, collapseStable: !prev.collapseStable, expandedStable: {} } : prev
+              )
+            }
+            disabled={!baseResult}
+          >
+            <FoldVertical size={14} /> Collapse
+          </ToolButton>
+          {reviewState?.collapseStable && (
+            <label className="inline-flex items-center gap-1 text-xs text-bc-text-muted px-1">
+              <span>Ctx</span>
+              <input
+                type="number"
+                min={0}
+                max={20}
+                data-testid="merge-context-lines-input"
+                aria-label="Context lines around changes"
+                value={reviewState.contextLines}
+                onChange={(e) => {
+                  const val = Math.max(0, Math.min(20, Number(e.target.value) || 0));
+                  setReviewState((prev) => (prev ? { ...prev, contextLines: val } : prev));
+                }}
+                className="w-11 rounded border border-bc-border bg-bc-bg px-1 py-0.5 text-xs text-bc-text tabular-nums"
+              />
+            </label>
+          )}
           {hiddenUnresolvedConflicts > 0 && (
             <button
               type="button"
@@ -1189,14 +1925,23 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
               className="inline-flex items-center gap-1 rounded-md border border-amber-400/60 bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-500/25"
             >
               <AlertTriangle size={12} />
-              {hiddenUnresolvedConflicts} hidden {hiddenUnresolvedConflicts === 1 ? "conflict" : "conflicts"}
+              {hiddenUnresolvedConflicts} hidden{" "}
+              {hiddenUnresolvedConflicts === 1 ? "conflict" : "conflicts"}
             </button>
           )}
           <ToolSeparator />
-          <ToolButton title="Resolve all with left" onClick={() => handleResolveAll("left")} disabled={conflictSegIdxs.length === 0}>
+          <ToolButton
+            title="Resolve unresolved conflicts in current filter with left"
+            onClick={() => handleRequestBulkResolve("filter-unresolved", { kind: "left" })}
+            disabled={counters.unresolvedCount === 0 || Boolean(session.readOnly)}
+          >
             All → Left
           </ToolButton>
-          <ToolButton title="Resolve all with right" onClick={() => handleResolveAll("right")} disabled={conflictSegIdxs.length === 0}>
+          <ToolButton
+            title="Resolve unresolved conflicts in current filter with right"
+            onClick={() => handleRequestBulkResolve("filter-unresolved", { kind: "right" })}
+            disabled={counters.unresolvedCount === 0 || Boolean(session.readOnly)}
+          >
             All → Right
           </ToolButton>
           <ToolSeparator />
@@ -1217,16 +1962,25 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
           <ToolButton
             title="Insert conflict markers in output text"
             active={forceMarkers}
-            onClick={toggleForceMarkers}
-            disabled={!result || Boolean(session.readOnly)}
+            onClick={handleToggleForceMarkers}
+            disabled={!baseResult || Boolean(session.readOnly)}
           >
             <GitMerge size={16} /> Markers
+          </ToolButton>
+          <ToolButton
+            title="Restart merge from source files"
+            onClick={() => {
+              if (manualCounts.manualCount > 0) setRestartDialogOpen(true);
+              else void handleRestartMerge();
+            }}
+            disabled={!baseResult || Boolean(session.readOnly)}
+          >
+            <RotateCcw size={14} /> Restart
           </ToolButton>
           <ToolSeparator />
           <ToolButton title="Toggle word wrap" active={wordWrap} onClick={toggleWordWrap}>
             <WrapText size={16} />
           </ToolButton>
-          <ToolSeparator />
           <ToolButton
             title="Find / Replace (Ctrl+F)"
             active={search.open}
@@ -1234,7 +1988,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
               search.openFind(false);
               setFindFocusToken((t) => t + 1);
             }}
-            disabled={!result}
+            disabled={!baseResult}
           >
             <Search size={15} />
           </ToolButton>
@@ -1242,7 +1996,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
             title="Go to line (Ctrl+G)"
             active={goToOpen}
             onClick={() => setGoToOpen((v) => !v)}
-            disabled={!result}
+            disabled={!baseResult}
           >
             <Navigation size={15} />
           </ToolButton>
@@ -1256,21 +2010,45 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
           />
           <ToolSeparator />
           <ToolButton
+            title="Generate merge report"
+            onClick={() => setReportDialogOpen(true)}
+            disabled={!baseResult}
+          >
+            <FileText size={15} /> Report
+          </ToolButton>
+          <ToolButton
             title={
-              result && result.conflict_count > 0
+              counters.unresolvedCount > 0
                 ? "Resolve all conflicts before saving"
-                : "Save merged output over the Right file"
+                : !targetWritable
+                  ? "Target is read-only — use Save As"
+                  : staleInputs.stale
+                    ? "Inputs changed on disk — reload before saving"
+                    : "Save merged output over the Right file"
             }
             onClick={() => void handleSave()}
-            disabled={!result || result.conflict_count > 0}
+            disabled={
+              !baseResult ||
+              counters.unresolvedCount > 0 ||
+              Boolean(session.readOnly) ||
+              !targetWritable ||
+              staleInputs.stale
+            }
           >
             <Save size={16} /> Save Output{dirty ? " •" : ""}
           </ToolButton>
-          {result && result.conflict_count > 0 && (
+          <ToolButton
+            title="Save options, Save As, encoding, and backup"
+            onClick={() => setSaveDialogMode("save-as")}
+            disabled={!baseResult || Boolean(session.readOnly) || staleInputs.stale}
+          >
+            Save As…
+          </ToolButton>
+          {baseResult && counters.unresolvedCount > 0 && (
             <ToolButton
               title="Save output despite unresolved conflicts"
-              onClick={() => void performSave(true)}
-              disabled={Boolean(session.readOnly)}
+              onClick={() => void performQuickSave(true)}
+              disabled={Boolean(session.readOnly) || staleInputs.stale}
             >
               <AlertTriangle size={14} className="text-amber-500" /> Save with conflicts
             </ToolButton>
@@ -1278,15 +2056,18 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
         </>
       }
       footer={
-        <div className="flex items-center gap-4">
-          {result && (
+        <div className="flex flex-wrap items-center gap-4">
+          {baseResult && (
             <>
-              <span>Segments: {result.segments.length}</span>
-              <span className={clsx(result.conflict_count > 0 ? "text-bc-diff" : "text-bc-equal")}>
-                Unresolved: {result.conflict_count}
+              <span>Segments: {counters.totalSegments}</span>
+              <span className={clsx(counters.unresolvedCount > 0 ? "text-bc-diff" : "text-bc-equal")}>
+                Unresolved: {counters.unresolvedCount}
               </span>
-              <span>Output lines: {result.total_output_lines}</span>
-              {result.degraded && (
+              <span>Auto: {counters.autoResolvedCount}</span>
+              <span>User: {counters.userResolvedCount}</span>
+              <span>Reviewed: {counters.reviewedCount}/{counters.nonStableCount}</span>
+              <span>Output lines: {outputLineCount}</span>
+              {baseResult.degraded && (
                 <span className="text-amber-600 dark:text-amber-400">Approximate diff</span>
               )}
               {layoutApproximate && (
@@ -1309,7 +2090,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
           {liveAnnouncement}
         </span>
         <RestoreBanner names={unrestorable} />
-        {search.open && result && (
+        {search.open && baseResult && (
           <FindReplaceBar
             query={search.query}
             replacement={search.replacement}
@@ -1340,7 +2121,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
             }}
           />
         )}
-        {goToOpen && result && (
+        {goToOpen && baseResult && (
           <GoToDialog
             docs={searchDocs}
             availablePanes={["output", "left", "right"]}
@@ -1350,79 +2131,138 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
           />
         )}
         <div className="flex-1 overflow-hidden">
-          {error && !result ? (
+          {error && !baseResult ? (
             <div className="flex items-center justify-center h-full text-bc-diff p-4 text-center">
               {error}
             </div>
-          ) : !result ? (
+          ) : !baseResult || !reviewState ? (
             <div className="flex items-center justify-center h-full text-bc-text-muted">
               {job.running ? "Merging..." : "Select base, left and right files"}
             </div>
           ) : (
-            <div className="h-full flex flex-col overflow-hidden">
-              <div className="flex border-b border-bc-border bg-bc-panel shrink-0 text-xs font-semibold text-bc-text-muted uppercase tracking-wide">
-                <div className="w-1/4 px-2 py-1">Left</div>
-                <div className="w-1/5 px-2 py-1 border-l border-bc-border/40">Base</div>
-                <div className="w-1/4 px-2 py-1 border-l border-bc-border/40">Right</div>
-                <div className="flex-1 px-2 py-1 border-l border-bc-border/40">Output</div>
-              </div>
-              <div
-                className="flex-[3] min-h-[220px] overflow-hidden"
-                style={{ fontFamily: "var(--font-mono)" }}
-              >
-                <VirtualRows
-                  ref={virtualRef}
-                  rows={rows}
-                  rowHeight={lineHeight}
-                  overscan={8}
-                  variableHeight={wordWrap}
-                  measureResetKey={fontSize}
-                  renderRow={renderMergeRow}
-                  onApproximateChange={setLayoutApproximate}
-                  colCount={4}
-                  ariaLabel="Three-way text merge"
-                  activeIndex={activeRow}
-                  onActiveIndexChange={setActiveRow}
-                  testId="text-merge-grid"
-                />
-              </div>
-              <div className="flex flex-[2] min-h-[160px] flex-col border-t border-bc-border overflow-hidden">
-                <div className="flex items-center justify-between border-b border-bc-border/60 bg-bc-panel px-2.5 py-1 text-xs text-bc-text-muted shrink-0">
-                  <span className="font-semibold uppercase tracking-wide">
-                    Merged Output {session.readOnly ? "(Read-only)" : "(Editable)"}
-                    {dirty ? " •" : ""}
-                  </span>
-                  <span>
-                    {countDocLines(outputDoc)} lines{forceMarkers ? " · Conflict markers in text" : ""}
-                  </span>
-                </div>
-                <div className="flex-1 min-h-0 overflow-hidden">
-                  <EditorPane
-                    key={outputDocKey}
-                    ref={outputEditorRef}
-                    side="output"
-                    initialDoc={outputDoc}
-                    readOnly={Boolean(session.readOnly)}
-                    lineNumbers
-                    wordWrap={wordWrap}
-                    fontSize={fontSize}
-                    decorations={outputDecorations}
-                    tabWidth={tabWidth}
-                    grammar={activeGrammar}
-                    ariaLabel="Merge output editor"
-                    testId="merge-output-editor"
-                    onChange={handleOutputDocChange}
-                    onSelectionChange={setOutputSelection}
-                    onUndoRequest={handleMergeUndo}
-                    onRedoRequest={handleMergeRedo}
-                    onSaveShortcut={() => void handleSave()}
-                  />
-                </div>
-              </div>
-            </div>
+            <MergeWorkspace
+              result={baseResult}
+              rows={rows}
+              maxPaneChars={mergeBundle?.maxPaneChars ?? 0}
+              queueItems={queueItems}
+              counters={counters}
+              cursor={cursor}
+              activeReview={activeReview}
+              filter={reviewState.filter}
+              searchQuery={reviewState.searchQuery}
+              selectedIndices={reviewState.selectedIndices}
+              showQueue={showQueue}
+              queueDock={queueDock}
+              layoutPreset={reviewState.layoutPreset}
+              showBase={showBase}
+              wordWrap={wordWrap}
+              fontSize={fontSize}
+              lineHeight={lineHeight}
+              activeRow={activeRow}
+              readOnly={Boolean(session.readOnly)}
+              dirty={dirty}
+              forceMarkers={forceMarkers}
+              staleInputs={staleInputs}
+              hasRestartBackup={restartBackup !== null}
+              outputDoc={outputDoc}
+              outputDocKey={outputDocKey}
+              outputLineCount={outputLineCount}
+              outputDecorations={outputDecorations}
+              tabWidth={tabWidth}
+              activeGrammar={activeGrammar}
+              virtualRef={virtualRef}
+              outputEditorRef={outputEditorRef}
+              renderMergeRow={renderMergeRow}
+              onActiveRowChange={handleSelectRow}
+              onApproximateChange={setLayoutApproximate}
+              onFilterChange={(f: QueueFilter) =>
+                setReviewState((prev) => (prev ? { ...prev, filter: f } : prev))
+              }
+              onSearchChange={(q) =>
+                setReviewState((prev) => (prev ? { ...prev, searchQuery: q } : prev))
+              }
+              onSelectSegment={(segIdx, focusTarget) => scrollToSegment(segIdx, Boolean(focusTarget && reviewState.layoutPreset === "focus-output"))}
+              onToggleMultiSelect={handleToggleMultiSelect}
+              onClearSelection={() =>
+                setReviewState((prev) => (prev ? { ...prev, selectedIndices: [] } : prev))
+              }
+              onToggleReviewed={handleToggleReviewed}
+              onQuickResolve={handleResolveResolution}
+              onResolveChoice={handleResolveChoice}
+              onEditSegmentOutput={(segIdx) => scrollToSegment(segIdx, true)}
+              onResetSegment={handleResetSegment}
+              onNoteChange={handleNoteChange}
+              onPrevInFilter={() => goToSegmentMode("prev", "filtered")}
+              onNextInFilter={() => goToSegmentMode("next", "filtered")}
+              onRequestBulkResolve={handleRequestBulkResolve}
+              onBulkMarkReviewed={handleBulkMarkReviewed}
+              onRequestResetAll={handleRequestResetAll}
+              onToggleQueueDock={() => setQueueDock((d) => (d === "left" ? "right" : "left"))}
+              onCloseQueue={() => setShowQueue(false)}
+              onReloadStale={() => void handleRefresh()}
+              onRestoreRestartBackup={handleRestoreRestartBackup}
+              onOutputChange={handleOutputDocChange}
+              onOutputSelectionChange={setOutputSelection}
+              onOutputUndo={handleMergeUndo}
+              onOutputRedo={handleMergeRedo}
+              onSaveShortcut={() => void handleSave()}
+            />
           )}
         </div>
       </div>
+
+      {/* Modals */}
+      {pendingBulk && pendingBulkPlan && (
+        <BulkResolveConfirmDialog
+          scopeLabel={pendingBulk.scopeLabel}
+          resolution={pendingBulk.resolution}
+          plan={pendingBulkPlan}
+          onConfirm={handleConfirmBulkResolve}
+          onCancel={() => setPendingBulk(null)}
+        />
+      )}
+
+      {saveDialogMode && baseResult && (
+        <SaveMergeDialog
+          initialMode={saveDialogMode}
+          targetName={rightPath ? displayName(rightPath) : "merged.txt"}
+          targetWritable={targetWritable}
+          readOnlySession={Boolean(session.readOnly)}
+          unresolvedCount={counters.unresolvedCount}
+          outputEmpty={outputDoc.length === 0}
+          targetHadContent={(fingerprints.right?.size ?? 1) > 0}
+          defaultEncoding={saveEncoding}
+          defaultLineEnding={saveLineEnding}
+          defaultBackupBeforeOverwrite={backupBeforeSave}
+          defaultLeftLabel={leftPath ? displayName(leftPath) : "LEFT"}
+          defaultBaseLabel={basePath ? displayName(basePath) : "BASE"}
+          defaultRightLabel={rightPath ? displayName(rightPath) : "RIGHT"}
+          lastSaveResult={lastSaveResult}
+          onExecuteSave={async (p) => {
+            setSaveEncoding(p.encoding);
+            setSaveLineEnding(p.lineEnding);
+            await executeSave(p);
+          }}
+          onDownloadBackup={lastSaveResult?.backupBytes ? handleDownloadBackupSnapshot : undefined}
+          onClose={() => setSaveDialogMode(null)}
+        />
+      )}
+
+      {reportDialogOpen && baseResult && reviewState && (
+        <MergeReportDialog
+          generateReport={handleGenerateReport}
+          onClose={() => setReportDialogOpen(false)}
+        />
+      )}
+
+      {restartDialogOpen && (
+        <RestartMergeDialog
+          manualCount={manualCounts.manualCount}
+          customCount={manualCounts.customCount}
+          onConfirm={() => void handleRestartMerge()}
+          onCancel={() => setRestartDialogOpen(false)}
+        />
+      )}
     </ComparisonShell>
   );
 }

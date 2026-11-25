@@ -23,6 +23,7 @@ export {
   type MergeRow,
   type MergeRowKind,
   type MergeRowsBundle,
+  type ProjectMergeRowsOptions,
   type ProjectedCollapsedRow,
   type ProjectedLineRow,
   type ProjectedMergeRowsBundle,
