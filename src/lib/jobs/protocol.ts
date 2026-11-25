@@ -14,6 +14,7 @@ import type {
   SearchSelections,
 } from "@/lib/search/types";
 import type { HexDiffOptions, HexDiffResult } from "@/lib/hex/types";
+import type { PictureDiffPayload, PictureDiffResult } from "@/lib/picture/types";
 
 /**
  * Memory warning threshold for single-file transfer to workers.
@@ -28,6 +29,7 @@ export type JobKind =
   | "folder-scan"
   | "search"
   | "hex-diff"
+  | "picture-diff"
   | "table-diff"
   | "report";
 
@@ -127,6 +129,7 @@ export interface JobPayloadMap {
   "folder-scan": FolderScanPayload;
   search: SearchJobPayload;
   "hex-diff": HexDiffPayload;
+  "picture-diff": PictureDiffPayload;
   "table-diff": PlaceholderPayload;
   report: PlaceholderPayload;
 }
@@ -137,6 +140,7 @@ export interface JobResultMap {
   "folder-scan": FolderCompareResult;
   search: SearchResult;
   "hex-diff": HexDiffResult;
+  "picture-diff": PictureDiffResult;
   "table-diff": unknown;
   report: unknown;
 }
@@ -309,6 +313,10 @@ export function collectTransferables(request: JobRequest): Transferable[] {
     const p = request.payload as HexDiffPayload;
     add(p.leftBuffer);
     add(p.rightBuffer);
+  } else if (request.kind === "picture-diff") {
+    const p = request.payload as PictureDiffPayload;
+    add(p.left.buffer);
+    add(p.right.buffer);
   }
   return out;
 }
