@@ -2,7 +2,11 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, session, shell } from "electron";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { createDesktopFsHandler } from "./fsIpc.mjs";
+import {
+  assertAuthorizedIpcSender,
+  createAppUrlMatcher,
+  createDesktopFsHandler,
+} from "./fsIpc.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -53,19 +57,11 @@ function sendMenuAction(action) {
 
 /**
  * True when `url` is the app itself — same dev-server origin, or our own index.html.
- * @param {string} url
  */
-function isAppUrl(url) {
-  try {
-    const u = new URL(url);
-    if (DEV_SERVER_URL) return u.origin === new URL(DEV_SERVER_URL).origin;
-    u.hash = "";
-    u.search = "";
-    return u.href === INDEX_URL;
-  } catch {
-    return false;
-  }
-}
+const isAppUrl = createAppUrlMatcher({
+  devServerUrl: DEV_SERVER_URL,
+  indexUrl: INDEX_URL,
+});
 
 /** @param {string} url */
 function openExternalSafely(url) {
@@ -82,7 +78,8 @@ let mainWindow = null;
 const desktopFs = createDesktopFsHandler();
 
 function registerFsIpc() {
-  ipcMain.handle("bc:fs:pickFile", async (_event, opts) => {
+  ipcMain.handle("bc:fs:pickFile", async (event, opts) => {
+    assertAuthorizedIpcSender(event, isAppUrl);
     const title = typeof opts?.title === "string" ? opts.title : "Select file";
     const res = mainWindow
       ? await dialog.showOpenDialog(mainWindow, { title, properties: ["openFile"] })
@@ -91,7 +88,8 @@ function registerFsIpc() {
     return desktopFs.registerRoot(res.filePaths[0], "file");
   });
 
-  ipcMain.handle("bc:fs:pickFolder", async (_event, opts) => {
+  ipcMain.handle("bc:fs:pickFolder", async (event, opts) => {
+    assertAuthorizedIpcSender(event, isAppUrl);
     const title = typeof opts?.title === "string" ? opts.title : "Select folder";
     const res = mainWindow
       ? await dialog.showOpenDialog(mainWindow, { title, properties: ["openDirectory"] })
@@ -100,7 +98,8 @@ function registerFsIpc() {
     return desktopFs.registerRoot(res.filePaths[0], "dir");
   });
 
-  ipcMain.handle("bc:fs:request", async (_event, req) => {
+  ipcMain.handle("bc:fs:request", async (event, req) => {
+    assertAuthorizedIpcSender(event, isAppUrl);
     return desktopFs.handleRequest(req);
   });
 }

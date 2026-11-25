@@ -146,6 +146,46 @@ export async function writePath(
 }
 
 /**
+ * Resolve any provider `FsPath` to a `Blob` (zero-copy `File` for browser,
+ * input, and legacy `mem://` providers; streamed bytes for others).
+ */
+export async function resolvePathToBlob(
+  path: FsPath,
+  opts?: { signal?: AbortSignal },
+  registry: ProviderRegistry = fsRegistry
+): Promise<{ blob: Blob; name: string; size: number; mtimeMs: number }> {
+  const { provider, path: canonical } = registry.resolve(path);
+  if (
+    provider instanceof BrowserFsProvider ||
+    provider instanceof InputSnapshotProvider ||
+    provider instanceof MemCompatProvider
+  ) {
+    const file = await provider.getFileBlob(canonical, opts?.signal);
+    return {
+      blob: file,
+      name: file.name,
+      size: file.size,
+      mtimeMs: file.lastModified ?? 0,
+    };
+  }
+  const st = await provider.stat(canonical, { followSymlinks: true, signal: opts?.signal });
+  if (st.kind === "dir") {
+    throw new Error(`"${st.name}" is a folder, not a file`);
+  }
+  const bytes = await readStreamBytes(await provider.read(canonical, { signal: opts?.signal }), {
+    signal: opts?.signal,
+  });
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return {
+    blob: new Blob([copy]),
+    name: st.name,
+    size: st.size,
+    mtimeMs: st.mtimeMs,
+  };
+}
+
+/**
  * Synchronous capability + root writability check for UI enablement
  * (e.g. `canWrite()` in Folder Compare).
  */

@@ -1,5 +1,21 @@
 export const MAX_IPC_CHUNK_BYTES: number;
 
+export function createAppUrlMatcher(opts: {
+  devServerUrl?: string;
+  indexUrl: string;
+}): (url: string) => boolean;
+
+export function assertAuthorizedIpcSender(
+  event:
+    | {
+        sender?: { mainFrame?: unknown };
+        senderFrame?: { url?: string; parent?: unknown } | null;
+      }
+    | null
+    | undefined,
+  isAppUrl: (url: string) => boolean
+): void;
+
 export interface DesktopFsHandler {
   registerRoot(
     absPath: string,

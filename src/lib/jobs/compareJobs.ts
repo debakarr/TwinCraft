@@ -28,6 +28,7 @@ import {
   FsError,
   fsRegistry,
   readStreamBytes,
+  resolvePathToBlob,
   readStreamText,
   streamsEqual,
   type FileSystemProvider,
@@ -949,25 +950,27 @@ export function startHexDiffJob(input: HexDiffJobInput): JobHandle<HexDiffResult
     await Promise.resolve();
     if (cancelled) throw new CancelledError(jobId);
 
-    const leftFile = input.leftKey ? getStoredFile(input.leftKey) : undefined;
-    const rightFile = input.rightKey ? getStoredFile(input.rightKey) : undefined;
-    if (input.leftKey && !leftFile) {
-      throw new Error("Left file is not loaded in this session. Use Browse to pick it again.");
-    }
-    if (input.rightKey && !rightFile) {
-      throw new Error("Right file is not loaded in this session. Use Browse to pick it again.");
-    }
+    const resolveKey = async (key: string | undefined, side: "Left" | "Right") => {
+      if (!key) return undefined;
+      try {
+        return await resolvePathToBlob(key);
+      } catch {
+        throw new Error(`${side} file is not loaded in this session. Use Browse to pick it again.`);
+      }
+    };
+    const leftFile = await resolveKey(input.leftKey, "Left");
+    const rightFile = await resolveKey(input.rightKey, "Right");
 
-    const leftBlob = input.leftBlob ?? leftFile;
-    const rightBlob = input.rightBlob ?? rightFile;
+    const leftBlob = input.leftBlob ?? leftFile?.blob;
+    const rightBlob = input.rightBlob ?? rightFile?.blob;
 
     const leftSig = leftFile
-      ? `${input.leftKey}:${leftFile.size}:${leftFile.lastModified}`
+      ? `${input.leftKey}:${leftFile.size}:${leftFile.mtimeMs}`
       : leftBlob
         ? `blob:${leftBlob.size}`
         : "empty";
     const rightSig = rightFile
-      ? `${input.rightKey}:${rightFile.size}:${rightFile.lastModified}`
+      ? `${input.rightKey}:${rightFile.size}:${rightFile.mtimeMs}`
       : rightBlob
         ? `blob:${rightBlob.size}`
         : "empty";

@@ -230,6 +230,20 @@ export class MemCompatProvider implements FileSystemProvider {
     return out;
   }
 
+  /** Zero-copy File access for Blob-backed consumers (e.g. HexCompareView). */
+  async getFileBlob(path: FsPath, signal?: AbortSignal): Promise<File> {
+    checkAborted(signal, path);
+    const { rootKey, relParts } = splitMemPath(path);
+    const entry = getMemEntryOrThrow(rootKey, path);
+    if (entry.kind === "file") {
+      if (relParts.length > 0) throw new FsError("ENOTDIR", `Not a directory: "${path}".`, { path });
+      return entry.file;
+    }
+    const f = entry.files.get(relParts.join("/"));
+    if (!f) throw new FsError("ENOENT", `File not found: "${path}".`, { path });
+    return f;
+  }
+
   async read(path: FsPath, opts?: ReadOptions): Promise<ReadableStream<Uint8Array>> {
     checkAborted(opts?.signal, path);
     const { rootKey, relParts } = splitMemPath(path);

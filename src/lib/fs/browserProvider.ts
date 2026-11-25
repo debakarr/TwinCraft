@@ -733,6 +733,28 @@ export class BrowserFsProvider implements FileSystemProvider {
     return entries;
   }
 
+  /** Zero-copy File access for Blob-backed consumers (e.g. HexCompareView). */
+  async getFileBlob(path: FsPath, signal?: AbortSignal): Promise<File> {
+    checkAborted(signal, path);
+    const { rootId, relParts } = this.parseTarget(path);
+    const root = this.getRootOrThrow(rootId, path);
+    if (root.kind === "file" && !root.fileHandle) {
+      if (relParts.length > 0) throw new FsError("ENOTDIR", `Not a directory: "${path}".`, { path });
+      if (!root.fallbackFile) throw new FsError("ENOENT", `File not found: "${path}".`, { path });
+      return root.fallbackFile;
+    }
+    if (root.kind === "dir" && !root.dirHandle) {
+      const f = root.fallbackFiles?.get(relParts.join("/"));
+      if (!f) throw new FsError("ENOENT", `File not found: "${path}".`, { path });
+      return f;
+    }
+    const handle = await this.resolveHandle(root, relParts, path);
+    if (handle.kind === "directory") {
+      throw new FsError("EISDIR", `Cannot read directory as file: "${path}".`, { path });
+    }
+    return (handle as FileSystemFileHandle).getFile();
+  }
+
   async read(path: FsPath, opts?: ReadOptions): Promise<ReadableStream<Uint8Array>> {
     checkAborted(opts?.signal, path);
     const { rootId, relParts } = this.parseTarget(path);
@@ -807,7 +829,9 @@ export class BrowserFsProvider implements FileSystemProvider {
         if (existing?.kind === "directory") {
           throw new FsError("EISDIR", `Cannot write to directory "${path}".`, { path });
         }
-        fileHandle = await parent.getFileHandle(name, { create: true });
+        fileHandle = existing
+          ? (existing as FileSystemFileHandle)
+          : await parent.getFileHandle(name, { create: true });
         if (!existing) {
           createdParent = parent;
           createdName = name;

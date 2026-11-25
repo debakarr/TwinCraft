@@ -353,6 +353,20 @@ export class InputSnapshotProvider implements FileSystemProvider {
     return entries;
   }
 
+  /** Zero-copy File access for Blob-backed consumers (e.g. HexCompareView). */
+  async getFileBlob(path: FsPath, signal?: AbortSignal): Promise<File> {
+    checkAborted(signal, path);
+    const { rootId, relParts } = this.parseTarget(path);
+    const root = this.getRootOrThrow(rootId, path);
+    if (root.kind === "file") {
+      if (relParts.length > 0) throw new FsError("ENOTDIR", `Not a directory: "${path}".`, { path });
+      return root.file!;
+    }
+    const f = root.files?.get(relParts.join("/"));
+    if (!f) throw new FsError("ENOENT", `File not found: "${path}".`, { path });
+    return f;
+  }
+
   async read(path: FsPath, opts?: ReadOptions): Promise<ReadableStream<Uint8Array>> {
     checkAborted(opts?.signal, path);
     const { rootId, relParts } = this.parseTarget(path);

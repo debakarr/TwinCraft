@@ -105,6 +105,60 @@ function statKind(st) {
 }
 
 /**
+ * Build a strict app-origin matcher matching either the development server
+ * origin (when `devServerUrl` is set) or the packaged `file://` `index.html`.
+ * @param {{ devServerUrl?: string; indexUrl: string }} opts
+ * @returns {(url: string) => boolean}
+ */
+export function createAppUrlMatcher(opts) {
+  let devOrigin = null;
+  if (opts.devServerUrl) {
+    try {
+      devOrigin = new URL(opts.devServerUrl).origin;
+    } catch {
+      devOrigin = null;
+    }
+  }
+  return function isAppUrl(url) {
+    if (typeof url !== "string" || url.length === 0) return false;
+    try {
+      const u = new URL(url);
+      if (devOrigin) return u.origin === devOrigin;
+      u.hash = "";
+      u.search = "";
+      return u.href === opts.indexUrl;
+    } catch {
+      return false;
+    }
+  };
+}
+
+/**
+ * Validate that an Electron `ipcMain.handle` event originates from the app's
+ * own main frame and an authorized app URL (`file://` bundle or dev server).
+ * Throws an `EACCES` error for subframes, missing frames, or untrusted origins.
+ *
+ * @param {{ sender?: { mainFrame?: unknown }; senderFrame?: { url?: string; parent?: unknown } | null } | null | undefined} event
+ * @param {(url: string) => boolean} isAppUrl
+ */
+export function assertAuthorizedIpcSender(event, isAppUrl) {
+  const frame = event?.senderFrame;
+  if (!frame || typeof frame.url !== "string") {
+    throw makeErrno("EACCES", "Unauthorized IPC sender: missing sender frame.");
+  }
+  const mainFrame = event?.sender?.mainFrame;
+  if (mainFrame !== undefined && frame !== mainFrame) {
+    throw makeErrno("EACCES", "Unauthorized IPC sender: subframes are not permitted.");
+  }
+  if (frame.parent !== undefined && frame.parent !== null) {
+    throw makeErrno("EACCES", "Unauthorized IPC sender: nested frames are not permitted.");
+  }
+  if (!isAppUrl(frame.url)) {
+    throw makeErrno("EACCES", "Unauthorized IPC sender: untrusted origin.");
+  }
+}
+
+/**
  * Create an isolated main-process desktop filesystem handler.
  * @param {{ maxChunkBytes?: number }} [options]
  */
