@@ -276,7 +276,7 @@ export const BUILTIN_FORMATS: readonly FileFormat[] = [
     id: "doc.xlsx",
     label: "Excel Workbook (XLSX)",
     masks: ["*.xlsx", "*.xlsm"],
-    view: "text",
+    view: "table",
     conversion: { kind: "builtin", id: "xlsx" },
     rules: {},
     priority: 10,

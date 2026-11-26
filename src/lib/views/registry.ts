@@ -166,10 +166,26 @@ function validateArchiveInputs(ctx: ViewResolveContext): ViewAcceptResult {
   return { ok: true };
 }
 
+function validateTableInputs(ctx: ViewResolveContext): ViewAcceptResult {
+  const base = validateFileOnly(ctx, "Table Compare");
+  if (!base.ok) return base;
+  const isXlsx =
+    Object.values(ctx.formats).some((f) => f?.id === "doc.xlsx" || f?.conversion?.id === "xlsx") ||
+    presentInputs(ctx).some((inp) => /\.xlsx?m?$/i.test(inp.displayName || inp.path));
+  if (!isXlsx && isBinaryContext(ctx)) {
+    return {
+      ok: false,
+      reason: "Table Compare cannot display binary content. Open in Hex Compare instead.",
+    };
+  }
+  return { ok: true };
+}
+
 const loadFolderView = () => import("@/views/FolderCompareView");
 const loadTextView = () => import("@/views/TextCompareView");
 const loadMergeView = () => import("@/views/TextMergeView");
 const loadHexView = () => import("@/views/HexCompareView");
+const loadTableView = () => import("@/views/TableCompareView");
 const loadPictureView = () => import("@/views/PictureCompareView");
 const loadPatchView = () => import("@/views/PatchView");
 const loadArchiveView = () => import("@/views/ArchiveCompareView");
@@ -244,7 +260,7 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
   {
     kind: "table",
     label: "Table Compare",
-    description: "Compare CSV and TSV tabular data",
+    description: "Compare CSV, TSV, and XLSX tabular data",
     icon: "Table",
     color: "text-bc-equal",
     showOnHome: false,
@@ -253,9 +269,9 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
       { slot: "left", label: "Left", kind: "file", required: false },
       { slot: "right", label: "Right", kind: "file", required: false },
     ],
-    validate: (ctx) => validateFileOnly(ctx, "Table Compare", { rejectBinary: true }),
-    accepts: (ctx) => validateFileOnly(ctx, "Table Compare", { rejectBinary: true }).ok,
-    load: loadFormatPreviewView,
+    validate: validateTableInputs,
+    accepts: (ctx) => validateTableInputs(ctx).ok,
+    load: loadTableView,
   },
   {
     kind: "picture",
