@@ -1,8 +1,84 @@
 import {
   createSettingsRegistry,
+  SettingsValidationError,
+  validateKeybindingChord,
   type FontSettingValue,
   type SettingDefinition,
 } from "./schema";
+
+const SAFE_COMMAND_ID_RE = /^[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9_-]+)+$/;
+
+function validateKeybindingOverridesJson(raw: unknown): string {
+  if (typeof raw !== "string") {
+    throw new SettingsValidationError("settings.validation.expectedString", {
+      code: "type_mismatch",
+      settingId: "commands.keybindingOverrides",
+    });
+  }
+  const trimmed = raw.trim() || "{}";
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    throw new SettingsValidationError("settings.validation.invalidKeybinding", {
+      code: "invalid_keybinding",
+      settingId: "commands.keybindingOverrides",
+    });
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new SettingsValidationError("settings.validation.invalidKeybinding", {
+      code: "invalid_keybinding",
+      settingId: "commands.keybindingOverrides",
+    });
+  }
+  const clean: Record<string, string | null> = {};
+  for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+    if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
+    if (!SAFE_COMMAND_ID_RE.test(key)) {
+      throw new SettingsValidationError("settings.validation.invalidKeybinding", {
+        code: "invalid_keybinding",
+        settingId: "commands.keybindingOverrides",
+      });
+    }
+    if (value === null || value === "") {
+      clean[key] = null;
+    } else if (typeof value === "string" && validateKeybindingChord(value.trim())) {
+      clean[key] = value.trim();
+    } else {
+      throw new SettingsValidationError("settings.validation.invalidKeybinding", {
+        code: "invalid_keybinding",
+        settingId: "commands.keybindingOverrides",
+      });
+    }
+  }
+  return JSON.stringify(clean);
+}
+
+function validateToolbarLayoutsJson(raw: unknown): string {
+  if (typeof raw !== "string") {
+    throw new SettingsValidationError("settings.validation.expectedString", {
+      code: "type_mismatch",
+      settingId: "commands.toolbarLayouts",
+    });
+  }
+  const trimmed = raw.trim() || "{}";
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    throw new SettingsValidationError("settings.validation.patternMismatch", {
+      code: "invalid_value",
+      settingId: "commands.toolbarLayouts",
+    });
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new SettingsValidationError("settings.validation.patternMismatch", {
+      code: "invalid_value",
+      settingId: "commands.toolbarLayouts",
+    });
+  }
+  return JSON.stringify(parsed);
+}
 
 export type AppThemeSetting = "system" | "light" | "dark" | "high-contrast";
 export type DensitySetting = "compact" | "comfortable" | "spacious";
@@ -892,6 +968,17 @@ export const BUILTIN_SETTINGS: readonly SettingDefinition[] = [
     exportGroup: "commands",
   },
   {
+    id: "commands.shortcutCommandPalette",
+    category: "commands",
+    subsectionKey: "settings.subsection.commands.shortcuts",
+    labelKey: "settings.item.commands.shortcutCommandPalette.label",
+    descriptionKey: "settings.item.commands.shortcutCommandPalette.description",
+    kind: "keybinding",
+    scope: "global",
+    defaultValue: "Mod+Shift+P",
+    exportGroup: "commands",
+  },
+  {
     id: "commands.shortcutOpenSettings",
     category: "commands",
     subsectionKey: "settings.subsection.commands.shortcuts",
@@ -945,6 +1032,34 @@ export const BUILTIN_SETTINGS: readonly SettingDefinition[] = [
     scope: "global",
     defaultValue: "Alt+ArrowUp",
     exportGroup: "commands",
+  },
+  {
+    id: "commands.keybindingOverrides",
+    category: "commands",
+    subsectionKey: "settings.subsection.commands.shortcuts",
+    labelKey: "settings.item.commands.keybindingOverrides.label",
+    descriptionKey: "settings.item.commands.keybindingOverrides.description",
+    kind: "string",
+    scope: "global",
+    defaultValue: "{}",
+    constraints: { maxLength: 16384 },
+    advanced: true,
+    exportGroup: "commands",
+    validate: validateKeybindingOverridesJson,
+  },
+  {
+    id: "commands.toolbarLayouts",
+    category: "commands",
+    subsectionKey: "settings.subsection.commands.toolbar",
+    labelKey: "settings.item.commands.toolbarLayouts.label",
+    descriptionKey: "settings.item.commands.toolbarLayouts.description",
+    kind: "string",
+    scope: "global",
+    defaultValue: "{}",
+    constraints: { maxLength: 16384 },
+    advanced: true,
+    exportGroup: "commands",
+    validate: validateToolbarLayoutsJson,
   },
 
   // ---- Open With ----
