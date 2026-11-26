@@ -17,6 +17,9 @@ import {
   FolderVirtualTree,
   type FolderVirtualTreeHandle,
 } from "@/components/folder/FolderVirtualTree";
+import { CaptureSnapshotModal } from "@/components/snapshot/CaptureSnapshotModal";
+import { CompareSnapshotModal } from "@/components/snapshot/CompareSnapshotModal";
+import { isSnapshotPath, snapshotFsProvider, type SnapshotHeader } from "@/lib/snapshot";
 import { RestoreBanner } from "@/components/RestoreBanner";
 import {
   copyToSide,
@@ -131,6 +134,8 @@ import {
   BookOpen,
   ScrollText,
   FilterX,
+  Camera,
+  ShieldCheck,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -198,6 +203,12 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   const [showLegendModal, setShowLegendModal] = useState(false);
   const [statusFilter, setStatusFilter] = useState<EntryStatus | null>(null);
   const [reviewed, setReviewed] = useState<Set<string>>(() => new Set());
+  const [showCaptureSnapshot, setShowCaptureSnapshot] = useState(false);
+  const [showVerifySnapshot, setShowVerifySnapshot] = useState(false);
+  const [snapshotHeaders, setSnapshotHeaders] = useState<{
+    left?: SnapshotHeader;
+    right?: SnapshotHeader;
+  }>({});
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const watchTrackerRef = useRef<FolderWatchTracker | null>(null);
 
@@ -365,6 +376,26 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   );
   const setArchiveOpenBehavior = useAppStore((s) => s.setArchiveOpenBehavior);
   const hasArchiveSide = isArchivePath(leftPath) || isArchivePath(rightPath);
+  const leftIsSnapshot = isSnapshotPath(leftPath);
+  const rightIsSnapshot = isSnapshotPath(rightPath);
+  const hasSnapshotSide = leftIsSnapshot || rightIsSnapshot;
+
+  useEffect(() => {
+    let active = true;
+    const initialLeft = leftIsSnapshot ? snapshotFsProvider.getCachedHeader(leftPath) : undefined;
+    const initialRight = rightIsSnapshot ? snapshotFsProvider.getCachedHeader(rightPath) : undefined;
+    setSnapshotHeaders({ left: initialLeft, right: initialRight });
+    if (!leftIsSnapshot && !rightIsSnapshot) return;
+    void Promise.all([
+      leftIsSnapshot ? snapshotFsProvider.getHeader(leftPath).catch(() => undefined) : Promise.resolve(undefined),
+      rightIsSnapshot ? snapshotFsProvider.getHeader(rightPath).catch(() => undefined) : Promise.resolve(undefined),
+    ]).then(([lh, rh]) => {
+      if (active) setSnapshotHeaders({ left: lh, right: rh });
+    });
+    return () => {
+      active = false;
+    };
+  }, [leftPath, rightPath, leftIsSnapshot, rightIsSnapshot]);
 
   const updateOptions = useCallback(
     (fn: (o: FolderCompareOptions) => FolderCompareOptions) => {
@@ -592,8 +623,20 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       }
 
       try {
-        const primaryPath = leftFilePath ?? rightFilePath!;
-        const sample = await readEntrySample(primaryPath);
+        const readablePath =
+          leftFilePath && !isSnapshotPath(leftFilePath)
+            ? leftFilePath
+            : rightFilePath && !isSnapshotPath(rightFilePath)
+              ? rightFilePath
+              : undefined;
+        let sample: Uint8Array = new Uint8Array(0);
+        if (readablePath) {
+          try {
+            sample = await readEntrySample(readablePath);
+          } catch {
+            sample = new Uint8Array(0);
+          }
+        }
         const format = resolveFormat({ path: entry.name, sample });
         const inputs: Partial<Record<InputSlot, SessionInput>> = {};
         if (leftFilePath) inputs.left = makeSessionInput("left", leftFilePath, entry.name, "file");
@@ -1609,6 +1652,43 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
               <FilterX size={12} /> {getStatusDefinition(statusFilter).label}
             </button>
           )}
+          {!hasSnapshotSide && (leftPath || rightPath) && (
+            <>
+              <ToolSeparator />
+              <ToolButton
+                title="Capture a read-only folder snapshot"
+                onClick={() => setShowCaptureSnapshot(true)}
+                disabled={loading}
+              >
+                <Camera size={14} /> Snapshot
+              </ToolButton>
+            </>
+          )}
+          {hasSnapshotSide && (
+            <>
+              <ToolSeparator />
+              <span
+                data-testid="folder-snapshot-badge"
+                className="inline-flex items-center gap-1 rounded border border-bc-blue/30 bg-bc-blue/10 px-2 py-0.5 text-xs font-medium text-bc-blue"
+                title={
+                  snapshotHeaders.left?.createdAt || snapshotHeaders.right?.createdAt
+                    ? `Snapshot captured ${formatTimestamp(Date.parse(snapshotHeaders.left?.createdAt ?? snapshotHeaders.right?.createdAt ?? "") || 0)} (read-only)`
+                    : "Snapshot side is read-only"
+                }
+              >
+                <Lock size={12} /> Snapshot
+              </span>
+              {leftIsSnapshot !== rightIsSnapshot && leftPath && rightPath && (
+                <ToolButton
+                  title="Verify live folder against snapshot"
+                  onClick={() => setShowVerifySnapshot(true)}
+                  disabled={loading}
+                >
+                  <ShieldCheck size={14} /> Verify
+                </ToolButton>
+              )}
+            </>
+          )}
           {hasArchiveSide && (
             <>
               <ToolSeparator />
@@ -1661,7 +1741,11 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             </span>
           )}
           {!writable && result && (
-            <span className="italic">read-only — pick folders via Browse in a Chromium browser to enable copying</span>
+            <span className="italic">
+              {hasSnapshotSide
+                ? "Snapshot side is read-only — copy and sync writes are disabled"
+                : "read-only — pick folders via Browse in a Chromium browser to enable copying"}
+            </span>
           )}
           {statusMsg && <span className="text-bc-equal">{statusMsg}</span>}
           {error && <span className="text-bc-diff">Error: {error}</span>}
@@ -1808,6 +1892,18 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           isOverUnder={isFolderOverUnder}
           splitRatio={folderSplitRatio}
           layoutPreset={folderEffectivePreset.preset}
+          snapshotCaptureTime={
+            hasSnapshotSide
+              ? {
+                  left: leftIsSnapshot
+                    ? (snapshotHeaders.left ? Date.parse(snapshotHeaders.left.createdAt) || null : null)
+                    : undefined,
+                  right: rightIsSnapshot
+                    ? (snapshotHeaders.right ? Date.parse(snapshotHeaders.right.createdAt) || null : null)
+                    : undefined,
+                }
+              : undefined
+          }
           onSelect={setSelected}
           onToggleExpand={toggleExpand}
           onOpen={(entry) => void handleOpenInDiff(entry)}
@@ -2176,6 +2272,20 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           activeStatusFilter={statusFilter}
           onSelectStatusFilter={(next) => setStatusFilter(next)}
           onClose={() => setShowLegendModal(false)}
+        />
+      )}
+      {showCaptureSnapshot && (
+        <CaptureSnapshotModal
+          initialRoot={!leftIsSnapshot ? leftPath : rightPath}
+          onClose={() => setShowCaptureSnapshot(false)}
+        />
+      )}
+      {showVerifySnapshot && hasSnapshotSide && (
+        <CompareSnapshotModal
+          initialSnapshotPath={leftIsSnapshot ? leftPath : rightPath}
+          initialLivePath={leftIsSnapshot ? rightPath : leftPath}
+          autoVerify
+          onClose={() => setShowVerifySnapshot(false)}
         />
       )}
       {confirmDelete && (
