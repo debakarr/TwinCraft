@@ -40,6 +40,7 @@ import {
   type SettingsCategoryId,
 } from "@/lib/settings";
 import { activeSessionOf, useAppStore } from "@/stores/appStore";
+import { useLauncherStore } from "@/stores/launcherStore";
 import { resetAllLayouts } from "@/stores/layoutStore";
 import { useSettingsStore, type SettingsUpdateEntry } from "@/stores/settingsStore";
 import type { ViewKind } from "@/lib/views";
@@ -990,6 +991,20 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                     {t("settings.ui.resetView", "Reset {view} defaults", { view: activeView })}
                   </button>
                 )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="settings-clear-recent-paths-item"
+                  onClick={() => {
+                    setResetMenuOpen(false);
+                    useLauncherStore.getState().clearRecentPaths();
+                    setCopiedNotice("Cleared recent comparison paths.");
+                    setTimeout(() => setCopiedNotice(null), 2000);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-bc-text hover:bg-bc-bg"
+                >
+                  Clear recent paths
+                </button>
                 <button
                   type="button"
                   role="menuitem"

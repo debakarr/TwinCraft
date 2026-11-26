@@ -14,14 +14,16 @@ import {
   createSession,
   getView,
   listViews,
-  makeSessionInput,
-  ViewResolutionError,
   type InputSlot,
   type SessionInput,
   type ViewKind,
 } from "@/lib/views";
 import {
-  deriveSessionName,
+  modeToDefaultView,
+  viewToCompareMode,
+  type CompareSlot,
+} from "@/lib/compare";
+import {
   searchSessions,
   sessionInputsAlive,
   type SessionRecord,
@@ -31,9 +33,9 @@ import {
   readSystemClipboardText,
   setClipboardText,
 } from "@/lib/search";
+import { CompareDialog } from "@/components/compare";
 import { ClipboardCompareModal } from "@/components/search";
 import { ViewIcon, viewTileBg } from "@/components/ViewIcon";
-import { PathPicker } from "@/components/PathPicker";
 import { TabBar } from "@/components/TabBar";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { VirtualSessionList } from "@/components/VirtualSessionList";
@@ -41,7 +43,9 @@ import { isMac } from "@/lib/platform";
 import {
   Star,
   Clock,
-  ArrowRight,
+  FilePlus2,
+  Pin,
+  Play,
   Search,
   Command,
   FolderKanban,
@@ -50,6 +54,7 @@ import {
   ClipboardPaste,
   Settings,
 } from "lucide-react";
+import { useLauncherStore } from "@/stores/launcherStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { clsx } from "clsx";
 
@@ -58,7 +63,6 @@ export function Home() {
   const tabs = useAppStore((s) => s.tabs);
   const openTab = useAppStore((s) => s.openTab);
   const openSavedSession = useAppStore((s) => s.openSavedSession);
-  const createSessionRecord = useAppStore((s) => s.createSessionRecord);
   const removeSession = useAppStore((s) => s.removeSession);
   const setActiveModal = useAppStore((s) => s.setActiveModal);
 
@@ -66,8 +70,7 @@ export function Home() {
   const defaultKind: ViewKind = homeViews[0]?.kind ?? "folder";
 
   const [selectedView, setSelectedView] = useState<ViewKind>(defaultKind);
-  const [slotValues, setSlotValues] = useState<Partial<Record<InputSlot, string>>>({});
-  const [error, setError] = useState<string | null>(null);
+  const [slotValues, setSlotValues] = useState<Partial<Record<CompareSlot, string>>>({});
   const [sessionQuery, setSessionQuery] = useState("");
   const [clipboardFallbackMsg, setClipboardFallbackMsg] = useState<string | null>(null);
   const homeRootRef = useRef<HTMLDivElement>(null);
@@ -98,7 +101,6 @@ export function Home() {
   );
 
   const handleCompareWithClipboard = useCallback(async () => {
-    setError(null);
     const res = await readSystemClipboardText();
     if (res.ok) {
       openClipboardComparison(res.text);
@@ -121,41 +123,6 @@ export function Home() {
     [homeViews, selectedView]
   );
 
-  const setSlot = (slot: InputSlot, value: string) => {
-    setError(null);
-    setSlotValues((prev) => ({ ...prev, [slot]: value }));
-  };
-
-  const hasAnyInput = selectedDef
-    ? selectedDef.inputs.some((spec) => Boolean(slotValues[spec.slot]?.trim()))
-    : false;
-
-  const handleOpen = () => {
-    if (!selectedDef || !hasAnyInput) return;
-    setError(null);
-
-    const inputs: Partial<Record<InputSlot, SessionInput>> = {};
-    for (const spec of selectedDef.inputs) {
-      const raw = slotValues[spec.slot]?.trim();
-      if (!raw) continue;
-      const kind = spec.kind === "either" ? undefined : spec.kind;
-      inputs[spec.slot] = makeSessionInput(spec.slot, raw, undefined, kind);
-    }
-
-    try {
-      const descriptor = createSession(inputs, { view: selectedDef.kind });
-      const name = deriveSessionName(descriptor);
-      const record = createSessionRecord(descriptor, { name });
-      openTab(descriptor, { sessionId: record.id, title: record.name });
-    } catch (e) {
-      if (e instanceof ViewResolutionError) {
-        setError(e.message);
-      } else {
-        setError(e instanceof Error ? e.message : String(e));
-      }
-    }
-  };
-
   const handleOpenSaved = (s: SessionRecord) => {
     openSavedSession(s.id);
   };
@@ -164,7 +131,16 @@ export function Home() {
     () => searchSessions(sessions, sessionQuery),
     [sessions, sessionQuery]
   );
+  const pinnedSessions = useMemo(() => {
+    const pinnedTabSessionIds = new Set(tabs.filter((t) => t.pinned).map((t) => t.sessionId));
+    return sessions.filter(
+      (s) =>
+        pinnedTabSessionIds.has(s.id) ||
+        s.tags.some((tag) => tag.toLowerCase() === "pinned")
+    );
+  }, [sessions, tabs]);
   const recentSessions = useMemo(() => sessions.slice(0, 6), [sessions]);
+  const lastSession = recentSessions[0] ?? null;
 
   return (
     <div
@@ -193,6 +169,15 @@ export function Home() {
           </span>
         </div>
         <div className="app-no-drag flex items-center gap-1.5">
+          <button
+            type="button"
+            data-testid="home-new-compare-btn"
+            onClick={() => useLauncherStore.getState().openCompareDialog()}
+            title="New Comparison (Cmd/Ctrl+N)"
+            className="toolbar-btn flex items-center gap-1 rounded-md border border-bc-border px-2 py-1 text-xs font-medium text-bc-text hover:border-bc-blue"
+          >
+            <FilePlus2 size={14} /> Compare…
+          </button>
           {tabs.length === 0 && (
             <>
               <button
@@ -260,6 +245,24 @@ export function Home() {
             <p className="mt-1 text-sm text-bc-text-muted">
               Pick what you want to compare — folders, files, or a three-way merge.
             </p>
+            {lastSession && (
+              <div
+                data-testid="home-resume-last"
+                className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-bc-border bg-bc-panel/70 px-3 py-2 text-xs"
+              >
+                <span className="truncate text-bc-text-muted">
+                  Last comparison: <strong className="font-medium text-bc-text">{lastSession.name}</strong>
+                </span>
+                <button
+                  type="button"
+                  data-testid="home-resume-last-btn"
+                  onClick={() => handleOpenSaved(lastSession)}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-bc-blue/10 px-2.5 py-1 font-medium text-bc-blue hover:bg-bc-blue/20"
+                >
+                  <Play size={11} /> Resume
+                </button>
+              </div>
+            )}
           </div>
 
           <div
@@ -275,7 +278,6 @@ export function Home() {
                   key={v.kind}
                   onClick={() => {
                     setSelectedView(v.kind);
-                    setError(null);
                   }}
                   className={clsx(
                     "card-lift flex flex-col items-start gap-3 rounded-xl border p-4 text-left",
@@ -301,57 +303,28 @@ export function Home() {
             })}
           </div>
 
-          {/* Path inputs driven by view definition */}
+          {/* Embedded Quick Compare / Compare launcher driven by shared CompareRequest model */}
           {selectedDef && (
-            <div className="mt-5 max-w-2xl rounded-xl border border-bc-border bg-bc-panel/60 p-5 shadow-sm">
-              <div className="mb-4 flex items-center gap-2">
-                <div
-                  className={clsx(
-                    "flex h-7 w-7 items-center justify-center rounded-md",
-                    viewTileBg(selectedDef.color)
-                  )}
-                >
-                  <ViewIcon name={selectedDef.icon} size={15} />
-                </div>
-                <h3 className="text-sm font-semibold">{selectedDef.label}</h3>
-              </div>
-              <div className="space-y-2.5">
-                {selectedDef.inputs.map((spec) => (
-                  <PathPicker
-                    key={spec.slot}
-                    label={spec.label}
-                    value={slotValues[spec.slot] ?? ""}
-                    onChange={(v) => setSlot(spec.slot, v)}
-                    type={spec.kind === "folder" ? "folder" : "file"}
-                  />
-                ))}
-              </div>
-              {error && (
-                <p role="alert" className="mt-3 text-xs text-bc-diff">
-                  {error}
-                </p>
-              )}
-              <div className={clsx("mt-4 flex gap-2", isCompact && "flex-col")}>
-                <button
-                  onClick={handleOpen}
-                  disabled={!hasAnyInput}
-                  className="btn-primary flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white"
-                >
-                  Compare <ArrowRight size={16} />
-                </button>
-                {selectedDef.kind === "text" && (
+            <CompareDialog
+              variant="inline"
+              mode={viewToCompareMode(selectedDef.kind)}
+              onModeChange={(nextMode) => setSelectedView(modeToDefaultView(nextMode))}
+              inlineTitle={selectedDef.label}
+              onSlotValuesChange={setSlotValues}
+              extraActions={
+                selectedDef.kind === "text" ? (
                   <button
                     type="button"
                     data-testid="home-compare-clipboard-btn"
                     onClick={() => void handleCompareWithClipboard()}
                     title="Compare clipboard text with the selected file"
-                    className="toolbar-btn flex items-center justify-center gap-1.5 rounded-lg border border-bc-border px-3 py-2 text-sm font-medium text-bc-text hover:border-bc-blue"
+                    className="toolbar-btn flex items-center justify-center gap-1.5 rounded-lg border border-bc-border px-3 py-1.5 text-xs font-medium text-bc-text hover:border-bc-blue"
                   >
-                    <ClipboardPaste size={15} /> Compare with Clipboard
+                    <ClipboardPaste size={14} /> Compare with Clipboard
                   </button>
-                )}
-              </div>
-            </div>
+                ) : undefined
+              }
+            />
           )}
         </div>
 
@@ -431,6 +404,31 @@ export function Home() {
               />
             </div>
           </div>
+
+          {pinnedSessions.length > 0 && (
+            <div className="shrink-0" data-testid="home-pinned-sessions">
+              <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bc-text-muted">
+                <Pin size={12} /> Pinned
+              </h3>
+              <div className="space-y-1">
+                {pinnedSessions.map((s) => {
+                  const def = getView(s.descriptor.view, { includeDisabled: true });
+                  return (
+                    <div
+                      key={s.id}
+                      className="flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-bc-border hover:bg-bc-panel"
+                      onClick={() => handleOpenSaved(s)}
+                    >
+                      <div className={clsx("flex h-5 w-5 shrink-0 items-center justify-center rounded", viewTileBg(def?.color))}>
+                        <ViewIcon name={def?.icon ?? "FileText"} size={11} />
+                      </div>
+                      <span className="flex-1 truncate text-xs font-medium">{s.name}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="shrink-0">
             <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bc-text-muted">

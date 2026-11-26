@@ -25,10 +25,24 @@ import { TabBar } from "@/components/TabBar";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { isMac } from "@/lib/platform";
 import { useWorkerPoolStatus, type JobProgress } from "@/lib/jobs";
-import { Home as HomeIcon, RefreshCw, ArrowLeft, ArrowRight, Lock, Settings, TriangleAlert, X, Command } from "lucide-react";
+import {
+  Home as HomeIcon,
+  RefreshCw,
+  ArrowLeft,
+  ArrowRight,
+  ArrowLeftRight,
+  Command,
+  FilePlus2,
+  Info,
+  Lock,
+  Settings,
+  TriangleAlert,
+  X,
+} from "lucide-react";
 import { CommandMenuBar, CommandToolbar, useCommandHandlers } from "@/components/commands";
 import type { CommandView } from "@/lib/commands";
 import { executeAppCommand } from "@/stores/commandStore";
+import { useLauncherStore } from "@/stores/launcherStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -43,6 +57,8 @@ interface ComparisonShellProps {
   rightPath?: string;
   onLeftPathChange?: (v: string) => void;
   onRightPathChange?: (v: string) => void;
+  /** Optional custom swap-sides handler; defaults to swapping Left and Right pickers + active session inputs. */
+  onSwapSides?: () => void;
   onRefresh?: () => void;
   /** Optional custom command bar slot replacing the default top bar. */
   commandBar?: React.ReactNode;
@@ -87,6 +103,7 @@ export function ComparisonShell({
   rightPath,
   onLeftPathChange,
   onRightPathChange,
+  onSwapSides,
   onRefresh,
   commandBar,
   toolbar,
@@ -172,6 +189,55 @@ export function ComparisonShell({
     onResetLayout?.();
   }, [effectiveSessionId, effectiveView, onResetLayout, resetLayoutStore]);
 
+  const canSwapSides = Boolean(onSwapSides || (onLeftPathChange && onRightPathChange));
+  const [swapSpin, setSwapSpin] = useState(false);
+
+  const handleSwapSides = useCallback(() => {
+    if (!canSwapSides) return;
+    if (onSwapSides) {
+      onSwapSides();
+    } else if (onLeftPathChange && onRightPathChange) {
+      const prevLeft = leftPath ?? "";
+      const prevRight = rightPath ?? "";
+      if (!prevLeft && !prevRight) return;
+      const active = activeSessionOf(useAppStore.getState().navigation);
+      onLeftPathChange(prevRight);
+      onRightPathChange(prevLeft);
+      if (active) {
+        const nextInputs = { ...active.inputs };
+        if (active.inputs.right) {
+          nextInputs.left = { ...active.inputs.right, slot: "left" };
+        } else {
+          delete nextInputs.left;
+        }
+        if (active.inputs.left) {
+          nextInputs.right = { ...active.inputs.left, slot: "right" };
+        } else {
+          delete nextInputs.right;
+        }
+        useAppStore.getState().updateActiveSession({ inputs: nextInputs });
+      }
+    }
+    const reducedSetting = useSettingsStore.getState().get("appearance.reducedMotion");
+    const reduced =
+      reducedSetting === "on" ||
+      (reducedSetting === "system" &&
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    if (!reduced) {
+      setSwapSpin(true);
+      setTimeout(() => setSwapSpin(false), 180);
+    }
+  }, [canSwapSides, leftPath, onLeftPathChange, onRightPathChange, onSwapSides, rightPath]);
+
+  const handleOpenFileInfo = useCallback(() => {
+    const active = activeSessionOf(useAppStore.getState().navigation);
+    const l = leftPath || active?.inputs.left?.path || null;
+    const r = rightPath || active?.inputs.right?.path || null;
+    if (!l && !r) return;
+    useLauncherStore.getState().openFileInfo(l, r);
+  }, [leftPath, rightPath]);
+
   const canGoBack = navigation.index > 0;
   const canGoForward = navigation.index >= 0 && navigation.index < navigation.stack.length - 1;
   const mac = isMac();
@@ -214,6 +280,18 @@ export function ComparisonShell({
         e.preventDefault();
         toggleFocusMode(effectiveView);
       } else if (
+        e.altKey &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.shiftKey &&
+        e.key.toLowerCase() === "s" &&
+        canSwapSides &&
+        !e.defaultPrevented &&
+        !document.querySelector('[role="dialog"]')
+      ) {
+        e.preventDefault();
+        handleSwapSides();
+      } else if (
         e.key === "Escape" &&
         !e.defaultPrevented &&
         layout.focusMode &&
@@ -225,7 +303,7 @@ export function ComparisonShell({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [effectiveView, layout.focusMode, setFocusMode, toggleFocusMode]);
+  }, [canSwapSides, effectiveView, handleSwapSides, layout.focusMode, setFocusMode, toggleFocusMode]);
 
   const leftVisible = leftPanel
     ? leftPanel.open !== undefined
@@ -335,8 +413,26 @@ export function ComparisonShell({
                     type={pickerType}
                   />
                 )}
-                {centerActions && (
-                  <div className="flex shrink-0 items-center gap-0.5">{centerActions}</div>
+                {(canSwapSides || centerActions) && (
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    {canSwapSides && (
+                      <button
+                        type="button"
+                        data-testid="shell-swap-sides-btn"
+                        onClick={handleSwapSides}
+                        disabled={!leftPath && !rightPath}
+                        aria-label="Swap Left and Right sides"
+                        title="Swap Left and Right sides (Alt+S)"
+                        className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <ArrowLeftRight
+                          size={15}
+                          className={clsx(swapSpin && "transition-transform duration-150 rotate-180")}
+                        />
+                      </button>
+                    )}
+                    {centerActions}
+                  </div>
                 )}
                 {onRightPathChange && (
                   <PathPicker
@@ -365,6 +461,28 @@ export function ComparisonShell({
                     Stale
                   </span>
                 )}
+                {(leftPath || rightPath) && (
+                  <button
+                    type="button"
+                    data-testid="shell-file-info-btn"
+                    onClick={handleOpenFileInfo}
+                    aria-label="File Info"
+                    title="File Info (Cmd/Ctrl+I)"
+                    className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+                  >
+                    <Info size={16} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  data-testid="shell-new-compare-btn"
+                  onClick={() => useLauncherStore.getState().openCompareDialog()}
+                  aria-label="New Comparison"
+                  title="New Comparison (Cmd/Ctrl+N)"
+                  className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+                >
+                  <FilePlus2 size={16} />
+                </button>
                 {onRefresh && (
                   <button
                     onClick={onRefresh}
@@ -640,6 +758,18 @@ export function ComparisonShell({
               >
                 Stale (cancelled)
               </span>
+            )}
+            {(leftPath || rightPath) && (
+              <button
+                type="button"
+                data-testid="statusbar-file-info-btn"
+                onClick={handleOpenFileInfo}
+                title="File Info (Cmd/Ctrl+I)"
+                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-bc-text-muted hover:bg-bc-bg hover:text-bc-text"
+              >
+                <Info size={12} aria-hidden="true" />
+                <span>Info</span>
+              </button>
             )}
           </div>
         </div>

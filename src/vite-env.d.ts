@@ -9,7 +9,10 @@ type DesktopMenuAction =
   | "compare-clipboard"
   | "open-settings"
   | "toggle-focus-mode"
-  | "reset-layout";
+  | "reset-layout"
+  | "new-comparison"
+  | "compare-with"
+  | "file-info";
 
 interface DesktopBridge {
   platform: string;

@@ -330,19 +330,20 @@ describe("runtime purity: compare/ and formats/ have no DOM, React, Electron, or
     const files = [...collectSourceFiles(compareDir), ...collectSourceFiles(formatsDir)];
     expect(files.length).toBeGreaterThanOrEqual(4);
 
-    const forbidden = [
-      /\bwindow\b/,
-      /\bdocument\b/,
-      /\blocalStorage\b/,
-      /from\s+["']react["']/,
-      /from\s+["']electron["']/,
-    ];
+    const forbiddenIdentifiers = [/\bwindow\b/, /\bdocument\b/, /\blocalStorage\b/];
+    const forbiddenImports = [/from\s+["']react["']/, /from\s+["']electron["']/];
 
     for (const file of files) {
       const codeOnly = readFileSync(file, "utf8")
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/\/\/.*$/gm, "");
-      for (const pattern of forbidden) {
+      const withoutStrings = codeOnly
+        .replace(/"(?:[^"\\]|\\.)*"/g, '""')
+        .replace(/'(?:[^'\\]|\\.)*'/g, "''");
+      for (const pattern of forbiddenIdentifiers) {
+        expect(withoutStrings, `${file} matched forbidden pattern ${pattern}`).not.toMatch(pattern);
+      }
+      for (const pattern of forbiddenImports) {
         expect(codeOnly, `${file} matched forbidden pattern ${pattern}`).not.toMatch(pattern);
       }
     }

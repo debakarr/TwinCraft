@@ -215,6 +215,17 @@ export const DEFAULT_COMMAND_MESSAGES: Readonly<Record<string, string>> = {
   "commands.merge.editSegment.title": "Edit Active Merge Segment",
   "commands.merge.editSegment.description": "Focus the output editor for the current merge segment",
 
+  "commands.compare.new.title": "New Comparison…",
+  "commands.compare.new.description": "Open the Compare dialog for files, folders, or merge",
+  "commands.compare.files.title": "Compare Files…",
+  "commands.compare.files.description": "Open the Compare dialog in Files mode",
+  "commands.compare.folders.title": "Compare Folders…",
+  "commands.compare.folders.description": "Open the Compare dialog in Folders mode",
+  "commands.compare.merge.title": "New Merge…",
+  "commands.compare.merge.description": "Open the Compare dialog in three-way Merge mode",
+  "commands.fileInfo.inspect.title": "File Info…",
+  "commands.fileInfo.inspect.description": "Inspect read-only metadata and checksums for the active comparison",
+
   // Palette & UI strings
   "commands.palette.placeholder": "Type a command or search…",
   "commands.palette.empty": "No matching commands",
