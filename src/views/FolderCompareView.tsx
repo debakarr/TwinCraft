@@ -33,7 +33,7 @@ import {
   type SyncOutcome,
   type SyncPlan,
 } from "@/lib/api";
-import { formatBytes } from "@/lib/format";
+import { formatBytes, formatTimestamp } from "@/lib/format";
 import {
   aliveOrEmpty,
   deadDisplayNames,
