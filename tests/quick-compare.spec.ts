@@ -60,8 +60,22 @@ test.describe("Quick Compare, File Info, and Comparison Launcher (#39)", () => {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
 
+    // Command Palette (Mod+Shift+P) reaches Compare dialog
+    await page.keyboard.press("ControlOrMeta+Shift+P");
+    const paletteInput = page.getByTestId("command-palette-input");
+    await expect(paletteInput).toBeVisible();
+    await paletteInput.fill("Compare Folders");
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeVisible();
+    await expect(page.getByTestId("compare-dialog-mode-folders")).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+
     // Mod+N reopens dialog
-    await page.keyboard.press("Control+n");
+    await page.keyboard.press("ControlOrMeta+n");
     await expect(dialog).toBeVisible();
 
     // Merge mode blocks until base is chosen
@@ -96,7 +110,7 @@ test.describe("Quick Compare, File Info, and Comparison Launcher (#39)", () => {
     await expect(page.locator("input[value='alpha.ts']")).toBeVisible();
 
     // Open Compare dialog again from inside comparison via Mod+N -> Recent paths dropdown works via keyboard
-    await page.keyboard.press("Control+n");
+    await page.keyboard.press("ControlOrMeta+n");
     await expect(dialog).toBeVisible();
     await expect(page.getByTestId("compare-dialog-recent-btn-left")).toBeVisible();
     await page.getByTestId("compare-dialog-input-left").focus();
@@ -224,7 +238,7 @@ test.describe("Quick Compare, File Info, and Comparison Launcher (#39)", () => {
     await expect(infoDialog).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(infoDialog).toBeHidden();
-    await page.keyboard.press("Control+i");
+    await page.keyboard.press("ControlOrMeta+i");
     await expect(infoDialog).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(infoDialog).toBeHidden();

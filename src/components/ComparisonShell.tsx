@@ -303,22 +303,7 @@ export function ComparisonShell({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-<<<<<<< HEAD
-  }, [effectiveView, layout.focusMode, setFocusMode, toggleFocusMode]);
-=======
-  }, [
-    canGoBack,
-    canGoForward,
-    canSwapSides,
-    effectiveView,
-    handleBack,
-    handleForward,
-    handleSwapSides,
-    layout.focusMode,
-    setFocusMode,
-    toggleFocusMode,
-  ]);
->>>>>>> 19516e4 (feat(launcher): WIP quick compare dialog, file info inspector, and launcher API (#39))
+  }, [canSwapSides, effectiveView, handleSwapSides, layout.focusMode, setFocusMode, toggleFocusMode]);
 
   const leftVisible = leftPanel
     ? leftPanel.open !== undefined

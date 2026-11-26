@@ -1,6 +1,8 @@
 import { useEffect } from "react";
+import { asCommandId, commandRegistry } from "@/lib/commands";
 import { parseCompareDeepLink, pathToInputRef } from "@/lib/compare";
 import { activeSessionOf, useAppStore } from "@/stores/appStore";
+import { ensureAppCommandsWired } from "@/stores/commandStore";
 import { useLauncherStore } from "@/stores/launcherStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 
@@ -34,15 +36,99 @@ function openActiveSessionFileInfo(): void {
   useLauncherStore.getState().openFileInfo(left, right);
 }
 
+function registerLauncherCommands(): () => void {
+  ensureAppCommandsWired();
+  const disposers: Array<() => void> = [];
+  const registerIfMissing = (def: Parameters<typeof commandRegistry.register>[0]) => {
+    if (!commandRegistry.get(def.id)) {
+      disposers.push(commandRegistry.register(def));
+    }
+  };
+
+  registerIfMissing({
+    id: asCommandId("compare.new"),
+    titleKey: "commands.compare.new.title",
+    descriptionKey: "commands.compare.new.description",
+    category: "file",
+    icon: "FilePlus2",
+    keywords: ["new", "compare", "launcher", "dialog"],
+    defaultKeybindings: { default: ["Mod+N"] },
+    allowInTextInput: true,
+    menu: { menuId: "file", group: "0-new", order: 1 },
+    run: () => {
+      if (useSettingsStore.getState().dialogOpen) return;
+      useLauncherStore.getState().openCompareDialog();
+    },
+  });
+
+  registerIfMissing({
+    id: asCommandId("compare.files"),
+    titleKey: "commands.compare.files.title",
+    descriptionKey: "commands.compare.files.description",
+    category: "file",
+    icon: "FileText",
+    keywords: ["compare", "files", "diff"],
+    menu: { menuId: "file", group: "0-new", order: 2 },
+    run: () => useLauncherStore.getState().openCompareDialog({ mode: "files" }),
+  });
+
+  registerIfMissing({
+    id: asCommandId("compare.folders"),
+    titleKey: "commands.compare.folders.title",
+    descriptionKey: "commands.compare.folders.description",
+    category: "file",
+    icon: "FolderOpen",
+    keywords: ["compare", "folders", "directories"],
+    menu: { menuId: "file", group: "0-new", order: 3 },
+    run: () => useLauncherStore.getState().openCompareDialog({ mode: "folders" }),
+  });
+
+  registerIfMissing({
+    id: asCommandId("compare.merge"),
+    titleKey: "commands.compare.merge.title",
+    descriptionKey: "commands.compare.merge.description",
+    category: "file",
+    icon: "GitMerge",
+    keywords: ["merge", "three-way", "3-way"],
+    menu: { menuId: "file", group: "0-new", order: 4 },
+    run: () => useLauncherStore.getState().openCompareDialog({ mode: "merge" }),
+  });
+
+  registerIfMissing({
+    id: asCommandId("fileInfo.inspect"),
+    titleKey: "commands.fileInfo.inspect.title",
+    descriptionKey: "commands.fileInfo.inspect.description",
+    category: "file",
+    icon: "Info",
+    keywords: ["file", "info", "metadata", "properties", "hash", "checksum"],
+    defaultKeybindings: { default: ["Mod+I"] },
+    enabled: (ctx) =>
+      ctx.hasLeft || ctx.hasRight ? true : "Open a comparison to inspect file info",
+    menu: { menuId: "file", group: "0-new", order: 5 },
+    run: () => {
+      if (useSettingsStore.getState().dialogOpen || useLauncherStore.getState().compareOpen) {
+        return;
+      }
+      openActiveSessionFileInfo();
+    },
+  });
+
+  return () => {
+    for (const d of disposers) d();
+  };
+}
+
 /**
  * Wires global Compare Dialog and File Info entry points:
- * - `Mod+N`: Open Compare Dialog
- * - `Mod+I`: Open File Info Inspector for active comparison inputs
+ * - Command registry & Command Palette (#31): `compare.new` (`Mod+N`), `compare.files`,
+ *   `compare.folders`, `compare.merge`, `fileInfo.inspect` (`Mod+I`)
  * - Desktop menu actions (`new-comparison`, `compare-with`, `file-info`)
  * - Deep links (`diverge://compare?...` via `diverge:deep-link` event or `?compare=1&...`)
  */
 export function useLauncherEntryPoints(): void {
   useEffect(() => {
+    const unregisterCommands = registerLauncherCommands();
+
     const handleDeepLinkUrl = (rawUrl: string) => {
       const req = parseCompareDeepLink(rawUrl);
       if (!req) return;
@@ -61,39 +147,6 @@ export function useLauncherEntryPoints(): void {
       }
     };
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
-      const isMod = e.metaKey || e.ctrlKey;
-      if (!isMod || e.altKey || e.shiftKey) return;
-
-      const key = e.key.toLowerCase();
-      if (key === "n") {
-        if (useSettingsStore.getState().dialogOpen) return;
-        e.preventDefault();
-        useLauncherStore.getState().openCompareDialog();
-        return;
-      }
-
-      if (key === "i") {
-        const target = e.target as HTMLElement | null;
-        if (
-          target &&
-          (target.tagName === "INPUT" ||
-            target.tagName === "TEXTAREA" ||
-            target.isContentEditable)
-        ) {
-          return;
-        }
-        if (useSettingsStore.getState().dialogOpen || useLauncherStore.getState().compareOpen) {
-          return;
-        }
-        const active = activeSessionOf(useAppStore.getState().navigation);
-        if (!active) return;
-        e.preventDefault();
-        openActiveSessionFileInfo();
-      }
-    };
-
     const offMenu = window.bcDesktop?.onMenuAction?.((action) => {
       if (action === "new-comparison") {
         useLauncherStore.getState().openCompareDialog();
@@ -109,11 +162,10 @@ export function useLauncherEntryPoints(): void {
     });
 
     window.addEventListener("diverge:deep-link", onCustomDeepLink);
-    window.addEventListener("keydown", onKeyDown);
     return () => {
+      unregisterCommands();
       offMenu?.();
       window.removeEventListener("diverge:deep-link", onCustomDeepLink);
-      window.removeEventListener("keydown", onKeyDown);
     };
   }, []);
 }
