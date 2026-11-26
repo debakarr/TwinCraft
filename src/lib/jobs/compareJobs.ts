@@ -34,21 +34,33 @@ import {
   DEFAULT_CHUNK_BYTES,
   FsError,
   fsRegistry,
+  isFsError,
   readStreamBytes,
   resolvePathToBlob,
   readStreamText,
-  streamsEqual,
   type FileSystemProvider,
   type FsPath,
   type ProviderRegistry,
 } from "@/lib/fs";
+import { passesFolderFilters } from "@/lib/folderScanCore";
 import {
-  passesFolderFilters,
-  resolveFolderContentMode,
-} from "@/lib/folderScanCore";
+  DEFAULT_COMPARE_CONCURRENCY,
+  FolderCriteriaCache,
+  buildEntrySideInfo,
+  combineVerdict,
+  compareContentFromProviders,
+  defaultFolderCriteriaCache,
+  evaluateQuickTest,
+  hashFolderCriteria,
+  makeErrorOutcome,
+  resolveEffectiveContentMethod,
+  resolveFolderCriteria,
+  shouldRunContentTest,
+  walkProviderSide,
+  type WalkedEntry,
+} from "@/lib/folder";
 import type {
   CompareResult,
-  EntryStatus,
   FolderCompareOptions,
   FolderCompareResult,
   FolderEntry,
@@ -70,6 +82,7 @@ import {
   type FolderFileInput,
   type FolderGitIgnoreInput,
   type JobProgress,
+  type PrecomputedFolderDetail,
   type TextJobOptions,
 } from "./protocol";
 
@@ -483,80 +496,9 @@ export interface FolderScanJobInput {
   bypassCache?: boolean;
   manager?: JobManager;
   cache?: ByteLruCache;
+  criteriaCache?: FolderCriteriaCache;
   registry?: ProviderRegistry;
   inline?: boolean;
-}
-
-interface ProviderFileRef {
-  relPath: string;
-  path: FsPath;
-  size: number;
-  mtimeMs: number;
-}
-
-interface WalkedJobSide {
-  provider: FileSystemProvider;
-  files: ProviderFileRef[];
-  dirs: string[];
-  gitIgnores: Array<{ baseDir: string; path: FsPath }>;
-}
-
-async function walkSideForJob(
-  rootKey: FsPath,
-  options: FolderCompareOptions,
-  registry: ProviderRegistry,
-  signal: AbortSignal,
-  checkCancelled: () => void
-): Promise<WalkedJobSide> {
-  const { provider, path: rootPath } = registry.resolve(rootKey);
-  const rootStat = await provider.stat(rootPath, { followSymlinks: true, signal });
-  if (rootStat.kind !== "dir") {
-    throw new Error(`"${rootStat.name}" is a file, not a folder`);
-  }
-
-  const files: ProviderFileRef[] = [];
-  const dirs: string[] = [];
-  const gitIgnores: Array<{ baseDir: string; path: FsPath }> = [];
-  const respectGitIgnore = options.respect_gitignore !== false;
-  const includeSubfolders = options.include_subfolders !== false;
-
-  const visit = async (dirPath: FsPath, relPrefix: string, hiddenBranch: boolean): Promise<void> => {
-    checkCancelled();
-    const entries = await provider.list(dirPath, { signal });
-    for (const entry of entries) {
-      checkCancelled();
-      const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
-      const entryHidden = hiddenBranch || entry.name.startsWith(".");
-
-      if (entry.kind === "dir") {
-        if (includeSubfolders && (!entryHidden || options.include_hidden)) {
-          if (!options.exclude_filter || passesFolderFilters(rel, { ...options, file_filter: "" })) {
-            dirs.push(rel);
-          }
-          await visit(entry.path, rel, entryHidden);
-        }
-        continue;
-      }
-
-      if (entry.kind === "file") {
-        if (respectGitIgnore && entry.name === ".gitignore") {
-          gitIgnores.push({ baseDir: relPrefix, path: entry.path });
-        }
-        if (!passesFolderFilters(rel, options)) continue;
-        let size = entry.size;
-        let mtimeMs = entry.mtimeMs;
-        if (size === undefined || mtimeMs === undefined) {
-          const st = await provider.stat(entry.path, { signal });
-          size = st.size;
-          mtimeMs = st.mtimeMs;
-        }
-        files.push({ relPath: rel, path: entry.path, size, mtimeMs });
-      }
-    }
-  };
-
-  await visit(rootPath, "", false);
-  return { provider, files, dirs, gitIgnores };
 }
 
 async function readProviderGitIgnores(
@@ -581,23 +523,83 @@ async function readProviderGitIgnores(
   return out;
 }
 
-function collectLeafStatuses(entries: FolderEntry[], out: Map<string, EntryStatus>): void {
+function collectLeafDetails(
+  entries: FolderEntry[],
+  out: Map<string, PrecomputedFolderDetail>
+): void {
   for (const e of entries) {
     if (e.is_directory) {
-      collectLeafStatuses(e.children, out);
+      collectLeafDetails(e.children, out);
     } else {
-      out.set(e.relative_path, e.status);
+      out.set(e.relative_path, {
+        status: e.status,
+        ...(e.detail ? { detail: e.detail } : {}),
+        ...(e.left?.crc32 !== undefined ? { leftCrc32: e.left.crc32 } : {}),
+        ...(e.right?.crc32 !== undefined ? { rightCrc32: e.right.crc32 } : {}),
+        ...(e.left?.version !== undefined ? { leftVersion: e.left.version } : {}),
+        ...(e.right?.version !== undefined ? { rightVersion: e.right.version } : {}),
+        ...(e.conversion_fallback ? { conversionFallback: e.conversion_fallback } : {}),
+      });
     }
   }
 }
 
+function walkedEntryToFileInput(w: WalkedEntry, buffer?: ArrayBuffer): FolderFileInput {
+  return {
+    relPath: w.relPath,
+    size: w.size,
+    lastModified: w.mtimeMs,
+    kind: w.kind,
+    ...(w.mode !== undefined ? { mode: w.mode } : {}),
+    ...(w.uid !== undefined ? { uid: w.uid } : {}),
+    ...(w.gid !== undefined ? { gid: w.gid } : {}),
+    ...(w.attrs !== undefined ? { attrs: w.attrs } : {}),
+    ...(w.linkTarget !== undefined ? { linkTarget: w.linkTarget } : {}),
+    ...(w.error ? { error: w.error } : {}),
+    ...(buffer !== undefined ? { buffer } : {}),
+  };
+}
+
+function walkedEntryToSideInfo(w: WalkedEntry) {
+  return buildEntrySideInfo({
+    size: w.size,
+    mtimeMs: w.mtimeMs,
+    kind: w.kind,
+    mode: w.mode,
+    uid: w.uid,
+    gid: w.gid,
+    attrs: w.attrs,
+    linkTarget: w.linkTarget,
+  });
+}
+
+async function runConcurrentPool<T>(
+  items: readonly T[],
+  limit: number,
+  checkCancelled: () => void,
+  fn: (item: T) => Promise<void>
+): Promise<void> {
+  if (items.length === 0) return;
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      checkCancelled();
+      const idx = next++;
+      await fn(items[idx]);
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(Math.max(1, limit), items.length) }, worker)
+  );
+}
+
 /**
  * Run a worker-backed, streaming, cancellable folder scan over two directories
- * from any registered `FileSystemProvider`.
+ * from any registered `FileSystemProvider` using the full criteria engine (issue #18).
  */
 export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderCompareResult> {
   const manager = input.manager ?? getJobManager();
-  const cache = input.cache ?? defaultJobCache;
+  const criteriaCache = input.criteriaCache ?? defaultFolderCriteriaCache;
   const registry = input.registry ?? fsRegistry;
   const listeners = new Set<(p: JobProgress) => void>();
   const abortCtrl = new AbortController();
@@ -617,42 +619,70 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
     };
     checkCancelled();
 
-    emitProgress({ done: 0, total: 1, phase: "indexing" });
+    let totalBytesRead = 0;
+    const onBytesRead = (bytes: number) => {
+      totalBytesRead += bytes;
+    };
+
+    emitProgress({ done: 0, total: 1, phase: "indexing", bytesRead: 0 });
 
     const { options } = input;
-    let leftWalk: WalkedJobSide;
-    let rightWalk: WalkedJobSide;
+    const criteria = resolveFolderCriteria(options);
+    const mergedRules = mergeRules(DEFAULT_RULES, options.rules);
+    const rulesHash = hashFolderCriteria(criteria, mergedRules);
+    const concurrency = criteria.concurrency ?? DEFAULT_COMPARE_CONCURRENCY;
+
+    const leftResolved = registry.resolve(input.leftKey);
+    const rightResolved = registry.resolve(input.rightKey);
+
+    let leftWalk;
+    let rightWalk;
     try {
       [leftWalk, rightWalk] = await Promise.all([
-        walkSideForJob(input.leftKey, options, registry, abortCtrl.signal, checkCancelled),
-        walkSideForJob(input.rightKey, options, registry, abortCtrl.signal, checkCancelled),
+        walkProviderSide({
+          provider: leftResolved.provider,
+          rootPath: leftResolved.path,
+          options,
+          criteria,
+          passesFilter: passesFolderFilters,
+          signal: abortCtrl.signal,
+          checkCancelled,
+        }),
+        walkProviderSide({
+          provider: rightResolved.provider,
+          rootPath: rightResolved.path,
+          options,
+          criteria,
+          passesFilter: passesFolderFilters,
+          signal: abortCtrl.signal,
+          checkCancelled,
+        }),
       ]);
     } catch (err) {
-      if (cancelled || (err instanceof FsError && err.code === "ECANCELED")) {
+      if (cancelled || (err instanceof FsError && err.code === "ECANCELED") || (isFsError(err) && err.code === "ECANCELED")) {
         throw new CancelledError(jobId);
       }
       throw err;
     }
     checkCancelled();
 
-    const mode = resolveFolderContentMode(options);
-    const norm = (p: string) => (options.respect_case ? p : p.toLowerCase());
-    const mergedRules = mergeRules(DEFAULT_RULES, options.rules);
+    const caseSensitive = criteria.quick.caseSensitiveNames;
+    const norm = (p: string) => (caseSensitive ? p : p.toLowerCase());
 
     const leftMeta: FolderFileInput[] = [];
     const rightMeta: FolderFileInput[] = [];
-    const leftByNorm = new Map<string, ProviderFileRef>();
-    const rightByNorm = new Map<string, ProviderFileRef>();
+    const leftByNorm = new Map<string, WalkedEntry>();
+    const rightByNorm = new Map<string, WalkedEntry>();
 
     for (const f of leftWalk.files) {
       checkCancelled();
       leftByNorm.set(norm(f.relPath), f);
-      leftMeta.push({ relPath: f.relPath, size: f.size, lastModified: f.mtimeMs });
+      leftMeta.push(walkedEntryToFileInput(f));
     }
     for (const f of rightWalk.files) {
       checkCancelled();
       rightByNorm.set(norm(f.relPath), f);
-      rightMeta.push({ relPath: f.relPath, size: f.size, lastModified: f.mtimeMs });
+      rightMeta.push(walkedEntryToFileInput(f));
     }
 
     const respectGitIgnore = options.respect_gitignore !== false;
@@ -664,94 +694,193 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
       : [[], []];
     checkCancelled();
 
-    const precomputedStatuses: Record<string, EntryStatus> = {};
-    const pairsNeedingWorker: Array<{
+    const precomputedDetails: Record<string, PrecomputedFolderDetail> = {};
+
+    interface ContentPairTask {
       key: string;
       relPath: string;
-      left: ProviderFileRef;
-      right: ProviderFileRef;
-      cacheKey: string;
-    }> = [];
+      left: WalkedEntry;
+      right: WalkedEntry;
+      verdictKey: string;
+    }
+
+    const streamingPairs: ContentPairTask[] = [];
+    const workerPairs: ContentPairTask[] = [];
 
     const totalCommon = [...leftByNorm.keys()].filter((k) => rightByNorm.has(k)).length;
     let comparedCount = 0;
 
-    if (mode === "binary" || mode === "rules") {
-      for (const [key, lItem] of leftByNorm) {
-        checkCancelled();
-        const rItem = rightByNorm.get(key);
-        if (!rItem) continue;
+    for (const [key, lItem] of leftByNorm) {
+      checkCancelled();
+      const rItem = rightByNorm.get(key);
+      if (!rItem) continue;
 
-        const pairCacheKey = buildRulesCacheKey({
-          kind: "folder-scan",
-          rules: mergedRules,
-          formatId: mode,
-          leftHash: `${lItem.size}:${lItem.mtimeMs}`,
-          rightHash: `${rItem.size}:${rItem.mtimeMs}`,
-          extra: [input.leftKey, input.rightKey, lItem.relPath],
-        });
+      if (lItem.error) {
+        const errOut = makeErrorOutcome(lItem.error.code, lItem.error.message);
+        precomputedDetails[key] = { status: errOut.status, detail: errOut.detail };
+        comparedCount++;
+        continue;
+      }
+      if (rItem.error) {
+        const errOut = makeErrorOutcome(rItem.error.code, rItem.error.message);
+        precomputedDetails[key] = { status: errOut.status, detail: errOut.detail };
+        comparedCount++;
+        continue;
+      }
 
-        if (!input.bypassCache) {
-          const cachedVerdict = cache.get<EntryStatus>(pairCacheKey);
-          if (cachedVerdict) {
-            precomputedStatuses[key] = cachedVerdict;
-            comparedCount++;
-            continue;
-          }
+      const leftInfo = walkedEntryToSideInfo(lItem);
+      const rightInfo = walkedEntryToSideInfo(rItem);
+      const quick = evaluateQuickTest(leftInfo, rightInfo, criteria);
+
+      // Quick-only verdict: NEVER read file content!
+      if (!shouldRunContentTest(quick, criteria)) {
+        const verdict = combineVerdict(quick, undefined, criteria);
+        precomputedDetails[key] = { status: verdict.status, detail: verdict.detail };
+        comparedCount++;
+        continue;
+      }
+
+      const verdictKey = FolderCriteriaCache.verdictKey({
+        leftProviderId: leftWalk.provider.id,
+        leftPath: lItem.path,
+        leftSize: lItem.size,
+        leftMtimeMs: lItem.mtimeMs,
+        rightProviderId: rightWalk.provider.id,
+        rightPath: rItem.path,
+        rightSize: rItem.size,
+        rightMtimeMs: rItem.mtimeMs,
+        method: criteria.content,
+        rulesHash,
+      });
+
+      if (!input.bypassCache) {
+        const cachedVerdict = criteriaCache.getVerdict(verdictKey);
+        if (cachedVerdict) {
+          precomputedDetails[key] = cachedVerdict;
+          comparedCount++;
+          continue;
         }
+      }
 
-        if (mode === "binary") {
-          if (lItem.size !== rItem.size) {
-            precomputedStatuses[key] = "different";
-            cache.set(pairCacheKey, "different", { bytes: 64, kind: "folder-scan" });
-            comparedCount++;
-            continue;
-          }
-          if (lItem.size > FOLDER_CHUNK_BYTES) {
-            try {
-              const [ls, rs] = await Promise.all([
-                leftWalk.provider.read(lItem.path, { signal: abortCtrl.signal }),
-                rightWalk.provider.read(rItem.path, { signal: abortCtrl.signal }),
-              ]);
-              const equal = await streamsEqual(ls, rs, {
-                chunkSize: FOLDER_CHUNK_BYTES,
-                signal: abortCtrl.signal,
-              });
-              checkCancelled();
-              const verdict: EntryStatus = equal ? "equal" : "different";
-              precomputedStatuses[key] = verdict;
-              cache.set(pairCacheKey, verdict, { bytes: 64, kind: "folder-scan" });
-              comparedCount++;
-              emitProgress({ done: comparedCount, total: Math.max(1, totalCommon), phase: "comparing" });
-              continue;
-            } catch (err) {
-              if (cancelled || (err instanceof FsError && err.code === "ECANCELED")) {
-                throw new CancelledError(jobId);
-              }
-              throw err;
-            }
-          }
-        }
+      const method = resolveEffectiveContentMethod(criteria, lItem.size, rItem.size);
 
-        pairsNeedingWorker.push({
-          key,
-          relPath: lItem.relPath,
-          left: lItem,
-          right: rItem,
-          cacheKey: pairCacheKey,
-        });
+      // Binary size mismatch short-circuits immediately without reading bytes.
+      if (method === "binary" && lItem.size !== rItem.size) {
+        const verdict = combineVerdict(
+          quick,
+          { result: "different", method: "binary", reason: "file sizes differ" },
+          criteria
+        );
+        const detailRec: PrecomputedFolderDetail = { status: verdict.status, detail: verdict.detail };
+        precomputedDetails[key] = detailRec;
+        criteriaCache.setVerdict(verdictKey, detailRec);
+        comparedCount++;
+        continue;
+      }
+
+      // Per-file byte budget check
+      if (
+        criteria.maxContentBytes !== undefined &&
+        Math.max(lItem.size, rItem.size) > criteria.maxContentBytes
+      ) {
+        const msg = `File size exceeds per-file content budget (${criteria.maxContentBytes} bytes).`;
+        const verdict = combineVerdict(
+          quick,
+          { result: "error", method, reason: msg, error: { code: "EPERM", message: msg } },
+          criteria
+        );
+        precomputedDetails[key] = { status: verdict.status, detail: verdict.detail };
+        comparedCount++;
+        continue;
+      }
+
+      const task: ContentPairTask = {
+        key,
+        relPath: lItem.relPath,
+        left: lItem,
+        right: rItem,
+        verdictKey,
+      };
+
+      // Stream CRC-32, Version (range reads), and large Binary files (> 4 MiB) directly
+      // through providers with bounded memory & concurrency.
+      if (
+        method === "crc32" ||
+        method === "version" ||
+        (method === "binary" && Math.max(lItem.size, rItem.size) > FOLDER_CHUNK_BYTES)
+      ) {
+        streamingPairs.push(task);
+      } else {
+        workerPairs.push(task);
       }
     }
 
-    // Batch pairs needing worker content comparison in bounded-memory chunks (<= 16 MiB).
-    let idx = 0;
-    while (idx < pairsNeedingWorker.length) {
+    // 1. Run streaming pairs with bounded concurrency (`criteria.concurrency ?? 8`)
+    await runConcurrentPool(streamingPairs, concurrency, checkCancelled, async (pair) => {
       checkCancelled();
-      const batch: typeof pairsNeedingWorker = [];
+      const leftInfo = walkedEntryToSideInfo(pair.left);
+      const rightInfo = walkedEntryToSideInfo(pair.right);
+      const quick = evaluateQuickTest(leftInfo, rightInfo, criteria);
+      try {
+        const content = await compareContentFromProviders({
+          leftProvider: leftWalk.provider,
+          rightProvider: rightWalk.provider,
+          leftFsPath: pair.left.path,
+          rightFsPath: pair.right.path,
+          leftRelPath: pair.left.relPath,
+          rightRelPath: pair.right.relPath,
+          leftInfo,
+          rightInfo,
+          criteria,
+          rulesOverride: options.rules,
+          cache: criteriaCache,
+          bypassCache: input.bypassCache,
+          signal: abortCtrl.signal,
+          onBytesRead,
+        });
+        checkCancelled();
+        const verdict = combineVerdict(quick, content, criteria);
+        const detailRec: PrecomputedFolderDetail = {
+          status: verdict.status,
+          detail: verdict.detail,
+          ...(content.leftCrc32 !== undefined ? { leftCrc32: content.leftCrc32 } : {}),
+          ...(content.rightCrc32 !== undefined ? { rightCrc32: content.rightCrc32 } : {}),
+          ...(content.leftVersion !== undefined ? { leftVersion: content.leftVersion } : {}),
+          ...(content.rightVersion !== undefined ? { rightVersion: content.rightVersion } : {}),
+          ...(content.conversionFallback ? { conversionFallback: content.conversionFallback } : {}),
+        };
+        precomputedDetails[pair.key] = detailRec;
+        if (detailRec.status !== "error") {
+          criteriaCache.setVerdict(pair.verdictKey, detailRec);
+        }
+      } catch (err) {
+        if (cancelled || (isFsError(err) && err.code === "ECANCELED") || isCancelledError(err)) {
+          throw new CancelledError(jobId);
+        }
+        const code = isFsError(err) ? err.code : "EIO";
+        const message = err instanceof Error ? err.message : String(err);
+        const errOut = makeErrorOutcome(code, message);
+        precomputedDetails[pair.key] = { status: errOut.status, detail: errOut.detail };
+      }
+      comparedCount++;
+      emitProgress({
+        done: comparedCount,
+        total: Math.max(1, totalCommon),
+        phase: "comparing",
+        bytesRead: totalBytesRead,
+        currentPath: pair.relPath,
+      });
+    });
+
+    // 2. Batch small binary/rules pairs in bounded-memory chunks (<= 16 MiB) for worker execution.
+    let idx = 0;
+    while (idx < workerPairs.length) {
+      checkCancelled();
+      const batch: ContentPairTask[] = [];
       let batchBytes = 0;
 
-      while (idx < pairsNeedingWorker.length && batch.length < FOLDER_BATCH_MAX_PAIRS) {
-        const pair = pairsNeedingWorker[idx];
+      while (idx < workerPairs.length && batch.length < FOLDER_BATCH_MAX_PAIRS) {
+        const pair = workerPairs[idx];
         const pairBytes = pair.left.size + pair.right.size;
         if (batch.length > 0 && batchBytes + pairBytes > FOLDER_BATCH_MAX_BYTES) break;
         batch.push(pair);
@@ -761,11 +890,11 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
 
       const batchLeft: FolderFileInput[] = [];
       const batchRight: FolderFileInput[] = [];
+      const workerBatchPairs: ContentPairTask[] = [];
+
       for (let bi = 0; bi < batch.length; bi++) {
         const pair = batch[bi];
         checkCancelled();
-        let lb: ArrayBuffer;
-        let rb: ArrayBuffer;
         try {
           const [lBytes, rBytes] = await Promise.all([
             leftWalk.provider
@@ -775,68 +904,71 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
               .read(pair.right.path, { signal: abortCtrl.signal })
               .then((s) => readStreamBytes(s, { signal: abortCtrl.signal })),
           ]);
-          lb = toExactArrayBuffer(lBytes);
-          rb = toExactArrayBuffer(rBytes);
+          checkCancelled();
+          onBytesRead(lBytes.byteLength + rBytes.byteLength);
+          batchLeft.push(walkedEntryToFileInput(pair.left, toExactArrayBuffer(lBytes)));
+          batchRight.push(walkedEntryToFileInput(pair.right, toExactArrayBuffer(rBytes)));
+          workerBatchPairs.push(pair);
         } catch (err) {
-          if (cancelled || (err instanceof FsError && err.code === "ECANCELED")) {
+          if (cancelled || (isFsError(err) && err.code === "ECANCELED") || isCancelledError(err)) {
             throw new CancelledError(jobId);
           }
-          throw err;
+          // Per-file read error does not abort the scan.
+          const code = isFsError(err) ? err.code : "EIO";
+          const message = err instanceof Error ? err.message : String(err);
+          const errOut = makeErrorOutcome(code, message);
+          precomputedDetails[pair.key] = { status: errOut.status, detail: errOut.detail };
+          comparedCount++;
         }
-        checkCancelled();
-        batchLeft.push({
-          relPath: pair.relPath,
-          size: pair.left.size,
-          lastModified: pair.left.mtimeMs,
-          buffer: lb,
-        });
-        batchRight.push({
-          relPath: pair.relPath,
-          size: pair.right.size,
-          lastModified: pair.right.mtimeMs,
-          buffer: rb,
-        });
         emitProgress({
-          done: comparedCount + bi + 1,
+          done: Math.min(comparedCount + bi + 1, Math.max(1, totalCommon)),
           total: Math.max(1, totalCommon),
           phase: "reading",
+          bytesRead: totalBytesRead,
+          currentPath: pair.relPath,
         });
       }
 
-      const batchHandle = manager.runJob(
-        {
-          kind: "folder-scan",
-          rulesVersion: RULES_VERSION,
-          payload: {
-            leftFiles: batchLeft,
-            rightFiles: batchRight,
-            options: { ...options, respect_gitignore: false },
+      if (workerBatchPairs.length > 0) {
+        const batchHandle = manager.runJob(
+          {
+            kind: "folder-scan",
+            rulesVersion: RULES_VERSION,
+            payload: {
+              leftFiles: batchLeft,
+              rightFiles: batchRight,
+              options: { ...options, respect_gitignore: false },
+            },
           },
-        },
-        { inline: input.inline }
-      );
-      activeInner = batchHandle;
-      if (cancelled) batchHandle.cancel();
+          { inline: input.inline }
+        );
+        activeInner = batchHandle;
+        if (cancelled) batchHandle.cancel();
 
-      try {
-        const batchResult = await batchHandle.promise;
-        const statuses = new Map<string, EntryStatus>();
-        collectLeafStatuses(batchResult.entries, statuses);
-        for (const pair of batch) {
-          const status = statuses.get(pair.relPath) ?? "different";
-          precomputedStatuses[pair.key] = status;
-          cache.set(pair.cacheKey, status, { bytes: 64, kind: "folder-scan" });
+        try {
+          const batchResult = await batchHandle.promise;
+          const details = new Map<string, PrecomputedFolderDetail>();
+          collectLeafDetails(batchResult.entries, details);
+          for (const pair of workerBatchPairs) {
+            const detailRec = details.get(pair.relPath) ?? { status: "different" };
+            precomputedDetails[pair.key] = detailRec;
+            if (detailRec.status !== "error") {
+              criteriaCache.setVerdict(pair.verdictKey, detailRec);
+            }
+          }
+        } finally {
+          if (activeInner === batchHandle) activeInner = null;
         }
-      } finally {
-        if (activeInner === batchHandle) activeInner = null;
-      }
 
-      comparedCount += batch.length;
-      emitProgress({
-        done: comparedCount,
-        total: Math.max(1, totalCommon),
-        phase: "comparing",
-      });
+        comparedCount += workerBatchPairs.length;
+        emitProgress({
+          done: comparedCount,
+          total: Math.max(1, totalCommon),
+          phase: "comparing",
+          bytesRead: totalBytesRead,
+          currentPath: workerBatchPairs[workerBatchPairs.length - 1]?.relPath,
+        });
+      }
     }
 
     checkCancelled();
@@ -844,6 +976,7 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
       done: Math.max(1, totalCommon),
       total: Math.max(1, totalCommon),
       phase: "building-tree",
+      bytesRead: totalBytesRead,
     });
 
     // Final tree assembly + gitignore evaluation in the worker (metadata only).
@@ -858,7 +991,7 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
           ...(rightWalk.dirs.length > 0 ? { rightDirs: rightWalk.dirs } : {}),
           leftGitIgnores,
           rightGitIgnores,
-          precomputedStatuses,
+          precomputedDetails,
           options,
         },
       },
@@ -869,7 +1002,7 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
     );
     activeInner = finalHandle;
     const unsub = finalHandle.onProgress((p) => {
-      if (p.phase === "building-tree") emitProgress(p);
+      if (p.phase === "building-tree") emitProgress({ ...p, bytesRead: totalBytesRead });
     });
     if (cancelled) finalHandle.cancel();
 

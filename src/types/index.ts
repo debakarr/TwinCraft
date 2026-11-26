@@ -1,6 +1,12 @@
 import type { TokenSpan } from "@/lib/compare/grammar";
 import type { ComparisonRules } from "@/lib/compare/rules";
 import type { DiffMeta } from "@/lib/diff/strategy";
+import type {
+  ComparisonDetail,
+  ContentTest,
+  EntrySideInfo,
+  FolderCriteria,
+} from "@/lib/folder/criteria";
 import type { ViewKind } from "@/lib/formats/registry";
 
 export type ChangeType = "equal" | "inserted" | "deleted" | "modified";
@@ -73,32 +79,48 @@ export type EntryStatus =
   | "right_only"
   | "left_newer"
   | "right_newer"
+  | "unknown"
+  | "error"
+  | "link"
   | "folder_equal"
   | "folder_different"
   | "folder_left_only"
-  | "folder_right_only";
+  | "folder_right_only"
+  | "folder_error";
 
 export interface FolderEntry {
   name: string;
   relative_path: string;
   is_directory: boolean;
   status: EntryStatus;
+  /** Derived size on left side (retained for backwards compatibility alongside `left`). */
   left_size: number | null;
+  /** Derived size on right side (retained for backwards compatibility alongside `right`). */
   right_size: number | null;
+  /** Derived mtime on left side (retained for backwards compatibility alongside `left`). */
   left_modified: number | null;
+  /** Derived mtime on right side (retained for backwards compatibility alongside `right`). */
   right_modified: number | null;
+  /** Full provider metadata for the left entry, when present. */
+  left?: EntrySideInfo;
+  /** Full provider metadata for the right entry, when present. */
+  right?: EntrySideInfo;
+  /** Per-entry comparison pipeline verdict, method, reasons, and errors. */
+  detail?: ComparisonDetail;
   children: FolderEntry[];
   is_ignored?: boolean;
   /** Recorded when rules-based document text extraction failed and fell back to binary comparison. */
   conversion_fallback?: string;
 }
 
-export type FolderContentMode = "none" | "binary" | "rules";
+export type FolderContentMode = ContentTest;
 
 export interface FolderCompareOptions {
   compare_contents: boolean;
-  /** Content comparison mode. Extends `compare_contents` for rule-aware comparison. */
+  /** Content comparison mode. Extends `compare_contents` for criteria-aware comparison. */
   content?: FolderContentMode;
+  /** Full comparison criteria configuration (issue #18). Overrides legacy `compare_contents`/`content` when set. */
+  criteria?: FolderCriteria;
   /** Optional comparison rules override used when `content === "rules"`. */
   rules?: Partial<ComparisonRules>;
   include_hidden: boolean;
@@ -120,6 +142,9 @@ export interface FolderStats {
   left_only: number;
   right_only: number;
   folders_compared: number;
+  errors?: number;
+  unknown?: number;
+  links?: number;
 }
 
 export type MergeChangeType =

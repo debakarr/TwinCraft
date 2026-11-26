@@ -85,6 +85,10 @@ export interface FsDirEntry {
   mtimeMs?: number;
   /** Unix permission/mode bits when available. */
   mode?: number;
+  /** Owner user ID (POSIX) when available. */
+  uid?: number;
+  /** Owner group ID (POSIX) when available. */
+  gid?: number;
   /** Windows `FILE_ATTRIBUTE_*` bitmask when available. */
   attrs?: number;
   /** Symlink target when `kind === "symlink"` and confined to the root. */

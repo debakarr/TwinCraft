@@ -541,6 +541,8 @@ export class MemoryProvider implements FileSystemProvider {
         size: st.kind === "file" ? st.size : undefined,
         mtimeMs: st.mtimeMs,
         mode: st.mode,
+        uid: st.uid,
+        gid: st.gid,
         attrs: st.attrs,
         ...(st.linkTarget ? { linkTarget: st.linkTarget } : {}),
       });

@@ -1,0 +1,91 @@
+/**
+ * Public exports for the pure, worker-safe folder comparison criteria engine (issue #18).
+ */
+export {
+  DEFAULT_ATTRIBUTE_TEST,
+  DEFAULT_AUTO_BINARY_MAX_BYTES,
+  DEFAULT_COMPARE_CONCURRENCY,
+  DEFAULT_FOLDER_CRITERIA,
+  DEFAULT_TIMESTAMP_TEST,
+  DEFAULT_TIMESTAMP_TOLERANCE_MS,
+  DEFAULT_VERSION_FIELDS,
+  DEFAULT_WINDOWS_ATTR_MASK,
+  cloneFolderCriteria,
+  hashFolderCriteria,
+  isProtectedOsFile,
+  mergeFolderCriteria,
+  resolveFolderCriteria,
+  sanitizeFolderCriteria,
+  type AttributeTest,
+  type ComparisonDetail,
+  type ContentTest,
+  type EntrySideInfo,
+  type FolderCriteria,
+  type PartialFolderCriteria,
+  type TimestampTest,
+  type VersionInfo,
+} from "./criteria";
+
+export { Crc32, crc32Bytes, crc32Stream, formatCrc32, type Crc32StreamOptions } from "./crc32";
+
+export {
+  compareTimestamps,
+  getTimezoneOffsetMs,
+  toWallClockMs,
+  type TimestampCompareResult,
+} from "./timestamp";
+
+export {
+  compareAttributes,
+  formatUnixMode,
+  type AttributeCompareOutcome,
+} from "./attributes";
+
+export {
+  BUILTIN_VERSION_EXTRACTORS,
+  compareVersionInfo,
+  extractVersionInfo,
+  parseVsVersionInfo,
+  peVersionExtractor,
+  plistVersionExtractor,
+  type VersionCompareOutcome,
+  type VersionExtractor,
+} from "./version";
+
+export {
+  MAX_SYMLINK_DEPTH,
+  isTargetWithinRoot,
+  resolveSymlinkForWalk,
+  type SymlinkResolution,
+} from "./symlinks";
+
+export {
+  DEFAULT_FOLDER_CACHE_MAX_ENTRIES,
+  FolderCriteriaCache,
+  FolderWatchTracker,
+  defaultFolderCriteriaCache,
+  type CachedPairVerdict,
+  type FolderCacheStats,
+} from "./cache";
+
+export {
+  FORMAT_SAMPLE_BYTES,
+  aggregateFolderChildren,
+  buildEntrySideInfo,
+  combineVerdict,
+  compareContentFromBuffers,
+  compareContentFromProviders,
+  evaluateQuickTest,
+  folderStatusFrom,
+  makeErrorOutcome,
+  recordLeafStat,
+  resolveEffectiveContentMethod,
+  shouldRunContentTest,
+  walkProviderSide,
+  type ContentTestOutcome,
+  type FolderAggregation,
+  type PairCompareOutcome,
+  type QuickTestOutcome,
+  type WalkedEntry,
+  type WalkedProviderTree,
+} from "./engine";

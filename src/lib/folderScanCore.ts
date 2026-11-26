@@ -2,9 +2,23 @@
  * Pure, worker-safe folder comparison core.
  * Zero DOM, File, fileStore, React, Zustand, or Electron dependencies.
  */
-import { contentEqual, getGrammar } from "./compare";
-import { extractDocumentBytes } from "./convert/registry";
-import { resolveFormat, rulesFor } from "./formats";
+import {
+  DEFAULT_TIMESTAMP_TOLERANCE_MS,
+  FORMAT_SAMPLE_BYTES,
+  aggregateFolderChildren,
+  buildEntrySideInfo,
+  combineVerdict,
+  compareContentFromBuffers,
+  evaluateQuickTest,
+  folderStatusFrom,
+  makeErrorOutcome,
+  recordLeafStat,
+  resolveFolderCriteria,
+  shouldRunContentTest,
+  type ComparisonDetail,
+  type EntrySideInfo,
+  type PairCompareOutcome,
+} from "./folder";
 import { isIgnored, parseGitIgnore, type GitIgnoreMatcher } from "./gitignore";
 import type {
   EntryStatus,
@@ -16,14 +30,11 @@ import type {
 } from "@/types";
 import type { FolderFileInput, FolderScanPayload } from "./jobs/protocol";
 
-export const MTIME_SKEW_MS = 2000;
-export const FORMAT_SAMPLE_BYTES = 8192;
+export const MTIME_SKEW_MS = DEFAULT_TIMESTAMP_TOLERANCE_MS;
+export { FORMAT_SAMPLE_BYTES };
 
 export function resolveFolderContentMode(opts: FolderCompareOptions): FolderContentMode {
-  if (opts.content === "rules") return "rules";
-  if (opts.content === "none") return "none";
-  if (!opts.compare_contents) return "none";
-  return opts.content ?? "binary";
+  return resolveFolderCriteria(opts).content;
 }
 
 function hasHiddenSegment(relPath: string): boolean {
@@ -71,143 +82,125 @@ export function buffersEqual(a: Uint8Array, b: Uint8Array): boolean {
   return true;
 }
 
+function fileInputToSideInfo(f: FolderFileInput): EntrySideInfo {
+  return buildEntrySideInfo({
+    size: f.size,
+    mtimeMs: f.lastModified ?? 0,
+    kind: f.kind ?? "file",
+    mode: f.mode,
+    uid: f.uid,
+    gid: f.gid,
+    attrs: f.attrs,
+    linkTarget: f.linkTarget,
+    crc32: f.crc32,
+    version: f.version,
+  });
+}
+
 /**
- * Async rules-aware pair comparison supporting built-in document text extractors.
- * Falls back cleanly to binary comparison with a recorded reason if extraction fails.
+ * Async criteria-aware pair comparison over serializable `FolderFileInput`s.
+ * Supports all criteria modes (quick, binary, crc32, rules + built-in extractors, version, auto).
  */
 export async function compareFilePairAsync(
   relPath: string,
   l: FolderFileInput | undefined,
   r: FolderFileInput | undefined,
   opts: FolderCompareOptions
-): Promise<{ status: EntryStatus; conversionFallback?: string }> {
-  if (!l || !r) {
-    return { status: compareFilePairPure(relPath, l, r, opts) };
+): Promise<PairCompareOutcome> {
+  if (l?.error) return makeErrorOutcome(l.error.code, l.error.message);
+  if (r?.error) return makeErrorOutcome(r.error.code, r.error.message);
+
+  if (l && !r) {
+    return {
+      status: "left_only",
+      detail: {
+        method: "none",
+        quick: { result: "different", reasons: ["present on left side only"] },
+      },
+    };
   }
-  const mode = resolveFolderContentMode(opts);
-  if (mode === "rules") {
-    const lb = l.buffer ? new Uint8Array(l.buffer) : new Uint8Array(0);
-    const rb = r.buffer ? new Uint8Array(r.buffer) : new Uint8Array(0);
-    const sample =
-      lb.byteLength > 0 ? lb.subarray(0, FORMAT_SAMPLE_BYTES) : rb.subarray(0, FORMAT_SAMPLE_BYTES);
-    const format = resolveFormat({ path: relPath, sample });
-    if (format.conversion?.kind === "builtin" && format.conversion.id) {
-      try {
-        const [leftEx, rightEx] = await Promise.all([
-          extractDocumentBytes(lb, relPath, {
-            extractorId: format.conversion.id,
-            size: l.size,
-            mtimeMs: l.lastModified,
-          }),
-          extractDocumentBytes(rb, relPath, {
-            extractorId: format.conversion.id,
-            size: r.size,
-            mtimeMs: r.lastModified,
-          }),
-        ]);
-        const effectiveRules = rulesFor(format, opts.rules ? { rules: opts.rules } : undefined);
-        const grammar = format.grammarId ? getGrammar(format.grammarId) : undefined;
-        const eq = contentEqual(
-          { bytes: lb, text: leftEx.text },
-          { bytes: rb, text: rightEx.text },
-          effectiveRules,
-          grammar
-        );
-        return { status: eq ? "equal" : "different" };
-      } catch (err) {
-        const reason = err instanceof Error ? err.message : String(err);
-        const binEq = l.size === r.size && buffersEqual(lb, rb);
-        return {
-          status: binEq ? "equal" : "different",
-          conversionFallback: `Text extraction failed (${reason}); fell back to binary comparison.`,
-        };
-      }
-    }
+  if (!l && r) {
+    return {
+      status: "right_only",
+      detail: {
+        method: "none",
+        quick: { result: "different", reasons: ["present on right side only"] },
+      },
+    };
   }
-  return { status: compareFilePairPure(relPath, l, r, opts) };
+  if (!l || !r) throw new Error("unreachable");
+
+  const criteria = resolveFolderCriteria(opts);
+  const leftInfo = fileInputToSideInfo(l);
+  const rightInfo = fileInputToSideInfo(r);
+  const quick = evaluateQuickTest(leftInfo, rightInfo, criteria);
+
+  if (!shouldRunContentTest(quick, criteria)) {
+    const verdict = combineVerdict(quick, undefined, criteria);
+    return { status: verdict.status, detail: verdict.detail };
+  }
+
+  const lb = l.buffer ? new Uint8Array(l.buffer) : new Uint8Array(0);
+  const rb = r.buffer ? new Uint8Array(r.buffer) : new Uint8Array(0);
+  const content = await compareContentFromBuffers({
+    leftPath: l.relPath || relPath,
+    rightPath: r.relPath || relPath,
+    leftInfo,
+    rightInfo,
+    leftBytes: lb,
+    rightBytes: rb,
+    criteria,
+    rulesOverride: opts.rules,
+  });
+  const verdict = combineVerdict(quick, content, criteria);
+  return {
+    status: verdict.status,
+    detail: verdict.detail,
+    ...(content.leftCrc32 !== undefined ? { leftCrc32: content.leftCrc32 } : {}),
+    ...(content.rightCrc32 !== undefined ? { rightCrc32: content.rightCrc32 } : {}),
+    ...(content.leftVersion !== undefined ? { leftVersion: content.leftVersion } : {}),
+    ...(content.rightVersion !== undefined ? { rightVersion: content.rightVersion } : {}),
+    ...(content.conversionFallback ? { conversionFallback: content.conversionFallback } : {}),
+  };
 }
 
+/** Synchronous quick/buffer pair helper preserved for direct callers. */
 export function compareFilePairPure(
-  relPath: string,
+  _relPath: string,
   l: FolderFileInput | undefined,
   r: FolderFileInput | undefined,
   opts: FolderCompareOptions
 ): EntryStatus {
+  if (l?.error || r?.error) return "error";
   if (l && !r) return "left_only";
   if (!l && r) return "right_only";
   if (!l || !r) throw new Error("unreachable");
 
-  const mode = resolveFolderContentMode(opts);
+  const criteria = resolveFolderCriteria(opts);
+  const leftInfo = fileInputToSideInfo(l);
+  const rightInfo = fileInputToSideInfo(r);
+  const quick = evaluateQuickTest(leftInfo, rightInfo, criteria);
 
-  if (mode === "rules") {
-    const lb = l.buffer ? new Uint8Array(l.buffer) : new Uint8Array(0);
-    const rb = r.buffer ? new Uint8Array(r.buffer) : new Uint8Array(0);
-    const sample = lb.byteLength > 0 ? lb.subarray(0, FORMAT_SAMPLE_BYTES) : rb.subarray(0, FORMAT_SAMPLE_BYTES);
-    const format = resolveFormat({ path: relPath, sample });
-    if (format.view === "hex" || format.view === "picture") {
-      if (l.size !== r.size) return "different";
-      return buffersEqual(lb, rb) ? "equal" : "different";
-    }
-    const effectiveRules = rulesFor(format, opts.rules ? { rules: opts.rules } : undefined);
-    const grammar = format.grammarId ? getGrammar(format.grammarId) : undefined;
-    return contentEqual({ bytes: lb }, { bytes: rb }, effectiveRules, grammar)
-      ? "equal"
-      : "different";
+  if (!shouldRunContentTest(quick, criteria)) {
+    return combineVerdict(quick, undefined, criteria).status;
   }
 
-  if (l.size !== r.size) return "different";
-
-  if (mode === "binary") {
+  if (criteria.content === "binary" || criteria.content === "auto") {
+    if (l.size !== r.size) return "different";
     if (l.buffer && r.buffer) {
-      return buffersEqual(new Uint8Array(l.buffer), new Uint8Array(r.buffer))
-        ? "equal"
-        : "different";
+      const eq = buffersEqual(new Uint8Array(l.buffer), new Uint8Array(r.buffer));
+      return combineVerdict(
+        quick,
+        { result: eq ? "equal" : "different", method: "binary" },
+        criteria
+      ).status;
     }
-    // Sizes equal and both buffers empty (0-byte files).
-    if (l.size === 0) return "equal";
+    if (l.size === 0) {
+      return combineVerdict(quick, { result: "equal", method: "binary" }, criteria).status;
+    }
   }
 
-  const lm = l.lastModified ?? 0;
-  const rm = r.lastModified ?? 0;
-  if (Math.abs(lm - rm) < MTIME_SKEW_MS) return "equal";
-  return lm > rm ? "left_newer" : "right_newer";
-}
-
-interface Agg {
-  hasLeft: boolean;
-  hasRight: boolean;
-  allEqual: boolean;
-}
-
-function aggregate(children: FolderEntry[]): Agg {
-  let hasLeft = false;
-  let hasRight = false;
-  let allEqual = true;
-  for (const c of children) {
-    if (c.status !== "right_only" && c.status !== "folder_right_only") hasLeft = true;
-    if (c.status !== "left_only" && c.status !== "folder_left_only") hasRight = true;
-    if (c.status !== "equal" && c.status !== "folder_equal") allEqual = false;
-  }
-  return { hasLeft, hasRight, allEqual };
-}
-
-function folderStatusFrom(
-  agg: Agg,
-  onLeft: boolean,
-  onRight: boolean,
-  hasChildren: boolean
-): EntryStatus {
-  if (!hasChildren) {
-    if (onLeft && onRight) return "folder_equal";
-    if (onLeft) return "folder_left_only";
-    if (onRight) return "folder_right_only";
-    return "folder_equal";
-  }
-  if (agg.allEqual && onLeft === onRight) return "folder_equal";
-  if (!agg.hasLeft && !onLeft) return "folder_right_only";
-  if (!agg.hasRight && !onRight) return "folder_left_only";
-  if (agg.allEqual) return "folder_equal";
-  return "folder_different";
+  return combineVerdict(quick, undefined, criteria).status;
 }
 
 export interface FolderScanHooks {
@@ -247,10 +240,12 @@ export async function compareFolderScanAsync(
   hooks?: FolderScanHooks
 ): Promise<FolderCompareResult> {
   const { options } = payload;
+  const criteria = resolveFolderCriteria(options);
   hooks?.checkCancelled?.();
   hooks?.onProgress?.(0, 1, "indexing");
 
-  const norm = (p: string) => (options.respect_case ? p : p.toLowerCase());
+  const caseSensitive = criteria.quick.caseSensitiveNames;
+  const norm = (p: string) => (caseSensitive ? p : p.toLowerCase());
 
   const leftByNorm = new Map<string, FolderFileInput>();
   const rightByNorm = new Map<string, FolderFileInput>();
@@ -336,6 +331,7 @@ export async function compareFolderScanAsync(
   };
 
   const precomputed = payload.precomputedStatuses;
+  const precomputedDetails = payload.precomputedDetails;
   const totalPairs = Math.max(1, pairs.length);
   let lastYield = Date.now();
 
@@ -349,33 +345,39 @@ export async function compareFolderScanAsync(
 
     const [key, l, r] = pairs[i];
     const displayPath = displayByNorm.get(key) ?? key;
-    const preStatus = precomputed?.[key] ?? precomputed?.[displayPath];
+    const preDetail = precomputedDetails?.[key] ?? precomputedDetails?.[displayPath];
+    const preStatus = preDetail?.status ?? precomputed?.[key] ?? precomputed?.[displayPath];
+
     let status: EntryStatus;
+    let detail: ComparisonDetail | undefined;
+    let leftCrc32: number | undefined;
+    let rightCrc32: number | undefined;
+    let leftVersion = l?.version;
+    let rightVersion = r?.version;
     let conversionFallback: string | undefined;
-    if (preStatus !== undefined) {
+
+    if (preDetail) {
+      status = preDetail.status;
+      detail = preDetail.detail;
+      leftCrc32 = preDetail.leftCrc32;
+      rightCrc32 = preDetail.rightCrc32;
+      if (preDetail.leftVersion !== undefined) leftVersion = preDetail.leftVersion;
+      if (preDetail.rightVersion !== undefined) rightVersion = preDetail.rightVersion;
+      conversionFallback = preDetail.conversionFallback;
+    } else if (preStatus !== undefined) {
       status = preStatus;
     } else {
       const cmp = await compareFilePairAsync(displayPath, l, r, options);
       status = cmp.status;
+      detail = cmp.detail;
+      leftCrc32 = cmp.leftCrc32;
+      rightCrc32 = cmp.rightCrc32;
+      if (cmp.leftVersion !== undefined) leftVersion = cmp.leftVersion;
+      if (cmp.rightVersion !== undefined) rightVersion = cmp.rightVersion;
       conversionFallback = cmp.conversionFallback;
     }
 
-    switch (status) {
-      case "equal":
-        stats.equal++;
-        break;
-      case "different":
-      case "left_newer":
-      case "right_newer":
-        stats.different++;
-        break;
-      case "left_only":
-        stats.left_only++;
-        break;
-      case "right_only":
-        stats.right_only++;
-        break;
-    }
+    recordLeafStat(stats, status);
 
     const parts = displayPath.split("/");
     for (let p = 1; p < parts.length; p++) {
@@ -384,6 +386,35 @@ export async function compareFolderScanAsync(
       if (r) anc.onRight = true;
     }
     const node = ensureNode(displayPath);
+    const leftSide = l
+      ? buildEntrySideInfo({
+          size: l.size,
+          mtimeMs: l.lastModified ?? 0,
+          kind: l.kind ?? "file",
+          mode: l.mode,
+          uid: l.uid,
+          gid: l.gid,
+          attrs: l.attrs,
+          linkTarget: l.linkTarget,
+          crc32: leftCrc32 ?? l.crc32,
+          version: leftVersion,
+        })
+      : undefined;
+    const rightSide = r
+      ? buildEntrySideInfo({
+          size: r.size,
+          mtimeMs: r.lastModified ?? 0,
+          kind: r.kind ?? "file",
+          mode: r.mode,
+          uid: r.uid,
+          gid: r.gid,
+          attrs: r.attrs,
+          linkTarget: r.linkTarget,
+          crc32: rightCrc32 ?? r.crc32,
+          version: rightVersion,
+        })
+      : undefined;
+
     node.entry = {
       name: parts[parts.length - 1],
       relative_path: displayPath,
@@ -393,6 +424,9 @@ export async function compareFolderScanAsync(
       right_size: r ? r.size : null,
       left_modified: l ? (l.lastModified ?? null) : null,
       right_modified: r ? (r.lastModified ?? null) : null,
+      ...(leftSide ? { left: leftSide } : {}),
+      ...(rightSide ? { right: rightSide } : {}),
+      ...(detail ? { detail } : {}),
       children: [],
       is_ignored: isPathIgnored(displayPath, false),
       ...(conversionFallback ? { conversion_fallback: conversionFallback } : {}),
@@ -413,12 +447,13 @@ export async function compareFolderScanAsync(
         const fullPath = prefix ? `${prefix}/${child.name}` : child.name;
         const children = buildTree(child, fullPath);
         const ignored = isPathIgnored(fullPath, true);
+        const agg = aggregateFolderChildren(children);
         entries.push({
           name: child.name,
           relative_path: fullPath,
           is_directory: true,
           status: folderStatusFrom(
-            aggregate(children),
+            agg,
             Boolean(child.onLeft),
             Boolean(child.onRight),
             children.length > 0
