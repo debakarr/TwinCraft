@@ -14,6 +14,7 @@ import {
   createSession,
   getView,
   listViews,
+  makeSessionInput,
   type InputSlot,
   type SessionInput,
   type ViewKind,
@@ -145,11 +146,9 @@ export function Home() {
         view: "folder",
         options: { criteria },
       });
-      const name = deriveSessionName(descriptor);
-      const record = createSessionRecord(descriptor, { name });
-      openTab(descriptor, { sessionId: record.id, title: record.name });
+      openTab(descriptor);
     },
-    [createSessionRecord, openTab]
+    [openTab]
   );
 
   const handleOpenSaved = (s: SessionRecord) => {
@@ -340,7 +339,6 @@ export function Home() {
               onModeChange={(nextMode) => setSelectedView(modeToDefaultView(nextMode))}
               inlineTitle={selectedDef.label}
               onSlotValuesChange={setSlotValues}
-              extraActions={
               extraActions={
                 selectedDef.kind === "folder" ? (
                   <>
