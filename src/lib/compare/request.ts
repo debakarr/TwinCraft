@@ -1,5 +1,5 @@
 import { DEFAULT_RULES, mergeRules, type ComparisonRules } from "@/lib/compare/rules";
-import { displayName as storedDisplayName, isAlive as isStoredAlive, isStoredKey } from "@/lib/fileStore";
+import { displayName as storedDisplayName, isDeadKey, isStoredKey } from "@/lib/fileStore";
 import {
   getFormat,
   isBinarySample,
@@ -511,6 +511,7 @@ const KNOWN_UNSUPPORTED_EXTENSIONS = new Set([
   ".mp3", ".mp4", ".mov", ".avi", ".mkv", ".wav", ".flac", ".ogg",
   ".wasm", ".class", ".pyc", ".o", ".a", ".obj", ".sqlite", ".db",
   ".ttf", ".otf", ".woff", ".woff2", ".psd", ".ai", ".fig",
+  ".7z", ".rar",
 ]);
 
 function hasUnsupportedExtension(name: string): boolean {
@@ -531,7 +532,7 @@ function mapFsErrorToValidation(
   const code = fsErr?.code;
 
   if (code === "ENOENT") {
-    if (isStoredKey(rawPath) && !isStoredAlive(rawPath)) {
+    if (isStoredKey(rawPath) && isDeadKey(rawPath)) {
       return {
         slot,
         code: "not-found",
@@ -650,7 +651,7 @@ export async function validateCompareRequest(
       }
 
       // Check dead stored keys before hitting provider stat so the recovery hint is exact.
-      if (isStoredKey(raw) && !isStoredAlive(raw)) {
+      if (isStoredKey(raw) && isDeadKey(raw)) {
         const existing = slots[slot];
         if (existing) existing.deadStoredKey = true;
         issues.push({
@@ -729,10 +730,22 @@ export async function validateCompareRequest(
           ? { formatId: request.formatId }
           : undefined;
 
-      const format =
+      let format =
         actualKind === "file"
           ? resolveFormat({ path: st.name || name || raw, sample, override })
           : null;
+
+      // Legacy 8-bit text encodings (e.g. Windows-1252, Latin-1, Shift-JIS) contain
+      // non-UTF-8 bytes without NUL bytes; do not misclassify common text files as binary hex.
+      if (
+        actualKind === "file" &&
+        !override &&
+        !hasNulBytes &&
+        format?.id === "hex.binary" &&
+        /\.(?:txt|log|ini|cfg|conf|env|properties|srt|sub|vtt)$/i.test(st.name || name)
+      ) {
+        format = getFormat("text.plain") ?? format;
+      }
 
       let slotView: ViewKind | null = actualKind === "folder" ? "folder" : format?.view ?? null;
       if (actualKind === "file" && format && !request.formatId && !request.overrideUnsupportedAsText) {

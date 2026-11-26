@@ -774,6 +774,18 @@ export function ComparisonShell({
                 Stale (cancelled)
               </span>
             )}
+            {(leftPath || rightPath) && (
+              <button
+                type="button"
+                data-testid="statusbar-file-info-btn"
+                onClick={handleOpenFileInfo}
+                title="File Info (Cmd/Ctrl+I)"
+                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-bc-text-muted hover:bg-bc-bg hover:text-bc-text"
+              >
+                <Info size={12} aria-hidden="true" />
+                <span>Info</span>
+              </button>
+            )}
           </div>
         </div>
       )}

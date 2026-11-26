@@ -32,6 +32,7 @@ import {
   type CompareValidationResult,
   type OpenTarget,
 } from "@/lib/compare";
+import { isDeadKey, isStoredKey } from "@/lib/fileStore";
 import { getFormat } from "@/lib/formats";
 import { deriveSessionName } from "@/lib/sessions";
 import { SUPPORTED_ENCODINGS } from "@/lib/text";
@@ -139,6 +140,7 @@ export function CompareDialog({
 
   const syncValidation = useMemo(() => validateCompareRequestSync(request), [request]);
   const [asyncValidation, setAsyncValidation] = useState<CompareValidationResult | null>(null);
+  const validatedRequestRef = useRef<CompareRequest | null>(null);
   const [validationSeq, setValidationSeq] = useState(0);
   const immediateNextRef = useRef(true);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -164,7 +166,6 @@ export function CompareDialog({
       immediateNextRef.current = true;
       return switched.request;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [controlledMode, isModal]);
 
   // Reset modal draft from prefill whenever opened.
@@ -202,7 +203,6 @@ export function CompareDialog({
     requestAnimationFrame(() => {
       leftInputRef.current?.focus();
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isModal, compareOpen, compareToken]);
 
   // Restore focus when modal closes.
@@ -227,11 +227,12 @@ export function CompareDialog({
     });
   }, [request.left, request.right, request.base, onSlotValuesChange]);
 
-  // Debounced async FS validation (0ms on browse/pick/swap/prefill, 180ms on typing).
+  // Debounced async FS validation (immediate on browse/pick/swap/prefill, 180ms on typing).
   useEffect(() => {
     if (!visible) return;
     const hasAny = Boolean(request.left || request.right || request.base);
     if (!hasAny) {
+      validatedRequestRef.current = null;
       setAsyncValidation(null);
       return;
     }
@@ -240,13 +241,21 @@ export function CompareDialog({
     const delay = immediateNextRef.current ? 0 : VALIDATION_DEBOUNCE_MS;
     immediateNextRef.current = false;
 
-    const timer = setTimeout(() => {
+    const run = () => {
       void validateCompareRequest(request, { signal: controller.signal }).then((res) => {
         if (!controller.signal.aborted) {
+          validatedRequestRef.current = request;
           setAsyncValidation(res);
         }
       });
-    }, delay);
+    };
+
+    if (delay === 0) {
+      run();
+      return () => controller.abort();
+    }
+
+    const timer = setTimeout(run, delay);
 
     return () => {
       clearTimeout(timer);
@@ -341,8 +350,24 @@ export function CompareDialog({
       setSubmitting(true);
 
       try {
-        // Re-validate against live provider right before opening (never reads whole file).
-        const fresh = await validateCompareRequest(request);
+        // Reuse fresh in-memory validation synchronously when possible to avoid a
+        // redundant async tick (and keep Home->View transitions instant); always
+        // re-validate desktop/external or unvalidated requests right before open.
+        const activePaths = slotsForMode(request.mode).map((slot) => {
+          const ref = slot === "left" ? request.left : slot === "right" ? request.right : request.base;
+          return inputRefToPath(ref).trim();
+        });
+        const allManagedLive =
+          activePaths.length > 0 &&
+          activePaths.every((p) => isStoredKey(p) && !p.startsWith("desktop://") && !isDeadKey(p));
+        const fresh =
+          asyncValidation &&
+          validatedRequestRef.current === request &&
+          asyncValidation.valid &&
+          allManagedLive
+            ? asyncValidation
+            : await validateCompareRequest(request);
+        validatedRequestRef.current = request;
         setAsyncValidation(fresh);
 
         if (!fresh.valid) {
@@ -399,6 +424,7 @@ export function CompareDialog({
       }
     },
     [
+      asyncValidation,
       closeCompareDialog,
       createSessionRecord,
       isModal,

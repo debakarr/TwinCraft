@@ -180,27 +180,32 @@ export function FileInfoDialog() {
 
   const handleComputeHashes = useCallback(
     async (algorithms: readonly ("crc32" | "sha256")[]) => {
-      if (!leftInfo || leftInfo.kind === "folder") return;
+      const leftHashable = Boolean(leftInfo && leftInfo.kind !== "folder" && !leftInfo.error && leftInfo.logicalPath);
+      const rightHashable = Boolean(rightInfo && rightInfo.kind !== "folder" && !rightInfo.error && rightInfo.logicalPath);
+      if (!leftHashable && !rightHashable) return;
       hashAbortRef.current?.abort();
       const controller = new AbortController();
       hashAbortRef.current = controller;
       setHashing(true);
       setHashError(null);
-      setHashProgress({ bytesProcessed: 0, totalBytes: leftInfo.size, percent: 0 });
+      const initialTotal = leftHashable ? (leftInfo?.size ?? null) : (rightInfo?.size ?? null);
+      setHashProgress({ bytesProcessed: 0, totalBytes: initialTotal, percent: 0 });
 
       try {
-        const leftHashes = await streamFileHashes(leftInfo.logicalPath, {
-          algorithms,
-          totalBytes: leftInfo.size,
-          signal: controller.signal,
-          onProgress: (p) => setHashProgress(p),
-        });
-        if (controller.signal.aborted) return;
-        setLeftInfo((prev) =>
-          prev ? { ...prev, hashes: mergeHashes(prev.hashes, leftHashes) } : prev
-        );
+        if (leftHashable && leftInfo) {
+          const leftHashes = await streamFileHashes(leftInfo.logicalPath, {
+            algorithms,
+            totalBytes: leftInfo.size,
+            signal: controller.signal,
+            onProgress: (p) => setHashProgress(p),
+          });
+          if (controller.signal.aborted) return;
+          setLeftInfo((prev) =>
+            prev ? { ...prev, hashes: mergeHashes(prev.hashes, leftHashes) } : prev
+          );
+        }
 
-        if (rightInfo && rightInfo.kind !== "folder" && rightInfo.logicalPath) {
+        if (rightHashable && rightInfo) {
           const rightHashes = await streamFileHashes(rightInfo.logicalPath, {
             algorithms,
             totalBytes: rightInfo.size,

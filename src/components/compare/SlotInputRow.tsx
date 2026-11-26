@@ -300,6 +300,7 @@ export function SlotInputRow({
           ref={inputRef}
           id={inputId}
           type="text"
+          role="combobox"
           dir="auto"
           data-testid={`${testIdPrefix}-input-${slot}`}
           value={displayValue}
@@ -327,6 +328,11 @@ export function SlotInputRow({
           aria-autocomplete="list"
           aria-controls={recentOpen ? listboxId : undefined}
           aria-expanded={recentOpen}
+          aria-activedescendant={
+            recentOpen && activeIndex >= 0 && activeIndex < filteredRecent.length
+              ? `${listboxId}-opt-${activeIndex}`
+              : undefined
+          }
           className="min-w-0 flex-1 bg-transparent text-sm text-bc-text outline-none placeholder:text-bc-text-muted"
         />
 
@@ -381,6 +387,7 @@ export function SlotInputRow({
           {filteredRecent.map((entry, idx) => (
             <button
               key={entry.path}
+              id={`${listboxId}-opt-${idx}`}
               type="button"
               role="option"
               aria-selected={idx === activeIndex}

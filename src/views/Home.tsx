@@ -176,7 +176,7 @@ export function Home() {
             title="New Comparison (Cmd/Ctrl+N)"
             className="toolbar-btn flex items-center gap-1 rounded-md border border-bc-border px-2 py-1 text-xs font-medium text-bc-text hover:border-bc-blue"
           >
-            <FilePlus2 size={14} /> New Comparison
+            <FilePlus2 size={14} /> Compare…
           </button>
           {tabs.length === 0 && (
             <>

@@ -13,16 +13,18 @@ import {
   crc32Init,
   crc32Update,
   fsRegistry,
+  isArchivePath,
   isFsError,
   isProviderPath,
   openArchiveReader,
-  parseArchivePath,
+  readPathBytes,
   readPathSample,
   readPathStream,
   statPath,
   type FsStat,
   type ProviderRegistry,
 } from "@/lib/fs";
+import { extractVersionInfo } from "@/lib/folder/version";
 import { parseImageMetadata } from "@/lib/picture/metadata";
 import { decodeText } from "@/lib/text";
 import { countLines, countWords, summarizeRules } from "@/lib/views/details";
@@ -326,7 +328,7 @@ function mapLineEndings(
 }
 
 function mapStatKind(st: FsStat, path: string): FileInfoKind {
-  if (parseArchivePath(path)) {
+  if (isArchivePath(path)) {
     return st.kind === "dir" ? "folder" : "archive-entry";
   }
   switch (st.kind) {
@@ -477,7 +479,7 @@ export async function inspectFileInfo(
   // File / archive-entry inspection using bounded header read (never reads whole large files).
   const isSmall = st.size <= INLINE_TEXT_STATS_LIMIT;
   const headerLimit = isSmall ? Math.max(st.size, INSPECT_HEADER_BYTES) : INSPECT_HEADER_BYTES;
-  let sample = new Uint8Array(0);
+  let sample: Uint8Array = new Uint8Array(0);
   if (st.readable && st.size > 0) {
     try {
       sample = await readPathSample(st.path, headerLimit, { signal: opts?.signal }, registry);
@@ -555,22 +557,48 @@ export async function inspectFileInfo(
   if (format.view === "archive" && st.readable && st.size > 0) {
     try {
       const reader = await openArchiveReader(st.path, { signal: opts?.signal, registry });
-      const entries = await reader.listEntries({ signal: opts?.signal });
-      let uncompressedBytes = 0;
-      for (const e of entries) {
-        uncompressedBytes += e.size;
+      try {
+        const entries = await reader.list();
+        let uncompressedBytes = 0;
+        for (const e of entries) {
+          uncompressedBytes += e.size;
+        }
+        info.archive = {
+          entries: entries.length,
+          uncompressedBytes,
+          format: reader.format.toUpperCase(),
+        };
+      } finally {
+        await reader.close().catch(() => {});
       }
-      info.archive = {
-        entries: entries.length,
-        uncompressedBytes,
-        format: reader.format.toUpperCase(),
-      };
     } catch {
       markUnavailable("archive", "Archive header could not be inspected.");
     }
   }
 
-  markUnavailable("version", `${provLabel} does not supply binary version resources.`);
+  // Binary / bundle version metadata via bounded range reads (PE VS_VERSIONINFO / macOS Info.plist).
+  if (st.readable && st.size > 0) {
+    try {
+      const ver = await extractVersionInfo(st, (offset, length) =>
+        readPathBytes(st.path, { offset, length, maxBytes: length, signal: opts?.signal }, registry)
+      );
+      if (ver && (ver.company || ver.product || ver.fileVersion || ver.productVersion)) {
+        info.version = {
+          ...(ver.company ? { company: ver.company } : {}),
+          ...(ver.product ? { product: ver.product } : {}),
+          ...(ver.fileVersion || ver.productVersion
+            ? { version: ver.fileVersion ?? ver.productVersion }
+            : {}),
+        };
+      } else {
+        markUnavailable("version", `${provLabel} does not supply binary version resources for this file.`);
+      }
+    } catch {
+      markUnavailable("version", `${provLabel} does not supply binary version resources for this file.`);
+    }
+  } else {
+    markUnavailable("version", `${provLabel} does not supply binary version resources.`);
+  }
 
   info.unavailable = unavailable;
   info.unavailableReasons = unavailableReasons;
@@ -978,6 +1006,15 @@ export function diffFileInfo(left: FileInfo | null, right: FileInfo | null): Fil
         : null,
       "Archive metadata differs"
     );
+  }
+
+  if (left?.version || right?.version) {
+    const fmtVer = (v: FileInfo["version"] | undefined): string | null => {
+      if (!v) return null;
+      const parts = [v.product, v.version, v.company].filter(Boolean);
+      return parts.length > 0 ? parts.join(" · ") : null;
+    };
+    addRow("version", "Version", fmtVer(left?.version), fmtVer(right?.version), "Version differs");
   }
 
   const leftCrc = findHash(left, "crc32");

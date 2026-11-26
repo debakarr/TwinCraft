@@ -83,9 +83,10 @@ import {
   type FolderSortState,
 } from "@/lib/folder";
 import { useAppStore } from "@/stores/appStore";
+import { useLauncherStore } from "@/stores/launcherStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { assertSessionUnlocked } from "@/lib/sessions";
-import { DEFAULT_RULES, mergeRules, resolveImportanceRules, resultCacheKey } from "@/lib/compare";
+import { DEFAULT_RULES, mergeRules, pathToInputRef, resolveImportanceRules, resultCacheKey } from "@/lib/compare";
 import { resolveFolderContentMode } from "@/lib/folderScanCore";
 import { resolveFormat, type FileFormat } from "@/lib/formats";
 import {
@@ -1888,6 +1889,37 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             },
           });
         }
+        extraItems.push({
+          id: "folder:compare-with",
+          label: "Compare with…",
+          iconNode: <ArrowLeftRight size={14} />,
+          onSelect: () => {
+            const hasLeft =
+              entry.status !== "right_only" && entry.status !== "folder_right_only";
+            const targetPath = hasLeft
+              ? joinFsPath(leftPath, entry.relative_path)
+              : joinFsPath(rightPath, entry.relative_path);
+            useLauncherStore.getState().openCompareDialog({
+              mode: entry.is_directory ? "folders" : "files",
+              left: pathToInputRef(targetPath, entry.name),
+              right: null,
+            });
+          },
+        });
+        extraItems.push({
+          id: "folder:file-info",
+          label: "File Info…",
+          iconNode: <Info size={14} />,
+          onSelect: () => {
+            const hasLeft =
+              entry.status !== "right_only" && entry.status !== "folder_right_only";
+            const hasRight =
+              entry.status !== "left_only" && entry.status !== "folder_left_only";
+            const l = hasLeft && leftPath ? joinFsPath(leftPath, entry.relative_path) : null;
+            const r = hasRight && rightPath ? joinFsPath(rightPath, entry.relative_path) : null;
+            useLauncherStore.getState().openFileInfo(l, r);
+          },
+        });
         const canCompareSubfolder =
           entry.is_directory &&
           entry.status !== "folder_left_only" &&
