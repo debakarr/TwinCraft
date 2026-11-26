@@ -420,110 +420,111 @@ class StreamingSnapshotReader implements SnapshotReader {
   }
 
   entries(signal?: AbortSignal): AsyncIterable<SnapshotEntry> {
-    const self = this;
     return {
-      async *[Symbol.asyncIterator]() {
-        checkAborted(signal);
-        const raw = await self.openRawStream(signal);
-        const decompressed = createGuardedGunzipStream(
-          raw,
-          self.limits,
-          self.compressedSize,
-          signal
-        );
-
-        let sawHeader = false;
-        let sawFooter = false;
-        let count = 0;
-        let prevPath: string | null = null;
-        const sha256 = new Sha256();
-
-        for await (const line of streamRawLines(decompressed, self.limits.maxLineBytes, signal)) {
-          if (!sawHeader) {
-            parseSnapshotHeaderLine(line.text);
-            sawHeader = true;
-            continue;
-          }
-
-          if (line.text.length === 0) {
-            // Allow trailing blank line after footer only
-            if (sawFooter) continue;
-            throw new SnapshotError("INVALID_ENTRY", `Unexpected empty line at line ${line.lineNumber}.`, {
-              line: line.lineNumber,
-            });
-          }
-
-          if (sawFooter) {
-            throw new SnapshotError(
-              "INVALID_ENTRY",
-              `Unexpected data after snapshot footer at line ${line.lineNumber}.`,
-              { line: line.lineNumber }
-            );
-          }
-
-          const body = parseSnapshotBodyLine(line.text, line.lineNumber);
-          if (body.kind === "footer") {
-            sawFooter = true;
-            if (body.footer.entries !== count) {
-              throw new SnapshotError(
-                "CHECKSUM_MISMATCH",
-                `Snapshot footer declares ${body.footer.entries} entries, but manifest contained ${count}.`,
-                { line: line.lineNumber }
-              );
-            }
-            if (body.footer.sha256 !== undefined) {
-              const actual = sha256.digestHex();
-              if (actual !== body.footer.sha256) {
-                throw new SnapshotError(
-                  "CHECKSUM_MISMATCH",
-                  `Snapshot integrity check failed (SHA-256 mismatch).`,
-                  { line: line.lineNumber }
-                );
-              }
-            }
-            self._footer = body.footer;
-            self._entryCount = count;
-            continue;
-          }
-
-          if (count >= self.limits.maxEntries) {
-            throw new SnapshotError(
-              "LIMIT_EXCEEDED",
-              `Snapshot exceeds maximum entry count (${self.limits.maxEntries}).`,
-              { line: line.lineNumber }
-            );
-          }
-
-          const entry = body.entry;
-          if (prevPath !== null) {
-            const cmp = compareUtf8ByteOrder(entry.path, prevPath);
-            if (cmp === 0) {
-              throw new SnapshotError(
-                "DUPLICATE_PATH",
-                `Duplicate snapshot entry path "${entry.path}" at line ${line.lineNumber}.`,
-                { line: line.lineNumber }
-              );
-            }
-            if (cmp < 0) {
-              throw new SnapshotError(
-                "UNSORTED_PATH",
-                `Snapshot entries are out of order ("${entry.path}" after "${prevPath}") at line ${line.lineNumber}.`,
-                { line: line.lineNumber }
-              );
-            }
-          }
-          prevPath = entry.path;
-          count++;
-          sha256.update(line.rawBytesWithNl);
-          yield entry;
-        }
-
-        if (!sawHeader) {
-          throw new SnapshotError("INVALID_HEADER", "Snapshot manifest is empty (missing header).");
-        }
-        self._entryCount = count;
-      },
+      [Symbol.asyncIterator]: () => this.iterateEntries(signal),
     };
+  }
+
+  private async *iterateEntries(signal?: AbortSignal): AsyncGenerator<SnapshotEntry, void, void> {
+    checkAborted(signal);
+    const raw = await this.openRawStream(signal);
+    const decompressed = createGuardedGunzipStream(
+      raw,
+      this.limits,
+      this.compressedSize,
+      signal
+    );
+
+    let sawHeader = false;
+    let sawFooter = false;
+    let count = 0;
+    let prevPath: string | null = null;
+    const sha256 = new Sha256();
+
+    for await (const line of streamRawLines(decompressed, this.limits.maxLineBytes, signal)) {
+      if (!sawHeader) {
+        parseSnapshotHeaderLine(line.text);
+        sawHeader = true;
+        continue;
+      }
+
+      if (line.text.length === 0) {
+        // Allow trailing blank line after footer only
+        if (sawFooter) continue;
+        throw new SnapshotError("INVALID_ENTRY", `Unexpected empty line at line ${line.lineNumber}.`, {
+          line: line.lineNumber,
+        });
+      }
+
+      if (sawFooter) {
+        throw new SnapshotError(
+          "INVALID_ENTRY",
+          `Unexpected data after snapshot footer at line ${line.lineNumber}.`,
+          { line: line.lineNumber }
+        );
+      }
+
+      const body = parseSnapshotBodyLine(line.text, line.lineNumber);
+      if (body.kind === "footer") {
+        sawFooter = true;
+        if (body.footer.entries !== count) {
+          throw new SnapshotError(
+            "CHECKSUM_MISMATCH",
+            `Snapshot footer declares ${body.footer.entries} entries, but manifest contained ${count}.`,
+            { line: line.lineNumber }
+          );
+        }
+        if (body.footer.sha256 !== undefined) {
+          const actual = sha256.digestHex();
+          if (actual !== body.footer.sha256) {
+            throw new SnapshotError(
+              "CHECKSUM_MISMATCH",
+              `Snapshot integrity check failed (SHA-256 mismatch).`,
+              { line: line.lineNumber }
+            );
+          }
+        }
+        this._footer = body.footer;
+        this._entryCount = count;
+        continue;
+      }
+
+      if (count >= this.limits.maxEntries) {
+        throw new SnapshotError(
+          "LIMIT_EXCEEDED",
+          `Snapshot exceeds maximum entry count (${this.limits.maxEntries}).`,
+          { line: line.lineNumber }
+        );
+      }
+
+      const entry = body.entry;
+      if (prevPath !== null) {
+        const cmp = compareUtf8ByteOrder(entry.path, prevPath);
+        if (cmp === 0) {
+          throw new SnapshotError(
+            "DUPLICATE_PATH",
+            `Duplicate snapshot entry path "${entry.path}" at line ${line.lineNumber}.`,
+            { line: line.lineNumber }
+          );
+        }
+        if (cmp < 0) {
+          throw new SnapshotError(
+            "UNSORTED_PATH",
+            `Snapshot entries are out of order ("${entry.path}" after "${prevPath}") at line ${line.lineNumber}.`,
+            { line: line.lineNumber }
+          );
+        }
+      }
+      prevPath = entry.path;
+      count++;
+      sha256.update(line.rawBytesWithNl);
+      yield entry;
+    }
+
+    if (!sawHeader) {
+      throw new SnapshotError("INVALID_HEADER", "Snapshot manifest is empty (missing header).");
+    }
+    this._entryCount = count;
   }
 }
 
