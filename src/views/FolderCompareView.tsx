@@ -792,7 +792,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     : "Ignore .gitignore";
 
   const folderWrapRef = useRef<HTMLDivElement>(null);
-  const folderSize = useElementSize(folderWrapRef);
+  const folderSize = useElementSize(folderWrapRef, result !== null);
   const folderLayout = useViewLayout("folder", session.id, folderSize);
   const setFolderSplitRatio = useLayoutStore((s) => s.setSplitRatio);
   const setFolderPreset = useLayoutStore((s) => s.setPreset);

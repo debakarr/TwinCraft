@@ -6,7 +6,10 @@ import type { ViewportBounds } from "@/lib/layout";
  * breakpoints respond to actual available workspace width (e.g. when side panels open)
  * rather than only `window.innerWidth`.
  */
-export function useElementSize(ref: RefObject<HTMLElement | null>): ViewportBounds {
+export function useElementSize(
+  ref: RefObject<HTMLElement | null>,
+  watchKey?: unknown
+): ViewportBounds {
   const [size, setSize] = useState<ViewportBounds>(() => ({ width: 0, height: 0 }));
 
   useEffect(() => {
@@ -32,7 +35,7 @@ export function useElementSize(ref: RefObject<HTMLElement | null>): ViewportBoun
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [ref]);
+  }, [ref, watchKey]);
 
   return size;
 }

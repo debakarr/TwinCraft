@@ -216,29 +216,67 @@ export function normalizeMergeColumns(
   minColumn = 0.12
 ): MergeColumnRatios {
   const fallback = DEFAULT_MERGE_COLUMNS_FOUR_PANE;
-  let left = Number.isFinite(columns?.left) ? Math.max(minColumn, columns!.left!) : fallback.left;
-  let base = includeBase
+  const rawLeft = Number.isFinite(columns?.left) ? Math.max(0, columns!.left!) : fallback.left;
+  const rawBase = includeBase
     ? Number.isFinite(columns?.base) && columns!.base! > 0
-      ? Math.max(minColumn, columns!.base!)
+      ? columns!.base!
       : fallback.base
     : 0;
-  let right = Number.isFinite(columns?.right)
-    ? Math.max(minColumn, columns!.right!)
-    : fallback.right;
-  let output = Number.isFinite(columns?.output)
-    ? Math.max(minColumn, columns!.output!)
+  const rawRight = Number.isFinite(columns?.right) ? Math.max(0, columns!.right!) : fallback.right;
+  const rawOutput = Number.isFinite(columns?.output)
+    ? Math.max(0, columns!.output!)
     : fallback.output;
 
-  const total = left + base + right + output;
-  if (total <= 0) {
+  const keys: Array<keyof MergeColumnRatios> = includeBase
+    ? ["left", "base", "right", "output"]
+    : ["left", "right", "output"];
+  const rawVals: Record<keyof MergeColumnRatios, number> = {
+    left: rawLeft,
+    base: rawBase,
+    right: rawRight,
+    output: rawOutput,
+  };
+  const totalRaw = keys.reduce((acc, k) => acc + rawVals[k], 0);
+  if (totalRaw <= 0) {
     return includeBase
       ? { ...DEFAULT_MERGE_COLUMNS_FOUR_PANE }
       : { left: 0.33, base: 0, right: 0.33, output: 0.34 };
   }
-  left = Math.round((left / total) * 10000) / 10000;
-  base = includeBase ? Math.round((base / total) * 10000) / 10000 : 0;
-  right = Math.round((right / total) * 10000) / 10000;
-  output = Math.round((1 - left - base - right) * 10000) / 10000;
+
+  // Normalize proportionally first, then iteratively enforce `minColumn` floor while preserving sum = 1.
+  const vals: Record<keyof MergeColumnRatios, number> = {
+    left: rawLeft / totalRaw,
+    base: includeBase ? rawBase / totalRaw : 0,
+    right: rawRight / totalRaw,
+    output: rawOutput / totalRaw,
+  };
+  const effectiveMin = Math.min(minColumn, 1 / keys.length);
+  const pinned = new Set<keyof MergeColumnRatios>();
+
+  for (let iter = 0; iter < keys.length; iter++) {
+    let added = false;
+    for (const k of keys) {
+      if (!pinned.has(k) && vals[k] < effectiveMin) {
+        vals[k] = effectiveMin;
+        pinned.add(k);
+        added = true;
+      }
+    }
+    if (!added) break;
+    const pinnedSum = pinned.size * effectiveMin;
+    const remainingBudget = Math.max(0, 1 - pinnedSum);
+    const freeKeys = keys.filter((k) => !pinned.has(k));
+    const freeSum = freeKeys.reduce((acc, k) => acc + vals[k], 0);
+    if (freeKeys.length === 0) break;
+    for (const k of freeKeys) {
+      vals[k] = freeSum > 0 ? (vals[k] / freeSum) * remainingBudget : remainingBudget / freeKeys.length;
+    }
+  }
+
+  const left = Math.round(vals.left * 10000) / 10000;
+  const base = includeBase ? Math.round(vals.base * 10000) / 10000 : 0;
+  const right = Math.round(vals.right * 10000) / 10000;
+  const output = Math.round((1 - left - base - right) * 10000) / 10000;
   return { left, base, right, output };
 }
 
