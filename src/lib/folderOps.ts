@@ -436,12 +436,13 @@ export async function compareFolders(
         const fullPath = prefix ? `${prefix}/${child.name}` : child.name;
         const children = buildTree(child, fullPath);
         const ignored = isPathIgnored(fullPath, true);
+        const agg = aggregateFolderChildren(children);
         entries.push({
           name: child.name,
           relative_path: fullPath,
           is_directory: true,
           status: folderStatusFrom(
-            aggregateFolderChildren(children),
+            agg,
             Boolean(child.onLeft),
             Boolean(child.onRight),
             children.length > 0
@@ -450,6 +451,7 @@ export async function compareFolders(
           right_size: null,
           left_modified: null,
           right_modified: null,
+          rollup: agg.rollup,
           children,
           is_ignored: ignored,
         });

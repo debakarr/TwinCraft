@@ -1,18 +1,23 @@
 import { useState, useCallback, useEffect, useMemo, useRef, useId } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
-import { Splitter, useElementSize } from "@/components/layout";
+import { useElementSize } from "@/components/layout";
 import {
   getEffectivePreset,
   getEffectiveSplitRatio,
   SPLIT_RATIO_DEFAULT,
-  SPLIT_RATIO_MAX,
-  SPLIT_RATIO_MIN,
+  type PanelSlotConfig,
 } from "@/lib/layout";
 import { useLayoutStore, useViewLayout } from "@/stores/layoutStore";
 import { FolderCriteriaModal } from "@/components/folder/FolderCriteriaModal";
 import { CommandContextMenu, useCommandHandlers, type ContextMenuExtraItem } from "@/components/commands";
+import { FolderColumnChooser, type StatusLabelMode } from "@/components/folder/FolderColumnChooser";
+import { FolderLegendModal } from "@/components/folder/FolderLegendModal";
+import { FolderLogPanel } from "@/components/folder/FolderLogPanel";
+import {
+  FolderVirtualTree,
+  type FolderVirtualTreeHandle,
+} from "@/components/folder/FolderVirtualTree";
 import { RestoreBanner } from "@/components/RestoreBanner";
-import { StatusIcon } from "@/components/StatusIcon";
 import {
   copyToSide,
   deleteEntry,
@@ -25,7 +30,7 @@ import {
   type SyncOutcome,
   type SyncPlan,
 } from "@/lib/api";
-import { formatBytes, formatTimestamp } from "@/lib/format";
+import { formatBytes } from "@/lib/format";
 import {
   aliveOrEmpty,
   deadDisplayNames,
@@ -40,6 +45,7 @@ import {
   getSupportedArchiveFormat,
   isArchiveConflictError,
   isArchivePath,
+  isFsError,
   joinFsPath,
   readPathSample,
   type ExtractConflictPolicy,
@@ -47,12 +53,34 @@ import {
   type SupportedArchiveFormat,
 } from "@/lib/fs";
 import {
+  FolderLogBuffer,
   FolderWatchTracker,
+  applyExpansionDelta,
+  buildFolderTreeIndex,
+  buildScanLogEntries,
+  collectAncestorPaths,
+  computeAutoFitColumnWidth,
+  countEntryStatuses,
+  createDefaultColumnStates,
+  cycleSortState,
   defaultFolderCriteriaCache,
+  detectSupportedColumnRequirements,
+  flattenVisibleRows,
   formatCrc32,
+  getStatusDefinition,
+  pruneExpandedPaths,
+  resizeColumn,
   resolveFolderCriteria,
+  resolveVisibleColumns,
+  sanitizeColumnStates,
   sanitizeFolderCriteria,
+  sanitizeFolderSortState,
+  summarizeFolderChanges,
+  type ColumnId,
+  type ColumnState,
   type FolderCriteria,
+  type FolderFlatRow,
+  type FolderSortState,
 } from "@/lib/folder";
 import { useAppStore } from "@/stores/appStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -72,17 +100,15 @@ import {
 import { ViewIcon } from "@/components/ViewIcon";
 import { isWorkerCrashedError, startFolderScanJob, useJobRunner } from "@/lib/jobs";
 import type {
+  EntryStatus,
   FolderCompareResult,
   FolderEntry,
   FolderCompareOptions,
 } from "@/types";
 import {
-  ChevronRight,
   ChevronDown,
   ArrowRight,
   ArrowLeft,
-  ArrowLeftRight,
-  Trash2,
   Eye,
   EyeOff,
   RefreshCw,
@@ -99,10 +125,12 @@ import {
   SlidersHorizontal,
   Link2,
   Info,
+  Columns3,
+  BookOpen,
+  ScrollText,
+  FilterX,
 } from "lucide-react";
 import { clsx } from "clsx";
-
-type SortKey = "name" | "status" | "left_size" | "right_size" | "left_modified" | "right_modified";
 
 const OPEN_IN_CANDIDATES: readonly ViewKind[] = [
   "text",
@@ -162,34 +190,119 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     srcPath: FsPath;
     destZip: FsPath;
   } | null>(null);
-  const [sortKey, setSortKey] = useState<SortKey>("name");
-  const [sortAsc, setSortAsc] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
   const [showCriteriaModal, setShowCriteriaModal] = useState(false);
+  const [showColumnsModal, setShowColumnsModal] = useState(false);
+  const [showLegendModal, setShowLegendModal] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<EntryStatus | null>(null);
+  const [reviewed, setReviewed] = useState<Set<string>>(() => new Set());
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
-  const [hovered, setHovered] = useState<string | null>(null);
   const watchTrackerRef = useRef<FolderWatchTracker | null>(null);
 
-  // Independent scroll containers for the two panes + center gutter, kept
-  // in vertical sync so rows stay aligned across all three columns.
-  const leftScrollRef = useRef<HTMLDivElement>(null);
-  const rightScrollRef = useRef<HTMLDivElement>(null);
-  const gutterScrollRef = useRef<HTMLDivElement>(null);
-  const syncingScroll = useRef(false);
+  // Bounded in-memory comparison log (ring buffer, max 5,000 entries, never persisted).
+  const logBufferRef = useRef<FolderLogBuffer>(new FolderLogBuffer());
+  const [logVersion, setLogVersion] = useState(0);
+  const pushLog = useCallback(
+    (
+      entry: Parameters<FolderLogBuffer["push"]>[0] | Array<Parameters<FolderLogBuffer["push"]>[0]>
+    ) => {
+      if (Array.isArray(entry)) {
+        logBufferRef.current.pushMany(entry);
+      } else {
+        logBufferRef.current.push(entry);
+      }
+      setLogVersion((v) => v + 1);
+    },
+    []
+  );
+  const clearLog = useCallback(() => {
+    logBufferRef.current.clear();
+    setLogVersion((v) => v + 1);
+  }, []);
+
+  // Latest session.options ref so rapid option patches never clobber sibling keys.
+  const sessionOptionsRef = useRef<Record<string, unknown> | undefined>(session.options);
+  sessionOptionsRef.current = session.options;
+  const patchSessionOptions = useCallback(
+    (patch: Record<string, unknown>) => {
+      const merged = { ...(sessionOptionsRef.current ?? {}), ...patch };
+      sessionOptionsRef.current = merged;
+      onUpdateSession({ options: merged });
+    },
+    [onUpdateSession]
+  );
+
+  // App-level defaults + per-session overrides for columns, sorting, and status labels.
+  const appDefaultColumns = useAppStore((s) => s.folderColumnDefaults);
+  const setAppDefaultColumns = useAppStore((s) => s.setFolderColumnDefaults);
+  const appDirectoriesFirst = useAppStore((s) => s.folderDirectoriesFirst);
+  const setAppDirectoriesFirst = useAppStore((s) => s.setFolderDirectoriesFirst);
+  const appStatusLabelMode = useAppStore((s) => s.folderStatusLabelMode);
+  const setAppStatusLabelMode = useAppStore((s) => s.setFolderStatusLabelMode);
+
+  const [columnStates, setColumnStates] = useState<ColumnState[]>(() => {
+    if (session.options?.folderColumns) {
+      return sanitizeColumnStates(session.options.folderColumns);
+    }
+    if (appDefaultColumns) {
+      return sanitizeColumnStates(appDefaultColumns);
+    }
+    return createDefaultColumnStates();
+  });
+
+  const [sortState, setSortState] = useState<FolderSortState>(() => {
+    if (session.options?.folderSort) {
+      return sanitizeFolderSortState(session.options.folderSort);
+    }
+    return {
+      keys: [{ columnId: "name", direction: "asc" }],
+      directoriesFirst: appDirectoriesFirst ?? true,
+    };
+  });
+
+  const [statusLabelMode, setStatusLabelMode] = useState<StatusLabelMode>(() => {
+    const opt = session.options?.folderStatusLabelMode;
+    if (opt === "icon" || opt === "icon-text") return opt;
+    return appStatusLabelMode ?? "icon";
+  });
+
+  const updateColumnStates = useCallback(
+    (next: ColumnState[]) => {
+      const clean = sanitizeColumnStates(next);
+      setColumnStates(clean);
+      patchSessionOptions({ folderColumns: clean });
+    },
+    [patchSessionOptions]
+  );
+
+  const updateSortState = useCallback(
+    (next: FolderSortState) => {
+      setSortState(next);
+      patchSessionOptions({ folderSort: next });
+    },
+    [patchSessionOptions]
+  );
+
+  const handleChangeStatusLabelMode = useCallback(
+    (mode: StatusLabelMode) => {
+      setStatusLabelMode(mode);
+      setAppStatusLabelMode(mode);
+      patchSessionOptions({ folderStatusLabelMode: mode });
+    },
+    [patchSessionOptions, setAppStatusLabelMode]
+  );
+
+  const treeRef = useRef<FolderVirtualTreeHandle>(null);
   const restoredScrollRef = useRef(false);
-  const syncFolderScroll = (src: HTMLDivElement | null) => {
-    if (!src || syncingScroll.current) return;
-    syncingScroll.current = true;
-    for (const el of [leftScrollRef.current, rightScrollRef.current, gutterScrollRef.current]) {
-      if (el && el !== src) el.scrollTop = src.scrollTop;
-    }
-    if (restoredScrollRef.current) {
-      onUpdateSession({ options: { scrollTop: src.scrollTop } });
-    }
-    requestAnimationFrame(() => {
-      syncingScroll.current = false;
-    });
-  };
+  const pendingRestoreScrollTopRef = useRef<number | null>(null);
+  const handleTreeScrollTop = useCallback(
+    (scrollTop: number) => {
+      if (restoredScrollRef.current) {
+        patchSessionOptions({ scrollTop });
+      }
+    },
+    [patchSessionOptions]
+  );
 
   const updateLeftPath = useCallback(
     (p: string) => {
@@ -261,12 +374,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
 
   const applyCriteria = useCallback(
     (nextCriteria: FolderCriteria) => {
-      onUpdateSession({
-        options: {
-          ...(session.options ?? {}),
-          criteria: nextCriteria,
-        },
-      });
+      patchSessionOptions({ criteria: nextCriteria });
       updateOptions((o) => ({
         ...o,
         criteria: nextCriteria,
@@ -274,8 +382,13 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         content: nextCriteria.content,
         respect_case: nextCriteria.quick.caseSensitiveNames,
       }));
+      pushLog({
+        level: "info",
+        scope: "settings",
+        message: `Updated comparison criteria (content: ${nextCriteria.content}, when: ${nextCriteria.contentWhen})`,
+      });
     },
-    [onUpdateSession, session.options, updateOptions]
+    [patchSessionOptions, updateOptions, pushLog]
   );
 
   // Attach provider watch listeners when available so Refresh invalidates only changed entries.
@@ -299,9 +412,15 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
 
   const writable = useMemo(() => !!(leftPath && rightPath && canWrite(leftPath, rightPath)), [leftPath, rightPath]);
 
+  const prevPairRef = useRef<string>("");
+
   const runCompare = useCallback(
     async (force = false) => {
       if (!leftPath || !rightPath) return;
+      const pairKey = `${leftPath}\0${rightPath}`;
+      const isSamePair = prevPairRef.current === pairKey;
+      prevPairRef.current = pairKey;
+
       const key = resultCacheKey({
         formatId: "folder",
         rules: mergeRules(DEFAULT_RULES, effectiveOptions.rules),
@@ -316,16 +435,25 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         job.clearStale();
         return;
       }
+
+      // Preserve current scroll top across Refresh on the same folder pair.
+      const prevScrollTop = force && isSamePair ? (treeRef.current?.getScrollTop() ?? null) : null;
+      if (prevScrollTop !== null) {
+        pendingRestoreScrollTopRef.current = prevScrollTop;
+      }
+
       setError(null);
       setStatusMsg(null);
-      // Fresh comparison for a new folder pair / option set starts collapsed.
-      if (!cached || cached.key !== key) {
+      // Fresh comparison for a brand-new folder pair starts collapsed; Refresh preserves existing paths.
+      if (!force && !isSamePair && (!cached || cached.key !== key)) {
         setExpanded(new Set());
       }
       const tracker = watchTrackerRef.current;
       // When watching, dirty entries were already invalidated in defaultFolderCriteriaCache;
       // only bypass cache completely when no watcher is active.
       const bypassCache = force && (!tracker?.isWatching || tracker.consumeDirtyPaths().length === 0);
+      const startedAt = Date.now();
+      let lastBytesRead = 0;
       const handle = startFolderScanJob({
         leftKey: leftPath,
         rightKey: rightPath,
@@ -333,37 +461,69 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         sessionKey: `folder:${sessionKey}`,
         bypassCache,
       });
+      const unsubBytes = handle.onProgress((p) => {
+        if (typeof p.bytesRead === "number") lastBytesRead = p.bytesRead;
+      });
       try {
         const r = await job.track(handle, resultRef.current !== null);
         if (!r) return; // Cancelled or superseded; leave previous result visible.
+        // Prune expanded paths that no longer exist while preserving surviving paths across Refresh.
+        const currentExpanded = useAppStore.getState().folderExpanded;
+        if (currentExpanded.size > 0) {
+          const pruned = pruneExpandedPaths(currentExpanded, r.entries);
+          if (pruned.size !== currentExpanded.size) {
+            setExpanded(pruned);
+          }
+        }
         setResult(r);
         useAppStore.getState().setFolderCache({ key, result: r });
+        pushLog(
+          buildScanLogEntries(r, {
+            durationMs: Math.max(0, Date.now() - startedAt),
+            bytesRead: lastBytesRead,
+          })
+        );
       } catch (e) {
-        if (isWorkerCrashedError(e)) {
-          setError("Comparison worker stopped unexpectedly. Click Refresh to retry.");
-        } else {
-          setError(e instanceof Error ? e.message : String(e));
-          setResult(null);
-        }
+        const msg = isWorkerCrashedError(e)
+          ? "Comparison worker stopped unexpectedly. Click Refresh to retry."
+          : e instanceof Error
+            ? e.message
+            : String(e);
+        setError(msg);
+        if (!isWorkerCrashedError(e)) setResult(null);
+        pushLog({
+          level: "error",
+          scope: "scan",
+          message: isFsError(e) ? `${e.code}: ${e.message}` : msg,
+        });
+      } finally {
+        unsubBytes();
       }
     },
-    [leftPath, rightPath, effectiveOptions, setExpanded, sessionKey, job.track, job.clearStale]
+    [leftPath, rightPath, effectiveOptions, setExpanded, sessionKey, job.track, job.clearStale, pushLog]
   );
 
   useEffect(() => {
     if (leftPath && rightPath) void runCompare(false);
   }, [runCompare]);
 
-  // Restore scroll position saved in `session.options.scrollTop` when returning via Back/Forward.
+  // Restore scroll position saved in `session.options.scrollTop` or preserved across Refresh.
   useEffect(() => {
-    if (!result || restoredScrollRef.current) return;
+    if (!result) return;
+    if (pendingRestoreScrollTopRef.current !== null) {
+      const target = pendingRestoreScrollTopRef.current;
+      pendingRestoreScrollTopRef.current = null;
+      requestAnimationFrame(() => {
+        treeRef.current?.scrollToOffset(target);
+      });
+      return;
+    }
+    if (restoredScrollRef.current) return;
     restoredScrollRef.current = true;
     const saved = session.options?.scrollTop;
     if (typeof saved === "number" && saved > 0) {
       requestAnimationFrame(() => {
-        for (const el of [leftScrollRef.current, rightScrollRef.current, gutterScrollRef.current]) {
-          if (el) el.scrollTop = saved;
-        }
+        treeRef.current?.scrollToOffset(saved);
       });
     }
   }, [result, session.options?.scrollTop]);
@@ -424,8 +584,9 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       const rightFilePath = hasRight && rightPath ? joinFsPath(rightPath, entry.relative_path) : undefined;
       if (!leftFilePath && !rightFilePath) return;
 
-      if (leftScrollRef.current) {
-        onUpdateSession({ options: { scrollTop: leftScrollRef.current.scrollTop } });
+      const curScroll = treeRef.current?.getScrollTop();
+      if (typeof curScroll === "number") {
+        patchSessionOptions({ scrollTop: curScroll });
       }
 
       try {
@@ -489,8 +650,9 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       if (!entry.is_directory || !leftPath || !rightPath) return;
       const leftSub = joinFsPath(leftPath, entry.relative_path);
       const rightSub = joinFsPath(rightPath, entry.relative_path);
-      if (leftScrollRef.current) {
-        onUpdateSession({ options: { scrollTop: leftScrollRef.current.scrollTop } });
+      const curScroll = treeRef.current?.getScrollTop();
+      if (typeof curScroll === "number") {
+        patchSessionOptions({ scrollTop: curScroll });
       }
       setContextMenu(null);
       onOpen(
@@ -576,12 +738,25 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         await copyToSide(dir, leftPath, rightPath, entry.relative_path, {
           locked: Boolean(session.readOnly),
         });
+        pushLog({
+          level: "info",
+          scope: "copy",
+          message: `Copied ${dir === "left-to-right" ? "left to right" : "right to left"}`,
+          path: entry.relative_path,
+        });
         await runCompare(true);
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
+        const msg = e instanceof Error ? e.message : String(e);
+        setError(msg);
+        pushLog({
+          level: "error",
+          scope: "copy",
+          message: isFsError(e) ? `${e.code}: ${e.message}` : msg,
+          path: entry.relative_path,
+        });
       }
     },
-    [leftPath, rightPath, runCompare, session.readOnly]
+    [leftPath, rightPath, runCompare, session.readOnly, pushLog]
   );
 
   const performDelete = useCallback(
@@ -590,12 +765,25 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         await deleteEntry(side, leftPath, rightPath, entry.relative_path, {
           locked: Boolean(session.readOnly),
         });
+        pushLog({
+          level: "info",
+          scope: "delete",
+          message: `Deleted from ${side} side`,
+          path: entry.relative_path,
+        });
         await runCompare(true);
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
+        const msg = e instanceof Error ? e.message : String(e);
+        setError(msg);
+        pushLog({
+          level: "error",
+          scope: "delete",
+          message: isFsError(e) ? `${e.code}: ${e.message}` : msg,
+          path: entry.relative_path,
+        });
       }
     },
-    [leftPath, rightPath, runCompare, session.readOnly]
+    [leftPath, rightPath, runCompare, session.readOnly, pushLog]
   );
 
   const handleRequestDelete = useCallback(
@@ -762,116 +950,182 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         );
         const parts = [`copied ${outcome.copied}`, `deleted ${outcome.deleted}`];
         if (outcome.skipped_conflicts > 0) parts.push(`skipped ${outcome.skipped_conflicts}`);
+        if (outcome.errors.length > 0) parts.push(`failed ${outcome.errors.length}`);
         setStatusMsg(`Sync complete: ${parts.join(", ")}`);
-        if (outcome.errors.length > 0) setError(outcome.errors.slice(0, 3).join("; "));
+        pushLog({
+          level: outcome.errors.length > 0 ? "warn" : "info",
+          scope: "sync",
+          message: `Sync (${direction}) complete: ${parts.join(", ")}`,
+        });
+        if (outcome.errors.length > 0) {
+          setError(outcome.errors.slice(0, 3).join("; "));
+          pushLog(
+            outcome.errors.map((errText) => {
+              const colon = errText.indexOf(": ");
+              return {
+                level: "error" as const,
+                scope: "sync" as const,
+                path: colon > 0 ? errText.slice(0, colon) : undefined,
+                message: colon > 0 ? errText.slice(colon + 2) : errText,
+              };
+            })
+          );
+        }
         await runCompare(true);
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
+        const msg = e instanceof Error ? e.message : String(e);
+        setError(msg);
+        pushLog({
+          level: "error",
+          scope: "sync",
+          message: isFsError(e) ? `${e.code}: ${e.message}` : msg,
+        });
       } finally {
         setBusyOp(false);
       }
     },
-    [result, leftPath, rightPath, runCompare, session.readOnly]
+    [result, leftPath, rightPath, runCompare, session.readOnly, pushLog]
   );
 
-  const flatEntries = useMemo(() => {
-    if (!result) return [];
-    const isExcluded = (rel: string): boolean => {
-      for (const ex of excludedPaths) {
-        if (rel === ex || rel.startsWith(ex + "/")) return true;
-      }
-      return false;
-    };
+  // Detect which optional columns (CRC-32, version, attrs, mode, owner, group) actually have data.
+  const supportedColumnReqs = useMemo(
+    () => (result ? detectSupportedColumnRequirements(result.entries) : new Set<never>()),
+    [result]
+  );
+  const visibleColumns = useMemo(
+    () => resolveVisibleColumns(columnStates, supportedColumnReqs),
+    [columnStates, supportedColumnReqs]
+  );
 
-    const entryMatchesFilter = (e: FolderEntry): boolean => {
-      if (isExcluded(e.relative_path)) return false;
-      switch (displayFilter) {
-        case "diffs":
-          return e.status !== "equal" && e.status !== "folder_equal";
-        case "left":
-          return e.status === "left_only" || e.status === "folder_left_only";
-        case "right":
-          return e.status === "right_only" || e.status === "folder_right_only";
-        default:
-          return true;
-      }
-    };
+  // Build lazy tree index + O(children) incremental expansion delta.
+  const treeIndex = useMemo(
+    () =>
+      result
+        ? buildFolderTreeIndex(
+            result.entries,
+            { displayFilter, statusFilter, excludedPaths },
+            sortState
+          )
+        : null,
+    [result, displayFilter, statusFilter, excludedPaths, sortState]
+  );
 
-    const filterTree = (entries: FolderEntry[]): FolderEntry[] => {
-      const out: FolderEntry[] = [];
-      for (const e of entries) {
-        if (isExcluded(e.relative_path)) continue;
-        if (e.is_directory) {
-          const filteredChildren = filterTree(e.children);
-          const selfMatches = entryMatchesFilter(e);
-          // Keep directory if it matches itself or contains any visible descendant
-          if (selfMatches || filteredChildren.length > 0) {
-            out.push({ ...e, children: filteredChildren });
-          } else if (displayFilter === "all") {
-            // For "all" filter, selfMatches is always true, so this branch not reached.
-            // Keep empty directories in "all" mode even if filteredChildren empty but dir itself matches.
-            // entryMatches for dirs in "all" returns true, so already handled above.
-          }
-        } else {
-          if (entryMatchesFilter(e)) out.push(e);
-        }
-      }
-      return out;
-    };
+  const [flatRows, setFlatRows] = useState<FolderFlatRow[]>([]);
+  const lastIndexRef = useRef<typeof treeIndex>(null);
+  const lastExpandedRef = useRef<ReadonlySet<string>>(expanded);
 
-    const filtered = filterTree(result.entries);
-
-    function sortEntries(entries: FolderEntry[], key: SortKey, asc: boolean): FolderEntry[] {
-      const dir = asc ? 1 : -1;
-      return [...entries].sort((a, b) => {
-        if (a.is_directory !== b.is_directory) return a.is_directory ? -1 : 1;
-        let cmp = 0;
-        switch (key) {
-          case "name":
-            cmp = a.name.localeCompare(b.name);
-            break;
-          case "status":
-            cmp = a.status.localeCompare(b.status);
-            break;
-          case "left_size":
-            cmp = (a.left_size ?? -1) - (b.left_size ?? -1);
-            break;
-          case "right_size":
-            cmp = (a.right_size ?? -1) - (b.right_size ?? -1);
-            break;
-          case "left_modified":
-            cmp = (a.left_modified ?? 0) - (b.left_modified ?? 0);
-            break;
-          case "right_modified":
-            cmp = (a.right_modified ?? 0) - (b.right_modified ?? 0);
-            break;
-        }
-        return cmp * dir;
-      });
+  useEffect(() => {
+    if (!treeIndex) {
+      setFlatRows([]);
+      lastIndexRef.current = null;
+      lastExpandedRef.current = expanded;
+      return;
     }
-
-    const sortRecursive = (entries: FolderEntry[]): FolderEntry[] => {
-      const sorted = sortEntries(entries, sortKey, sortAsc);
-      return sorted.map((e) => (e.is_directory ? { ...e, children: sortRecursive(e.children) } : e));
-    };
-
-    const sortedFiltered = sortRecursive(filtered);
-
-    const flat: { entry: FolderEntry; depth: number }[] = [];
-    const walk = (entries: FolderEntry[], depth: number) => {
-      for (const e of entries) {
-        flat.push({ entry: e, depth });
-        if (e.is_directory && expanded.has(e.relative_path)) {
-          walk(e.children, depth + 1);
+    // Check if only `expanded` changed by a single folder toggle -> O(children) delta update!
+    if (lastIndexRef.current === treeIndex) {
+      const prevExp = lastExpandedRef.current;
+      let added: string | null = null;
+      let removed: string | null = null;
+      let diffCount = 0;
+      for (const p of expanded) {
+        if (!prevExp.has(p)) {
+          added = p;
+          diffCount++;
+          if (diffCount > 1) break;
         }
       }
-    };
-    walk(sortedFiltered, 0);
-    return flat;
-  }, [result, expanded, displayFilter, sortKey, sortAsc, excludedPaths]);
+      if (diffCount <= 1) {
+        for (const p of prevExp) {
+          if (!expanded.has(p)) {
+            removed = p;
+            diffCount++;
+            if (diffCount > 1) break;
+          }
+        }
+      }
+      lastExpandedRef.current = expanded;
+      if (diffCount === 1 && (added !== null || removed !== null)) {
+        const targetPath = (added ?? removed)!;
+        const expanding = added !== null;
+        setFlatRows((prev) =>
+          applyExpansionDelta(prev, treeIndex, targetPath, expanding, expanded)
+        );
+        return;
+      }
+    }
+    lastIndexRef.current = treeIndex;
+    lastExpandedRef.current = expanded;
+    setFlatRows(flattenVisibleRows(treeIndex, expanded));
+  }, [treeIndex, expanded]);
+
+  const statusCounts = useMemo(
+    () => countEntryStatuses(result?.entries ?? []),
+    [result]
+  );
+
+  const changeSummary = useMemo(
+    () => (result ? summarizeFolderChanges(result.entries) : null),
+    [result]
+  );
+
+  const handleSortClick = useCallback(
+    (columnId: ColumnId, side: "left" | "right", shiftKey: boolean) => {
+      updateSortState(cycleSortState(sortState, columnId, side, shiftKey));
+    },
+    [sortState, updateSortState]
+  );
+
+  const handleResizeColumn = useCallback(
+    (columnId: ColumnId, nextWidth: number) => {
+      updateColumnStates(resizeColumn(columnStates, columnId, nextWidth));
+    },
+    [columnStates, updateColumnStates]
+  );
+
+  const handleAutoFitColumn = useCallback(
+    (columnId: ColumnId, side: "left" | "right", visibleSlice: readonly FolderFlatRow[]) => {
+      const best = computeAutoFitColumnWidth(columnId, visibleSlice, side);
+      updateColumnStates(resizeColumn(columnStates, columnId, best));
+    },
+    [columnStates, updateColumnStates]
+  );
+
+  const handleToggleReviewed = useCallback((path: string) => {
+    setReviewed((prev) => {
+      const next = new Set(prev);
+      if (next.has(path)) next.delete(path);
+      else next.add(path);
+      return next;
+    });
+  }, []);
+
+  const handleSelectLogPath = useCallback(
+    (relPath: string) => {
+      const ancestors = collectAncestorPaths(relPath);
+      if (ancestors.length > 0) {
+        const next = new Set(useAppStore.getState().folderExpanded);
+        let changed = false;
+        for (const a of ancestors) {
+          if (!next.has(a)) {
+            next.add(a);
+            changed = true;
+          }
+        }
+        if (changed) setExpanded(next);
+      }
+      setSelected(relPath);
+      requestAnimationFrame(() => {
+        treeRef.current?.scrollToPath(relPath, "center");
+      });
+    },
+    [setExpanded]
+  );
 
   const findSelectedEntry = useCallback((): FolderEntry | null => {
     if (!result || !selected) return null;
+    if (treeIndex?.entryByPath.has(selected)) {
+      return treeIndex.entryByPath.get(selected) ?? null;
+    }
     const stack = [...result.entries];
     while (stack.length) {
       const e = stack.pop()!;
@@ -879,7 +1133,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       stack.push(...e.children);
     }
     return null;
-  }, [result, selected]);
+  }, [result, selected, treeIndex]);
 
   const stats = result?.stats;
   const unsupportedMetadataFields = useMemo(() => {
@@ -916,68 +1170,53 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   const folderLayout = useViewLayout("folder", session.id, folderSize);
   const setFolderSplitRatio = useLayoutStore((s) => s.setSplitRatio);
   const setFolderPreset = useLayoutStore((s) => s.setPreset);
+  const setRegionState = useLayoutStore((s) => s.setRegionState);
+  const setBottomTab = useLayoutStore((s) => s.setBottomTab);
   const folderEffectivePreset = getEffectivePreset(folderLayout, folderSize.width);
   const folderSplitRatio = getEffectiveSplitRatio(folderLayout);
   const isFolderOverUnder = folderEffectivePreset.preset === "over-under";
+  const isLogPanelOpen = folderLayout.regions.bottomPanel.visible;
 
-  // One tree per side (Beyond Compare style) sharing the same row order so
-  // the center gutter stays aligned with both panes.
-  const renderPane = (side: "left" | "right") => {
-    const sizeKey = side === "left" ? "left_size" : "right_size";
-    const modKey = side === "left" ? "left_modified" : "right_modified";
-    const scrollRef = side === "left" ? leftScrollRef : rightScrollRef;
-    return (
-      <div
-        data-testid={`folder-pane-${side}`}
-        className={clsx(
-          "flex min-w-0 min-h-0 flex-col",
-          side === "left" ? "diff-pane-left" : "diff-pane-right"
-        )}
-      >
-        <div className="flex h-8 shrink-0 items-center gap-1 border-b border-bc-border bg-bc-panel/90 px-2">
-          <div className="min-w-0 flex-1">
-            <SortBtn label="Name" k="name" sortKey={sortKey} sortAsc={sortAsc} setSortKey={setSortKey} setSortAsc={setSortAsc} align="left" />
-          </div>
-          <div className="w-20 shrink-0">
-            <SortBtn label="Size" k={sizeKey} sortKey={sortKey} sortAsc={sortAsc} setSortKey={setSortKey} setSortAsc={setSortAsc} align="right" />
-          </div>
-          <div className="w-32 shrink-0">
-            <SortBtn label="Modified" k={modKey} sortKey={sortKey} sortAsc={sortAsc} setSortKey={setSortKey} setSortAsc={setSortAsc} align="right" />
-          </div>
-          <div className="w-12 shrink-0" />
-        </div>
-        <div ref={scrollRef} onScroll={() => syncFolderScroll(scrollRef.current)} className="flex-1 overflow-auto">
-          <div className="min-w-[320px]">
-            {flatEntries.map(({ entry, depth }) => (
-              <FolderSideRow
-                key={entry.relative_path}
-                side={side}
-                entry={entry}
-                depth={depth}
-                expanded={expanded.has(entry.relative_path)}
-                onToggle={() => toggleExpand(entry.relative_path)}
-                selected={selected === entry.relative_path}
-                hovered={hovered === entry.relative_path}
-                onSelect={() => setSelected(entry.relative_path)}
-                onHover={setHovered}
-                onCopy={(dir) => handleCopy(entry, dir)}
-                onDelete={(s) => handleRequestDelete(s, entry)}
-                onOpen={() => void handleOpenInDiff(entry)}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  openContextMenuFor(e.clientX, e.clientY, entry);
-                }}
-                writable={writable}
-              />
-            ))}
-            {flatEntries.length === 0 && (
-              <div className="px-2 py-8 text-center text-bc-text-muted">No items to display</div>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  };
+  const logEntries = useMemo(() => {
+    void logVersion;
+    return logBufferRef.current.toArray();
+  }, [logVersion]);
+  const logErrorCount = useMemo(
+    () => logEntries.filter((e) => e.level === "error").length,
+    [logEntries]
+  );
+
+  const toggleLogPanel = useCallback(() => {
+    const nextOpen = !isLogPanelOpen;
+    if (nextOpen) {
+      setBottomTab("folder", "log", session.id);
+    }
+    setRegionState("folder", "bottomPanel", { visible: nextOpen }, session.id);
+  }, [isLogPanelOpen, session.id, setBottomTab, setRegionState]);
+
+  const bottomPanelConfig = useMemo<PanelSlotConfig>(
+    () => ({
+      title: "Comparison Log",
+      ariaLabel: "Folder comparison log panel",
+      activeTabId: "log",
+      tabs: [
+        {
+          id: "log",
+          label: "Log",
+          badge: logEntries.length > 0 ? logEntries.length : undefined,
+          content: (
+            <FolderLogPanel
+              entries={logEntries}
+              droppedCount={logBufferRef.current.dropped}
+              onClear={clearLog}
+              onSelectPath={handleSelectLogPath}
+            />
+          ),
+        },
+      ],
+    }),
+    [logEntries, clearLog, handleSelectLogPath]
+  );
 
   // Wire Folder Compare commands through the shared CommandRegistry
   useCommandHandlers(
@@ -1078,6 +1317,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   return (
     <ComparisonShell
       type="folder"
+      sessionId={session.id}
       leftPath={leftPath}
       rightPath={rightPath}
       onLeftPathChange={updateLeftPath}
@@ -1088,6 +1328,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       progress={job.visibleProgress}
       onCancel={job.cancel}
       stale={job.stale}
+      bottomPanel={bottomPanelConfig}
       toolbar={
         <>
           <ToolButton
@@ -1305,6 +1546,67 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           <ToolButton title="Collapse all" onClick={() => setExpanded(new Set())}>
             <ChevronUp size={16} />
           </ToolButton>
+          <ToolSeparator />
+          <button
+            type="button"
+            title="Configure visible columns, order, and display options"
+            aria-label="Configure columns"
+            data-testid="folder-columns-button"
+            onClick={() => setShowColumnsModal(true)}
+            className="toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-bc-text-muted hover:text-bc-text"
+          >
+            <Columns3 size={14} /> Columns
+          </button>
+          <button
+            type="button"
+            title="Open status legend and filter by status"
+            aria-label="Status legend"
+            data-testid="folder-legend-button"
+            onClick={() => setShowLegendModal(true)}
+            className={clsx(
+              "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
+              statusFilter
+                ? "bg-bc-blue/10 text-bc-blue ring-1 ring-bc-blue/20"
+                : "text-bc-text-muted hover:text-bc-text"
+            )}
+          >
+            <BookOpen size={14} /> Legend
+          </button>
+          <button
+            type="button"
+            title="Toggle comparison log panel"
+            aria-label="Comparison log"
+            aria-pressed={isLogPanelOpen}
+            data-testid="folder-log-button"
+            onClick={toggleLogPanel}
+            className={clsx(
+              "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
+              isLogPanelOpen
+                ? "bg-bc-blue/10 text-bc-blue ring-1 ring-bc-blue/20"
+                : "text-bc-text-muted hover:text-bc-text"
+            )}
+          >
+            <ScrollText size={14} /> Log
+            {logErrorCount > 0 && (
+              <span
+                data-testid="folder-log-error-badge"
+                className="rounded-full bg-bc-error/15 px-1.5 py-px font-mono text-[10px] font-semibold text-bc-error tabular-nums"
+              >
+                {logErrorCount}
+              </span>
+            )}
+          </button>
+          {statusFilter && (
+            <button
+              type="button"
+              data-testid="folder-clear-status-filter"
+              onClick={() => setStatusFilter(null)}
+              title="Clear status filter"
+              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-bc-blue/30 bg-bc-blue/10 px-2 py-0.5 text-xs font-medium text-bc-blue"
+            >
+              <FilterX size={12} /> {getStatusDefinition(statusFilter).label}
+            </button>
+          )}
           {hasArchiveSide && (
             <>
               <ToolSeparator />
@@ -1335,9 +1637,9 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
               <span className="text-bc-left">Left only: {stats.left_only}</span>
               <span className="text-bc-right">Right only: {stats.right_only}</span>
               <span>Folders: {stats.folders_compared}</span>
-              {(stats.errors ?? 0) > 0 && <span className="text-red-500">Errors: {stats.errors}</span>}
-              {(stats.unknown ?? 0) > 0 && <span className="text-bc-text-muted">Unknown: {stats.unknown}</span>}
-              {(stats.links ?? 0) > 0 && <span className="text-bc-blue">Links: {stats.links}</span>}
+              {(stats.errors ?? 0) > 0 && <span className="text-bc-error">Errors: {stats.errors}</span>}
+              {(stats.unknown ?? 0) > 0 && <span className="text-bc-unknown">Unknown: {stats.unknown}</span>}
+              {(stats.links ?? 0) > 0 && <span className="text-bc-link">Links: {stats.links}</span>}
               {excludedPaths.size > 0 && <span className="text-bc-text-muted">Excluded: {excludedPaths.size}</span>}
             </>
           )}
@@ -1408,7 +1710,82 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             </span>
           </div>
         )}
-        <div className="flex-1 overflow-hidden">
+        {changeSummary && (
+          <div
+            data-testid="folder-change-summary"
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-bc-border/60 bg-bc-panel/50 px-3 py-1 text-[11px] text-bc-text-muted"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              {changeSummary.different > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter((cur) => (cur === "different" ? null : "different"))}
+                  className="hover:underline font-medium text-bc-diff"
+                >
+                  {changeSummary.different} different
+                </button>
+              )}
+              {changeSummary.leftOnly > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter((cur) => (cur === "left_only" ? null : "left_only"))}
+                  className="hover:underline font-medium text-bc-left"
+                >
+                  {changeSummary.leftOnly} left-only
+                </button>
+              )}
+              {changeSummary.rightOnly > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter((cur) => (cur === "right_only" ? null : "right_only"))}
+                  className="hover:underline font-medium text-bc-right"
+                >
+                  {changeSummary.rightOnly} right-only
+                </button>
+              )}
+              {changeSummary.errors > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter((cur) => (cur === "error" ? null : "error"))}
+                  className="hover:underline font-medium text-bc-error"
+                >
+                  {changeSummary.errors} error{changeSummary.errors === 1 ? "" : "s"}
+                </button>
+              )}
+              {changeSummary.unknown > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter((cur) => (cur === "unknown" ? null : "unknown"))}
+                  className="hover:underline font-medium text-bc-unknown"
+                >
+                  {changeSummary.unknown} unknown
+                </button>
+              )}
+              {changeSummary.links > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter((cur) => (cur === "link" ? null : "link"))}
+                  className="hover:underline font-medium text-bc-link"
+                >
+                  {changeSummary.links} link{changeSummary.links === 1 ? "" : "s"}
+                </button>
+              )}
+              {changeSummary.different === 0 &&
+                changeSummary.leftOnly === 0 &&
+                changeSummary.rightOnly === 0 &&
+                changeSummary.errors === 0 &&
+                changeSummary.unknown === 0 && (
+                  <span className="font-medium text-bc-equal">All {changeSummary.equal} file(s) equal</span>
+                )}
+            </div>
+            {reviewed.size > 0 && (
+              <span data-testid="folder-reviewed-count" className="font-mono tabular-nums text-bc-equal">
+                Reviewed: {reviewed.size}
+              </span>
+            )}
+          </div>
+        )}
+        <div ref={folderWrapRef} className="flex-1 overflow-hidden">
       {error && !result ? (
         <div className="flex items-center justify-center h-full text-bc-diff p-4 text-center">{error}</div>
       ) : !result ? (
@@ -1416,98 +1793,47 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           {loading ? "Comparing folders..." : "Select folders to compare"}
         </div>
       ) : (
-        <div
-          ref={folderWrapRef}
-          data-testid="folder-panes-container"
-          data-effective-layout={folderEffectivePreset.preset}
-          style={
-            {
-              "--left-pane-grow": String(Math.round(folderSplitRatio * 1000) / 10),
-              "--right-pane-grow": String(Math.round((1 - folderSplitRatio) * 1000) / 10),
-            } as React.CSSProperties
-          }
-          className={clsx("flex h-full text-sm", isFolderOverUnder ? "flex-col" : "flex-row")}
-        >
-          {renderPane("left")}
-          {isFolderOverUnder ? (
-            <Splitter
-              orientation="horizontal"
-              value={folderSplitRatio}
-              unit="ratio"
-              min={SPLIT_RATIO_MIN}
-              max={SPLIT_RATIO_MAX}
-              defaultValue={SPLIT_RATIO_DEFAULT}
-              containerRef={folderWrapRef}
-              label="Resize top and bottom folder comparison panes"
-              testId="folder-pane-splitter"
-              onChange={(nextRatio) => {
-                const el = folderWrapRef.current;
-                if (!el) return;
-                el.style.setProperty("--left-pane-grow", String(nextRatio * 100));
-                el.style.setProperty("--right-pane-grow", String((1 - nextRatio) * 100));
-              }}
-              onCommit={(finalRatio) => setFolderSplitRatio("folder", finalRatio, session.id)}
-              onReset={() => setFolderSplitRatio("folder", SPLIT_RATIO_DEFAULT, session.id)}
-            />
-          ) : (
-            <>
-              <div className="flex w-11 shrink-0 flex-col border-l border-r border-bc-border/60">
-                <div
-                  className="flex h-8 shrink-0 items-center justify-center border-b border-bc-border bg-bc-panel/90"
-                  title="Comparison status"
-                >
-                  <ArrowLeftRight size={13} className="text-bc-text-muted" />
-                </div>
-                <div ref={gutterScrollRef} className="flex-1 overflow-hidden">
-                  {flatEntries.map(({ entry }) => (
-                    <FolderGutterCell
-                      key={entry.relative_path}
-                      entry={entry}
-                      selected={selected === entry.relative_path}
-                      hovered={hovered === entry.relative_path}
-                      onToggle={() => toggleExpand(entry.relative_path)}
-                      onSelect={() => setSelected(entry.relative_path)}
-                      onOpen={() => void handleOpenInDiff(entry)}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        openContextMenuFor(e.clientX, e.clientY, entry);
-                      }}
-                    />
-                  ))}
-                </div>
-              </div>
-              <Splitter
-                orientation="vertical"
-                value={folderSplitRatio}
-                unit="ratio"
-                min={SPLIT_RATIO_MIN}
-                max={SPLIT_RATIO_MAX}
-                defaultValue={SPLIT_RATIO_DEFAULT}
-                containerRef={folderWrapRef}
-                fixedChromePx={44}
-                label="Resize left and right folder comparison panes"
-                testId="folder-pane-splitter"
-                onChange={(nextRatio) => {
-                  const el = folderWrapRef.current;
-                  if (!el) return;
-                  el.style.setProperty("--left-pane-grow", String(nextRatio * 100));
-                  el.style.setProperty("--right-pane-grow", String((1 - nextRatio) * 100));
-                }}
-                onCommit={(finalRatio) => {
-                  if (folderLayout.preset === "focus-left" || folderLayout.preset === "focus-right") {
-                    setFolderPreset("folder", "side-by-side", session.id);
-                  }
-                  setFolderSplitRatio("folder", finalRatio, session.id);
-                }}
-                onReset={() => {
-                  setFolderPreset("folder", "side-by-side", session.id);
-                  setFolderSplitRatio("folder", SPLIT_RATIO_DEFAULT, session.id);
-                }}
-              />
-            </>
-          )}
-          {renderPane("right")}
-        </div>
+        <FolderVirtualTree
+          ref={treeRef}
+          rows={flatRows}
+          columns={visibleColumns}
+          sortState={sortState}
+          expanded={expanded}
+          selected={selected}
+          reviewed={reviewed}
+          writable={writable}
+          statusLabelMode={statusLabelMode}
+          isOverUnder={isFolderOverUnder}
+          splitRatio={folderSplitRatio}
+          layoutPreset={folderEffectivePreset.preset}
+          onSelect={setSelected}
+          onToggleExpand={toggleExpand}
+          onOpen={(entry) => void handleOpenInDiff(entry)}
+          onCopy={(entry, dir) => void handleCopy(entry, dir)}
+          onDelete={handleRequestDelete}
+          onContextMenu={openContextMenuFor}
+          onToggleReviewed={handleToggleReviewed}
+          onSortClick={handleSortClick}
+          onResizeColumn={handleResizeColumn}
+          onAutoFitColumn={handleAutoFitColumn}
+          onScrollTopChange={handleTreeScrollTop}
+          onSplitChange={() => {}}
+          onSplitCommit={(finalRatio) => {
+            if (
+              !isFolderOverUnder &&
+              (folderLayout.preset === "focus-left" || folderLayout.preset === "focus-right")
+            ) {
+              setFolderPreset("folder", "side-by-side", session.id);
+            }
+            setFolderSplitRatio("folder", finalRatio, session.id);
+          }}
+          onSplitReset={() => {
+            if (!isFolderOverUnder) {
+              setFolderPreset("folder", "side-by-side", session.id);
+            }
+            setFolderSplitRatio("folder", SPLIT_RATIO_DEFAULT, session.id);
+          }}
+        />
       )}
         </div>
       </div>
@@ -1780,6 +2106,45 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           onClose={() => setShowCriteriaModal(false)}
         />
       )}
+      {showColumnsModal && (
+        <FolderColumnChooser
+          columns={columnStates}
+          supportedRequirements={supportedColumnReqs}
+          directoriesFirst={sortState.directoriesFirst}
+          statusLabelMode={statusLabelMode}
+          onChangeColumns={updateColumnStates}
+          onResetColumns={() => {
+            updateColumnStates(createDefaultColumnStates());
+            pushLog({
+              level: "info",
+              scope: "settings",
+              message: "Reset folder columns to defaults",
+            });
+          }}
+          onSaveAsDefault={() => {
+            setAppDefaultColumns(columnStates);
+            pushLog({
+              level: "info",
+              scope: "settings",
+              message: "Saved current folder columns as app default",
+            });
+          }}
+          onToggleDirectoriesFirst={(next) => {
+            setAppDirectoriesFirst(next);
+            updateSortState({ ...sortState, directoriesFirst: next });
+          }}
+          onChangeStatusLabelMode={handleChangeStatusLabelMode}
+          onClose={() => setShowColumnsModal(false)}
+        />
+      )}
+      {showLegendModal && (
+        <FolderLegendModal
+          counts={statusCounts}
+          activeStatusFilter={statusFilter}
+          onSelectStatusFilter={(next) => setStatusFilter(next)}
+          onClose={() => setShowLegendModal(false)}
+        />
+      )}
       {confirmDelete && (
         <div className="absolute inset-0 bg-black/40 flex items-center justify-center z-30">
           <div className="bg-bc-panel border border-bc-border rounded-lg p-4 max-w-md shadow-xl">
@@ -1801,191 +2166,6 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         </div>
       )}
     </ComparisonShell>
-  );
-}
-
-interface SortBtnProps {
-  label: string;
-  k: SortKey;
-  sortKey: SortKey;
-  sortAsc: boolean;
-  setSortKey: (k: SortKey) => void;
-  setSortAsc: (a: boolean) => void;
-  align: "left" | "right";
-}
-
-function SortBtn({ label, k, sortKey, sortAsc, setSortKey, setSortAsc, align }: SortBtnProps) {
-  const active = sortKey === k;
-  return (
-    <button
-      className={clsx(
-        "flex w-full items-center gap-0.5 rounded px-1 py-1 text-xs font-medium text-bc-text-muted select-none hover:text-bc-text",
-        align === "right" && "justify-end"
-      )}
-      onClick={() => {
-        if (active) setSortAsc(!sortAsc);
-        else {
-          setSortKey(k);
-          setSortAsc(true);
-        }
-      }}
-      title={`Sort by ${label}`}
-    >
-      <span className="truncate">{label}</span>
-      {active && <span>{sortAsc ? " ↑" : " ↓"}</span>}
-    </button>
-  );
-}
-
-interface FolderSideRowProps {
-  side: "left" | "right";
-  entry: FolderEntry;
-  depth: number;
-  expanded: boolean;
-  onToggle: () => void;
-  selected: boolean;
-  hovered: boolean;
-  onSelect: () => void;
-  onHover: (v: string | null) => void;
-  onCopy: (dir: "left-to-right" | "right-to-left") => void;
-  onDelete: (side: "left" | "right") => void;
-  onOpen: () => void;
-  onContextMenu: (e: React.MouseEvent) => void;
-  writable: boolean;
-}
-
-function FolderSideRow({ side, entry, depth, expanded, onToggle, selected, hovered, onSelect, onHover, onCopy, onDelete, onOpen, onContextMenu, writable }: FolderSideRowProps) {
-  const hasLeft = entry.status !== "right_only" && entry.status !== "folder_right_only";
-  const hasRight = entry.status !== "left_only" && entry.status !== "folder_left_only";
-  const present = side === "left" ? hasLeft : hasRight;
-  const canOpenInDiff = !entry.is_directory && hasLeft && hasRight;
-  const ignored = !!entry.is_ignored;
-  const size = side === "left" ? entry.left_size : entry.right_size;
-  const modified = side === "left" ? entry.left_modified : entry.right_modified;
-  const copyDir = side === "left" ? "left-to-right" : "right-to-left";
-
-  return (
-    <div
-      data-row={entry.relative_path}
-      data-side={side}
-      className={clsx(
-        "tree-row flex h-7 cursor-pointer items-center gap-1.5 border-b border-bc-border/30 px-2",
-        selected && "bg-blue-50 dark:bg-blue-950/30",
-        !selected && hovered && "bg-bc-text/[0.04]",
-        ignored && present && "opacity-60"
-      )}
-      onClick={onSelect}
-      onDoubleClick={() => (entry.is_directory ? onToggle() : onOpen())}
-      onContextMenu={onContextMenu}
-      title={
-        entry.is_directory
-          ? "Double-click to expand/collapse"
-          : canOpenInDiff
-            ? "Double-click to open comparison"
-            : !entry.is_directory && present
-              ? "Double-click to preview file"
-              : ignored
-                ? "Ignored by .gitignore — right-click to exclude"
-                : undefined
-      }
-      onMouseEnter={() => onHover(entry.relative_path)}
-      onMouseLeave={() => onHover(null)}
-    >
-      <span className="flex min-w-0 flex-1 items-center gap-1.5" style={{ paddingLeft: depth * 20 }}>
-        {entry.is_directory ? (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggle();
-            }}
-            className="shrink-0 rounded p-0.5 text-bc-text-muted hover:text-bc-text hover:bg-bc-border/50"
-            title={expanded ? "Collapse" : "Expand"}
-          >
-            {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          </button>
-        ) : (
-          <span className="w-[18px] shrink-0" />
-        )}
-        {present && (
-          <span className={clsx("truncate inline-flex items-center gap-1", entry.is_directory && "font-medium", ignored && "italic text-bc-text-muted")}>
-            {(side === "left" ? entry.left?.kind : entry.right?.kind) === "symlink" && (
-              <Link2 size={12} className="shrink-0 text-bc-blue" aria-label="Symbolic link" />
-            )}
-            <span className="truncate">{entry.name}</span>
-          </span>
-        )}
-        {present && ignored && (
-          <span className="flex shrink-0 items-center gap-0.5 rounded border border-bc-border bg-bc-panel px-1 py-0 text-[10px] leading-3 text-bc-text-muted" title="Matched .gitignore">
-            <GitBranch size={10} />gitignored
-          </span>
-        )}
-      </span>
-      {present && (
-        <>
-          <span className="w-20 shrink-0 text-right text-xs text-bc-text-muted tabular-nums">{formatBytes(size)}</span>
-          <span className="w-32 shrink-0 text-right text-xs text-bc-text-muted">{modified !== null ? formatTimestamp(modified) : ""}</span>
-        </>
-      )}
-      <span className="flex w-12 shrink-0 items-center justify-center gap-0.5">
-        {hovered && writable && present ? (
-          <>
-            {!entry.is_directory && (
-              <button
-                onClick={(e) => { e.stopPropagation(); onCopy(copyDir); }}
-                className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-text"
-                title={side === "left" ? "Copy to right" : "Copy to left"}
-              >
-                {side === "left" ? <ArrowRight size={12} /> : <ArrowLeft size={12} />}
-              </button>
-            )}
-            <button
-              onClick={(e) => { e.stopPropagation(); onDelete(side); }}
-              className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-diff"
-              title={side === "left" ? "Delete left" : "Delete right"}
-            >
-              <Trash2 size={12} />
-            </button>
-          </>
-        ) : null}
-      </span>
-    </div>
-  );
-}
-
-interface FolderGutterCellProps {
-  entry: FolderEntry;
-  selected: boolean;
-  hovered: boolean;
-  onToggle: () => void;
-  onSelect: () => void;
-  onOpen: () => void;
-  onContextMenu: (e: React.MouseEvent) => void;
-}
-
-function FolderGutterCell({ entry, selected, hovered, onToggle, onSelect, onOpen, onContextMenu }: FolderGutterCellProps) {
-  const detailTooltip = entry.detail
-    ? [
-        `Method: ${entry.detail.method}`,
-        entry.detail.verdictSummary,
-        entry.detail.error ? `${entry.detail.error.code}: ${entry.detail.error.message}` : undefined,
-        entry.detail.quick.reasons.length > 0 ? entry.detail.quick.reasons.join("; ") : undefined,
-      ]
-        .filter(Boolean)
-        .join(" | ")
-    : undefined;
-  return (
-    <div
-      className={clsx(
-        "flex h-7 cursor-pointer items-center justify-center border-b border-bc-border/30",
-        selected && "bg-blue-50 dark:bg-blue-950/30",
-        !selected && hovered && "bg-bc-text/[0.04]"
-      )}
-      onClick={onSelect}
-      onDoubleClick={() => (entry.is_directory ? onToggle() : onOpen())}
-      onContextMenu={onContextMenu}
-    >
-      <StatusIcon status={entry.status} size={14} title={detailTooltip} />
-    </div>
   );
 }
 
