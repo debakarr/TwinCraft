@@ -1,4 +1,6 @@
-import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { useState, useMemo, useCallback, useRef } from "react";
+import { CommandMenuBar, useCommandHandlers } from "@/components/commands";
+import { executeAppCommand } from "@/stores/commandStore";
 import { useAppStore } from "@/stores/appStore";
 import {
   getResponsiveMode,
@@ -41,6 +43,7 @@ import {
   Clock,
   ArrowRight,
   Search,
+  Command,
   FolderKanban,
   Layers,
   Lock,
@@ -104,16 +107,14 @@ export function Home() {
     }
   }, [openClipboardComparison]);
 
-  useEffect(() => {
-    const off = window.bcDesktop?.onMenuAction?.((action) => {
-      if (action === "compare-clipboard") {
-        void handleCompareWithClipboard();
-      }
-    });
-    return () => {
-      off?.();
-    };
-  }, [handleCompareWithClipboard]);
+  useCommandHandlers(
+    {
+      "file.compareClipboard": {
+        run: () => handleCompareWithClipboard(),
+      },
+    },
+    { view: "home" }
+  );
 
   const selectedDef = useMemo(
     () => homeViews.find((v) => v.kind === selectedView) ?? homeViews[0],
@@ -182,6 +183,7 @@ export function Home() {
         )}
       >
         <div className="flex items-center gap-2.5">
+          <CommandMenuBar />
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-bc-blue to-bc-accent shadow-md shadow-bc-blue/30">
             <img src="./diverge.svg" alt="logo" className="w-6 h-6 rounded-md" />
           </div>
@@ -211,6 +213,16 @@ export function Home() {
               </button>
             </>
           )}
+          <button
+            type="button"
+            onClick={() => void executeAppCommand("palette.open")}
+            data-testid="home-palette-btn"
+            aria-label="Open Command Palette"
+            title={isMac() ? "Command Palette (⌘⇧P)" : "Command Palette (Ctrl+Shift+P)"}
+            className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+          >
+            <Command size={18} />
+          </button>
           <button
             type="button"
             onClick={() => useSettingsStore.getState().openSettings({ view: null, scope: "global" })}

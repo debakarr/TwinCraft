@@ -13,6 +13,8 @@ import {
   SPLIT_RATIO_MIN,
 } from "@/lib/layout";
 import { useLayoutStore, useViewLayout } from "@/stores/layoutStore";
+import { useCommandHandlers } from "@/components/commands";
+import { requestConfirmation } from "@/lib/commands";
 import {
   DiffStrategyControls,
   readPersistedDiffOptions,
@@ -2030,24 +2032,9 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   const canRedoActive =
     activeUndoSide === "left" ? leftUndoRef.current.canRedo() : rightUndoRef.current.canRedo();
 
-  // Listen to Electron menu actions (Edit > Find, Edit > Go to Line, File > Compare with Clipboard).
+  // Modal second-key capture only while the bookmark chord (Mod+K) is awaiting its follow-up key.
   useEffect(() => {
-    const off = window.bcDesktop?.onMenuAction?.((action) => {
-      if (action === "find") {
-        search.openFind(false);
-        setFindFocusToken((t) => t + 1);
-      } else if (action === "goto") {
-        setGoToOpen(true);
-      } else if (action === "compare-clipboard") {
-        void handleCompareWithClipboard();
-      }
-    });
-    return () => {
-      off?.();
-    };
-  }, [search, handleCompareWithClipboard]);
-
-  useEffect(() => {
+    if (!bookmarkChordActive) return;
     const clearChord = () => {
       setBookmarkChordActive(false);
       if (bookmarkChordTimerRef.current) {
@@ -2057,115 +2044,42 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     };
 
     const handler = (e: KeyboardEvent) => {
-      if (bookmarkChordRef.current) {
-        e.preventDefault();
-        e.stopPropagation();
-        clearChord();
-        if (e.key === "Escape") return;
-        if (e.key >= "0" && e.key <= "9") {
-          handleToggleBookmarkCurrent(Number(e.key));
-          return;
-        }
-        if (e.key === "Enter") {
-          handleToggleBookmarkCurrent();
-          return;
-        }
-        const lowerChord = e.key.toLowerCase();
-        if (lowerChord === "j" || e.key === "ArrowDown") {
-          handleCycleBookmark("next");
-          return;
-        }
-        if (lowerChord === "k" || e.key === "ArrowUp") {
-          handleCycleBookmark("prev");
-          return;
-        }
+      if (!bookmarkChordRef.current) return;
+      e.preventDefault();
+      e.stopPropagation();
+      clearChord();
+      if (e.key === "Escape") return;
+      if (e.key >= "0" && e.key <= "9") {
+        handleToggleBookmarkCurrent(Number(e.key));
         return;
       }
-
-      if (e.altKey && e.key === "ArrowDown") {
-        e.preventDefault();
-        goToDiff("next");
+      if (e.key === "Enter") {
+        handleToggleBookmarkCurrent();
         return;
       }
-      if (e.altKey && e.key === "ArrowUp") {
-        e.preventDefault();
-        goToDiff("prev");
+      const lowerChord = e.key.toLowerCase();
+      if (lowerChord === "j" || e.key === "ArrowDown") {
+        handleCycleBookmark("next");
         return;
       }
-
-      const mod = e.metaKey || e.ctrlKey;
-      const lower = e.key.toLowerCase();
-
-      if (mod && !e.altKey && lower === "f") {
-        e.preventDefault();
-        search.openFind(false);
-        setFindFocusToken((t) => t + 1);
-        return;
-      }
-      if (mod && !e.altKey && lower === "h") {
-        e.preventDefault();
-        search.openFind(true);
-        setFindFocusToken((t) => t + 1);
-        setReplaceFocusToken((t) => t + 1);
-        return;
-      }
-      if (mod && !e.altKey && lower === "g") {
-        e.preventDefault();
-        setGoToOpen(true);
-        return;
-      }
-      if (mod && !e.altKey && lower === "k") {
-        e.preventDefault();
-        setBookmarkChordActive(true);
-        setStatusMsg("Bookmark chord: press 0–9 or Enter to toggle, J/K to cycle.");
-        if (bookmarkChordTimerRef.current) clearTimeout(bookmarkChordTimerRef.current);
-        bookmarkChordTimerRef.current = setTimeout(() => {
-          setBookmarkChordActive(false);
-          bookmarkChordTimerRef.current = null;
-        }, 2500);
-        return;
-      }
-      if (e.key === "F3") {
-        e.preventDefault();
-        if (e.shiftKey) search.prevMatch();
-        else search.nextMatch();
-        return;
-      }
-
-      // View-level Undo/Redo when focus is not inside a text input/textarea.
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "TEXTAREA" || target.tagName === "INPUT" || target.isContentEditable)
-      ) {
-        return;
-      }
-      if (mod && lower === "z") {
-        e.preventDefault();
-        if (e.shiftKey) handleRedo(activeUndoSide);
-        else handleUndo(activeUndoSide);
-      } else if (mod && lower === "y" && !e.shiftKey) {
-        e.preventDefault();
-        handleRedo(activeUndoSide);
+      if (lowerChord === "k" || e.key === "ArrowUp") {
+        handleCycleBookmark("prev");
       }
     };
-    window.addEventListener("keydown", handler);
+    window.addEventListener("keydown", handler, true);
     return () => {
-      window.removeEventListener("keydown", handler);
+      window.removeEventListener("keydown", handler, true);
+    };
+  }, [bookmarkChordActive, handleToggleBookmarkCurrent, handleCycleBookmark]);
+
+  useEffect(() => {
+    return () => {
       if (bookmarkChordTimerRef.current) {
         clearTimeout(bookmarkChordTimerRef.current);
         bookmarkChordTimerRef.current = null;
       }
     };
-  }, [
-    goToDiff,
-    handleUndo,
-    handleRedo,
-    activeUndoSide,
-    search,
-    handleToggleBookmarkCurrent,
-    handleCycleBookmark,
-  ]);
+  }, []);
 
   const handleCopyRows = useCallback(
     (dir: CopyDirection, rowIndexes: number[], msg: string) => {
@@ -2260,7 +2174,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   );
 
   const handleCopyAll = useCallback(
-    (dir: CopyDirection) => {
+    async (dir: CopyDirection) => {
       const current = resultRef.current;
       if (!current) return;
       try {
@@ -2277,7 +2191,14 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         return;
       }
       if (dirty[targetSide]) {
-        if (!window.confirm("Target pane has unsaved edits. Replace the entire pane?")) return;
+        const ok = await requestConfirmation({
+          title: "Replace unsaved edits?",
+          message: "Target pane has unsaved edits. Replace the entire pane?",
+          confirmLabel: "Replace",
+          cancelLabel: "Cancel",
+          destructive: true,
+        });
+        if (!ok) return;
       }
       const sourceDoc = dir === "left-to-right" ? leftDocRef.current : rightDocRef.current;
       const targetDoc = targetSide === "left" ? leftDocRef.current : rightDocRef.current;
@@ -2608,6 +2529,132 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       return true;
     });
   }, [activeTabId, dirty.left, dirty.right, handleSave]);
+
+  // Wire Text Compare shortcuts & actions through the shared CommandRegistry
+  useCommandHandlers(
+    {
+      "search.find": {
+        run: () => {
+          search.openFind(false);
+          setFindFocusToken((t) => t + 1);
+        },
+      },
+      "search.replace": {
+        run: () => {
+          search.openFind(true);
+          setFindFocusToken((t) => t + 1);
+          setReplaceFocusToken((t) => t + 1);
+        },
+      },
+      "search.goto": {
+        run: () => setGoToOpen(true),
+      },
+      "search.nextMatch": {
+        run: () => search.nextMatch(),
+      },
+      "search.prevMatch": {
+        run: () => search.prevMatch(),
+      },
+      "search.bookmarkChord": {
+        run: () => {
+          setBookmarkChordActive(true);
+          setStatusMsg("Bookmark chord: press 0–9 or Enter to toggle, J/K to cycle.");
+          if (bookmarkChordTimerRef.current) clearTimeout(bookmarkChordTimerRef.current);
+          bookmarkChordTimerRef.current = setTimeout(() => {
+            setBookmarkChordActive(false);
+            bookmarkChordTimerRef.current = null;
+          }, 2500);
+        },
+      },
+      "file.compareClipboard": {
+        run: () => handleCompareWithClipboard(),
+      },
+      "file.saveLeft": {
+        enabled: () =>
+          session.readOnly
+            ? "commands.reason.readOnly"
+            : !dirty.left
+              ? "commands.reason.noChanges"
+              : true,
+        run: async () => {
+          await handleSave("left");
+        },
+      },
+      "file.saveRight": {
+        enabled: () =>
+          session.readOnly
+            ? "commands.reason.readOnly"
+            : !dirty.right
+              ? "commands.reason.noChanges"
+              : true,
+        run: async () => {
+          await handleSave("right");
+        },
+      },
+      "edit.undo": {
+        enabled: () =>
+          session.readOnly
+            ? "commands.reason.readOnly"
+            : !canUndoActive
+              ? "Nothing to undo"
+              : true,
+        run: () => handleUndo(activeUndoSide),
+      },
+      "edit.redo": {
+        enabled: () =>
+          session.readOnly
+            ? "commands.reason.readOnly"
+            : !canRedoActive
+              ? "Nothing to redo"
+              : true,
+        run: () => handleRedo(activeUndoSide),
+      },
+      "compare.nextDiff": {
+        run: () => goToDiff("next"),
+      },
+      "compare.prevDiff": {
+        run: () => goToDiff("prev"),
+      },
+      "compare.copyBlockLeftToRight": {
+        enabled: () => (session.readOnly ? "commands.reason.readOnly" : true),
+        run: () => handleCopyBlock("left-to-right"),
+      },
+      "compare.copyBlockRightToLeft": {
+        enabled: () => (session.readOnly ? "commands.reason.readOnly" : true),
+        run: () => handleCopyBlock("right-to-left"),
+      },
+      "compare.copyAllLeftToRight": {
+        enabled: () => (session.readOnly ? "commands.reason.readOnly" : true),
+        run: () => handleCopyAll("left-to-right"),
+      },
+      "compare.copyAllRightToLeft": {
+        enabled: () => (session.readOnly ? "commands.reason.readOnly" : true),
+        run: () => handleCopyAll("right-to-left"),
+      },
+      "compare.toggleIgnoreWhitespace": {
+        checked: () => options.ignore_whitespace,
+        run: () =>
+          updateTextOptions((o) => ({ ...o, ignore_whitespace: !o.ignore_whitespace })),
+      },
+      "compare.toggleIgnoreCase": {
+        checked: () => options.ignore_case,
+        run: () => updateTextOptions((o) => ({ ...o, ignore_case: !o.ignore_case })),
+      },
+      "view.toggleWordWrap": {
+        checked: () => wordWrap,
+        run: toggleWordWrap,
+      },
+      "view.toggleWhitespace": {
+        checked: () => displaySettings.showWhitespace,
+        run: () => updateDisplaySettings({ showWhitespace: !displaySettings.showWhitespace }),
+      },
+      "view.toggleLineNumbers": {
+        checked: () => displaySettings.showLineNumbers,
+        run: () => updateDisplaySettings({ showLineNumbers: !displaySettings.showLineNumbers }),
+      },
+    },
+    { view: "text" }
+  );
 
   const handleSelectRow = useCallback((rowIndex: number) => {
     setActiveRow(rowIndex);

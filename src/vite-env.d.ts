@@ -15,6 +15,10 @@ interface DesktopBridge {
   platform: string;
   isDesktop: boolean;
   onMenuAction?: (cb: (action: DesktopMenuAction) => void) => () => void;
+  onMenuCommand?: (
+    cb: (payload: { commandId: string; args?: Record<string, unknown> }) => void
+  ) => () => void;
+  syncMenu?: (model: import("./lib/commands/types").MenuBarModel) => void;
   getClipboardHistory?: () => Promise<string[]>;
   fs?: import("./lib/fs/types").DesktopFsBridge;
 }

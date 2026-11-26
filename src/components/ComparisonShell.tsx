@@ -25,7 +25,10 @@ import { TabBar } from "@/components/TabBar";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { isMac } from "@/lib/platform";
 import { useWorkerPoolStatus, type JobProgress } from "@/lib/jobs";
-import { Home as HomeIcon, RefreshCw, ArrowLeft, ArrowRight, Lock, Settings, TriangleAlert, X } from "lucide-react";
+import { Home as HomeIcon, RefreshCw, ArrowLeft, ArrowRight, Lock, Settings, TriangleAlert, X, Command } from "lucide-react";
+import { CommandMenuBar, CommandToolbar, useCommandHandlers } from "@/components/commands";
+import type { CommandView } from "@/lib/commands";
+import { executeAppCommand } from "@/stores/commandStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -44,6 +47,8 @@ interface ComparisonShellProps {
   /** Optional custom command bar slot replacing the default top bar. */
   commandBar?: React.ReactNode;
   toolbar?: React.ReactNode;
+  /** Optional command-registry toolbar view id (rendered via `<CommandToolbar />`). */
+  toolbarView?: CommandView;
   basePath?: string;
   onBasePathChange?: (v: string) => void;
   /** Extra buttons rendered between the Left and Right pickers (e.g. full-file transfer arrows). */
@@ -85,6 +90,7 @@ export function ComparisonShell({
   onRefresh,
   commandBar,
   toolbar,
+  toolbarView,
   basePath,
   onBasePathChange,
   centerActions,
@@ -170,15 +176,35 @@ export function ComparisonShell({
   const canGoForward = navigation.index >= 0 && navigation.index < navigation.stack.length - 1;
   const mac = isMac();
 
+  useCommandHandlers(
+    {
+      "nav.back": {
+        enabled: () => (canGoBack ? true : "commands.reason.cannotGoBack"),
+        run: handleBack,
+      },
+      "nav.forward": {
+        enabled: () => (canGoForward ? true : "commands.reason.cannotGoForward"),
+        run: handleForward,
+      },
+      "nav.home": {
+        run: handleHome,
+      },
+      ...(onRefresh
+        ? {
+            "session.refresh": {
+              enabled: () => (loading ? "commands.reason.jobRunning" : true),
+              run: onRefresh,
+            },
+          }
+        : {}),
+    },
+    { priority: 5 }
+  );
+
+  // Focus mode toggle (Mod+Alt+Z) and Escape exit from #37 workspace layout.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey && e.key === "ArrowLeft" && canGoBack) {
-        e.preventDefault();
-        handleBack();
-      } else if (e.altKey && e.key === "ArrowRight" && canGoForward) {
-        e.preventDefault();
-        handleForward();
-      } else if (
+      if (
         (e.metaKey || e.ctrlKey) &&
         e.altKey &&
         !e.shiftKey &&
@@ -199,16 +225,7 @@ export function ComparisonShell({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [
-    canGoBack,
-    canGoForward,
-    effectiveView,
-    handleBack,
-    handleForward,
-    layout.focusMode,
-    setFocusMode,
-    toggleFocusMode,
-  ]);
+  }, [effectiveView, layout.focusMode, setFocusMode, toggleFocusMode]);
 
   const leftVisible = leftPanel
     ? leftPanel.open !== undefined
@@ -253,6 +270,7 @@ export function ComparisonShell({
               )}
             >
               <div className="flex items-center gap-1.5 min-w-0">
+                <CommandMenuBar />
                 {canGoBack && (
                   <button
                     onClick={handleBack}
@@ -395,6 +413,16 @@ export function ComparisonShell({
                 )}
                 <button
                   type="button"
+                  onClick={() => void executeAppCommand("palette.open")}
+                  data-testid="shell-palette-btn"
+                  aria-label="Open Command Palette"
+                  title={mac ? "Command Palette (⌘⇧P)" : "Command Palette (Ctrl+Shift+P)"}
+                  className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+                >
+                  <Command size={16} />
+                </button>
+                <button
+                  type="button"
                   onClick={() =>
                     useSettingsStore.getState().openSettings({ view: type, scope: "session" })
                   }
@@ -424,8 +452,10 @@ export function ComparisonShell({
       )}
 
       {/* Toolbar */}
-      {!layout.focusMode && toolbar && (
-        <ResponsiveToolbar narrow={isNarrow}>{toolbar}</ResponsiveToolbar>
+      {!layout.focusMode && (toolbar || toolbarView) && (
+        <ResponsiveToolbar narrow={isNarrow}>
+          {toolbarView ? <CommandToolbar view={toolbarView} extra={toolbar} /> : toolbar}
+        </ResponsiveToolbar>
       )}
 
       {/* Worker fallback / recovery banner */}
