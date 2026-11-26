@@ -1,5 +1,6 @@
 import { DirtyCloseDialog } from "@/components/DirtyCloseDialog";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { useLayoutEntryPoints } from "@/components/layout";
 import { SessionManagerModal } from "@/components/SessionManagerModal";
 import { SessionRouter } from "@/components/SessionRouter";
 import { SettingsDialog, useSettingsEntryPoints } from "@/components/settings";
@@ -20,6 +21,7 @@ export default function App() {
 
   useTabKeyboardShortcuts();
   useSettingsEntryPoints();
+  useLayoutEntryPoints();
 
   return (
     <ThemeProvider>
