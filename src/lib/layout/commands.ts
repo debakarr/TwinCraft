@@ -48,7 +48,7 @@ export const LAYOUT_COMMAND_DESCRIPTORS: readonly LayoutCommandDescriptor[] = [
     id: "layout.toggleFocusMode",
     label: "Toggle Focus Mode",
     category: "view",
-    defaultShortcut: "Mod+Shift+Z",
+    defaultShortcut: "Mod+Alt+Z",
   },
   {
     id: "layout.preset.sideBySide",

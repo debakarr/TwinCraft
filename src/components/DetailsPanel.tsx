@@ -29,6 +29,8 @@ export interface DetailsPanelProps {
   leftDoc: string;
   rightDoc: string;
   dark: boolean;
+  /** Optional externally persisted pixel height (bottom) or width (right). */
+  size?: number;
 }
 
 function formatBytes(n: number | null): string {
@@ -63,6 +65,7 @@ export function DetailsPanel({
   leftDoc,
   rightDoc,
   dark,
+  size,
 }: DetailsPanelProps) {
   const [previewSide, setPreviewSide] = useState<"left" | "right">("right");
   const [allowRemoteResources, setAllowRemoteResources] = useState(false);
@@ -107,11 +110,18 @@ export function DetailsPanel({
       aria-label="Comparison details panel"
       data-testid="details-panel"
       data-dock={dock}
+      style={
+        size !== undefined
+          ? dock === "bottom"
+            ? { height: Math.round(size) }
+            : { width: Math.round(size) }
+          : undefined
+      }
       className={clsx(
         "flex flex-col bg-bc-panel text-xs text-bc-text shrink-0 overflow-hidden",
         dock === "bottom"
-          ? "h-56 border-t border-bc-border w-full"
-          : "w-96 border-l border-bc-border h-full"
+          ? clsx("border-t border-bc-border w-full", size === undefined && "h-56")
+          : clsx("border-l border-bc-border h-full", size === undefined && "w-96")
       )}
     >
       <div className="flex items-center justify-between gap-2 border-b border-bc-border bg-bc-bg/60 px-2 py-1 shrink-0">

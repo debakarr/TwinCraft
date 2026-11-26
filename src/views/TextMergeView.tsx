@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo, useId } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
+import type { LayoutPreset } from "@/lib/layout";
+import { useLayoutStore, useViewLayout } from "@/stores/layoutStore";
 import { RestoreBanner } from "@/components/RestoreBanner";
 import { type EditorPaneHandle } from "@/components/editor";
 import {
@@ -221,6 +223,29 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const [forceMarkers, setForceMarkers] = useState(false);
   const forceMarkersRef = useRef(false);
   forceMarkersRef.current = forceMarkers;
+
+  // Layout store integration (#37) for merge presets, output split ratio, and column ratios.
+  const mergeLayout = useViewLayout("merge", session.id);
+  const setLayoutPresetStore = useLayoutStore((s) => s.setPreset);
+  const setMergeOutputRatio = useLayoutStore((s) => s.setMergeOutputRatio);
+  const setMergeColumns = useLayoutStore((s) => s.setMergeColumns);
+
+  // Sync shell layout-menu preset changes into merge reviewState without losing resolutions.
+  useEffect(() => {
+    const mapped: MergeLayoutPreset | null =
+      mergeLayout.preset === "merge-three-pane"
+        ? "three-pane"
+        : mergeLayout.preset === "merge-four-pane"
+          ? "four-pane"
+          : mergeLayout.preset === "review"
+            ? "review"
+            : null;
+    if (!mapped) return;
+    setReviewState((prev) => {
+      if (!prev || prev.layoutPreset === mapped) return prev;
+      return setLayoutPreset(prev, mapped);
+    });
+  }, [mergeLayout.preset]);
 
   // Side panel state (self-contained; #37 layout primitives not on main yet).
   const [showQueue, setShowQueue] = useState(true);
@@ -1794,6 +1819,10 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   return (
     <ComparisonShell
       type="merge"
+      sessionId={session.id}
+      onResetLayout={() => {
+        setReviewState((prev) => (prev ? setLayoutPreset(prev, "four-pane") : prev));
+      }}
       leftPath={leftPath}
       rightPath={rightPath}
       onLeftPathChange={guardedPath("left", setLeftPath)}
@@ -1874,11 +1903,21 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
             title="Layout preset"
             data-testid="merge-layout-select"
             value={reviewState?.layoutPreset ?? "four-pane"}
-            onChange={(e) =>
-              setReviewState((prev) =>
-                prev ? setLayoutPreset(prev, e.target.value as MergeLayoutPreset) : prev
-              )
-            }
+            onChange={(e) => {
+              const nextPreset = e.target.value as MergeLayoutPreset;
+              setReviewState((prev) => (prev ? setLayoutPreset(prev, nextPreset) : prev));
+              const layoutPreset: LayoutPreset | null =
+                nextPreset === "three-pane"
+                  ? "merge-three-pane"
+                  : nextPreset === "four-pane"
+                    ? "merge-four-pane"
+                    : nextPreset === "review"
+                      ? "review"
+                      : null;
+              if (layoutPreset) {
+                setLayoutPresetStore("merge", layoutPreset, session.id);
+              }
+            }}
             className="rounded-md border border-bc-border bg-bc-bg px-1.5 py-1 text-xs text-bc-text"
           >
             <option value="four-pane">4-pane</option>
@@ -2206,6 +2245,10 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
               onOutputUndo={handleMergeUndo}
               onOutputRedo={handleMergeRedo}
               onSaveShortcut={() => void handleSave()}
+              mergeOutputRatio={mergeLayout.mergeOutputRatio}
+              mergeColumns={mergeLayout.mergeColumns}
+              onCommitMergeOutputRatio={(ratio) => setMergeOutputRatio(ratio, session.id)}
+              onCommitMergeColumns={(cols) => setMergeColumns(cols, session.id)}
             />
           )}
         </div>

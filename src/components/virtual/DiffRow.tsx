@@ -381,7 +381,8 @@ function PaneCell({
         data-eof-hatch={crosshatch ? "true" : undefined}
         data-dimmed={dimmed ? "true" : undefined}
         className={clsx(
-          "flex flex-1 min-w-0 items-center bg-bc-bg/60 h-full",
+          "flex min-w-0 items-center bg-bc-bg/60 h-full",
+          side === "left" ? "diff-pane-left" : "diff-pane-right",
           crosshatch && "diff-eof-crosshatch",
           dimmed && "pane-dimmed"
         )}
@@ -428,7 +429,8 @@ function PaneCell({
       }
       data-dimmed={dimmed ? "true" : undefined}
       className={clsx(
-        "flex flex-1 min-w-0 items-start h-full",
+        "flex min-w-0 items-start h-full",
+        side === "left" ? "diff-pane-left" : "diff-pane-right",
         bgClass,
         row.moved && showMoved && "border-l-2 border-bc-accent",
         inCurrentGroup && "ring-1 ring-inset ring-bc-blue/50",

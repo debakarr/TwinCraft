@@ -157,7 +157,7 @@ export function SessionManagerModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-0 max-[600px]:p-0 min-[601px]:p-4"
       onClick={() => setActiveModal(null)}
     >
       <div
@@ -166,7 +166,7 @@ export function SessionManagerModal() {
         aria-labelledby="session-manager-title"
         data-testid="session-manager-modal"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[82vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-bc-border bg-bc-bg text-bc-text shadow-2xl"
+        className="flex h-full w-full flex-col overflow-hidden bg-bc-bg text-bc-text shadow-2xl min-[601px]:h-[82vh] min-[601px]:max-w-5xl min-[601px]:rounded-xl min-[601px]:border min-[601px]:border-bc-border"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-bc-border bg-bc-panel px-4 py-3">

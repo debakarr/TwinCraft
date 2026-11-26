@@ -316,7 +316,7 @@ function buildMenu() {
         { type: "separator" },
         {
           label: "Toggle Focus Mode",
-          accelerator: "CmdOrCtrl+Shift+Z",
+          accelerator: "CmdOrCtrl+Alt+Z",
           click: () => sendMenuAction("toggle-focus-mode"),
         },
         {

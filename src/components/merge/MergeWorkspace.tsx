@@ -2,9 +2,19 @@ import { useRef, useState } from "react";
 import { clsx } from "clsx";
 import { AlertTriangle, RefreshCw, Undo2 } from "lucide-react";
 import { EditorPane, type EditorPaneHandle } from "@/components/editor";
+import { Splitter } from "@/components/layout";
 import { VirtualRows, type MergeRow, type VirtualRowsHandle } from "@/components/virtual";
 import type { Grammar } from "@/lib/compare";
 import type { EditorSelection, SideDecorations, TextChange } from "@/lib/editor";
+import {
+  DEFAULT_MERGE_COLUMNS_FOUR_PANE,
+  DEFAULT_MERGE_COLUMNS_THREE_PANE,
+  DEFAULT_MERGE_OUTPUT_RATIO,
+  normalizeMergeColumns,
+  SPLIT_RATIO_MAX,
+  SPLIT_RATIO_MIN,
+  type MergeColumnRatios,
+} from "@/lib/layout";
 import type {
   MergeCounters,
   MergeLayoutPreset,
@@ -77,6 +87,12 @@ export interface MergeWorkspaceProps {
   onOutputUndo: () => boolean;
   onOutputRedo: () => boolean;
   onSaveShortcut: () => void;
+  /** Vertical ratio of diff/review pane vs editable output pane (0.2–0.8). */
+  mergeOutputRatio?: number;
+  /** Relative widths of Left / Base / Right / Output columns. */
+  mergeColumns?: MergeColumnRatios;
+  onCommitMergeOutputRatio?: (ratio: number) => void;
+  onCommitMergeColumns?: (columns: MergeColumnRatios) => void;
 }
 
 /**
@@ -144,9 +160,44 @@ export function MergeWorkspace({
   onOutputUndo,
   onOutputRedo,
   onSaveShortcut,
+  mergeOutputRatio = DEFAULT_MERGE_OUTPUT_RATIO,
+  mergeColumns,
+  onCommitMergeOutputRatio,
+  onCommitMergeColumns,
 }: MergeWorkspaceProps) {
   const [hScrollLeft, setHScrollLeft] = useState(0);
   const hScrollRef = useRef<HTMLDivElement>(null);
+  const mainColRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+
+  const normalizedCols = normalizeMergeColumns(
+    mergeColumns ?? (showBase ? DEFAULT_MERGE_COLUMNS_FOUR_PANE : DEFAULT_MERGE_COLUMNS_THREE_PANE),
+    showBase
+  );
+
+  const applyColVars = (cols: MergeColumnRatios) => {
+    const el = mainColRef.current;
+    if (!el) return;
+    el.style.setProperty("--merge-col-left", `${(cols.left * 100).toFixed(3)}%`);
+    el.style.setProperty("--merge-col-base", `${(cols.base * 100).toFixed(3)}%`);
+    el.style.setProperty("--merge-col-right", `${(cols.right * 100).toFixed(3)}%`);
+  };
+
+  const adjustAdjacentCols = (
+    firstKey: keyof MergeColumnRatios,
+    secondKey: keyof MergeColumnRatios,
+    nextFirstVal: number
+  ): MergeColumnRatios => {
+    const pairSum = normalizedCols[firstKey] + normalizedCols[secondKey];
+    const minCol = 0.12;
+    const clampedFirst = Math.max(minCol, Math.min(pairSum - minCol, nextFirstVal));
+    const next: MergeColumnRatios = {
+      ...normalizedCols,
+      [firstKey]: clampedFirst,
+      [secondKey]: pairSum - clampedFirst,
+    };
+    return normalizeMergeColumns(next, showBase);
+  };
 
   const showHScroll = !wordWrap && maxPaneChars > 40 && (layoutPreset === "four-pane" || layoutPreset === "three-pane");
   const estimatedContentWidth = Math.max(600, Math.round(maxPaneChars * fontSize * 0.62) + 80);
@@ -231,9 +282,24 @@ export function MergeWorkspace({
       <div className="flex flex-1 min-h-0 overflow-hidden">
         {queueDock === "left" && queuePanel}
 
-        <div className="flex flex-1 min-w-0 flex-col overflow-hidden">
+        <div
+          ref={mainColRef}
+          style={
+            {
+              "--merge-diff-grow": String(Math.round(mergeOutputRatio * 1000) / 10),
+              "--merge-output-grow": String(Math.round((1 - mergeOutputRatio) * 1000) / 10),
+              "--merge-col-left": `${(normalizedCols.left * 100).toFixed(3)}%`,
+              "--merge-col-base": `${(normalizedCols.base * 100).toFixed(3)}%`,
+              "--merge-col-right": `${(normalizedCols.right * 100).toFixed(3)}%`,
+            } as React.CSSProperties
+          }
+          className="flex flex-1 min-w-0 flex-col overflow-hidden"
+        >
           {layoutPreset === "review" ? (
-            <div className="flex-[3] min-h-[220px] overflow-hidden">
+            <div
+              style={{ flex: "var(--merge-diff-grow, 60) 1 0%" }}
+              className="min-h-[140px] overflow-hidden"
+            >
               <ReviewCardView
                 result={result}
                 review={activeReview}
@@ -249,22 +315,129 @@ export function MergeWorkspace({
               />
             </div>
           ) : layoutPreset !== "focus-output" ? (
-            <>
+            <div
+              style={{ flex: "var(--merge-diff-grow, 60) 1 0%" }}
+              className="flex min-h-[140px] flex-col overflow-hidden"
+            >
               <div
+                ref={headerRef}
                 data-testid="merge-pane-headers"
                 className="flex border-b border-bc-border bg-bc-panel shrink-0 text-xs font-semibold text-bc-text-muted uppercase tracking-wide"
               >
-                <div className={clsx(showBase ? "w-1/4" : "w-1/3", "px-2 py-1")}>Left</div>
+                <div
+                  className={clsx(
+                    showBase ? "merge-col-left-4" : "merge-col-left-3",
+                    "shrink-0 px-2 py-1 truncate"
+                  )}
+                >
+                  Left
+                </div>
+                <Splitter
+                  orientation="vertical"
+                  value={normalizedCols.left}
+                  unit="ratio"
+                  min={0.12}
+                  max={Math.max(
+                    0.12,
+                    normalizedCols.left + (showBase ? normalizedCols.base : normalizedCols.right) - 0.12
+                  )}
+                  defaultValue={
+                    showBase
+                      ? DEFAULT_MERGE_COLUMNS_FOUR_PANE.left
+                      : DEFAULT_MERGE_COLUMNS_THREE_PANE.left
+                  }
+                  containerRef={headerRef}
+                  snapPoints={[]}
+                  label="Resize Left merge column"
+                  testId="merge-col-splitter-left"
+                  onChange={(next) =>
+                    applyColVars(adjustAdjacentCols("left", showBase ? "base" : "right", next))
+                  }
+                  onCommit={(finalVal) => {
+                    const nextCols = adjustAdjacentCols(
+                      "left",
+                      showBase ? "base" : "right",
+                      finalVal
+                    );
+                    applyColVars(nextCols);
+                    onCommitMergeColumns?.(nextCols);
+                  }}
+                  onReset={() => {
+                    const defaults = showBase
+                      ? DEFAULT_MERGE_COLUMNS_FOUR_PANE
+                      : DEFAULT_MERGE_COLUMNS_THREE_PANE;
+                    applyColVars(defaults);
+                    onCommitMergeColumns?.(defaults);
+                  }}
+                />
                 {showBase && (
-                  <div className="w-1/5 px-2 py-1 border-l border-bc-border/40">Base</div>
+                  <>
+                    <div className="merge-col-base-4 shrink-0 px-2 py-1 truncate">Base</div>
+                    <Splitter
+                      orientation="vertical"
+                      value={normalizedCols.base}
+                      unit="ratio"
+                      min={0.12}
+                      max={Math.max(0.12, normalizedCols.base + normalizedCols.right - 0.12)}
+                      defaultValue={DEFAULT_MERGE_COLUMNS_FOUR_PANE.base}
+                      containerRef={headerRef}
+                      snapPoints={[]}
+                      label="Resize Base merge column"
+                      testId="merge-col-splitter-base"
+                      onChange={(next) => applyColVars(adjustAdjacentCols("base", "right", next))}
+                      onCommit={(finalVal) => {
+                        const nextCols = adjustAdjacentCols("base", "right", finalVal);
+                        applyColVars(nextCols);
+                        onCommitMergeColumns?.(nextCols);
+                      }}
+                      onReset={() => {
+                        applyColVars(DEFAULT_MERGE_COLUMNS_FOUR_PANE);
+                        onCommitMergeColumns?.(DEFAULT_MERGE_COLUMNS_FOUR_PANE);
+                      }}
+                    />
+                  </>
                 )}
-                <div className={clsx(showBase ? "w-1/4" : "w-1/3", "px-2 py-1 border-l border-bc-border/40")}>
+                <div
+                  className={clsx(
+                    showBase ? "merge-col-right-4" : "merge-col-right-3",
+                    "shrink-0 px-2 py-1 truncate"
+                  )}
+                >
                   Right
                 </div>
-                <div className="flex-1 px-2 py-1 border-l border-bc-border/40">Output</div>
+                <Splitter
+                  orientation="vertical"
+                  value={normalizedCols.right}
+                  unit="ratio"
+                  min={0.12}
+                  max={Math.max(0.12, normalizedCols.right + normalizedCols.output - 0.12)}
+                  defaultValue={
+                    showBase
+                      ? DEFAULT_MERGE_COLUMNS_FOUR_PANE.right
+                      : DEFAULT_MERGE_COLUMNS_THREE_PANE.right
+                  }
+                  containerRef={headerRef}
+                  snapPoints={[]}
+                  label="Resize Right merge column"
+                  testId="merge-col-splitter-right"
+                  onChange={(next) => applyColVars(adjustAdjacentCols("right", "output", next))}
+                  onCommit={(finalVal) => {
+                    const nextCols = adjustAdjacentCols("right", "output", finalVal);
+                    applyColVars(nextCols);
+                    onCommitMergeColumns?.(nextCols);
+                  }}
+                  onReset={() => {
+                    const defaults = showBase
+                      ? DEFAULT_MERGE_COLUMNS_FOUR_PANE
+                      : DEFAULT_MERGE_COLUMNS_THREE_PANE;
+                    applyColVars(defaults);
+                    onCommitMergeColumns?.(defaults);
+                  }}
+                />
+                <div className="flex-1 min-w-0 px-2 py-1 truncate">Output</div>
               </div>
               <div
-                className="flex-[3] min-h-[200px] overflow-hidden"
+                className="flex-1 min-h-0 overflow-hidden"
                 style={{ fontFamily: "var(--font-mono)" }}
               >
                 <VirtualRows
@@ -294,14 +467,41 @@ export function MergeWorkspace({
                   <div style={{ width: estimatedContentWidth, height: 1 }} />
                 </div>
               )}
-            </>
+            </div>
           ) : null}
+
+          {layoutPreset !== "focus-output" && (
+            <Splitter
+              orientation="horizontal"
+              value={mergeOutputRatio}
+              unit="ratio"
+              min={SPLIT_RATIO_MIN}
+              max={SPLIT_RATIO_MAX}
+              defaultValue={DEFAULT_MERGE_OUTPUT_RATIO}
+              containerRef={mainColRef}
+              label="Resize merge comparison and output panes"
+              testId="merge-output-splitter"
+              onChange={(nextRatio) => {
+                const el = mainColRef.current;
+                if (!el) return;
+                el.style.setProperty("--merge-diff-grow", String(nextRatio * 100));
+                el.style.setProperty("--merge-output-grow", String((1 - nextRatio) * 100));
+              }}
+              onCommit={(finalRatio) => onCommitMergeOutputRatio?.(finalRatio)}
+              onReset={() => onCommitMergeOutputRatio?.(DEFAULT_MERGE_OUTPUT_RATIO)}
+            />
+          )}
 
           {/* Editable Output Pane */}
           <div
+            style={
+              layoutPreset === "focus-output"
+                ? undefined
+                : { flex: "var(--merge-output-grow, 40) 1 0%" }
+            }
             className={clsx(
               "flex flex-col border-t border-bc-border overflow-hidden",
-              layoutPreset === "focus-output" ? "flex-1 min-h-0" : "flex-[2] min-h-[160px]"
+              layoutPreset === "focus-output" ? "flex-1 min-h-0" : "min-h-[120px]"
             )}
           >
             <div className="flex items-center justify-between border-b border-bc-border/60 bg-bc-panel px-2.5 py-1 text-xs text-bc-text-muted shrink-0">

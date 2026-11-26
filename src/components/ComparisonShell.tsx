@@ -1,6 +1,24 @@
-import { useAppStore } from "@/stores/appStore";
+import { activeSessionOf, useAppStore } from "@/stores/appStore";
 import { getView, type ViewKind } from "@/lib/views";
 import { LOCKED_TOOLTIP } from "@/lib/sessions";
+import {
+  BOTTOM_PANEL_DEFAULT,
+  getEffectivePreset,
+  getResponsiveMode,
+  SIDE_PANEL_DEFAULT,
+  type BottomPanelTab,
+  type LayoutViewId,
+  type PanelSlotConfig,
+} from "@/lib/layout";
+import { useLayoutStore, useViewLayout } from "@/stores/layoutStore";
+import {
+  FocusModeRestoreBar,
+  LayoutMenuButton,
+  PanelSlot,
+  ResponsiveToolbar,
+  useElementSize,
+  useF6RegionCycle,
+} from "@/components/layout";
 import { ViewIcon } from "@/components/ViewIcon";
 import { PathPicker } from "@/components/PathPicker";
 import { TabBar } from "@/components/TabBar";
@@ -10,22 +28,40 @@ import { useWorkerPoolStatus, type JobProgress } from "@/lib/jobs";
 import { Home as HomeIcon, RefreshCw, ArrowLeft, ArrowRight, Lock, Settings, TriangleAlert, X } from "lucide-react";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { clsx } from "clsx";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface ComparisonShellProps {
   type: ViewKind;
+  /** Optional session ID for per-session layout persistence (defaults to active session). */
+  sessionId?: string;
+  /** Optional layout view key override (defaults to `type`). */
+  layoutView?: LayoutViewId;
   leftPath?: string;
   rightPath?: string;
   onLeftPathChange?: (v: string) => void;
   onRightPathChange?: (v: string) => void;
   onRefresh?: () => void;
+  /** Optional custom command bar slot replacing the default top bar. */
+  commandBar?: React.ReactNode;
   toolbar?: React.ReactNode;
   basePath?: string;
   onBasePathChange?: (v: string) => void;
   /** Extra buttons rendered between the Left and Right pickers (e.g. full-file transfer arrows). */
   centerActions?: React.ReactNode;
+  /** Optional left dockable/collapsible side panel slot. */
+  leftPanel?: PanelSlotConfig;
+  /** Optional right dockable/collapsible side panel slot. */
+  rightPanel?: PanelSlotConfig;
+  /** Optional bottom dockable/collapsible panel slot. */
+  bottomPanel?: PanelSlotConfig;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  /** Alias for `footer` (status bar slot). */
+  statusBar?: React.ReactNode;
+  /** Show the top-bar layout preset / focus-mode / reset menu (default true). */
+  showLayoutControls?: boolean;
+  /** Optional hook invoked when Reset Layout is triggered from the shell. */
+  onResetLayout?: () => void;
   loading?: boolean;
   readOnly?: boolean;
   /** Visible only for long-running jobs (> 200 ms). */
@@ -40,17 +76,26 @@ interface ComparisonShellProps {
 
 export function ComparisonShell({
   type,
+  sessionId,
+  layoutView,
   leftPath,
   rightPath,
   onLeftPathChange,
   onRightPathChange,
   onRefresh,
+  commandBar,
   toolbar,
   basePath,
   onBasePathChange,
   centerActions,
+  leftPanel,
+  rightPanel,
+  bottomPanel,
   children,
   footer,
+  statusBar,
+  showLayoutControls = true,
+  onResetLayout,
   loading,
   readOnly,
   progress,
@@ -61,12 +106,37 @@ export function ComparisonShell({
   const { goHome, goBack, goForward, navigation, tabs } = useAppStore();
   const workerStatus = useWorkerPoolStatus();
   const [dismissedCrashNotice, setDismissedCrashNotice] = useState(false);
+  const [panelFocusTokens, setPanelFocusTokens] = useState({ left: 0, right: 0, bottom: 0 });
+  const shellRef = useRef<HTMLDivElement>(null);
+  const shellSize = useElementSize(shellRef);
+
+  const effectiveView: LayoutViewId = layoutView ?? type;
+  const effectiveSessionId = sessionId ?? activeSessionOf(navigation)?.id;
+  const layout = useViewLayout(effectiveView, effectiveSessionId, shellSize);
+  const responsiveMode = getResponsiveMode(shellSize.width);
+  const isNarrow = responsiveMode !== "normal";
+  const isCompact = responsiveMode === "compact";
+  const effectivePresetInfo = getEffectivePreset(layout, shellSize.width);
+
+  const setPreset = useLayoutStore((s) => s.setPreset);
+  const setRegionState = useLayoutStore((s) => s.setRegionState);
+  const toggleRegion = useLayoutStore((s) => s.toggleRegion);
+  const toggleRegionCollapsed = useLayoutStore((s) => s.toggleRegionCollapsed);
+  const setBottomTab = useLayoutStore((s) => s.setBottomTab);
+  const setSidePanelTab = useLayoutStore((s) => s.setSidePanelTab);
+  const setFocusMode = useLayoutStore((s) => s.setFocusMode);
+  const toggleFocusMode = useLayoutStore((s) => s.toggleFocusMode);
+  const resetLayoutStore = useLayoutStore((s) => s.resetLayout);
+
+  useF6RegionCycle(shellRef);
+
   const viewDef = getView(type, { includeDisabled: true });
   const label = viewDef?.label ?? type;
   const iconName = viewDef?.icon ?? "FileText";
   const color = viewDef?.color ?? "text-bc-blue";
   const isFolder = type === "folder" || type === "folder-merge" || type === "sync";
   const pickerType = isFolder ? "folder" : "file";
+  const statusContent = statusBar ?? footer;
 
   const progressPct =
     progress && progress.total > 0
@@ -91,6 +161,11 @@ export function ComparisonShell({
     goForward();
   }, [goForward, confirmLeave]);
 
+  const handleResetLayout = useCallback(() => {
+    resetLayoutStore(effectiveView, effectiveSessionId);
+    onResetLayout?.();
+  }, [effectiveSessionId, effectiveView, onResetLayout, resetLayoutStore]);
+
   const canGoBack = navigation.index > 0;
   const canGoForward = navigation.index >= 0 && navigation.index < navigation.stack.length - 1;
   const mac = isMac();
@@ -103,121 +178,254 @@ export function ComparisonShell({
       } else if (e.altKey && e.key === "ArrowRight" && canGoForward) {
         e.preventDefault();
         handleForward();
+      } else if (
+        (e.metaKey || e.ctrlKey) &&
+        e.altKey &&
+        !e.shiftKey &&
+        e.key.toLowerCase() === "z" &&
+        !e.defaultPrevented
+      ) {
+        e.preventDefault();
+        toggleFocusMode(effectiveView);
+      } else if (
+        e.key === "Escape" &&
+        !e.defaultPrevented &&
+        layout.focusMode &&
+        !document.querySelector('[role="dialog"]')
+      ) {
+        e.preventDefault();
+        setFocusMode(effectiveView, false);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [canGoBack, canGoForward, handleBack, handleForward]);
+  }, [
+    canGoBack,
+    canGoForward,
+    effectiveView,
+    handleBack,
+    handleForward,
+    layout.focusMode,
+    setFocusMode,
+    toggleFocusMode,
+  ]);
+
+  const leftVisible = leftPanel
+    ? leftPanel.open !== undefined
+      ? leftPanel.open
+      : layout.regions.leftPanel.visible
+    : false;
+  const rightVisible = rightPanel
+    ? rightPanel.open !== undefined
+      ? rightPanel.open
+      : layout.regions.rightPanel.visible
+    : false;
+  const bottomVisible = bottomPanel
+    ? bottomPanel.open !== undefined
+      ? bottomPanel.open
+      : layout.regions.bottomPanel.visible
+    : false;
+
+  const statusVisible = layout.regions.statusBar.visible;
 
   return (
-    <div className="flex flex-col h-full bg-bc-bg text-bc-text">
-      {/* Top bar — drag region. NOTE: no backdrop-filter here — it breaks
+    <div
+      ref={shellRef}
+      data-responsive-mode={responsiveMode}
+      data-focus-mode={layout.focusMode ? "true" : undefined}
+      data-layout-preset={effectivePresetInfo.preset}
+      className="relative flex flex-col h-full bg-bc-bg text-bc-text overflow-x-hidden"
+    >
+      {layout.focusMode && (
+        <FocusModeRestoreBar onExit={() => setFocusMode(effectiveView, false)} />
+      )}
+
+      {/* Command bar — drag region. NOTE: no backdrop-filter here — it breaks
           -webkit-app-region: drag hit-testing in Electron. */}
-      <div
-        className={clsx(
-          "app-drag flex items-center gap-2 border-b border-bc-border bg-bc-panel px-3 py-1.5 select-none",
-          mac && "pl-[76px]"
-        )}
-      >
-        {canGoBack && (
-          <button
-            onClick={handleBack}
-            className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
-            title="Back to previous comparison (Alt+←)"
-          >
-            <ArrowLeft size={16} />
-          </button>
-        )}
-        {canGoForward && (
-          <button
-            onClick={handleForward}
-            className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
-            title="Forward to next comparison (Alt+→)"
-          >
-            <ArrowRight size={16} />
-          </button>
-        )}
-        <button
-          onClick={handleHome}
-          className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted"
-          title="Home"
-        >
-          <HomeIcon size={16} />
-        </button>
-        <div className="flex items-center gap-1.5 rounded-full border border-bc-border bg-bc-panel px-2.5 py-0.5 shadow-sm">
-          <ViewIcon name={iconName} size={14} className={color} />
-          <span className="text-xs font-semibold tracking-tight">{label}</span>
-          {readOnly && (
-            <span
-              data-testid="locked-session-badge"
-              className="ml-0.5 inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-px text-[10px] font-medium text-amber-700 dark:text-amber-300"
-              title={LOCKED_TOOLTIP}
+      {!layout.focusMode && layout.regions.commandBar.visible && (
+        <div data-layout-region="commandBar">
+          {commandBar ?? (
+            <div
+              className={clsx(
+                "app-drag flex flex-wrap items-center gap-2 border-b border-bc-border bg-bc-panel px-3 py-1.5 select-none",
+                mac && "pl-[76px]",
+                isCompact && "px-2 gap-1.5"
+              )}
             >
-              <Lock size={10} /> Locked
-            </span>
+              <div className="flex items-center gap-1.5 min-w-0">
+                {canGoBack && (
+                  <button
+                    onClick={handleBack}
+                    className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+                    title="Back to previous comparison (Alt+←)"
+                  >
+                    <ArrowLeft size={16} />
+                  </button>
+                )}
+                {canGoForward && (
+                  <button
+                    onClick={handleForward}
+                    className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+                    title="Forward to next comparison (Alt+→)"
+                  >
+                    <ArrowRight size={16} />
+                  </button>
+                )}
+                <button
+                  onClick={handleHome}
+                  className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted"
+                  title="Home"
+                >
+                  <HomeIcon size={16} />
+                </button>
+                <div className="flex items-center gap-1.5 rounded-full border border-bc-border bg-bc-panel px-2.5 py-0.5 shadow-sm">
+                  <ViewIcon name={iconName} size={14} className={color} />
+                  <span className="truncate text-xs font-semibold tracking-tight">{label}</span>
+                  {readOnly && (
+                    <span
+                      data-testid="locked-session-badge"
+                      className="ml-0.5 inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-px text-[10px] font-medium text-amber-700 dark:text-amber-300"
+                      title={LOCKED_TOOLTIP}
+                    >
+                      <Lock size={10} /> Locked
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {!isCompact && <div className="h-4 w-px bg-bc-border" />}
+
+              <div
+                className={clsx(
+                  "app-no-drag flex min-w-0 gap-2",
+                  isCompact ? "order-last w-full flex-col gap-1.5" : "flex-1"
+                )}
+              >
+                {onLeftPathChange && (
+                  <PathPicker
+                    label="Left"
+                    value={leftPath ?? ""}
+                    onChange={onLeftPathChange}
+                    type={pickerType}
+                  />
+                )}
+                {onBasePathChange && (
+                  <PathPicker
+                    label="Base"
+                    value={basePath ?? ""}
+                    onChange={onBasePathChange}
+                    type={pickerType}
+                  />
+                )}
+                {centerActions && (
+                  <div className="flex shrink-0 items-center gap-0.5">{centerActions}</div>
+                )}
+                {onRightPathChange && (
+                  <PathPicker
+                    label="Right"
+                    value={rightPath ?? ""}
+                    onChange={onRightPathChange}
+                    type={pickerType}
+                  />
+                )}
+              </div>
+
+              <div className="app-no-drag ml-auto flex shrink-0 items-center gap-0.5">
+                {!statusVisible && progress && (
+                  <span
+                    data-testid="topbar-activity-badge"
+                    className="mr-1 rounded bg-bc-blue/10 px-1.5 py-0.5 text-[11px] font-mono text-bc-blue tabular-nums"
+                  >
+                    {progressPct}%
+                  </span>
+                )}
+                {!statusVisible && !progress && stale && (
+                  <span
+                    data-testid="topbar-stale-badge"
+                    className="mr-1 rounded border border-amber-400/50 bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-300"
+                  >
+                    Stale
+                  </span>
+                )}
+                {onRefresh && (
+                  <button
+                    onClick={onRefresh}
+                    disabled={loading}
+                    className="toolbar-btn rounded-md p-1.5 text-bc-text-muted disabled:opacity-50"
+                    title="Refresh comparison"
+                  >
+                    <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+                  </button>
+                )}
+                {showLayoutControls && (
+                  <LayoutMenuButton
+                    view={effectiveView}
+                    sessionId={effectiveSessionId}
+                    activePreset={effectivePresetInfo.preset}
+                    autoSwitchedReason={effectivePresetInfo.reason}
+                    focusMode={layout.focusMode}
+                    hasLeftPanel={Boolean(leftPanel)}
+                    hasRightPanel={Boolean(rightPanel)}
+                    hasBottomPanel={Boolean(bottomPanel)}
+                    leftPanelOpen={leftVisible}
+                    rightPanelOpen={rightVisible}
+                    bottomPanelOpen={bottomVisible}
+                    onSelectPreset={(preset) => setPreset(effectiveView, preset, effectiveSessionId)}
+                    onToggleLeftPanel={(byKb) => {
+                      if (!leftVisible && byKb) {
+                        setPanelFocusTokens((t) => ({ ...t, left: t.left + 1 }));
+                      }
+                      toggleRegion(effectiveView, "leftPanel", effectiveSessionId);
+                    }}
+                    onToggleRightPanel={(byKb) => {
+                      if (!rightVisible && byKb) {
+                        setPanelFocusTokens((t) => ({ ...t, right: t.right + 1 }));
+                      }
+                      toggleRegion(effectiveView, "rightPanel", effectiveSessionId);
+                    }}
+                    onToggleBottomPanel={(byKb) => {
+                      if (!bottomVisible && byKb) {
+                        setPanelFocusTokens((t) => ({ ...t, bottom: t.bottom + 1 }));
+                      }
+                      toggleRegion(effectiveView, "bottomPanel", effectiveSessionId);
+                    }}
+                    onToggleFocusMode={() => toggleFocusMode(effectiveView)}
+                    onResetLayout={handleResetLayout}
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    useSettingsStore.getState().openSettings({ view: type, scope: "session" })
+                  }
+                  data-testid="shell-settings-btn"
+                  aria-label="Open Settings"
+                  title="Settings (Cmd/Ctrl+,)"
+                  className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+                >
+                  <Settings size={16} />
+                </button>
+                <ThemeToggle size={16} />
+              </div>
+            </div>
           )}
         </div>
-        <div className="h-4 w-px bg-bc-border" />
-        <div className="app-no-drag flex-1 flex gap-2 min-w-0">
-          {onLeftPathChange && (
-            <PathPicker
-              label="Left"
-              value={leftPath ?? ""}
-              onChange={onLeftPathChange}
-              type={pickerType}
-            />
-          )}
-          {onBasePathChange && (
-            <PathPicker
-              label="Base"
-              value={basePath ?? ""}
-              onChange={onBasePathChange}
-              type={pickerType}
-            />
-          )}
-          {centerActions && (
-            <div className="flex shrink-0 items-center gap-0.5">{centerActions}</div>
-          )}
-          {onRightPathChange && (
-            <PathPicker
-              label="Right"
-              value={rightPath ?? ""}
-              onChange={onRightPathChange}
-              type={pickerType}
-            />
-          )}
-        </div>
-        {onRefresh && (
-          <button
-            onClick={onRefresh}
-            disabled={loading}
-            className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted disabled:opacity-50"
-            title="Refresh comparison"
-          >
-            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => useSettingsStore.getState().openSettings({ view: type, scope: "session" })}
-          data-testid="shell-settings-btn"
-          aria-label="Open Settings"
-          title="Settings (Cmd/Ctrl+,)"
-          className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
-        >
-          <Settings size={16} />
-        </button>
-        <ThemeToggle size={16} />
-      </div>
+      )}
 
       {/* Tab strip below title bar */}
-      {tabs.length > 0 && <TabBar />}
+      {!layout.focusMode && tabs.length > 0 && layout.regions.tabStrip.visible && (
+        <div
+          data-layout-region="tabStrip"
+          style={{ minHeight: layout.regions.tabStrip.size }}
+          className="shrink-0"
+        >
+          <TabBar />
+        </div>
+      )}
 
       {/* Toolbar */}
-      {toolbar && (
-        <div className="relative z-20 flex flex-wrap items-center gap-1 border-b border-bc-border bg-bc-panel/50 px-3 py-1 backdrop-blur-sm">
-          {toolbar}
-        </div>
+      {!layout.focusMode && toolbar && (
+        <ResponsiveToolbar narrow={isNarrow}>{toolbar}</ResponsiveToolbar>
       )}
 
       {/* Worker fallback / recovery banner */}
@@ -244,13 +452,135 @@ export function ComparisonShell({
         </div>
       )}
 
-      {/* Content */}
-      <div className="flex-1 overflow-hidden relative">{children}</div>
+      {/* Workspace body: left panel + (main + bottom panel) + right panel */}
+      <div className="relative flex flex-1 min-h-0 overflow-hidden">
+        {!layout.focusMode && leftPanel && (
+          <PanelSlot
+            side="left"
+            config={{
+              ...leftPanel,
+              activeTabId: leftPanel.activeTabId ?? layout.leftPanelTab,
+            }}
+            visible={leftVisible}
+            collapsed={layout.regions.leftPanel.collapsed}
+            size={layout.regions.leftPanel.size}
+            min={layout.regions.leftPanel.min}
+            max={layout.regions.leftPanel.max}
+            defaultSize={SIDE_PANEL_DEFAULT}
+            overlay={isNarrow}
+            focusToken={panelFocusTokens.left}
+            onSizeChange={() => {}}
+            onSizeCommit={(next) =>
+              setRegionState(effectiveView, "leftPanel", { size: next }, effectiveSessionId)
+            }
+            onToggleCollapsed={() =>
+              toggleRegionCollapsed(effectiveView, "leftPanel", effectiveSessionId)
+            }
+            onClose={() => {
+              if (leftPanel.onClose) leftPanel.onClose();
+              else setRegionState(effectiveView, "leftPanel", { visible: false }, effectiveSessionId);
+            }}
+            onSelectTab={(tabId) => {
+              if (leftPanel.onTabChange) leftPanel.onTabChange(tabId);
+              setSidePanelTab(effectiveView, "leftPanel", tabId, effectiveSessionId);
+            }}
+          />
+        )}
 
-      {/* Footer */}
-      {(footer || progress || stale) && (
-        <div className="flex items-center justify-between gap-4 border-t border-bc-border bg-bc-panel/60 px-3 py-1 text-xs text-bc-text-muted backdrop-blur-sm">
-          <div className="min-w-0 flex-1">{footer}</div>
+        <div className="flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden">
+          {/* Main comparison content (never unmounted when panels toggle so scroll persists) */}
+          <div data-layout-region="main" className="relative flex-1 min-h-0 overflow-hidden">
+            {children}
+          </div>
+
+          {!layout.focusMode && bottomPanel && (
+            <PanelSlot
+              side="bottom"
+              config={{
+                ...bottomPanel,
+                activeTabId: bottomPanel.activeTabId ?? layout.bottomTab,
+              }}
+              visible={bottomVisible}
+              collapsed={layout.regions.bottomPanel.collapsed}
+              size={layout.regions.bottomPanel.size}
+              min={layout.regions.bottomPanel.min}
+              max={layout.regions.bottomPanel.max}
+              defaultSize={BOTTOM_PANEL_DEFAULT}
+              focusToken={panelFocusTokens.bottom}
+              onSizeChange={() => {}}
+              onSizeCommit={(next) =>
+                setRegionState(effectiveView, "bottomPanel", { size: next }, effectiveSessionId)
+              }
+              onClose={() => {
+                if (bottomPanel.onClose) bottomPanel.onClose();
+                else
+                  setRegionState(
+                    effectiveView,
+                    "bottomPanel",
+                    { visible: false },
+                    effectiveSessionId
+                  );
+              }}
+              onSelectTab={(tabId) => {
+                if (bottomPanel.onTabChange) bottomPanel.onTabChange(tabId);
+                if (
+                  tabId === "details" ||
+                  tabId === "log" ||
+                  tabId === "activity" ||
+                  tabId === "problems"
+                ) {
+                  setBottomTab(effectiveView, tabId as BottomPanelTab, effectiveSessionId);
+                }
+              }}
+            />
+          )}
+        </div>
+
+        {!layout.focusMode && rightPanel && (
+          <PanelSlot
+            side="right"
+            config={{
+              ...rightPanel,
+              activeTabId: rightPanel.activeTabId ?? layout.rightPanelTab,
+            }}
+            visible={rightVisible}
+            collapsed={layout.regions.rightPanel.collapsed}
+            size={layout.regions.rightPanel.size}
+            min={layout.regions.rightPanel.min}
+            max={layout.regions.rightPanel.max}
+            defaultSize={SIDE_PANEL_DEFAULT}
+            overlay={isNarrow}
+            focusToken={panelFocusTokens.right}
+            onSizeChange={() => {}}
+            onSizeCommit={(next) =>
+              setRegionState(effectiveView, "rightPanel", { size: next }, effectiveSessionId)
+            }
+            onToggleCollapsed={() =>
+              toggleRegionCollapsed(effectiveView, "rightPanel", effectiveSessionId)
+            }
+            onClose={() => {
+              if (rightPanel.onClose) rightPanel.onClose();
+              else
+                setRegionState(effectiveView, "rightPanel", { visible: false }, effectiveSessionId);
+            }}
+            onSelectTab={(tabId) => {
+              if (rightPanel.onTabChange) rightPanel.onTabChange(tabId);
+              setSidePanelTab(effectiveView, "rightPanel", tabId, effectiveSessionId);
+            }}
+          />
+        )}
+      </div>
+
+      {/* Footer / Status bar */}
+      {!layout.focusMode && statusVisible && (statusContent || progress || stale) && (
+        <div
+          data-layout-region="statusBar"
+          className={clsx(
+            "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-bc-border bg-bc-panel/60 px-3 py-1 text-xs text-bc-text-muted backdrop-blur-sm",
+            isCompact && "px-2"
+          )}
+        >
+          <div className="min-w-0 flex-1">{statusContent}</div>
           <div className="flex shrink-0 items-center gap-2">
             {progress && (
               <div

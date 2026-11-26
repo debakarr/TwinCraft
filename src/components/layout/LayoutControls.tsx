@@ -192,7 +192,7 @@ export function LayoutMenuButton({
         aria-pressed={focusMode}
         aria-label={focusMode ? "Exit Focus Mode" : "Enter Focus Mode"}
         data-testid="shell-focus-mode-btn"
-        title="Focus Mode (Ctrl/Cmd+Shift+Z)"
+        title="Focus Mode (Ctrl/Cmd+Alt+Z)"
         className={clsx(
           "toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text",
           focusMode && "bg-bc-blue/10 text-bc-blue"
