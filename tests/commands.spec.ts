@@ -59,19 +59,19 @@ test.describe("Application Command System (#31)", () => {
     await expect(page.getByTestId("command-palette")).toBeVisible();
     await page.getByTestId("command-palette-input").fill("Find");
     await page.getByTestId("palette-item-search.find").click();
-    await expect(page.getByTestId("find-bar")).toBeVisible();
+    await expect(page.getByTestId("find-replace-bar")).toBeVisible();
     await page.keyboard.press("Escape");
 
     // 2. Run `search.find` via in-app Application Menu -> Edit -> Find
     await page.getByTestId("command-menu-trigger").click();
     await page.getByTestId("menubar-section-edit").click();
     await page.getByTestId("menu-item-search.find").click();
-    await expect(page.getByTestId("find-bar")).toBeVisible();
+    await expect(page.getByTestId("find-replace-bar")).toBeVisible();
     await page.keyboard.press("Escape");
 
     // 3. Run `search.find` via keyboard shortcut
     await page.keyboard.press("ControlOrMeta+f");
-    await expect(page.getByTestId("find-bar")).toBeVisible();
+    await expect(page.getByTestId("find-replace-bar")).toBeVisible();
     await page.keyboard.press("Escape");
 
     // 4. Lock session and verify disabled reason appears in Command Palette
@@ -99,14 +99,18 @@ test.describe("Application Command System (#31)", () => {
     const captureBtn = page.getByTestId("keybinding-capture-palette.open");
     await captureBtn.click();
     await page.keyboard.press("Alt+p");
+    await expect(captureBtn).toHaveText(/Alt\+P|⌥P/);
 
     // Close Settings and wait for settings persistence debounce
     await page.getByTestId("settings-cancel-btn").click();
     await page.waitForTimeout(450);
 
-    // Reload page and verify custom shortcut persisted and opens Command Palette
-    await page.reload();
+    const persistedBeforeNav = await page.evaluate(() => localStorage.getItem("diverge.settings"));
+    expect(persistedBeforeNav).toContain("Alt+P");
+
+    // Reload clean Home URL and verify custom shortcut persisted and opens Command Palette
     await page.goto("/");
+    await expect(page.getByTestId("home-palette-btn")).toBeVisible();
     await page.keyboard.press("Alt+p");
     await expect(page.getByTestId("command-palette")).toBeVisible();
     await page.keyboard.press("Escape");
