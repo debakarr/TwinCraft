@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { useState, useMemo, useCallback, useRef } from "react";
 import { CommandMenuBar, useCommandHandlers } from "@/components/commands";
 import { executeAppCommand } from "@/stores/commandStore";
 import { useAppStore } from "@/stores/appStore";
