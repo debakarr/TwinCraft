@@ -105,6 +105,7 @@ function walkedToSideInfo(w: WalkedEntry) {
     gid: w.gid,
     attrs: w.attrs,
     linkTarget: w.linkTarget,
+    crc32: w.crc32,
   });
 }
 
@@ -153,6 +154,29 @@ async function compareFileStatus(
     return { status: verdict.status, detail: verdict.detail };
   }
 
+  // Metadata-only providers (e.g. SnapshotProvider) lack `"read"`: compare via
+  // stored CRC-32 when available, otherwise fall back cleanly to quick metadata.
+  const leftReadable = leftProvider.capabilities.has("read");
+  const rightReadable = rightProvider.capabilities.has("read");
+  let effectiveCriteria = criteria;
+  if (!leftReadable || !rightReadable) {
+    const canCompareCrc =
+      (leftReadable || leftInfo.crc32 !== undefined) &&
+      (rightReadable || rightInfo.crc32 !== undefined);
+    if (canCompareCrc) {
+      effectiveCriteria = { ...criteria, content: "crc32" };
+    } else {
+      const verdict = combineVerdict(quick, undefined, criteria);
+      return {
+        status: verdict.status,
+        detail: {
+          ...verdict.detail,
+          verdictSummary: verdict.detail.verdictSummary ?? "metadata only (snapshot has no file content)",
+        },
+      };
+    }
+  }
+
   const verdictKey = cache
     ? FolderCriteriaCache.verdictKey({
         leftProviderId: leftProvider.id,
@@ -192,14 +216,14 @@ async function compareFileStatus(
     rightRelPath: r.relPath || relPath,
     leftInfo,
     rightInfo,
-    criteria,
+    criteria: effectiveCriteria,
     rulesOverride: opts.rules,
     cache,
     bypassCache,
     signal,
   });
 
-  const verdict = combineVerdict(quick, content, criteria);
+  const verdict = combineVerdict(quick, content, effectiveCriteria);
   const outcome: PairCompareOutcome = {
     status: verdict.status,
     detail: verdict.detail,

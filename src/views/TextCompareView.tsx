@@ -114,7 +114,8 @@ import {
   deadDisplayNames,
   displayName,
 } from "@/lib/fileStore";
-import { readPathBytes, readPathSample, statPath } from "@/lib/fs";
+import { isFsError, readPathBytes, readPathSample, statPath } from "@/lib/fs";
+import { isSnapshotPath } from "@/lib/snapshot";
 import {
   DEFAULT_RULES,
   getGrammar,
@@ -777,6 +778,13 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       setStatusMsg(null);
       setDiffStale(false);
       setExternalChangedSides([]);
+      if (isSnapshotPath(leftPath) || isSnapshotPath(rightPath)) {
+        setResult(null);
+        setError(
+          "Content not stored in snapshot. Snapshots capture file metadata and optional CRC-32 checksums, not file contents."
+        );
+        return;
+      }
       try {
         const leftConvId = getBuiltinConverterId(leftPath);
         const rightConvId = getBuiltinConverterId(rightPath);
@@ -955,6 +963,9 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       } catch (e) {
         if (isWorkerCrashedError(e)) {
           setError("Comparison worker stopped unexpectedly. Click Refresh to retry.");
+        } else if (isFsError(e) && e.code === "ENOTSUP") {
+          setError("Content not stored in snapshot.");
+          setResult(null);
         } else {
           setError(e instanceof Error ? e.message : String(e));
           setResult(null);

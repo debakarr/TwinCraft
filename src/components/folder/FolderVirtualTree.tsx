@@ -41,12 +41,14 @@ import {
 import type { FolderSortState } from "@/lib/folder/sort";
 import type { FolderFlatRow } from "@/lib/folder/treeView";
 import { SPLIT_RATIO_DEFAULT, SPLIT_RATIO_MAX, SPLIT_RATIO_MIN } from "@/lib/layout";
+import { formatTimestamp } from "@/lib/format";
 import type { FolderEntry } from "@/types";
 import type { StatusLabelMode } from "./FolderColumnChooser";
 
 export const FOLDER_ROW_HEIGHT = 28;
 const OVERSCAN = 10;
 const ACTIONS_COL_WIDTH = 44;
+const CAPTURE_TIME_COL_WIDTH = 132;
 
 export interface FolderVirtualTreeHandle {
   scrollToIndex(index: number, align?: "start" | "center" | "nearest"): void;
@@ -69,6 +71,8 @@ export interface FolderVirtualTreeProps {
   isOverUnder: boolean;
   splitRatio: number;
   layoutPreset: string;
+  /** When a side is a folder snapshot (#24), shows a read-only "Capture time" column on that side. */
+  snapshotCaptureTime?: { left?: number | null; right?: number | null };
   onSelect: (path: string) => void;
   onToggleExpand: (path: string) => void;
   onOpen: (entry: FolderEntry) => void;
@@ -98,6 +102,7 @@ export function FolderVirtualTree({
   isOverUnder,
   splitRatio,
   layoutPreset,
+  snapshotCaptureTime,
   onSelect,
   onToggleExpand,
   onOpen,
@@ -438,6 +443,10 @@ export function FolderVirtualTree({
   const renderPane = (side: "left" | "right") => {
     const bodyRef = side === "left" ? leftBodyRef : rightBodyRef;
     const headerRef = side === "left" ? leftHeaderRef : rightHeaderRef;
+    const showCaptureTime =
+      snapshotCaptureTime !== undefined && snapshotCaptureTime[side] !== undefined;
+    const sideCaptureTimeMs = showCaptureTime ? snapshotCaptureTime[side] : null;
+    const paneTotalWidth = totalColumnsWidth + (showCaptureTime ? CAPTURE_TIME_COL_WIDTH : 0);
 
     return (
       <div
@@ -454,7 +463,7 @@ export function FolderVirtualTree({
         >
           <div
             className="flex h-full items-center"
-            style={{ width: totalColumnsWidth, minWidth: "100%" }}
+            style={{ width: paneTotalWidth, minWidth: "100%" }}
           >
             {columns.map((col, colIdx) => {
               const isName = col.def.id === "name";
@@ -532,6 +541,16 @@ export function FolderVirtualTree({
                 </div>
               );
             })}
+            {showCaptureTime && (
+              <div
+                data-testid={`folder-capture-time-col-${side}`}
+                style={{ width: CAPTURE_TIME_COL_WIDTH, flex: "0 0 auto" }}
+                className="flex h-full items-center justify-end border-r border-bc-border/30 px-2 text-xs font-medium text-bc-text-muted select-none"
+                title="Snapshot capture timestamp"
+              >
+                <span className="truncate">Capture time</span>
+              </div>
+            )}
             <div style={{ width: ACTIONS_COL_WIDTH }} className="shrink-0" />
           </div>
         </div>
@@ -554,7 +573,7 @@ export function FolderVirtualTree({
               style={{
                 position: "relative",
                 height: scrollMetrics.domHeight,
-                width: totalColumnsWidth,
+                width: paneTotalWidth,
                 minWidth: "100%",
               }}
             >
@@ -754,6 +773,19 @@ export function FolderVirtualTree({
                         </div>
                       );
                     })}
+
+                    {showCaptureTime && (
+                      <div
+                        style={{ width: CAPTURE_TIME_COL_WIDTH, flex: "0 0 auto" }}
+                        className="flex h-full items-center justify-end overflow-hidden border-r border-bc-border/20 px-2 text-xs text-bc-text-muted tabular-nums"
+                      >
+                        <span className="truncate">
+                          {present && sideCaptureTimeMs !== null && sideCaptureTimeMs !== undefined
+                            ? formatTimestamp(sideCaptureTimeMs)
+                            : ""}
+                        </span>
+                      </div>
+                    )}
 
                     {/* Row inline action buttons (copy / delete / reviewed) */}
                     <div

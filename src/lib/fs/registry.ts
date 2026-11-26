@@ -127,12 +127,13 @@ export function joinFsPath(base: FsPath, ...segments: string[]): FsPath {
   const baseParts = inner ? inner.split("/") : [];
 
   // Clamp `..` against the opaque root authority for root-scoped providers
-  // (`browser`, `desktop`, `input`, `mem`), or the full provider root otherwise.
+  // (`browser`, `desktop`, `input`, `mem`, `snapshot`), or the full provider root otherwise.
   const isAuthorityScoped =
     providerId === "browser" ||
     providerId === "desktop" ||
     providerId === "input" ||
-    providerId === "mem";
+    providerId === "mem" ||
+    providerId === "snapshot";
 
   if (isAuthorityScoped && baseParts.length >= 1) {
     const authority = providerId === "mem" && baseParts.length >= 2 ? baseParts.slice(0, 2) : baseParts.slice(0, 1);
@@ -166,7 +167,10 @@ export function parentFsPath(path: FsPath): FsPath {
   const minDepth =
     providerId === "mem"
       ? 2
-      : providerId === "browser" || providerId === "desktop" || providerId === "input"
+      : providerId === "browser" ||
+          providerId === "desktop" ||
+          providerId === "input" ||
+          providerId === "snapshot"
         ? 1
         : 0;
   if (parts.length <= minDepth) {

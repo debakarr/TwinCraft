@@ -60,11 +60,12 @@ export interface FsStat {
   gid?: number;
   /** Windows `FILE_ATTRIBUTE_*` bitmask, if available. */
   attrs?: number;
-  /**
-   * Symlink target when `kind === "symlink"`.
+  /** Symlink target when `kind === "symlink"`.
    * Providers must never expose raw host paths outside an authorized root.
    */
   linkTarget?: FsPath;
+  /** Optional precomputed unsigned 32-bit CRC-32 checksum (e.g. from folder snapshots). */
+  crc32?: number;
   /** Whether the entry is readable through this provider. */
   readable: boolean;
   /** Whether the entry is writable through this provider. */
@@ -93,6 +94,8 @@ export interface FsDirEntry {
   attrs?: number;
   /** Symlink target when `kind === "symlink"` and confined to the root. */
   linkTarget?: FsPath;
+  /** Optional precomputed unsigned 32-bit CRC-32 checksum (e.g. from folder snapshots). */
+  crc32?: number;
 }
 
 /** Options for `FileSystemProvider.stat()`. */

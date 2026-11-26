@@ -14,6 +14,7 @@ import {
   createSession,
   getView,
   listViews,
+  makeSessionInput,
   type InputSlot,
   type SessionInput,
   type ViewKind,
@@ -35,6 +36,9 @@ import {
 } from "@/lib/search";
 import { CompareDialog } from "@/components/compare";
 import { ClipboardCompareModal } from "@/components/search";
+import { CaptureSnapshotModal } from "@/components/snapshot/CaptureSnapshotModal";
+import { CompareSnapshotModal } from "@/components/snapshot/CompareSnapshotModal";
+import { DEFAULT_FOLDER_CRITERIA, mergeFolderCriteria } from "@/lib/folder";
 import { ViewIcon, viewTileBg } from "@/components/ViewIcon";
 import { TabBar } from "@/components/TabBar";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -53,6 +57,8 @@ import {
   Lock,
   ClipboardPaste,
   Settings,
+  Camera,
+  ShieldCheck,
 } from "lucide-react";
 import { useLauncherStore } from "@/stores/launcherStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -73,6 +79,8 @@ export function Home() {
   const [slotValues, setSlotValues] = useState<Partial<Record<CompareSlot, string>>>({});
   const [sessionQuery, setSessionQuery] = useState("");
   const [clipboardFallbackMsg, setClipboardFallbackMsg] = useState<string | null>(null);
+  const [showCaptureSnapshot, setShowCaptureSnapshot] = useState(false);
+  const [showCompareSnapshot, setShowCompareSnapshot] = useState(false);
   const homeRootRef = useRef<HTMLDivElement>(null);
   const sidebarRef = useRef<HTMLDivElement>(null);
   const homeSize = useElementSize(homeRootRef);
@@ -121,6 +129,26 @@ export function Home() {
   const selectedDef = useMemo(
     () => homeViews.find((v) => v.kind === selectedView) ?? homeViews[0],
     [homeViews, selectedView]
+  );
+
+  const handleOpenSnapshotCompare = useCallback(
+    (snapshotRoot: string, liveRoot: string, verifyContent: boolean) => {
+      const inputs: Partial<Record<InputSlot, SessionInput>> = {
+        left: makeSessionInput("left", snapshotRoot, undefined, "folder"),
+        right: makeSessionInput("right", liveRoot, undefined, "folder"),
+      };
+      const criteria = mergeFolderCriteria(DEFAULT_FOLDER_CRITERIA, {
+        content: verifyContent ? "crc32" : "none",
+        contentWhen: verifyContent ? "always" : "if-quick-same",
+        overrideQuick: false,
+      });
+      const descriptor = createSession(inputs, {
+        view: "folder",
+        options: { criteria },
+      });
+      openTab(descriptor);
+    },
+    [openTab]
   );
 
   const handleOpenSaved = (s: SessionRecord) => {
@@ -312,7 +340,28 @@ export function Home() {
               inlineTitle={selectedDef.label}
               onSlotValuesChange={setSlotValues}
               extraActions={
-                selectedDef.kind === "text" ? (
+                selectedDef.kind === "folder" ? (
+                  <>
+                    <button
+                      type="button"
+                      data-testid="home-new-snapshot-btn"
+                      onClick={() => setShowCaptureSnapshot(true)}
+                      title="Capture a point-in-time folder snapshot"
+                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-lg border border-bc-border px-3 py-2 text-sm font-medium text-bc-text hover:border-bc-blue"
+                    >
+                      <Camera size={15} /> New Snapshot
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="home-compare-snapshot-btn"
+                      onClick={() => setShowCompareSnapshot(true)}
+                      title="Compare or verify a live folder against a saved snapshot"
+                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-lg border border-bc-border px-3 py-2 text-sm font-medium text-bc-text hover:border-bc-blue"
+                    >
+                      <ShieldCheck size={15} /> Compare with Snapshot
+                    </button>
+                  </>
+                ) : selectedDef.kind === "text" ? (
                   <button
                     type="button"
                     data-testid="home-compare-clipboard-btn"
@@ -469,6 +518,20 @@ export function Home() {
           </div>
         </div>
       </div>
+      {showCaptureSnapshot && (
+        <CaptureSnapshotModal
+          initialRoot={slotValues.left?.trim() || ""}
+          onClose={() => setShowCaptureSnapshot(false)}
+          onCompareWithLive={handleOpenSnapshotCompare}
+        />
+      )}
+      {showCompareSnapshot && (
+        <CompareSnapshotModal
+          initialLivePath={slotValues.right?.trim() || slotValues.left?.trim() || ""}
+          onClose={() => setShowCompareSnapshot(false)}
+          onOpenFolderCompare={handleOpenSnapshotCompare}
+        />
+      )}
       {clipboardFallbackMsg && (
         <ClipboardCompareModal
           message={clipboardFallbackMsg}

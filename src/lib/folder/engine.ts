@@ -642,7 +642,9 @@ export async function compareContentFromProviders(args: {
         provider: FileSystemProvider,
         fsPath: FsPath,
         info: EntrySideInfo
-      ): Promise<number> => {
+      ): Promise<number | undefined> => {
+        if (info.crc32 !== undefined) return info.crc32;
+        if (!provider.capabilities.has("read")) return undefined;
         if (!bypassCache && cache) {
           const cached = cache.getCrc(provider.id, fsPath, info.size, info.mtimeMs);
           if (cached !== undefined) return cached;
@@ -657,6 +659,15 @@ export async function compareContentFromProviders(args: {
         computeSideCrc(leftProvider, leftFsPath, leftInfo),
         computeSideCrc(rightProvider, rightFsPath, rightInfo),
       ]);
+      if (leftCrc32 === undefined || rightCrc32 === undefined) {
+        return {
+          result: "unknown",
+          method: "crc32",
+          leftCrc32,
+          rightCrc32,
+          reason: "Content not stored in snapshot (no CRC-32 recorded).",
+        };
+      }
       const eq = leftInfo.size === rightInfo.size && leftCrc32 === rightCrc32;
       return {
         result: eq ? "equal" : "different",
@@ -948,6 +959,7 @@ export interface WalkedEntry {
   gid?: number;
   attrs?: number;
   linkTarget?: string;
+  crc32?: number;
   error?: { code: string; message: string };
 }
 
@@ -1000,6 +1012,7 @@ export async function walkProviderSide(args: {
     let gid = entry.gid;
     let attrs = entry.attrs;
     let linkTarget = entry.linkTarget;
+    let crc32 = entry.crc32;
 
     const missingBasic = size === undefined || mtimeMs === undefined;
     const missingMeta =
@@ -1018,6 +1031,7 @@ export async function walkProviderSide(args: {
         gid = st.gid ?? gid;
         attrs = st.attrs ?? attrs;
         linkTarget = st.linkTarget ?? linkTarget;
+        crc32 = st.crc32 ?? crc32;
       } catch (err) {
         if (signal?.aborted || (isFsError(err) && err.code === "ECANCELED")) throw err;
         return {
@@ -1045,6 +1059,7 @@ export async function walkProviderSide(args: {
       ...(gid !== undefined ? { gid } : {}),
       ...(attrs !== undefined ? { attrs } : {}),
       ...(linkTarget !== undefined ? { linkTarget } : {}),
+      ...(crc32 !== undefined ? { crc32 } : {}),
     };
   };
 

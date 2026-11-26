@@ -28,8 +28,8 @@ export interface ManagedProviderLifecycle {
   resetForTests?(): void;
 }
 
-const MANAGED_SCHEMES = new Set(["mem", "browser", "input", "desktop"]);
-const ARCHIVE_SCHEME_PREFIXES = new Set(["zip", "tar", "tar.gz", "tgz", "gz"]);
+const MANAGED_SCHEMES = new Set(["mem", "browser", "input", "desktop", "snapshot"]);
+const ARCHIVE_SCHEME_PREFIXES = new Set(["zip", "tar", "tar.gz", "tgz", "gz", "snapshot"]);
 const providerLifecycles = new Map<string, ManagedProviderLifecycle>();
 
 export function registerManagedProviderLifecycle(lifecycle: ManagedProviderLifecycle): void {
