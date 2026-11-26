@@ -3,6 +3,7 @@
  * Zero DOM, File, fileStore, React, Zustand, or Electron dependencies.
  */
 import { contentEqual, getGrammar } from "./compare";
+import { extractDocumentBytes } from "./convert/registry";
 import { resolveFormat, rulesFor } from "./formats";
 import { isIgnored, parseGitIgnore, type GitIgnoreMatcher } from "./gitignore";
 import type {
@@ -68,6 +69,62 @@ export function buffersEqual(a: Uint8Array, b: Uint8Array): boolean {
     if (a[i] !== b[i]) return false;
   }
   return true;
+}
+
+/**
+ * Async rules-aware pair comparison supporting built-in document text extractors.
+ * Falls back cleanly to binary comparison with a recorded reason if extraction fails.
+ */
+export async function compareFilePairAsync(
+  relPath: string,
+  l: FolderFileInput | undefined,
+  r: FolderFileInput | undefined,
+  opts: FolderCompareOptions
+): Promise<{ status: EntryStatus; conversionFallback?: string }> {
+  if (!l || !r) {
+    return { status: compareFilePairPure(relPath, l, r, opts) };
+  }
+  const mode = resolveFolderContentMode(opts);
+  if (mode === "rules") {
+    const lb = l.buffer ? new Uint8Array(l.buffer) : new Uint8Array(0);
+    const rb = r.buffer ? new Uint8Array(r.buffer) : new Uint8Array(0);
+    const sample =
+      lb.byteLength > 0 ? lb.subarray(0, FORMAT_SAMPLE_BYTES) : rb.subarray(0, FORMAT_SAMPLE_BYTES);
+    const format = resolveFormat({ path: relPath, sample });
+    if (format.conversion?.kind === "builtin" && format.conversion.id) {
+      try {
+        const [leftEx, rightEx] = await Promise.all([
+          extractDocumentBytes(lb, relPath, {
+            extractorId: format.conversion.id,
+            size: l.size,
+            mtimeMs: l.lastModified,
+          }),
+          extractDocumentBytes(rb, relPath, {
+            extractorId: format.conversion.id,
+            size: r.size,
+            mtimeMs: r.lastModified,
+          }),
+        ]);
+        const effectiveRules = rulesFor(format, opts.rules ? { rules: opts.rules } : undefined);
+        const grammar = format.grammarId ? getGrammar(format.grammarId) : undefined;
+        const eq = contentEqual(
+          { bytes: lb, text: leftEx.text },
+          { bytes: rb, text: rightEx.text },
+          effectiveRules,
+          grammar
+        );
+        return { status: eq ? "equal" : "different" };
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        const binEq = l.size === r.size && buffersEqual(lb, rb);
+        return {
+          status: binEq ? "equal" : "different",
+          conversionFallback: `Text extraction failed (${reason}); fell back to binary comparison.`,
+        };
+      }
+    }
+  }
+  return { status: compareFilePairPure(relPath, l, r, opts) };
 }
 
 export function compareFilePairPure(
@@ -292,10 +349,16 @@ export async function compareFolderScanAsync(
 
     const [key, l, r] = pairs[i];
     const displayPath = displayByNorm.get(key) ?? key;
-    const status =
-      precomputed?.[key] ??
-      precomputed?.[displayPath] ??
-      compareFilePairPure(displayPath, l, r, options);
+    const preStatus = precomputed?.[key] ?? precomputed?.[displayPath];
+    let status: EntryStatus;
+    let conversionFallback: string | undefined;
+    if (preStatus !== undefined) {
+      status = preStatus;
+    } else {
+      const cmp = await compareFilePairAsync(displayPath, l, r, options);
+      status = cmp.status;
+      conversionFallback = cmp.conversionFallback;
+    }
 
     switch (status) {
       case "equal":
@@ -332,6 +395,7 @@ export async function compareFolderScanAsync(
       right_modified: r ? (r.lastModified ?? null) : null,
       children: [],
       is_ignored: isPathIgnored(displayPath, false),
+      ...(conversionFallback ? { conversion_fallback: conversionFallback } : {}),
     };
 
     hooks?.onProgress?.(i + 1, totalPairs, "comparing");

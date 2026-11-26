@@ -1,4 +1,5 @@
 import type { TextCompareOptions } from "@/types";
+import { decodeTextPreservingEndings } from "@/lib/text";
 import {
   ALL_TOKEN_KINDS,
   INITIAL_GRAMMAR_STATE,
@@ -735,7 +736,15 @@ function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
 }
 
 function hasBinaryNul(bytes: Uint8Array): boolean {
-  // UTF-16 BOM files legitimately contain NUL bytes.
+  // UTF-16 and UTF-32 BOM files legitimately contain NUL bytes.
+  if (bytes.byteLength >= 4) {
+    if (
+      (bytes[0] === 0xff && bytes[1] === 0xfe && bytes[2] === 0x00 && bytes[3] === 0x00) ||
+      (bytes[0] === 0x00 && bytes[1] === 0x00 && bytes[2] === 0xfe && bytes[3] === 0xff)
+    ) {
+      return false;
+    }
+  }
   if (bytes.byteLength >= 2) {
     if ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff)) {
       return false;
@@ -748,17 +757,8 @@ function hasBinaryNul(bytes: Uint8Array): boolean {
   return false;
 }
 
-export function decodeBytesToText(bytes: Uint8Array): string {
-  if (bytes.byteLength >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
-    return new TextDecoder("utf-8").decode(bytes.subarray(3));
-  }
-  if (bytes.byteLength >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
-    return new TextDecoder("utf-16le").decode(bytes.subarray(2));
-  }
-  if (bytes.byteLength >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
-    return new TextDecoder("utf-16be").decode(bytes.subarray(2));
-  }
-  return new TextDecoder("utf-8").decode(bytes);
+export function decodeBytesToText(bytes: Uint8Array, hint?: string): string {
+  return decodeTextPreservingEndings(bytes, hint).rawText;
 }
 
 /**

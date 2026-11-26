@@ -11,6 +11,7 @@
 import { checkAborted, FsError, toFsError } from "./errors";
 import { parentFsPath } from "./registry";
 import type { FileSystemProvider, FsPath } from "./types";
+import { decodeTextPreservingEndings } from "@/lib/text";
 
 /** Default 4 MiB chunk size for streaming reads and comparisons. */
 export const DEFAULT_CHUNK_BYTES = 4 * 1024 * 1024;
@@ -226,15 +227,13 @@ export async function readStreamBytes(
   return out;
 }
 
-/** Read a stream as UTF-8 text, stripping a leading UTF-8 BOM if present. */
+/** Read a stream as decoded text, detecting BOM / UTF-8 / legacy encodings. */
 export async function readStreamText(
   stream: ReadableStream<Uint8Array>,
-  opts?: { signal?: AbortSignal }
+  opts?: { signal?: AbortSignal; encodingHint?: string }
 ): Promise<string> {
   const bytes = await readStreamBytes(stream, opts);
-  let text = new TextDecoder("utf-8").decode(bytes);
-  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
-  return text;
+  return decodeTextPreservingEndings(bytes, opts?.encodingHint).rawText;
 }
 
 /** Create a pull-based `ReadableStream<Uint8Array>` from a `Uint8Array`. */

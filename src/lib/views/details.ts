@@ -9,6 +9,7 @@ import type { ComparisonRules } from "@/lib/compare/rules";
 import { compileNeverAlignPatterns, computeLineSimilarity } from "@/lib/diff/pairing";
 import type { DiffMeta, DiffOptions } from "@/lib/diff/strategy";
 import { detectBom, type FileFormat } from "@/lib/formats/registry";
+import { decodeText, formatEncodingLabel } from "@/lib/text";
 import type { DiffLine } from "@/types";
 import type { LineEndingInfo, LineEndingSummary } from "./whitespace";
 
@@ -64,7 +65,8 @@ export function detectEncodingFromBytes(bytes: Uint8Array | null | undefined): s
     new TextDecoder("utf-8", { fatal: true }).decode(sample);
     return "UTF-8";
   } catch {
-    return "ISO-8859-1 / Binary";
+    const doc = decodeText(sample);
+    return formatEncodingLabel(doc.encoding, doc.bom, doc.confidence);
   }
 }
 
@@ -414,6 +416,9 @@ export interface FileInfoData {
   encoding: string;
   formatLabel: string;
   formatId: string;
+  convertedFrom?: string;
+  conversionWarnings?: string[];
+  encodingDifferenceNote?: string;
 }
 
 export function extractProviderScheme(path: string): string {
@@ -431,6 +436,9 @@ export function computeFileInfo(params: {
   readOnly: boolean;
   encoding: string;
   format?: FileFormat;
+  convertedFrom?: string;
+  conversionWarnings?: string[];
+  encodingDifferenceNote?: string;
 }): FileInfoData {
   return {
     path: params.path || "(none)",
@@ -442,5 +450,12 @@ export function computeFileInfo(params: {
     encoding: params.encoding,
     formatLabel: params.format?.label ?? "Plain Text",
     formatId: params.format?.id ?? "text.plain",
+    ...(params.convertedFrom ? { convertedFrom: params.convertedFrom } : {}),
+    ...(params.conversionWarnings && params.conversionWarnings.length > 0
+      ? { conversionWarnings: params.conversionWarnings }
+      : {}),
+    ...(params.encodingDifferenceNote
+      ? { encodingDifferenceNote: params.encodingDifferenceNote }
+      : {}),
   };
 }

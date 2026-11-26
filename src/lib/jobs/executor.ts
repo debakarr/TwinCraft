@@ -5,8 +5,10 @@
  * Must remain free of DOM, window, document, localStorage, File, React,
  * Zustand, and Electron imports.
  */
-import { decodeBytesToText, getGrammar } from "@/lib/compare";
+import { getGrammar } from "@/lib/compare";
 import { getFormat } from "@/lib/formats";
+import { decodeTextPreservingEndings } from "@/lib/text";
+import { extractDocumentBytes } from "@/lib/convert/registry";
 import { diffTextAsync } from "@/lib/textDiff";
 import { mergeThreeWayAsync } from "@/lib/merge3";
 import { compareFolderScanAsync } from "@/lib/folderScanCore";
@@ -23,6 +25,7 @@ import type { PictureDiffJobInputData, PictureDiffPayload } from "@/lib/picture/
 import {
   CancelledError,
   UnsupportedJobError,
+  type ExtractTextPayload,
   type FolderScanPayload,
   type HexDiffPayload,
   type JobKind,
@@ -41,9 +44,18 @@ export interface ExecuteHooks {
   onProgress?: (progress: JobProgress) => void;
 }
 
-function decodeInput(text?: string, buffer?: ArrayBuffer): string {
+function decodeInput(
+  text?: string,
+  buffer?: ArrayBuffer,
+  encodingHint?: string,
+  forceHint?: boolean
+): string {
   if (text !== undefined) return text;
-  if (buffer !== undefined) return decodeBytesToText(new Uint8Array(buffer));
+  if (buffer !== undefined) {
+    return decodeTextPreservingEndings(new Uint8Array(buffer), encodingHint, {
+      forceHint,
+    }).rawText;
+  }
   return "";
 }
 
@@ -80,8 +92,18 @@ export async function executeJob<K extends JobKind>(
   switch (request.kind) {
     case "text-diff": {
       const payload = request.payload as TextDiffPayload;
-      const leftText = decodeInput(payload.leftText, payload.leftBuffer);
-      const rightText = decodeInput(payload.rightText, payload.rightBuffer);
+      const leftText = decodeInput(
+        payload.leftText,
+        payload.leftBuffer,
+        payload.options?.leftEncoding,
+        payload.options?.forceLeftEncoding
+      );
+      const rightText = decodeInput(
+        payload.rightText,
+        payload.rightBuffer,
+        payload.options?.rightEncoding,
+        payload.options?.forceRightEncoding
+      );
       const grammarId =
         payload.options?.grammarId ??
         (payload.options?.formatId ? getFormat(payload.options.formatId)?.grammarId : undefined);
@@ -180,6 +202,32 @@ export async function executeJob<K extends JobKind>(
       );
       checkCancelled();
       return result as JobResultMap[K];
+    }
+    case "extract-text": {
+      const payload = request.payload as ExtractTextPayload;
+      onProgress?.(0, 100, "extracting");
+      const ctrl = new AbortController();
+      const cancelPoll = setInterval(() => {
+        if (hooks.isCancelled()) ctrl.abort();
+      }, 25);
+      const timeoutTimer =
+        typeof payload.timeoutMs === "number" && payload.timeoutMs > 0
+          ? setTimeout(() => ctrl.abort(), payload.timeoutMs)
+          : null;
+      try {
+        const result = await extractDocumentBytes(new Uint8Array(payload.buffer), payload.path, {
+          extractorId: payload.extractorId,
+          size: payload.size,
+          mtimeMs: payload.mtimeMs,
+          signal: ctrl.signal,
+        });
+        checkCancelled();
+        onProgress?.(100, 100, "done");
+        return result as JobResultMap[K];
+      } finally {
+        clearInterval(cancelPoll);
+        if (timeoutTimer !== null) clearTimeout(timeoutTimer);
+      }
     }
     case "table-diff":
     case "report":

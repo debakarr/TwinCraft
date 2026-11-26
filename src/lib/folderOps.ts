@@ -1,5 +1,6 @@
 import { parseGitIgnore, isIgnored, type GitIgnoreMatcher } from "./gitignore";
 import { contentEqual, getGrammar } from "./compare";
+import { extractDocumentBytes } from "./convert/registry";
 import { resolveFormat, rulesFor } from "./formats";
 import {
   copyBetweenProviders,
@@ -170,6 +171,11 @@ async function mapConcurrent<T, R>(items: T[], limit: number, fn: (item: T) => P
 
 type FileStatus = FolderEntry["status"];
 
+interface FileCompareOutcome {
+  status: FileStatus;
+  conversionFallback?: string;
+}
+
 async function compareFileStatus(
   relPath: string,
   leftProvider: FileSystemProvider,
@@ -178,9 +184,9 @@ async function compareFileStatus(
   r: ScannedFile | undefined,
   opts: FolderCompareOptions,
   signal?: AbortSignal
-): Promise<FileStatus> {
-  if (l && !r) return "left_only";
-  if (!l && r) return "right_only";
+): Promise<FileCompareOutcome> {
+  if (l && !r) return { status: "left_only" };
+  if (!l && r) return { status: "right_only" };
   if (!l || !r) throw new Error("unreachable");
 
   const mode = resolveFolderContentMode(opts);
@@ -194,14 +200,16 @@ async function compareFileStatus(
     );
     const format = resolveFormat({ path: relPath, sample: sampleBytes });
     if (format.view === "hex" || format.view === "picture") {
-      if (l.size !== r.size) return "different";
+      if (l.size !== r.size) return { status: "different" };
       const [ls, rs] = await Promise.all([
         leftProvider.read(l.path, { signal }),
         rightProvider.read(r.path, { signal }),
       ]);
-      return (await streamsEqual(ls, rs, { chunkSize: COMPARE_CHUNK_BYTES, signal }))
-        ? "equal"
-        : "different";
+      return {
+        status: (await streamsEqual(ls, rs, { chunkSize: COMPARE_CHUNK_BYTES, signal }))
+          ? "equal"
+          : "different",
+      };
     }
     const effectiveRules = rulesFor(format, opts.rules ? { rules: opts.rules } : undefined);
     const grammar = format.grammarId ? getGrammar(format.grammarId) : undefined;
@@ -209,27 +217,73 @@ async function compareFileStatus(
       leftProvider.read(l.path, { signal }).then((s) => readStreamBytes(s, { signal })),
       rightProvider.read(r.path, { signal }).then((s) => readStreamBytes(s, { signal })),
     ]);
-    return contentEqual({ bytes: la }, { bytes: ra }, effectiveRules, grammar)
-      ? "equal"
-      : "different";
+
+    if (format.conversion?.kind === "builtin" && format.conversion.id) {
+      try {
+        const [leftEx, rightEx] = await Promise.all([
+          extractDocumentBytes(la, l.path, {
+            extractorId: format.conversion.id,
+            size: l.size,
+            mtimeMs: l.mtimeMs,
+            signal,
+          }),
+          extractDocumentBytes(ra, r.path, {
+            extractorId: format.conversion.id,
+            size: r.size,
+            mtimeMs: r.mtimeMs,
+            signal,
+          }),
+        ]);
+        const eq = contentEqual(
+          { bytes: la, text: leftEx.text },
+          { bytes: ra, text: rightEx.text },
+          effectiveRules,
+          grammar
+        );
+        return { status: eq ? "equal" : "different" };
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        let binEq = la.byteLength === ra.byteLength;
+        if (binEq) {
+          for (let i = 0; i < la.byteLength; i++) {
+            if (la[i] !== ra[i]) {
+              binEq = false;
+              break;
+            }
+          }
+        }
+        return {
+          status: binEq ? "equal" : "different",
+          conversionFallback: `Text extraction failed (${reason}); fell back to binary comparison.`,
+        };
+      }
+    }
+
+    return {
+      status: contentEqual({ bytes: la }, { bytes: ra }, effectiveRules, grammar)
+        ? "equal"
+        : "different",
+    };
   }
 
-  if (l.size !== r.size) return "different";
+  if (l.size !== r.size) return { status: "different" };
 
   if (mode === "binary") {
     const [ls, rs] = await Promise.all([
       leftProvider.read(l.path, { signal }),
       rightProvider.read(r.path, { signal }),
     ]);
-    return (await streamsEqual(ls, rs, { chunkSize: COMPARE_CHUNK_BYTES, signal }))
-      ? "equal"
-      : "different";
+    return {
+      status: (await streamsEqual(ls, rs, { chunkSize: COMPARE_CHUNK_BYTES, signal }))
+        ? "equal"
+        : "different",
+    };
   }
 
   const lm = l.mtimeMs ?? 0;
   const rm = r.mtimeMs ?? 0;
-  if (Math.abs(lm - rm) < MTIME_SKEW_MS) return "equal";
-  return lm > rm ? "left_newer" : "right_newer";
+  if (Math.abs(lm - rm) < MTIME_SKEW_MS) return { status: "equal" };
+  return { status: lm > rm ? "left_newer" : "right_newer" };
 }
 
 interface Agg {
@@ -374,8 +428,9 @@ export async function compareFolders(
     key: string,
     l: ScannedFile | undefined,
     r: ScannedFile | undefined,
-    status: FileStatus
+    outcome: FileCompareOutcome
   ) {
+    const { status, conversionFallback } = outcome;
     switch (status) {
       case "equal":
         stats.equal++;
@@ -411,6 +466,7 @@ export async function compareFolders(
       right_modified: r ? (r.mtimeMs ?? null) : null,
       children: [],
       is_ignored: isPathIgnored(displayPath, false),
+      ...(conversionFallback ? { conversion_fallback: conversionFallback } : {}),
     };
   }
 
