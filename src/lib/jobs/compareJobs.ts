@@ -11,10 +11,17 @@
 import {
   DEFAULT_RULES,
   RULES_VERSION,
-  decodeBytesToText,
   mergeRules,
   type ComparisonRules,
 } from "@/lib/compare";
+import { decodeText } from "@/lib/text/document";
+import {
+  ExtractionCache,
+  defaultExtractionCache,
+  findExtractorForPath,
+} from "@/lib/convert/registry";
+import { EXTRACTION_LIMITS } from "@/lib/convert/types";
+import { getFormat, resolveFormat } from "@/lib/formats";
 import { getEphemeralText, isEphemeralKey } from "@/lib/search/clipboard";
 import { SEARCH_BUDGET_MS } from "@/lib/search/compile";
 import type {
@@ -59,6 +66,7 @@ import {
   CancelledError,
   MEMORY_WARN_THRESHOLD_BYTES,
   isCancelledError,
+  type ExtractTextResult,
   type FolderFileInput,
   type FolderGitIgnoreInput,
   type JobProgress,
@@ -123,8 +131,16 @@ export interface TextCompareJobOutput {
   memoryWarning?: string;
 }
 
-function endsWithNewlineBytes(bytes: Uint8Array): boolean {
-  return bytes.byteLength > 0 && bytes[bytes.byteLength - 1] === 0x0a;
+function hasTrailingNewlineBytes(bytes: Uint8Array, encodingHint?: string, forceHint?: boolean): boolean {
+  if (bytes.byteLength === 0) return false;
+  if (!encodingHint && bytes.byteLength >= 1 && (bytes[bytes.byteLength - 1] === 0x0a || bytes[bytes.byteLength - 1] === 0x0d)) {
+    // Fast path for UTF-8 / single-byte encodings without NUL-interleaved UTF-16/32
+    const b0 = bytes[0];
+    const b1 = bytes.byteLength > 1 ? bytes[1] : 0;
+    const isWideBom = (b0 === 0xff && b1 === 0xfe) || (b0 === 0xfe && b1 === 0xff) || (b0 === 0x00 && b1 === 0x00);
+    if (!isWideBom) return true;
+  }
+  return decodeText(bytes, encodingHint, { forceHint }).finalNewline;
 }
 
 /**
@@ -206,17 +222,23 @@ export function startTextCompareJob(input: TextCompareJobInput): JobHandle<TextC
     const trailing = {
       left:
         leftText !== undefined
-          ? leftText.endsWith("\n")
+          ? leftText.endsWith("\n") || leftText.endsWith("\r")
           : leftBytes
-            ? endsWithNewlineBytes(leftBytes) ||
-              decodeBytesToText(leftBytes.subarray(Math.max(0, leftBytes.byteLength - 4))).endsWith("\n")
+            ? hasTrailingNewlineBytes(
+                leftBytes,
+                input.options?.leftEncoding,
+                input.options?.forceLeftEncoding
+              )
             : false,
       right:
         rightText !== undefined
-          ? rightText.endsWith("\n")
+          ? rightText.endsWith("\n") || rightText.endsWith("\r")
           : rightBytes
-            ? endsWithNewlineBytes(rightBytes) ||
-              decodeBytesToText(rightBytes.subarray(Math.max(0, rightBytes.byteLength - 4))).endsWith("\n")
+            ? hasTrailingNewlineBytes(
+                rightBytes,
+                input.options?.rightEncoding,
+                input.options?.forceRightEncoding
+              )
             : false,
     };
 
@@ -230,6 +252,8 @@ export function startTextCompareJob(input: TextCompareJobInput): JobHandle<TextC
     const cacheExtra: unknown[] = [];
     if (input.options?.grammarId) cacheExtra.push(input.options.grammarId);
     if (input.options?.diffOptions) cacheExtra.push(input.options.diffOptions);
+    if (input.options?.leftEncoding) cacheExtra.push(`le:${input.options.leftEncoding}`);
+    if (input.options?.rightEncoding) cacheExtra.push(`re:${input.options.rightEncoding}`);
     const cacheKey = buildRulesCacheKey({
       kind: "text-diff",
       rules: input.rules,
@@ -1041,6 +1065,145 @@ export function startHexDiffJob(input: HexDiffJobInput): JobHandle<HexDiffResult
       };
     },
   };
+}
+
+export interface ExtractTextJobInput {
+  path: FsPath;
+  displayName?: string;
+  extractorId?: string;
+  formatId?: string;
+  timeoutMs?: number;
+  sessionKey?: string;
+  bypassCache?: boolean;
+  manager?: JobManager;
+  extractionCache?: ExtractionCache;
+  registry?: ProviderRegistry;
+  inline?: boolean;
+}
+
+/**
+ * Extract plain text from a provider `FsPath` inside the worker job layer,
+ * caching results by `(path, size, mtimeMs, extractorId)`.
+ */
+export function startExtractTextJob(input: ExtractTextJobInput): JobHandle<ExtractTextResult> {
+  const manager = input.manager ?? getJobManager();
+  const extCache = input.extractionCache ?? defaultExtractionCache;
+  const registry = input.registry ?? fsRegistry;
+  const listeners = new Set<(p: JobProgress) => void>();
+  const abortCtrl = new AbortController();
+  let cancelled = false;
+  let innerHandle: JobHandle<ExtractTextResult> | null = null;
+  let jobId = `extract_${Date.now()}`;
+
+  const emitProgress = (p: JobProgress) => {
+    if (cancelled) return;
+    for (const cb of listeners) cb(p);
+  };
+
+  const promise = (async (): Promise<ExtractTextResult> => {
+    await Promise.resolve();
+    if (cancelled) throw new CancelledError(jobId);
+
+    emitProgress({ done: 0, total: 100, phase: "reading" });
+    const { provider, path: canonical } = registry.resolve(input.path);
+    const st = await provider.stat(canonical, { followSymlinks: true, signal: abortCtrl.signal });
+    if (st.kind === "dir") {
+      throw new Error(`"${st.name}" is a folder, not a file`);
+    }
+    const labelPath = input.displayName ?? st.name ?? input.path;
+
+    let extractorId = input.extractorId;
+    if (!extractorId && input.formatId) {
+      const fmt = getFormat(input.formatId);
+      if (fmt?.conversion?.kind === "builtin" && fmt.conversion.id) {
+        extractorId = fmt.conversion.id;
+      }
+    }
+    if (!extractorId) {
+      const fmt = resolveFormat({ path: labelPath });
+      if (fmt.conversion?.kind === "builtin" && fmt.conversion.id) {
+        extractorId = fmt.conversion.id;
+      } else {
+        extractorId = findExtractorForPath(labelPath)?.id;
+      }
+    }
+
+    const cacheKey =
+      !input.bypassCache && extractorId && st.mtimeMs > 0
+        ? ExtractionCache.keyFor(canonical, st.size, st.mtimeMs, extractorId)
+        : null;
+    if (cacheKey) {
+      const cached = extCache.get(cacheKey);
+      if (cached) return cached;
+    }
+
+    const stream = await provider.read(canonical, { signal: abortCtrl.signal });
+    const bytes = await readStreamBytes(stream, { signal: abortCtrl.signal });
+    if (cancelled) throw new CancelledError(jobId);
+
+    const timeoutMs = input.timeoutMs ?? EXTRACTION_LIMITS.defaultTimeoutMs;
+    const handle = manager.runJob(
+      {
+        kind: "extract-text",
+        rulesVersion: RULES_VERSION,
+        payload: {
+          buffer: toExactArrayBuffer(bytes),
+          path: labelPath,
+          extractorId,
+          size: st.size,
+          mtimeMs: st.mtimeMs,
+          timeoutMs,
+        },
+      },
+      {
+        sessionKey: input.sessionKey,
+        inline: input.inline,
+        timeoutMs,
+      }
+    );
+    jobId = handle.id;
+    innerHandle = handle;
+    const unsub = handle.onProgress(emitProgress);
+    if (cancelled) handle.cancel();
+
+    try {
+      const result = await handle.promise;
+      if (cacheKey) {
+        extCache.set(cacheKey, result);
+      }
+      return result;
+    } finally {
+      unsub();
+      if (innerHandle === handle) innerHandle = null;
+    }
+  })();
+
+  return {
+    get id() {
+      return jobId;
+    },
+    promise,
+    cancel() {
+      cancelled = true;
+      abortCtrl.abort();
+      listeners.clear();
+      innerHandle?.cancel();
+    },
+    onProgress(cb) {
+      listeners.add(cb);
+      return () => {
+        listeners.delete(cb);
+      };
+    },
+  };
+}
+
+/** Convenience promise wrapper for worker-backed document text extraction. */
+export async function extractText(
+  path: FsPath,
+  opts?: Omit<ExtractTextJobInput, "path">
+): Promise<ExtractTextResult> {
+  return startExtractTextJob({ ...opts, path }).promise;
 }
 
 export { isCancelledError, makeResolvedHandle };

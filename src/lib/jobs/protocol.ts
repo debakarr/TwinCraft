@@ -15,6 +15,7 @@ import type {
 } from "@/lib/search/types";
 import type { HexDiffOptions, HexDiffResult } from "@/lib/hex/types";
 import type { PictureDiffPayload, PictureDiffResult } from "@/lib/picture/types";
+import type { ExtractedBlock } from "@/lib/convert/types";
 
 /**
  * Memory warning threshold for single-file transfer to workers.
@@ -30,6 +31,7 @@ export type JobKind =
   | "search"
   | "hex-diff"
   | "picture-diff"
+  | "extract-text"
   | "table-diff"
   | "report";
 
@@ -38,6 +40,29 @@ export interface TextJobOptions {
   grammarId?: string;
   timeoutMs?: number;
   diffOptions?: Partial<DiffOptions>;
+  leftEncoding?: string;
+  rightEncoding?: string;
+  forceLeftEncoding?: boolean;
+  forceRightEncoding?: boolean;
+}
+
+export interface ExtractTextPayload {
+  /** Raw document bytes (transferable to worker). */
+  buffer: ArrayBuffer;
+  path: string;
+  extractorId?: string;
+  size?: number;
+  mtimeMs?: number;
+  timeoutMs?: number;
+}
+
+export interface ExtractTextResult {
+  text: string;
+  warnings: string[];
+  extractorId: string;
+  extractorLabel: string;
+  metadata?: Record<string, unknown>;
+  blocks?: ExtractedBlock[];
 }
 
 export interface TextDiffPayload {
@@ -130,6 +155,7 @@ export interface JobPayloadMap {
   search: SearchJobPayload;
   "hex-diff": HexDiffPayload;
   "picture-diff": PictureDiffPayload;
+  "extract-text": ExtractTextPayload;
   "table-diff": PlaceholderPayload;
   report: PlaceholderPayload;
 }
@@ -141,6 +167,7 @@ export interface JobResultMap {
   search: SearchResult;
   "hex-diff": HexDiffResult;
   "picture-diff": PictureDiffResult;
+  "extract-text": ExtractTextResult;
   "table-diff": unknown;
   report: unknown;
 }
@@ -317,6 +344,9 @@ export function collectTransferables(request: JobRequest): Transferable[] {
     const p = request.payload as PictureDiffPayload;
     add(p.left.buffer);
     add(p.right.buffer);
+  } else if (request.kind === "extract-text") {
+    const p = request.payload as ExtractTextPayload;
+    add(p.buffer);
   }
   return out;
 }

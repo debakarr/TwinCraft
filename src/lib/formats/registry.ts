@@ -18,8 +18,10 @@ export type ViewKind =
   | "archive";
 
 export interface ConversionSpec {
-  /** Stable identifier for the converter, e.g. "pdf-text", "docx-text". */
-  kind: string;
+  /** `"builtin"` or `"external"` (or legacy custom converter kind). */
+  kind: "builtin" | "external" | string;
+  /** Extractor or external converter identifier, e.g. `"pdf"`, `"docx"`, `"xlsx"`, `"odt"`, `"rtf"`, `"html"`. */
+  id?: string;
   /** Optional converter-specific JSON-serializable options. */
   options?: Record<string, unknown>;
 }
@@ -248,6 +250,61 @@ export const BUILTIN_FORMATS: readonly FileFormat[] = [
     builtin: true,
     enabled: true,
   },
+  {
+    id: "doc.pdf",
+    label: "PDF Document",
+    masks: ["*.pdf"],
+    view: "text",
+    conversion: { kind: "builtin", id: "pdf" },
+    rules: {},
+    priority: 10,
+    builtin: true,
+    enabled: true,
+  },
+  {
+    id: "doc.docx",
+    label: "Word Document (DOCX)",
+    masks: ["*.docx", "*.docm"],
+    view: "text",
+    conversion: { kind: "builtin", id: "docx" },
+    rules: {},
+    priority: 10,
+    builtin: true,
+    enabled: true,
+  },
+  {
+    id: "doc.xlsx",
+    label: "Excel Workbook (XLSX)",
+    masks: ["*.xlsx", "*.xlsm"],
+    view: "text",
+    conversion: { kind: "builtin", id: "xlsx" },
+    rules: {},
+    priority: 10,
+    builtin: true,
+    enabled: true,
+  },
+  {
+    id: "doc.odf",
+    label: "OpenDocument (ODT/ODS/ODP)",
+    masks: ["*.odt", "*.ods", "*.odp"],
+    view: "text",
+    conversion: { kind: "builtin", id: "odt" },
+    rules: {},
+    priority: 10,
+    builtin: true,
+    enabled: true,
+  },
+  {
+    id: "doc.rtf",
+    label: "Rich Text Format (RTF)",
+    masks: ["*.rtf"],
+    view: "text",
+    conversion: { kind: "builtin", id: "rtf" },
+    rules: {},
+    priority: 10,
+    builtin: true,
+    enabled: true,
+  },
 ];
 
 function cloneFormat(f: FileFormat): FileFormat {
@@ -259,6 +316,7 @@ function cloneFormat(f: FileFormat): FileFormat {
       ? {
           conversion: {
             kind: f.conversion.kind,
+            ...(f.conversion.id !== undefined ? { id: f.conversion.id } : {}),
             ...(f.conversion.options ? { options: { ...f.conversion.options } } : {}),
           },
         }

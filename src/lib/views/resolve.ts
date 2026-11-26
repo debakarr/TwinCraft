@@ -237,8 +237,14 @@ export function resolveView(ctx: ViewResolveContext): ViewKind {
   // 2. Detected format's view for the primary file input.
   const primaryFormat = pickPrimaryFormat(ctx.formats);
   if (primaryFormat) {
-    // Guard: if a sample is present and binary, never open it as plain text.
-    if (primaryFormat.view === "text" && ctx.sample && ctx.sample.byteLength > 0) {
+    // Converted documents (PDF, DOCX, XLSX, ODF, RTF) are binary containers on disk
+    // whose text is extracted via `conversion`, so trust their declared view.
+    if (
+      primaryFormat.view === "text" &&
+      !primaryFormat.conversion &&
+      ctx.sample &&
+      ctx.sample.byteLength > 0
+    ) {
       const sampleView = detectSampleView(ctx.sample);
       if (sampleView !== "text") return sampleView;
     }

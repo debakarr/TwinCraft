@@ -13,6 +13,16 @@ import {
 import { DisplayControls } from "@/components/DisplayControls";
 import { DetailsPanel, type DetailsDock, type DetailsTabId } from "@/components/DetailsPanel";
 import { OverviewMap } from "@/components/OverviewMap";
+import {
+  DEFAULT_SAVE_POLICY,
+  EncodingControls,
+  SaveEncodingWarningModal,
+  TransformPreviewModal,
+  type SaveEncodingWarningState,
+  type SavePolicySettings,
+  type SideDocumentState,
+  type TextTransformAction,
+} from "@/components/text";
 import { RestoreBanner } from "@/components/RestoreBanner";
 import { InlinePaneOverlay, type ActivePaneCell } from "@/components/editor";
 import {
@@ -61,11 +71,27 @@ import {
   DEBOUNCE_TEXT_MS,
   isCancelledError,
   isWorkerCrashedError,
+  startExtractTextJob,
   startTextCompareJob,
   useJobRunner,
   type DebouncedJobScheduler,
   type TextCompareJobOutput,
 } from "@/lib/jobs";
+import {
+  ReadOnlyEncodingError,
+  UnrepresentableCharacterError,
+  convertLineEndings,
+  decodeText,
+  decodeTextPreservingEndings,
+  ensureFinalNewline,
+  formatEncodingLabel,
+  previewTextTransform,
+  spacesToTabs,
+  tabsToSpaces,
+  trimTrailingWhitespace,
+  type LineEnding,
+  type TextTransformPreview,
+} from "@/lib/text";
 import { useUnsavedGuard } from "@/lib/useUnsavedGuard";
 import { copyAll, type CopyDirection } from "@/lib/textOps";
 import {
@@ -111,6 +137,7 @@ import {
   computeCopyAllTransaction,
   computeCopyTransaction,
   computeLineStarts,
+  diffStringToChange,
   digestDoc,
   findRowForSideLine,
   getLineRange,
@@ -242,12 +269,38 @@ function applyOptimisticLineEdit(
   return { ...prev, lines: nextLines };
 }
 
-async function inspectStoredFileMeta(key: string): Promise<{
+function defaultSideDocState(): SideDocumentState {
+  return {
+    encoding: "utf-8",
+    bom: false,
+    confidence: "high",
+    lineEnding: "\n",
+    mixedLineEndings: false,
+    lineEndingCounts: { "\n": 0, "\r\n": 0, "\r": 0 },
+    finalNewline: false,
+  };
+}
+
+function getBuiltinConverterId(pathKey: string): string | undefined {
+  if (!pathKey || isEphemeralKey(pathKey)) return undefined;
+  const fmt = resolveFormat({ path: displayName(pathKey) });
+  if (fmt.conversion?.kind === "builtin" && fmt.conversion.id) {
+    return fmt.conversion.id;
+  }
+  return undefined;
+}
+
+async function inspectStoredFileMeta(
+  key: string,
+  encodingHint?: string,
+  forceHint?: boolean
+): Promise<{
   encoding: string;
   lineEndings: LineEndingInfo;
   sampleBytes: Uint8Array;
   size: number;
   lastModified: number;
+  docState: SideDocumentState;
 } | null> {
   if (!key || isEphemeralKey(key)) return null;
   let st;
@@ -263,14 +316,33 @@ async function inspectStoredFileMeta(key: string): Promise<{
     sliceLen > 0
       ? await readPathBytes(key, { offset: 0, length: sliceLen, maxBytes: sliceLen })
       : new Uint8Array(0);
-  const encoding = detectEncodingFromBytes(bytes);
-  const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+  const decodedRaw = decodeTextPreservingEndings(bytes, encodingHint || undefined, {
+    forceHint: Boolean(forceHint && encodingHint),
+  });
+  const doc = decodeText(bytes, encodingHint || undefined, {
+    forceHint: Boolean(forceHint && encodingHint),
+    source: { size: st.size, mtimeMs: st.mtimeMs ?? 0 },
+  });
+  const encodingLabel = encodingHint
+    ? formatEncodingLabel(doc.encoding, doc.bom, "explicit")
+    : doc.encoding === "utf-8" && !doc.bom
+      ? detectEncodingFromBytes(bytes)
+      : formatEncodingLabel(doc.encoding, doc.bom, doc.confidence);
   return {
-    encoding,
-    lineEndings: detectLineEndings(text),
+    encoding: encodingLabel,
+    lineEndings: detectLineEndings(decodedRaw.rawText),
     sampleBytes: bytes.byteLength > 8192 ? bytes.subarray(0, 8192) : bytes,
     size: st.size,
     lastModified: st.mtimeMs ?? 0,
+    docState: {
+      encoding: doc.encoding,
+      bom: doc.bom,
+      confidence: doc.confidence,
+      lineEnding: doc.lineEnding,
+      mixedLineEndings: doc.mixedLineEndings,
+      lineEndingCounts: doc.lineEndingCounts,
+      finalNewline: doc.finalNewline,
+    },
   };
 }
 
@@ -488,6 +560,34 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   const [diffOptions, setDiffOptions] = useState<DiffOptions>(() =>
     readPersistedDiffOptions(session.options)
   );
+  const [leftEncodingOverride, setLeftEncodingOverride] = useState<string>(() =>
+    typeof session.options?.leftEncoding === "string" ? session.options.leftEncoding : ""
+  );
+  const [rightEncodingOverride, setRightEncodingOverride] = useState<string>(() =>
+    typeof session.options?.rightEncoding === "string" ? session.options.rightEncoding : ""
+  );
+  const [compareLineEndings, setCompareLineEndings] = useState<boolean>(() => {
+    const base = activeFormat
+      ? rulesFor(activeFormat, session.rules ? { rules: session.rules } : undefined)
+      : mergeRules(DEFAULT_RULES, session.rules);
+    return base.lineEndings === "compare";
+  });
+  const [savePolicy, setSavePolicy] = useState<SavePolicySettings>(DEFAULT_SAVE_POLICY);
+  const [docMeta, setDocMeta] = useState<{ left: SideDocumentState; right: SideDocumentState }>(() => ({
+    left: defaultSideDocState(),
+    right: defaultSideDocState(),
+  }));
+  const docMetaRef = useRef(docMeta);
+  docMetaRef.current = docMeta;
+  const [saveEncodingWarning, setSaveEncodingWarning] = useState<SaveEncodingWarningState | null>(null);
+  const [pendingTransform, setPendingTransform] = useState<{
+    side: "left" | "right";
+    title: string;
+    nextDoc: string;
+    nextEol?: LineEnding;
+    nextFinalNewline?: boolean;
+    preview: TextTransformPreview;
+  } | null>(null);
   const [leftSelection, setLeftSelection] = useState<LineRangeSelection | null>(null);
   const [rightSelection, setRightSelection] = useState<LineRangeSelection | null>(null);
 
@@ -538,6 +638,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       whitespace: options.ignore_whitespace ? ("ignore-all" as const) : ("exact" as const),
       case: options.ignore_case ? ("insensitive" as const) : ("sensitive" as const),
       blankLines: options.ignore_blank_lines ? ("ignore" as const) : ("compare" as const),
+      lineEndings: compareLineEndings ? ("compare" as const) : ("ignore" as const),
       comments: importanceRules.comments === "ignore" ? ("ignore" as const) : ("compare" as const),
       importance: importanceRules,
     };
@@ -547,14 +648,20 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           textRulePatch
         )
       : mergeRules(DEFAULT_RULES, session.rules, textRulePatch);
-  }, [activeFormat, session.rules, options, importanceRules]);
+  }, [activeFormat, session.rules, options, compareLineEndings, importanceRules]);
 
   const runLiveDiff = useCallback(
     (immediate = false) => {
       const rev = ++editRevisionRef.current;
-      const lt = leftDocRef.current;
-      const rt = rightDocRef.current;
       const resolvedRules = resolveCurrentRules();
+      const lt =
+        resolvedRules.lineEndings === "compare"
+          ? convertLineEndings(leftDocRef.current, docMetaRef.current.left.lineEnding)
+          : leftDocRef.current;
+      const rt =
+        resolvedRules.lineEndings === "compare"
+          ? convertLineEndings(rightDocRef.current, docMetaRef.current.right.lineEnding)
+          : rightDocRef.current;
 
       const startJob = () =>
         startTextCompareJob({
@@ -641,12 +748,90 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       setDiffStale(false);
       setExternalChangedSides([]);
       try {
+        const leftConvId = getBuiltinConverterId(leftPath);
+        const rightConvId = getBuiltinConverterId(rightPath);
+
         const [leftBin, rightBin, leftMeta, rightMeta] = await Promise.all([
-          fileIsBinary(leftPath),
-          fileIsBinary(rightPath),
-          inspectStoredFileMeta(leftPath),
-          inspectStoredFileMeta(rightPath),
+          leftConvId ? Promise.resolve(false) : fileIsBinary(leftPath),
+          rightConvId ? Promise.resolve(false) : fileIsBinary(rightPath),
+          leftConvId
+            ? Promise.resolve(null)
+            : inspectStoredFileMeta(leftPath, leftEncodingOverride, Boolean(leftEncodingOverride)),
+          rightConvId
+            ? Promise.resolve(null)
+            : inspectStoredFileMeta(rightPath, rightEncodingOverride, Boolean(rightEncodingOverride)),
         ]);
+
+        let extractedLeftText: string | undefined;
+        let extractedRightText: string | undefined;
+        let leftDocState = leftMeta?.docState ?? defaultSideDocState();
+        let rightDocState = rightMeta?.docState ?? defaultSideDocState();
+
+        if (leftConvId || rightConvId) {
+          const [lExt, rExt, lSt, rSt] = await Promise.all([
+            leftConvId
+              ? startExtractTextJob({
+                  path: leftPath,
+                  displayName: session.inputs.left?.displayName ?? displayName(leftPath),
+                  extractorId: leftConvId,
+                  sessionKey: `extract-l:${sessionKey}`,
+                  bypassCache: force,
+                }).promise
+              : Promise.resolve(null),
+            rightConvId
+              ? startExtractTextJob({
+                  path: rightPath,
+                  displayName: session.inputs.right?.displayName ?? displayName(rightPath),
+                  extractorId: rightConvId,
+                  sessionKey: `extract-r:${sessionKey}`,
+                  bypassCache: force,
+                }).promise
+              : Promise.resolve(null),
+            leftConvId ? snapshotFileStat(leftPath) : Promise.resolve(null),
+            rightConvId ? snapshotFileStat(rightPath) : Promise.resolve(null),
+          ]);
+          if (lExt) {
+            extractedLeftText = lExt.text;
+            leftDocState = {
+              ...defaultSideDocState(),
+              finalNewline: lExt.text.endsWith("\n"),
+              convertedFrom: lExt.extractorLabel,
+              extractorId: lExt.extractorId,
+              conversionWarnings: lExt.warnings,
+            };
+            setFileMeta((prev) => ({
+              ...prev,
+              left: {
+                encoding: `UTF-8 (${lExt.extractorLabel})`,
+                lineEndings: detectLineEndings(lExt.text),
+                sampleBytes: new TextEncoder().encode(lExt.text.slice(0, 8192)),
+                size: lSt?.size ?? lExt.text.length,
+                lastModified: lSt?.lastModified ?? null,
+              },
+            }));
+          }
+          if (rExt) {
+            extractedRightText = rExt.text;
+            rightDocState = {
+              ...defaultSideDocState(),
+              finalNewline: rExt.text.endsWith("\n"),
+              convertedFrom: rExt.extractorLabel,
+              extractorId: rExt.extractorId,
+              conversionWarnings: rExt.warnings,
+            };
+            setFileMeta((prev) => ({
+              ...prev,
+              right: {
+                encoding: `UTF-8 (${rExt.extractorLabel})`,
+                lineEndings: detectLineEndings(rExt.text),
+                sampleBytes: new TextEncoder().encode(rExt.text.slice(0, 8192)),
+                size: rSt?.size ?? rExt.text.length,
+                lastModified: rSt?.lastModified ?? null,
+              },
+            }));
+          }
+        }
+
         if (leftMeta || rightMeta) {
           setFileMeta((prev) => ({
             left: leftMeta
@@ -669,6 +854,9 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
               : prev.right,
           }));
         }
+        setDocMeta({ left: leftDocState, right: rightDocState });
+        docMetaRef.current = { left: leftDocState, right: rightDocState };
+
         if (leftBin || rightBin) {
           setBinaryBlocked(true);
           setError("Binary file detected. Text Compare will not display binary bytes as text.");
@@ -677,12 +865,18 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         }
         const resolvedRules = resolveCurrentRules();
         const handle = startTextCompareJob({
-          leftKey: leftPath,
-          rightKey: rightPath,
+          ...(extractedLeftText !== undefined ? { leftText: extractedLeftText } : { leftKey: leftPath }),
+          ...(extractedRightText !== undefined ? { rightText: extractedRightText } : { rightKey: rightPath }),
           rules: resolvedRules,
           options: {
             ...(activeFormat ? { formatId: activeFormat.id } : {}),
             ...(effectiveGrammarId ? { grammarId: effectiveGrammarId } : {}),
+            ...(leftEncodingOverride
+              ? { leftEncoding: leftEncodingOverride, forceLeftEncoding: true }
+              : {}),
+            ...(rightEncodingOverride
+              ? { rightEncoding: rightEncodingOverride, forceRightEncoding: true }
+              : {}),
             diffOptions,
           },
           sessionKey: `text:${sessionKey}`,
@@ -740,6 +934,10 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     [
       leftPath,
       rightPath,
+      leftEncodingOverride,
+      rightEncodingOverride,
+      session.inputs.left?.displayName,
+      session.inputs.right?.displayName,
       resolveCurrentRules,
       effectiveGrammarId,
       diffOptions,
@@ -1952,6 +2150,12 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         return;
       }
       const targetSide: "left" | "right" = dir === "left-to-right" ? "right" : "left";
+      if (docMetaRef.current[targetSide].convertedFrom) {
+        setError(
+          `Converted ${docMetaRef.current[targetSide].convertedFrom} document is read-only. Use "Save as text" to export plain text.`
+        );
+        return;
+      }
       const targetDoc = targetSide === "left" ? leftDocRef.current : rightDocRef.current;
       const tx = computeCopyTransaction(
         current.lines,
@@ -2038,6 +2242,12 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         return;
       }
       const targetSide: "left" | "right" = dir === "left-to-right" ? "right" : "left";
+      if (docMetaRef.current[targetSide].convertedFrom) {
+        setError(
+          `Converted ${docMetaRef.current[targetSide].convertedFrom} document is read-only. Use "Save as text" to export plain text.`
+        );
+        return;
+      }
       if (dirty[targetSide]) {
         if (!window.confirm("Target pane has unsaved edits. Replace the entire pane?")) return;
       }
@@ -2081,17 +2291,48 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   );
 
   const handleSave = useCallback(
-    async (side: "left" | "right"): Promise<boolean> => {
+    async (side: "left" | "right", overrideEncoding?: string): Promise<boolean> => {
       const pathKey = saveTargetRef.current[side] ?? (side === "left" ? leftPath : rightPath);
       if (!pathKey || !resultRef.current) return false;
+      const sideMeta = docMetaRef.current[side];
+      if (sideMeta.convertedFrom) {
+        setError(
+          `Converted ${sideMeta.convertedFrom} document is read-only. Use "Save as text" to export plain text.`
+        );
+        return false;
+      }
       const content = side === "left" ? leftDocRef.current : rightDocRef.current;
+      const targetEncoding = overrideEncoding ?? sideMeta.encoding;
+      const name = displayName(pathKey);
       try {
-        const name = displayName(pathKey);
         const res = await saveTextToFile(pathKey, name, content, {
           locked: Boolean(session.readOnly),
+          encoding: targetEncoding,
+          bom: sideMeta.bom,
+          bomPolicy: savePolicy.bomPolicy,
+          lineEnding: sideMeta.lineEnding,
+          finalNewline:
+            savePolicy.ensureFinalNewline === "preserve"
+              ? sideMeta.finalNewline
+              : savePolicy.ensureFinalNewline,
+          trimTrailingWhitespace: savePolicy.trimTrailingWhitespace,
+          normalizeLineEndings: savePolicy.normalizeLineEndings,
         });
         if (res.mode === "cancelled") return false;
         setStatusMsg(res.mode === "download" ? `Downloaded ${name}` : `Saved ${name}`);
+        if (overrideEncoding) {
+          setDocMeta((prev) => ({
+            ...prev,
+            [side]: { ...prev[side], encoding: overrideEncoding, confidence: "explicit" },
+          }));
+          setFileMeta((prev) => ({
+            ...prev,
+            [side]: {
+              ...prev[side],
+              encoding: formatEncodingLabel(overrideEncoding, sideMeta.bom, "explicit"),
+            },
+          }));
+        }
         if (res.key) {
           savedDigestRef.current[side] = digestDoc(content);
           fileStatRef.current[side] = await snapshotFileStat(res.key);
@@ -2105,12 +2346,225 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         }
         return true;
       } catch (e) {
+        if (e instanceof UnrepresentableCharacterError) {
+          setSaveEncodingWarning({
+            side,
+            fileName: name,
+            encoding: e.encoding,
+            reason: "unrepresentable",
+            message: e.message,
+            totalCount: e.totalCount,
+            samples: e.samples,
+          });
+          return false;
+        }
+        if (e instanceof ReadOnlyEncodingError) {
+          setSaveEncodingWarning({
+            side,
+            fileName: name,
+            encoding: e.encoding,
+            reason: "read-only",
+            message: e.message,
+          });
+          return false;
+        }
+        setError(e instanceof Error ? e.message : String(e));
+        return false;
+      }
+    },
+    [leftPath, rightPath, session.readOnly, savePolicy]
+  );
+
+  const handleSaveAsText = useCallback(
+    async (side: "left" | "right"): Promise<boolean> => {
+      const pathKey = side === "left" ? leftPath : rightPath;
+      if (!pathKey || !resultRef.current) return false;
+      const baseName = displayName(pathKey).replace(/\.[^.]+$/, "");
+      const suggested = `${baseName || side}.txt`;
+      const content = side === "left" ? leftDocRef.current : rightDocRef.current;
+      try {
+        const res = await saveTextToFile(null, suggested, content, {
+          locked: Boolean(session.readOnly),
+          encoding: "utf-8",
+          bom: false,
+          lineEnding: "\n",
+          finalNewline: content.endsWith("\n"),
+          forceSaveAs: true,
+        });
+        if (res.mode === "cancelled") return false;
+        setStatusMsg(
+          res.mode === "download" ? `Downloaded ${suggested}` : `Saved extracted text as ${suggested}`
+        );
+        return true;
+      } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
         return false;
       }
     },
     [leftPath, rightPath, session.readOnly]
   );
+
+  const handleChangeLeftEncoding = useCallback(
+    (encoding: string) => {
+      setLeftEncodingOverride(encoding);
+      onUpdateSession({ options: { leftEncoding: encoding } });
+    },
+    [onUpdateSession]
+  );
+
+  const handleChangeRightEncoding = useCallback(
+    (encoding: string) => {
+      setRightEncodingOverride(encoding);
+      onUpdateSession({ options: { rightEncoding: encoding } });
+    },
+    [onUpdateSession]
+  );
+
+  const handleToggleCompareLineEndings = useCallback(() => {
+    setCompareLineEndings((prev) => {
+      const next = !prev;
+      onUpdateSession({
+        rules: {
+          ...(session.rules ?? {}),
+          lineEndings: next ? "compare" : "ignore",
+        },
+      });
+      return next;
+    });
+  }, [onUpdateSession, session.rules]);
+
+  const handleRequestTransform = useCallback(
+    (side: "left" | "right", action: TextTransformAction) => {
+      const curDoc = side === "left" ? leftDocRef.current : rightDocRef.current;
+      const sideMeta = docMetaRef.current[side];
+      const hasGrammar = Boolean(activeGrammar && activeGrammar.id !== "none");
+      let title = "Text Transform";
+      let nextDoc = curDoc;
+      let nextEol: LineEnding | undefined;
+      let nextFinalNewline: boolean | undefined;
+      let warning: string | undefined;
+
+      if (action.kind === "eol") {
+        const eolName = action.to === "\r\n" ? "CRLF" : action.to === "\r" ? "CR" : "LF";
+        title = `Convert line endings to ${eolName}`;
+        nextEol = action.to;
+        const beforeRaw = convertLineEndings(curDoc, sideMeta.lineEnding);
+        const afterRaw = convertLineEndings(curDoc, action.to);
+        const preview = previewTextTransform(beforeRaw, afterRaw);
+        const eolChanged = sideMeta.lineEnding !== action.to || sideMeta.mixedLineEndings;
+        setPendingTransform({
+          side,
+          title,
+          nextDoc: curDoc,
+          nextEol,
+          preview: {
+            ...preview,
+            changed: preview.changed || eolChanged,
+          },
+        });
+        return;
+      }
+      if (action.kind === "trim-trailing") {
+        title = "Trim trailing whitespace";
+        nextDoc = trimTrailingWhitespace(curDoc);
+      } else if (action.kind === "tabs-to-spaces") {
+        title = `Convert tabs to spaces (${tabWidth} spaces)`;
+        nextDoc = tabsToSpaces(curDoc, tabWidth, hasGrammar ? activeGrammar : undefined);
+        if (!hasGrammar) {
+          warning = "No syntax grammar active — conversion is textual and includes strings/comments.";
+        }
+      } else if (action.kind === "spaces-to-tabs") {
+        title = `Convert spaces to tabs (tab width ${tabWidth})`;
+        nextDoc = spacesToTabs(curDoc, tabWidth, hasGrammar ? activeGrammar : undefined);
+        if (!hasGrammar) {
+          warning = "No syntax grammar active — conversion is textual and includes strings/comments.";
+        }
+      } else if (action.kind === "ensure-final-newline") {
+        title = action.present ? "Add final newline" : "Remove final newline";
+        nextDoc = ensureFinalNewline(curDoc, action.present, "\n");
+        nextFinalNewline = action.present;
+      }
+
+      const preview = previewTextTransform(curDoc, nextDoc, { warning });
+      setPendingTransform({ side, title, nextDoc, nextEol, nextFinalNewline, preview });
+    },
+    [activeGrammar, tabWidth]
+  );
+
+  const handleApplyTransform = useCallback(() => {
+    const req = pendingTransform;
+    if (!req) return;
+    setPendingTransform(null);
+    try {
+      assertSessionUnlocked(session.readOnly);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      return;
+    }
+    const { side, nextDoc, nextEol, nextFinalNewline, title } = req;
+    const prevDoc = side === "left" ? leftDocRef.current : rightDocRef.current;
+    const change = diffStringToChange(prevDoc, nextDoc);
+
+    if (change) {
+      const stack = side === "left" ? leftUndoRef.current : rightUndoRef.current;
+      stack.record({
+        change,
+        deleted: prevDoc.slice(change.from, change.to),
+        selectionBefore: { anchor: 0, head: 0 },
+        selectionAfter: { anchor: 0, head: 0 },
+        coalescable: false,
+      });
+      setHistoryTick((t) => t + 1);
+      setLastEditedSide(side);
+
+      if (side === "left") {
+        leftDocRef.current = nextDoc;
+        setLeftDoc(nextDoc);
+        trailingRef.current.left = nextDoc.endsWith("\n");
+      } else {
+        rightDocRef.current = nextDoc;
+        setRightDoc(nextDoc);
+        trailingRef.current.right = nextDoc.endsWith("\n");
+      }
+      setDirty((d) => ({
+        ...d,
+        [side]: isDocDirty(nextDoc, savedDigestRef.current[side]),
+      }));
+    }
+
+    if (nextEol !== undefined || nextFinalNewline !== undefined) {
+      setDocMeta((prev) => {
+        const cur = prev[side];
+        const eol = nextEol ?? cur.lineEnding;
+        const lineCount = nextDoc.split("\n").length - (nextDoc.endsWith("\n") ? 1 : 0);
+        const counts: Record<LineEnding, number> =
+          nextEol !== undefined
+            ? { "\n": 0, "\r\n": 0, "\r": 0, [eol]: Math.max(0, lineCount) }
+            : cur.lineEndingCounts;
+        const updated: SideDocumentState = {
+          ...cur,
+          lineEnding: eol,
+          mixedLineEndings: nextEol !== undefined ? false : cur.mixedLineEndings,
+          lineEndingCounts: counts,
+          finalNewline: nextFinalNewline ?? cur.finalNewline,
+        };
+        const nextAll = { ...prev, [side]: updated };
+        docMetaRef.current = nextAll;
+        return nextAll;
+      });
+      if (nextEol !== undefined) {
+        const convertedRaw = convertLineEndings(nextDoc, nextEol);
+        setFileMeta((prev) => ({
+          ...prev,
+          [side]: { ...prev[side], lineEndings: detectLineEndings(convertedRaw) },
+        }));
+        setDirty((d) => ({ ...d, [side]: true }));
+      }
+    }
+
+    setStatusMsg(`Applied "${title}" to ${side} pane (Ctrl+Z to undo).`);
+    runLiveDiff(true);
+  }, [pendingTransform, session.readOnly, runLiveDiff]);
 
   // Sync runtime dirty state and save handler with the active tab.
   useEffect(() => {
@@ -2342,7 +2796,14 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         activeCell={projectedActiveCell}
         leftDoc={leftDoc}
         rightDoc={rightDoc}
-        readOnly={Boolean(session.readOnly)}
+        readOnly={Boolean(
+          session.readOnly ||
+            (projectedActiveCell?.side === "left"
+              ? docMeta.left.convertedFrom
+              : projectedActiveCell?.side === "right"
+                ? docMeta.right.convertedFrom
+                : false)
+        )}
         fontSize={fontSize}
         lineHeight={lineHeight}
         wordWrap={wordWrap}
@@ -2376,6 +2837,8 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       leftDoc,
       rightDoc,
       session.readOnly,
+      docMeta.left.convertedFrom,
+      docMeta.right.convertedFrom,
       fontSize,
       lineHeight,
       wordWrap,
@@ -2454,23 +2917,36 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       diffOptions,
     });
 
+    const encodingDiffers =
+      leftDoc === rightDoc &&
+      (docMeta.left.encoding !== docMeta.right.encoding || docMeta.left.bom !== docMeta.right.bom);
+    const encodingDiffNote = encodingDiffers
+      ? `Same text, different encoding/BOM (${formatEncodingLabel(docMeta.left.encoding, docMeta.left.bom)} vs ${formatEncodingLabel(docMeta.right.encoding, docMeta.right.bom)}).`
+      : undefined;
+
     const leftFileInfo = computeFileInfo({
       path: leftPath,
       displayName: session.inputs.left?.displayName ?? displayName(leftPath),
       size: fileMeta.left.size,
       lastModified: fileMeta.left.lastModified,
-      readOnly: Boolean(session.readOnly),
+      readOnly: Boolean(session.readOnly || docMeta.left.convertedFrom),
       encoding: fileMeta.left.encoding,
       format: activeFormat,
+      convertedFrom: docMeta.left.convertedFrom,
+      conversionWarnings: docMeta.left.conversionWarnings,
+      encodingDifferenceNote: encodingDiffNote,
     });
     const rightFileInfo = computeFileInfo({
       path: rightPath,
       displayName: session.inputs.right?.displayName ?? displayName(rightPath),
       size: fileMeta.right.size,
       lastModified: fileMeta.right.lastModified,
-      readOnly: Boolean(session.readOnly),
+      readOnly: Boolean(session.readOnly || docMeta.right.convertedFrom),
       encoding: fileMeta.right.encoding,
       format: activeFormat,
+      convertedFrom: docMeta.right.convertedFrom,
+      conversionWarnings: docMeta.right.conversionWarnings,
+      encodingDifferenceNote: encodingDiffNote,
     });
 
     return { textDetails, hexDetails, alignmentDetails, leftFileInfo, rightFileInfo };
@@ -2486,6 +2962,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     leftDoc,
     rightDoc,
     fileMeta,
+    docMeta,
     activeFormat,
     diffOptions,
     leftPath,
@@ -2640,6 +3117,23 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
             disabled={!leftPath || !rightPath}
           />
           <ToolSeparator />
+          <EncodingControls
+            leftDocState={docMeta.left}
+            rightDocState={docMeta.right}
+            leftEncodingOverride={leftEncodingOverride}
+            rightEncodingOverride={rightEncodingOverride}
+            onChangeLeftEncoding={guarded(handleChangeLeftEncoding)}
+            onChangeRightEncoding={guarded(handleChangeRightEncoding)}
+            compareLineEndings={compareLineEndings}
+            onToggleCompareLineEndings={guarded(handleToggleCompareLineEndings)}
+            savePolicy={savePolicy}
+            onChangeSavePolicy={(patch) => setSavePolicy((prev) => ({ ...prev, ...patch }))}
+            onRequestTransform={handleRequestTransform}
+            onSaveAsText={(side) => void handleSaveAsText(side)}
+            readOnly={Boolean(session.readOnly)}
+            disabled={!leftPath || !rightPath}
+          />
+          <ToolSeparator />
           <SyntaxImportanceControls
             syntaxOptions={syntaxOptions}
             onChangeSyntaxOptions={updateSyntaxOptions}
@@ -2704,10 +3198,18 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
             <Scissors size={15} />
           </ToolButton>
           <ToolSeparator />
-          <ToolButton title="Save left" onClick={() => handleSave("left")} disabled={!dirty.left}>
+          <ToolButton
+            title={docMeta.left.convertedFrom ? "Converted document is read-only" : "Save left"}
+            onClick={() => handleSave("left")}
+            disabled={!dirty.left || Boolean(docMeta.left.convertedFrom)}
+          >
             <Save size={16} /> L{dirty.left ? " •" : ""}
           </ToolButton>
-          <ToolButton title="Save right" onClick={() => handleSave("right")} disabled={!dirty.right}>
+          <ToolButton
+            title={docMeta.right.convertedFrom ? "Converted document is read-only" : "Save right"}
+            onClick={() => handleSave("right")}
+            disabled={!dirty.right || Boolean(docMeta.right.convertedFrom)}
+          >
             <Save size={16} /> R{dirty.right ? " •" : ""}
           </ToolButton>
         </>
@@ -2770,7 +3272,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
             searching={search.searching}
             activeIndex={search.activeIndex}
             showReplace={search.showReplace}
-            readOnly={Boolean(session.readOnly)}
+            readOnly={Boolean(session.readOnly || docMeta.left.convertedFrom || docMeta.right.convertedFrom)}
             allowedScopes={["both", "left", "right"]}
             focusToken={findFocusToken}
             focusReplaceToken={replaceFocusToken}
@@ -2816,6 +3318,26 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
               openClipboardSession(pasted, fb.mode, fb.selectionText);
             }}
             onClose={() => setClipboardFallback(null)}
+          />
+        )}
+        {saveEncodingWarning && (
+          <SaveEncodingWarningModal
+            warning={saveEncodingWarning}
+            onCancel={() => setSaveEncodingWarning(null)}
+            onSaveAsUtf8={() => {
+              const side = saveEncodingWarning.side;
+              setSaveEncodingWarning(null);
+              void handleSave(side, "utf-8");
+            }}
+          />
+        )}
+        {pendingTransform && (
+          <TransformPreviewModal
+            title={pendingTransform.title}
+            side={pendingTransform.side}
+            preview={pendingTransform.preview}
+            onCancel={() => setPendingTransform(null)}
+            onApply={handleApplyTransform}
           />
         )}
         {externalChangedSides.length > 0 && (

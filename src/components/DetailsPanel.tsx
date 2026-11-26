@@ -349,6 +349,32 @@ export function DetailsPanel({
                 <div>
                   Encoding: {info.encoding} · Format: {info.formatLabel} ({info.formatId})
                 </div>
+                {info.encodingDifferenceNote && (
+                  <div
+                    data-testid={`file-info-encoding-diff-${label.toLowerCase()}`}
+                    className="text-amber-600 dark:text-amber-400"
+                  >
+                    {info.encodingDifferenceNote}
+                  </div>
+                )}
+                {info.convertedFrom && (
+                  <div
+                    data-testid={`file-info-converted-${label.toLowerCase()}`}
+                    className="text-bc-blue font-medium"
+                  >
+                    Extractor: Converted from {info.convertedFrom} (read-only)
+                  </div>
+                )}
+                {info.conversionWarnings && info.conversionWarnings.length > 0 && (
+                  <ul
+                    data-testid={`file-info-warnings-${label.toLowerCase()}`}
+                    className="list-disc pl-4 text-amber-600 dark:text-amber-400"
+                  >
+                    {info.conversionWarnings.map((w, idx) => (
+                      <li key={idx}>{w}</li>
+                    ))}
+                  </ul>
+                )}
               </div>
             ))}
           </div>

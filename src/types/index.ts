@@ -89,6 +89,8 @@ export interface FolderEntry {
   right_modified: number | null;
   children: FolderEntry[];
   is_ignored?: boolean;
+  /** Recorded when rules-based document text extraction failed and fell back to binary comparison. */
+  conversion_fallback?: string;
 }
 
 export type FolderContentMode = "none" | "binary" | "rules";

@@ -11,6 +11,8 @@ export {
   isJobTimeoutError,
   isWorkerCrashedError,
   serializeError,
+  type ExtractTextPayload,
+  type ExtractTextResult,
   type FolderFileInput,
   type FolderGitIgnoreInput,
   type FolderScanPayload,
@@ -67,11 +69,14 @@ export {
 } from "./manager";
 
 export {
+  extractText,
+  startExtractTextJob,
   startFolderScanJob,
   startHexDiffJob,
   startMerge3Job,
   startSearchJob,
   startTextCompareJob,
+  type ExtractTextJobInput,
   type FolderScanJobInput,
   type HexDiffJobInput,
   type Merge3JobInput,
