@@ -94,3 +94,12 @@ export {
   useWorkerPoolStatus,
   type JobRunnerState,
 } from "./useJobRunner";
+
+export {
+  startSnapshotCaptureJob,
+  startSnapshotVerifyJob,
+  type SnapshotCaptureBlobJobOutput,
+  type SnapshotCaptureJobInput,
+  type SnapshotCaptureJobResult,
+  type SnapshotVerifyJobInput,
+} from "@/lib/snapshot/jobs";

@@ -5,6 +5,7 @@
  * the shared `fsRegistry` and exports provider-agnostic convenience helpers.
  */
 import { registerManagedProviderLifecycle } from "@/lib/fileStore";
+import { registerSnapshotProvider, snapshotFsProvider } from "@/lib/snapshot/provider";
 import { registerArchiveProviders } from "./archive";
 import { BrowserFsProvider } from "./browserProvider";
 import { DesktopFsProvider } from "./desktopProvider";
@@ -47,6 +48,7 @@ export function registerDefaultProviders(registry: ProviderRegistry = fsRegistry
   registry.register(desktopFsProvider);
   registry.register(memCompatProvider);
   registerArchiveProviders(registry);
+  registerSnapshotProvider(registry);
 }
 
 // Seed default singleton registry and wire fileStore lifecycle hooks on module load.
@@ -72,6 +74,12 @@ registerManagedProviderLifecycle({
   scheme: "desktop",
   isAlive: (p) => desktopFsProvider.isAlive(p),
   resetForTests: () => desktopFsProvider.resetForTests(),
+});
+
+registerManagedProviderLifecycle({
+  scheme: "snapshot",
+  isAlive: (p) => snapshotFsProvider.isAlive(p),
+  resetForTests: () => snapshotFsProvider.resetForTests(),
 });
 
 /** Inspect metadata for any `FsPath` through `registry`. */

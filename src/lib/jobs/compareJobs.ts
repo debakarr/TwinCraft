@@ -561,6 +561,7 @@ function walkedEntryToFileInput(w: WalkedEntry, buffer?: ArrayBuffer): FolderFil
     ...(w.gid !== undefined ? { gid: w.gid } : {}),
     ...(w.attrs !== undefined ? { attrs: w.attrs } : {}),
     ...(w.linkTarget !== undefined ? { linkTarget: w.linkTarget } : {}),
+    ...(w.crc32 !== undefined ? { crc32: w.crc32 } : {}),
     ...(w.error ? { error: w.error } : {}),
     ...(buffer !== undefined ? { buffer } : {}),
   };
@@ -576,6 +577,7 @@ function walkedEntryToSideInfo(w: WalkedEntry) {
     gid: w.gid,
     attrs: w.attrs,
     linkTarget: w.linkTarget,
+    crc32: w.crc32,
   });
 }
 
@@ -768,7 +770,32 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
         }
       }
 
-      const method = resolveEffectiveContentMethod(criteria, lItem.size, rItem.size);
+      const leftReadable = leftWalk.provider.capabilities.has("read");
+      const rightReadable = rightWalk.provider.capabilities.has("read");
+      const hasUnreadableSide = !leftReadable || !rightReadable;
+
+      if (hasUnreadableSide) {
+        const canCompareCrc =
+          (leftReadable || leftInfo.crc32 !== undefined) &&
+          (rightReadable || rightInfo.crc32 !== undefined);
+        if (!canCompareCrc) {
+          const verdict = combineVerdict(quick, undefined, criteria);
+          precomputedDetails[key] = {
+            status: verdict.status,
+            detail: {
+              ...verdict.detail,
+              verdictSummary:
+                verdict.detail.verdictSummary ?? "metadata only (snapshot has no file content)",
+            },
+          };
+          comparedCount++;
+          continue;
+        }
+      }
+
+      const method = hasUnreadableSide
+        ? "crc32"
+        : resolveEffectiveContentMethod(criteria, lItem.size, rItem.size);
 
       // Binary size mismatch short-circuits immediately without reading bytes.
       if (method === "binary" && lItem.size !== rItem.size) {
@@ -827,6 +854,10 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
       const leftInfo = walkedEntryToSideInfo(pair.left);
       const rightInfo = walkedEntryToSideInfo(pair.right);
       const quick = evaluateQuickTest(leftInfo, rightInfo, criteria);
+      const pairCriteria =
+        !leftWalk.provider.capabilities.has("read") || !rightWalk.provider.capabilities.has("read")
+          ? { ...criteria, content: "crc32" as const }
+          : criteria;
       try {
         const content = await compareContentFromProviders({
           leftProvider: leftWalk.provider,
@@ -837,7 +868,7 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
           rightRelPath: pair.right.relPath,
           leftInfo,
           rightInfo,
-          criteria,
+          criteria: pairCriteria,
           rulesOverride: options.rules,
           cache: criteriaCache,
           bypassCache: input.bypassCache,
@@ -845,7 +876,7 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
           onBytesRead,
         });
         checkCancelled();
-        const verdict = combineVerdict(quick, content, criteria);
+        const verdict = combineVerdict(quick, content, pairCriteria);
         const detailRec: PrecomputedFolderDetail = {
           status: verdict.status,
           detail: verdict.detail,

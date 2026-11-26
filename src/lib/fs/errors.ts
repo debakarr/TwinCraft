@@ -17,7 +17,8 @@ export type FsErrorCode =
   | "EIO"
   | "ENOSPC"
   | "ECANCELED"
-  | "EPERM";
+  | "EPERM"
+  | "ENOTSUP";
 
 const VALID_FS_CODES = new Set<string>([
   "ENOENT",
@@ -30,6 +31,7 @@ const VALID_FS_CODES = new Set<string>([
   "ENOSPC",
   "ECANCELED",
   "EPERM",
+  "ENOTSUP",
 ]);
 
 export function isFsErrorCode(value: unknown): value is FsErrorCode {
@@ -177,6 +179,8 @@ export function formatFsError(err: unknown): string {
       return err.message || "Not enough disk or browser storage space.";
     case "ECANCELED":
       return "Operation was cancelled.";
+    case "ENOTSUP":
+      return err.message || `Operation is not supported for${target}.`;
     case "EIO":
       return err.message || `I/O error accessing${target}.`;
   }
