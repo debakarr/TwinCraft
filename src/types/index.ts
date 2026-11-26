@@ -145,17 +145,9 @@ export interface FolderCompareOptions {
   respect_gitignore?: boolean;
 }
 
-export interface FolderScanMeta {
-  durationMs: number;
-  bytesRead: number;
-  filesScanned: number;
-  foldersScanned: number;
-}
-
 export interface FolderCompareResult {
   entries: FolderEntry[];
   stats: FolderStats;
-  scanMeta?: FolderScanMeta;
 }
 
 export interface FolderStats {

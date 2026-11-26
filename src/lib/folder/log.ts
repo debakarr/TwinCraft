@@ -180,8 +180,8 @@ export function buildScanLogEntries(
 ): Array<Omit<LogEntry, "id" | "at">> {
   const entries: Array<Omit<LogEntry, "id" | "at">> = [];
   const stats = result.stats;
-  const durationMs = meta?.durationMs ?? result.scanMeta?.durationMs;
-  const bytesRead = meta?.bytesRead ?? result.scanMeta?.bytesRead;
+  const durationMs = meta?.durationMs;
+  const bytesRead = meta?.bytesRead;
   const totalFiles =
     stats.equal +
     stats.different +

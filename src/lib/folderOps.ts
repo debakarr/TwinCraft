@@ -227,7 +227,6 @@ export async function compareFolders(
     bypassCache?: boolean;
   }
 ): Promise<FolderCompareResult> {
-  const scanStart = Date.now();
   const registry = ctx?.registry ?? fsRegistry;
   const signal = ctx?.signal;
   const cache = ctx?.cache ?? defaultFolderCriteriaCache;
@@ -466,16 +465,7 @@ export async function compareFolders(
   };
 
   const entries = buildTree(root, "");
-  return {
-    entries,
-    stats,
-    scanMeta: {
-      durationMs: Math.max(0, Date.now() - scanStart),
-      bytesRead: 0,
-      filesScanned: pairs.length,
-      foldersScanned: stats.folders_compared,
-    },
-  };
+  return { entries, stats };
 }
 
 export function canWrite(

@@ -453,12 +453,16 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       // only bypass cache completely when no watcher is active.
       const bypassCache = force && (!tracker?.isWatching || tracker.consumeDirtyPaths().length === 0);
       const startedAt = Date.now();
+      let lastBytesRead = 0;
       const handle = startFolderScanJob({
         leftKey: leftPath,
         rightKey: rightPath,
         options: effectiveOptions,
         sessionKey: `folder:${sessionKey}`,
         bypassCache,
+      });
+      const unsubBytes = handle.onProgress((p) => {
+        if (typeof p.bytesRead === "number") lastBytesRead = p.bytesRead;
       });
       try {
         const r = await job.track(handle, resultRef.current !== null);
@@ -475,8 +479,8 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         useAppStore.getState().setFolderCache({ key, result: r });
         pushLog(
           buildScanLogEntries(r, {
-            durationMs: r.scanMeta?.durationMs ?? Math.max(0, Date.now() - startedAt),
-            bytesRead: r.scanMeta?.bytesRead,
+            durationMs: Math.max(0, Date.now() - startedAt),
+            bytesRead: lastBytesRead,
           })
         );
       } catch (e) {
@@ -492,6 +496,8 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           scope: "scan",
           message: isFsError(e) ? `${e.code}: ${e.message}` : msg,
         });
+      } finally {
+        unsubBytes();
       }
     },
     [leftPath, rightPath, effectiveOptions, setExpanded, sessionKey, job.track, job.clearStale, pushLog]
