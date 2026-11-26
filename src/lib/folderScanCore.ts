@@ -462,6 +462,7 @@ export async function compareFolderScanAsync(
           right_size: null,
           left_modified: null,
           right_modified: null,
+          rollup: agg.rollup,
           children,
           is_ignored: ignored,
         });

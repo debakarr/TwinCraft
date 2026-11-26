@@ -86,7 +86,19 @@ export type EntryStatus =
   | "folder_different"
   | "folder_left_only"
   | "folder_right_only"
-  | "folder_error";
+  | "folder_error"
+  | "folder_link";
+
+export interface FolderRollupCounts {
+  totalFiles: number;
+  equal: number;
+  different: number;
+  leftOnly: number;
+  rightOnly: number;
+  errors: number;
+  unknown: number;
+  links: number;
+}
 
 export interface FolderEntry {
   name: string;
@@ -107,6 +119,8 @@ export interface FolderEntry {
   right?: EntrySideInfo;
   /** Per-entry comparison pipeline verdict, method, reasons, and errors. */
   detail?: ComparisonDetail;
+  /** Descendant rollup counts for directory entries. */
+  rollup?: FolderRollupCounts;
   children: FolderEntry[];
   is_ignored?: boolean;
   /** Recorded when rules-based document text extraction failed and fell back to binary comparison. */
@@ -131,9 +145,17 @@ export interface FolderCompareOptions {
   respect_gitignore?: boolean;
 }
 
+export interface FolderScanMeta {
+  durationMs: number;
+  bytesRead: number;
+  filesScanned: number;
+  foldersScanned: number;
+}
+
 export interface FolderCompareResult {
   entries: FolderEntry[];
   stats: FolderStats;
+  scanMeta?: FolderScanMeta;
 }
 
 export interface FolderStats {

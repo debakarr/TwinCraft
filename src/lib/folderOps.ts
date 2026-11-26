@@ -227,6 +227,7 @@ export async function compareFolders(
     bypassCache?: boolean;
   }
 ): Promise<FolderCompareResult> {
+  const scanStart = Date.now();
   const registry = ctx?.registry ?? fsRegistry;
   const signal = ctx?.signal;
   const cache = ctx?.cache ?? defaultFolderCriteriaCache;
@@ -436,12 +437,13 @@ export async function compareFolders(
         const fullPath = prefix ? `${prefix}/${child.name}` : child.name;
         const children = buildTree(child, fullPath);
         const ignored = isPathIgnored(fullPath, true);
+        const agg = aggregateFolderChildren(children);
         entries.push({
           name: child.name,
           relative_path: fullPath,
           is_directory: true,
           status: folderStatusFrom(
-            aggregateFolderChildren(children),
+            agg,
             Boolean(child.onLeft),
             Boolean(child.onRight),
             children.length > 0
@@ -450,6 +452,7 @@ export async function compareFolders(
           right_size: null,
           left_modified: null,
           right_modified: null,
+          rollup: agg.rollup,
           children,
           is_ignored: ignored,
         });
@@ -463,7 +466,16 @@ export async function compareFolders(
   };
 
   const entries = buildTree(root, "");
-  return { entries, stats };
+  return {
+    entries,
+    stats,
+    scanMeta: {
+      durationMs: Math.max(0, Date.now() - scanStart),
+      bytesRead: 0,
+      filesScanned: pairs.length,
+      foldersScanned: stats.folders_compared,
+    },
+  };
 }
 
 export function canWrite(

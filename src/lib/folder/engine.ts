@@ -15,7 +15,7 @@ import { resolveFormat, rulesFor } from "@/lib/formats";
 import { FsError, checkAborted, isFsError } from "@/lib/fs/errors";
 import { DEFAULT_CHUNK_BYTES, readStreamBytes, streamsEqual } from "@/lib/fs/streams";
 import type { FileSystemProvider, FsDirEntry, FsPath, FsStat } from "@/lib/fs/types";
-import type { EntryStatus, FolderCompareOptions, FolderEntry, FolderStats } from "@/types";
+import type { EntryStatus, FolderCompareOptions, FolderEntry, FolderRollupCounts, FolderStats } from "@/types";
 import { compareAttributes } from "./attributes";
 import { FolderCriteriaCache } from "./cache";
 import { crc32Bytes, crc32Stream } from "./crc32";
@@ -801,6 +801,7 @@ export interface FolderAggregation {
   hasError: boolean;
   hasLinks: boolean;
   hasUnknown: boolean;
+  rollup: FolderRollupCounts;
 }
 
 /** Aggregate child statuses for folder status rollup (accounting for errors, links, and unknowns). */
@@ -811,28 +812,77 @@ export function aggregateFolderChildren(children: FolderEntry[]): FolderAggregat
   let hasError = false;
   let hasLinks = false;
   let hasUnknown = false;
+  const rollup: FolderRollupCounts = {
+    totalFiles: 0,
+    equal: 0,
+    different: 0,
+    leftOnly: 0,
+    rightOnly: 0,
+    errors: 0,
+    unknown: 0,
+    links: 0,
+  };
 
   for (const c of children) {
     if (c.status !== "right_only" && c.status !== "folder_right_only") hasLeft = true;
     if (c.status !== "left_only" && c.status !== "folder_left_only") hasRight = true;
 
-    if (c.status === "error" || c.status === "folder_error") {
+    if (c.is_directory) {
+      if (c.rollup) {
+        rollup.totalFiles += c.rollup.totalFiles;
+        rollup.equal += c.rollup.equal;
+        rollup.different += c.rollup.different;
+        rollup.leftOnly += c.rollup.leftOnly;
+        rollup.rightOnly += c.rollup.rightOnly;
+        rollup.errors += c.rollup.errors;
+        rollup.unknown += c.rollup.unknown;
+        rollup.links += c.rollup.links;
+      }
+      if (c.status === "folder_error") {
+        hasError = true;
+        allEqual = false;
+      } else if (c.status === "folder_link") {
+        hasLinks = true;
+        if (c.detail?.quick.result === "different") {
+          allEqual = false;
+        }
+      } else if (c.status !== "folder_equal") {
+        allEqual = false;
+        if (c.rollup && c.rollup.unknown > 0) hasUnknown = true;
+      }
+      continue;
+    }
+
+    rollup.totalFiles++;
+    if (c.status === "error") {
       hasError = true;
       allEqual = false;
+      rollup.errors++;
     } else if (c.status === "unknown") {
       hasUnknown = true;
       allEqual = false;
+      rollup.unknown++;
     } else if (c.status === "link") {
       hasLinks = true;
+      rollup.links++;
       if (c.detail?.quick.result === "different") {
         allEqual = false;
       }
-    } else if (c.status !== "equal" && c.status !== "folder_equal") {
+    } else if (c.status === "equal") {
+      rollup.equal++;
+    } else if (c.status === "left_only") {
       allEqual = false;
+      rollup.leftOnly++;
+    } else if (c.status === "right_only") {
+      allEqual = false;
+      rollup.rightOnly++;
+    } else {
+      allEqual = false;
+      rollup.different++;
     }
   }
 
-  return { hasLeft, hasRight, allEqual, hasError, hasLinks, hasUnknown };
+  return { hasLeft, hasRight, allEqual, hasError, hasLinks, hasUnknown, rollup };
 }
 
 /** Derive folder status from aggregated child state. A folder containing an error is never equal. */
@@ -840,9 +890,11 @@ export function folderStatusFrom(
   agg: FolderAggregation,
   onLeft: boolean,
   onRight: boolean,
-  hasChildren: boolean
+  hasChildren: boolean,
+  isLink = false
 ): EntryStatus {
   if (agg.hasError) return "folder_error";
+  if (isLink) return "folder_link";
   if (!hasChildren) {
     if (onLeft && onRight) return "folder_equal";
     if (onLeft) return "folder_left_only";

@@ -625,6 +625,7 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
     };
     checkCancelled();
 
+    const scanStartedAt = Date.now();
     let totalBytesRead = 0;
     const onBytesRead = (bytes: number) => {
       totalBytesRead += bytes;
@@ -1013,7 +1014,23 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
     if (cancelled) finalHandle.cancel();
 
     try {
-      return await finalHandle.promise;
+      const scanResult = await finalHandle.promise;
+      return {
+        ...scanResult,
+        scanMeta: {
+          durationMs: Math.max(0, Date.now() - scanStartedAt),
+          bytesRead: totalBytesRead,
+          filesScanned:
+            scanResult.stats.equal +
+            scanResult.stats.different +
+            scanResult.stats.left_only +
+            scanResult.stats.right_only +
+            (scanResult.stats.errors ?? 0) +
+            (scanResult.stats.unknown ?? 0) +
+            (scanResult.stats.links ?? 0),
+          foldersScanned: scanResult.stats.folders_compared,
+        },
+      };
     } finally {
       unsub();
       if (activeInner === finalHandle) activeInner = null;

@@ -6,6 +6,7 @@ import {
   type ArchiveOpenSettings,
   type SupportedArchiveFormat,
 } from "@/lib/fs/archive/types";
+import type { ColumnState } from "@/lib/folder/columns";
 import { MAX_PATTERN_LENGTH, type SearchQuery } from "@/lib/search";
 import type { StorageHealth, ThemePreference } from "@/lib/sessions";
 import type { TextDisplaySettings } from "@/lib/views/textDisplay";
@@ -38,6 +39,18 @@ export interface SettingsSlice {
   /** Per-archive-format open behavior ("open-as-folder" | "treat-as-file" | "ask"). */
   archiveOpenSettings: ArchiveOpenSettings;
   setArchiveOpenBehavior: (format: SupportedArchiveFormat, behavior: ArchiveOpenBehavior) => void;
+
+  /** App-level default folder column configuration (persisted across sessions). */
+  folderColumnDefaults?: ColumnState[];
+  setFolderColumnDefaults: (columns: ColumnState[]) => void;
+
+  /** App-level default: sort directories before files in Folder Compare. */
+  folderDirectoriesFirst: boolean;
+  setFolderDirectoriesFirst: (v: boolean) => void;
+
+  /** App-level default: icon-only or icon+label in Folder Compare status gutter. */
+  folderStatusLabelMode: "icon" | "icon-text";
+  setFolderStatusLabelMode: (mode: "icon" | "icon-text") => void;
 
   storageHealth: StorageHealth;
   setStoragePersisted: (persisted: boolean | null) => void;
@@ -109,6 +122,13 @@ export const createSettingsSlice: StateCreator<SettingsSlice, [], [], SettingsSl
         [format]: behavior,
       },
     })),
+
+  folderColumnDefaults: undefined,
+  setFolderColumnDefaults: (folderColumnDefaults) => set({ folderColumnDefaults }),
+  folderDirectoriesFirst: true,
+  setFolderDirectoriesFirst: (folderDirectoriesFirst) => set({ folderDirectoriesFirst }),
+  folderStatusLabelMode: "icon",
+  setFolderStatusLabelMode: (folderStatusLabelMode) => set({ folderStatusLabelMode }),
 
   storageHealth: {
     persisted: null,

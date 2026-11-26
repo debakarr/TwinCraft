@@ -13,6 +13,9 @@
   --color-bc-newer: #f59e0b;
   --color-bc-left: #f97316;
   --color-bc-right: #38bdf8;
+  --color-bc-error: #dc2626;
+  --color-bc-unknown: #64748b;
+  --color-bc-link: #1d4ed8;
   --color-bc-bg: #f6f7f9;
   --color-bc-bg-dark: #0e1016;
   --color-bc-panel: #ffffff;
@@ -77,6 +80,9 @@
   --color-bc-border: var(--color-bc-border-dark);
   --color-bc-text: var(--color-bc-text-dark);
   --color-bc-text-muted: var(--color-bc-text-muted-dark);
+  --color-bc-error: #f87171;
+  --color-bc-unknown: #94a3b8;
+  --color-bc-link: #60a5fa;
   --color-bc-diff-bg: var(--color-bc-diff-bg-dark);
   --color-bc-add-bg: var(--color-bc-add-bg-dark);
   --color-bc-del-bg: var(--color-bc-del-bg-dark);
@@ -585,6 +591,9 @@ body {
   --color-bc-blue: var(--hc-blue);
   --color-bc-diff: var(--hc-diff);
   --color-bc-equal: var(--hc-equal);
+  --color-bc-error: var(--hc-diff);
+  --color-bc-unknown: var(--hc-text-muted);
+  --color-bc-link: var(--hc-blue);
 }
 
 /* Reduced motion override */
