@@ -15,6 +15,19 @@ contextBridge.exposeInMainWorld("bcDesktop", {
       ipcRenderer.removeListener("menu:action", listener);
     };
   },
+  /** @param {(payload: { commandId: string; args?: Record<string, unknown> }) => void} cb */
+  onMenuCommand(cb) {
+    /** @param {unknown} _event @param {{ commandId: string; args?: Record<string, unknown> }} payload */
+    const listener = (_event, payload) => cb(payload);
+    ipcRenderer.on("menu:command", listener);
+    return () => {
+      ipcRenderer.removeListener("menu:command", listener);
+    };
+  },
+  /** @param {unknown} model */
+  syncMenu(model) {
+    ipcRenderer.send("menu:sync", model);
+  },
   getClipboardHistory() {
     return ipcRenderer.invoke("clipboard:history");
   },

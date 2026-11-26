@@ -1,3 +1,4 @@
+import { CommandRuntime } from "@/components/commands";
 import { DirtyCloseDialog } from "@/components/DirtyCloseDialog";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useLayoutEntryPoints } from "@/components/layout";
@@ -5,7 +6,6 @@ import { SessionManagerModal } from "@/components/SessionManagerModal";
 import { SessionRouter } from "@/components/SessionRouter";
 import { SettingsDialog, useSettingsEntryPoints } from "@/components/settings";
 import { StorageNoticeBanner } from "@/components/StorageNoticeBanner";
-import { useTabKeyboardShortcuts } from "@/components/TabBar";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { WorkspaceManagerModal } from "@/components/WorkspaceManagerModal";
 import { activeSessionOf, useAppStore } from "@/stores/appStore";
@@ -19,7 +19,6 @@ export default function App() {
   const closeSession = useAppStore((s) => s.closeSession);
   const activeSession = activeSessionOf(navigation);
 
-  useTabKeyboardShortcuts();
   useSettingsEntryPoints();
   useLayoutEntryPoints();
 
@@ -45,6 +44,7 @@ export default function App() {
           <SessionManagerModal />
           <WorkspaceManagerModal />
           <SettingsDialog />
+          <CommandRuntime />
         </div>
       </ErrorBoundary>
     </ThemeProvider>

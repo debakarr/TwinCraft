@@ -10,6 +10,7 @@ import {
 } from "@/lib/layout";
 import { useLayoutStore, useViewLayout } from "@/stores/layoutStore";
 import { FolderCriteriaModal } from "@/components/folder/FolderCriteriaModal";
+import { CommandContextMenu, useCommandHandlers, type ContextMenuExtraItem } from "@/components/commands";
 import { RestoreBanner } from "@/components/RestoreBanner";
 import { StatusIcon } from "@/components/StatusIcon";
 import {
@@ -89,16 +90,12 @@ import {
   Hash,
   Filter,
   Play,
-  Ban,
   GitBranch,
   XCircle,
-  FolderOpen,
-  ExternalLink,
   Sparkles,
   MessageSquareOff,
   Lock,
   Download,
-  Archive,
   SlidersHorizontal,
   Link2,
   Info,
@@ -982,6 +979,102 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     );
   };
 
+  // Wire Folder Compare commands through the shared CommandRegistry
+  useCommandHandlers(
+    {
+      "folder.compareSubfolder": {
+        run: (ctx) => {
+          const entry = (ctx.args?.entry as FolderEntry | undefined) ?? findSelectedEntry();
+          if (entry && entry.is_directory) handleCompareSubfolder(entry);
+        },
+      },
+      "folder.compressToZip": {
+        enabled: () => (!writable ? "commands.reason.notWritable" : true),
+        run: (ctx) => {
+          const entry = (ctx.args?.entry as FolderEntry | undefined) ?? findSelectedEntry();
+          if (entry) void handleCompressEntryToZip(entry);
+        },
+      },
+      "folder.excludeEntry": {
+        run: (ctx) => {
+          const entry = (ctx.args?.entry as FolderEntry | undefined) ?? findSelectedEntry();
+          if (entry) handleExclude(entry);
+        },
+      },
+      "folder.copyLeftToRight": {
+        enabled: () => {
+          if (session.readOnly) return "commands.reason.readOnly";
+          if (!writable) return "commands.reason.notWritable";
+          if (!selected) return "commands.reason.noSelection";
+          return true;
+        },
+        run: () => {
+          const e = findSelectedEntry();
+          if (e && e.status !== "left_only") void handleCopy(e, "left-to-right");
+        },
+      },
+      "folder.copyRightToLeft": {
+        enabled: () => {
+          if (session.readOnly) return "commands.reason.readOnly";
+          if (!writable) return "commands.reason.notWritable";
+          if (!selected) return "commands.reason.noSelection";
+          return true;
+        },
+        run: () => {
+          const e = findSelectedEntry();
+          if (e && e.status !== "right_only") void handleCopy(e, "right-to-left");
+        },
+      },
+      "folder.mirrorLeftToRight": {
+        enabled: () => {
+          if (session.readOnly) return "commands.reason.readOnly";
+          if (!writable) return "commands.reason.notWritable";
+          if (!result || loading) return "commands.reason.jobRunning";
+          return true;
+        },
+        run: () => requestSync("mirror"),
+      },
+      "folder.expandAll": {
+        run: () => {
+          if (!result) return;
+          const all = new Set<string>();
+          const walk = (es: FolderEntry[]) => {
+            for (const e of es) {
+              if (e.is_directory) {
+                all.add(e.relative_path);
+                walk(e.children);
+              }
+            }
+          };
+          walk(result.entries);
+          setExpanded(all);
+        },
+      },
+      "folder.collapseAll": {
+        run: () => setExpanded(new Set()),
+      },
+    },
+    { view: "folder" }
+  );
+
+  // Open context menu via keyboard (ContextMenu key or Shift+F10) for the selected row
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+        const entry = findSelectedEntry();
+        if (!entry) return;
+        e.preventDefault();
+        const rowEl = document.querySelector<HTMLElement>(
+          `[data-row="${CSS.escape(entry.relative_path)}"]`
+        );
+        const rect = rowEl?.getBoundingClientRect();
+        openContextMenuFor(rect ? rect.left + 40 : 120, rect ? rect.bottom : 120, entry);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [findSelectedEntry, openContextMenuFor]);
+
   return (
     <ComparisonShell
       type="folder"
@@ -1418,120 +1511,79 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       )}
         </div>
       </div>
-      {contextMenu && (
-        <div
-          role="menu"
-          className="fixed z-50 rounded-md border border-bc-border bg-bc-panel shadow-xl py-1 min-w-[200px] text-sm"
-          style={{ left: contextMenu.x, top: contextMenu.y }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="px-3 py-1 text-xs font-semibold text-bc-text-muted uppercase tracking-wide flex items-center gap-1.5">
-            {contextMenu.entry.is_directory ? "Folder" : "File"}: {contextMenu.entry.name}
-          </div>
-          <div className="border-t border-bc-border my-1" />
-          {contextMenu.entry.is_directory ? (
-            contextMenu.entry.status !== "folder_left_only" &&
-            contextMenu.entry.status !== "folder_right_only" && (
-              <>
-                <button
-                  role="menuitem"
-                  className="w-full text-left px-3 py-1.5 hover:bg-bc-bg flex items-center gap-2 text-bc-text"
-                  onClick={() => handleCompareSubfolder(contextMenu.entry)}
-                >
-                  <FolderOpen size={14} /> Compare this folder
-                </button>
-                <div className="border-t border-bc-border my-1" />
-              </>
-            )
-          ) : (
-            (() => {
-              const ctxInputs: Partial<Record<InputSlot, SessionInput>> = {};
-              const hasLeft =
-                contextMenu.entry.status !== "right_only" &&
-                contextMenu.entry.status !== "folder_right_only";
-              const hasRight =
-                contextMenu.entry.status !== "left_only" &&
-                contextMenu.entry.status !== "folder_left_only";
-              if (hasLeft) {
-                ctxInputs.left = makeSessionInput("left", contextMenu.entry.name, contextMenu.entry.name, "file");
-              }
-              if (hasRight) {
-                ctxInputs.right = makeSessionInput("right", contextMenu.entry.name, contextMenu.entry.name, "file");
-              }
-              const fmt = contextMenu.format;
-              const compatible = listCompatibleViews(
-                {
-                  inputs: ctxInputs,
-                  formats: fmt
-                    ? {
-                        ...(hasLeft ? { left: fmt } : {}),
-                        ...(hasRight ? { right: fmt } : {}),
-                      }
-                    : {},
-                  sample: contextMenu.sample,
-                },
-                OPEN_IN_CANDIDATES
-              );
-              if (compatible.length === 0) return null;
-              return (
-                <>
-                  <div className="px-3 py-1 text-[11px] font-medium text-bc-text-muted flex items-center gap-1.5">
-                    <ExternalLink size={12} /> Open in
-                  </div>
-                  {compatible.map((v) => (
-                    <button
-                      key={v.kind}
-                      role="menuitem"
-                      className="w-full text-left pl-6 pr-3 py-1.5 hover:bg-bc-bg flex items-center gap-2 text-bc-text"
-                      onClick={() => {
-                        const target = contextMenu.entry;
-                        setContextMenu(null);
-                        void handleOpenInDiff(target, v.kind);
-                      }}
-                    >
-                      <ViewIcon name={v.icon} size={13} className={v.color} /> {v.label}
-                    </button>
-                  ))}
-                  <div className="border-t border-bc-border my-1" />
-                </>
-              );
-            })()
-          )}
-          {(contextMenu.entry.left?.kind === "symlink" || contextMenu.entry.right?.kind === "symlink") && (
-            <button
-              role="menuitem"
-              className="w-full text-left px-3 py-1.5 hover:bg-bc-bg flex items-center gap-2 text-bc-text"
-              onClick={() => void handleCompareLinkTargets(contextMenu.entry)}
-            >
-              <Link2 size={14} /> Compare targets
-            </button>
-          )}
-          {writable && (
-            <button
-              role="menuitem"
-              className="w-full text-left px-3 py-1.5 hover:bg-bc-bg flex items-center gap-2 text-bc-text"
-              onClick={() => void handleCompressEntryToZip(contextMenu.entry)}
-            >
-              <Archive size={14} /> Compress to ZIP…
-            </button>
-          )}
-          <button
-            role="menuitem"
-            className="w-full text-left px-3 py-1.5 hover:bg-bc-bg flex items-center gap-2 text-bc-text"
-            onClick={() => handleExclude(contextMenu.entry)}
-            title={contextMenu.entry.is_directory ? "Hide this folder and its contents" : "Hide this file"}
-          >
-            <Ban size={14} /> Exclude {contextMenu.entry.is_directory ? "folder" : "file"}
-          </button>
-          <button
-            role="menuitem"
-            className="w-full text-left px-3 py-1.5 hover:bg-bc-bg flex items-center gap-2 text-bc-text-muted"
-            onClick={() => setContextMenu(null)}
-          >
-            Cancel
-          </button>
-        </div>
-      )}
+      {contextMenu && (() => {
+        const entry = contextMenu.entry;
+        const extraItems: ContextMenuExtraItem[] = [];
+        if (!entry.is_directory) {
+          const ctxInputs: Partial<Record<InputSlot, SessionInput>> = {};
+          const hasLeft =
+            entry.status !== "right_only" && entry.status !== "folder_right_only";
+          const hasRight =
+            entry.status !== "left_only" && entry.status !== "folder_left_only";
+          if (hasLeft) {
+            ctxInputs.left = makeSessionInput("left", entry.name, entry.name, "file");
+          }
+          if (hasRight) {
+            ctxInputs.right = makeSessionInput("right", entry.name, entry.name, "file");
+          }
+          const fmt = contextMenu.format;
+          const compatible = listCompatibleViews(
+            {
+              inputs: ctxInputs,
+              formats: fmt
+                ? {
+                    ...(hasLeft ? { left: fmt } : {}),
+                    ...(hasRight ? { right: fmt } : {}),
+                  }
+                : {},
+              sample: contextMenu.sample,
+            },
+            OPEN_IN_CANDIDATES
+          );
+          for (const v of compatible) {
+            extraItems.push({
+              id: `open-in:${v.kind}`,
+              label: v.label,
+              sectionTitle: "Open in",
+              iconNode: <ViewIcon name={v.icon} size={13} className={v.color} />,
+              onSelect: () => {
+                void handleOpenInDiff(entry, v.kind);
+              },
+            });
+          }
+        }
+        if (entry.left?.kind === "symlink" || entry.right?.kind === "symlink") {
+          extraItems.push({
+            id: "folder:compare-link-targets",
+            label: "Compare targets",
+            iconNode: <Link2 size={14} />,
+            onSelect: () => {
+              void handleCompareLinkTargets(entry);
+            },
+          });
+        }
+        const canCompareSubfolder =
+          entry.is_directory &&
+          entry.status !== "folder_left_only" &&
+          entry.status !== "folder_right_only";
+
+        return (
+          <CommandContextMenu
+            surface="folder"
+            x={contextMenu.x}
+            y={contextMenu.y}
+            header={`${entry.is_directory ? "Folder" : "File"}: ${entry.name}`}
+            contextPatch={{
+              hasTargetEntry: true,
+              targetEntryIsDirectory: canCompareSubfolder,
+              readOnly: !writable || Boolean(session.readOnly),
+            }}
+            commandArgs={{ entry }}
+            extraItems={extraItems}
+            onClose={() => setContextMenu(null)}
+          />
+        );
+      })()}
       {confirmSync && (
         <div className="absolute inset-0 bg-black/40 flex items-center justify-center z-30">
           <div role="dialog" aria-modal="true" className="bg-bc-panel border border-bc-border rounded-lg p-4 max-w-md shadow-xl">

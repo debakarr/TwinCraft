@@ -45,6 +45,7 @@ import { useSettingsStore, type SettingsUpdateEntry } from "@/stores/settingsSto
 import type { ViewKind } from "@/lib/views";
 import { SettingControl } from "./SettingControl";
 import { ImportExportPanel } from "./ImportExportPanel";
+import { KeybindingsPanel } from "@/components/commands";
 
 type ActiveTab = SettingsCategoryId | "import-export";
 type EditScope = "global" | "view" | "session";
@@ -1451,6 +1452,8 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                     </div>
                   </section>
                 ))}
+
+                {activeTab === "commands" && <KeybindingsPanel />}
 
                 {hiddenAdvancedCategoryCount > 0 && (
                   <div

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, useId } from "react"
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import type { LayoutPreset } from "@/lib/layout";
 import { useLayoutStore, useViewLayout } from "@/stores/layoutStore";
+import { useCommandHandlers } from "@/components/commands";
 import { RestoreBanner } from "@/components/RestoreBanner";
 import { type EditorPaneHandle } from "@/components/editor";
 import {
@@ -1550,22 +1551,9 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
     return registerTabSaveHandler(activeTabId, handleSave);
   }, [activeTabId, handleSave]);
 
+  // Modal second-key capture only while the bookmark chord (Mod+K) is awaiting its follow-up key.
   useEffect(() => {
-    const off = window.bcDesktop?.onMenuAction?.((action) => {
-      if (action === "find") {
-        search.openFind(false);
-        setFindFocusToken((t) => t + 1);
-      } else if (action === "goto") {
-        setGoToOpen(true);
-      }
-    });
-    return () => {
-      off?.();
-    };
-  }, [search]);
-
-  // Global keyboard shortcuts (preserving Alt+Up/Down & adding Alt+Left/Right/B/Shift+B, Space, Enter).
-  useEffect(() => {
+    if (!bookmarkChordActive) return;
     const clearChord = () => {
       setBookmarkChordActive(false);
       if (bookmarkChordTimerRef.current) {
@@ -1575,158 +1563,195 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
     };
 
     const handler = (e: KeyboardEvent) => {
-      if (bookmarkChordRef.current) {
-        e.preventDefault();
-        e.stopPropagation();
-        clearChord();
-        if (e.key === "Escape") return;
-        if (e.key >= "0" && e.key <= "9") {
-          handleToggleBookmarkCurrent(Number(e.key));
-          return;
-        }
-        if (e.key === "Enter") {
-          handleToggleBookmarkCurrent();
-          return;
-        }
-        const lowerChord = e.key.toLowerCase();
-        if (lowerChord === "j" || e.key === "ArrowDown") {
-          handleCycleBookmark("next");
-          return;
-        }
-        if (lowerChord === "k" || e.key === "ArrowUp") {
-          handleCycleBookmark("prev");
-          return;
-        }
+      if (!bookmarkChordRef.current) return;
+      e.preventDefault();
+      e.stopPropagation();
+      clearChord();
+      if (e.key === "Escape") return;
+      if (e.key >= "0" && e.key <= "9") {
+        handleToggleBookmarkCurrent(Number(e.key));
         return;
       }
-
-      if (e.altKey && e.key === "ArrowDown") {
-        e.preventDefault();
-        goToConflict("next");
+      if (e.key === "Enter") {
+        handleToggleBookmarkCurrent();
         return;
       }
-      if (e.altKey && e.key === "ArrowUp") {
-        e.preventDefault();
-        goToConflict("prev");
+      const lowerChord = e.key.toLowerCase();
+      if (lowerChord === "j" || e.key === "ArrowDown") {
+        handleCycleBookmark("next");
         return;
       }
-
-      const mod = e.metaKey || e.ctrlKey;
-      const lower = e.key.toLowerCase();
-
-      if (mod && !e.altKey && lower === "f") {
-        e.preventDefault();
-        search.openFind(false);
-        setFindFocusToken((t) => t + 1);
-        return;
-      }
-      if (mod && !e.altKey && lower === "h") {
-        e.preventDefault();
-        search.openFind(true);
-        setFindFocusToken((t) => t + 1);
-        setReplaceFocusToken((t) => t + 1);
-        return;
-      }
-      if (mod && !e.altKey && lower === "g") {
-        e.preventDefault();
-        setGoToOpen(true);
-        return;
-      }
-      if (mod && !e.altKey && lower === "k") {
-        e.preventDefault();
-        setBookmarkChordActive(true);
-        setStatusMsg("Bookmark chord: press 0–9 or Enter to toggle, J/K to cycle.");
-        if (bookmarkChordTimerRef.current) clearTimeout(bookmarkChordTimerRef.current);
-        bookmarkChordTimerRef.current = setTimeout(() => {
-          setBookmarkChordActive(false);
-          bookmarkChordTimerRef.current = null;
-        }, 2500);
-        return;
-      }
-      if (e.key === "F3") {
-        e.preventDefault();
-        if (e.shiftKey) search.prevMatch();
-        else search.nextMatch();
-        return;
-      }
-
-      const target = e.target as HTMLElement | null;
-      const isTextInput = Boolean(
-        target &&
-          (target.tagName === "TEXTAREA" ||
-            target.tagName === "INPUT" ||
-            target.tagName === "SELECT" ||
-            target.isContentEditable)
-      );
-      if (isTextInput) return;
-
-      // Segment resolution shortcuts on active non-stable segment.
-      const rev = reviewStateRef.current;
-      const curSeg = rev && rev.cursor >= 0 ? rev.segments[rev.cursor] : null;
-      if (curSeg && curSeg.changeType !== "stable") {
-        if (!session.readOnly && e.altKey && e.key === "ArrowLeft") {
-          e.preventDefault();
-          e.stopPropagation();
-          handleResolveResolution(curSeg.index, { kind: "left" });
-          return;
-        }
-        if (!session.readOnly && e.altKey && e.key === "ArrowRight") {
-          e.preventDefault();
-          e.stopPropagation();
-          handleResolveResolution(curSeg.index, { kind: "right" });
-          return;
-        }
-        if (!session.readOnly && e.altKey && lower === "b") {
-          e.preventDefault();
-          e.stopPropagation();
-          handleResolveResolution(
-            curSeg.index,
-            e.shiftKey ? { kind: "both", order: "left-right" } : { kind: "base" }
-          );
-          return;
-        }
-        const isInteractiveButton = target?.tagName === "BUTTON" || target?.tagName === "A";
-        if (!e.altKey && !mod && !isInteractiveButton && e.key === " ") {
-          e.preventDefault();
-          handleToggleReviewed(curSeg.index);
-          return;
-        }
-        if (!e.altKey && !mod && !isInteractiveButton && !session.readOnly && e.key === "Enter") {
-          e.preventDefault();
-          scrollToSegment(curSeg.index, true);
-          return;
-        }
-      }
-
-      if (mod && lower === "z") {
-        e.preventDefault();
-        if (e.shiftKey) handleMergeRedo();
-        else handleMergeUndo();
-      } else if (mod && lower === "y" && !e.shiftKey) {
-        e.preventDefault();
-        handleMergeRedo();
+      if (lowerChord === "k" || e.key === "ArrowUp") {
+        handleCycleBookmark("prev");
       }
     };
     window.addEventListener("keydown", handler, true);
     return () => {
       window.removeEventListener("keydown", handler, true);
+    };
+  }, [bookmarkChordActive, handleToggleBookmarkCurrent, handleCycleBookmark]);
+
+  useEffect(() => {
+    return () => {
       if (bookmarkChordTimerRef.current) {
         clearTimeout(bookmarkChordTimerRef.current);
         bookmarkChordTimerRef.current = null;
       }
     };
-  }, [
-    session.readOnly,
-    goToConflict,
-    handleMergeUndo,
-    handleMergeRedo,
-    handleResolveResolution,
-    handleToggleReviewed,
-    scrollToSegment,
-    search,
-    handleToggleBookmarkCurrent,
-    handleCycleBookmark,
-  ]);
+  }, []);
+
+  // Wire Text Merge shortcuts & actions through the shared CommandRegistry
+  useCommandHandlers(
+    {
+      "search.find": {
+        run: () => {
+          search.openFind(false);
+          setFindFocusToken((t) => t + 1);
+        },
+      },
+      "search.replace": {
+        run: () => {
+          search.openFind(true);
+          setFindFocusToken((t) => t + 1);
+          setReplaceFocusToken((t) => t + 1);
+        },
+      },
+      "search.goto": {
+        run: () => setGoToOpen(true),
+      },
+      "search.nextMatch": {
+        run: () => search.nextMatch(),
+      },
+      "search.prevMatch": {
+        run: () => search.prevMatch(),
+      },
+      "search.bookmarkChord": {
+        run: () => {
+          setBookmarkChordActive(true);
+          setStatusMsg("Bookmark chord: press 0–9 or Enter to toggle, J/K to cycle.");
+          if (bookmarkChordTimerRef.current) clearTimeout(bookmarkChordTimerRef.current);
+          bookmarkChordTimerRef.current = setTimeout(() => {
+            setBookmarkChordActive(false);
+            bookmarkChordTimerRef.current = null;
+          }, 2500);
+        },
+      },
+      "compare.nextDiff": {
+        run: () => goToConflict("next"),
+      },
+      "compare.prevDiff": {
+        run: () => goToConflict("prev"),
+      },
+      "edit.undo": {
+        enabled: () => (session.readOnly ? "commands.reason.readOnly" : true),
+        run: () => {
+          handleMergeUndo();
+        },
+      },
+      "edit.redo": {
+        enabled: () => (session.readOnly ? "commands.reason.readOnly" : true),
+        run: () => {
+          handleMergeRedo();
+        },
+      },
+      "file.saveMerged": {
+        enabled: () => (session.readOnly ? "commands.reason.readOnly" : true),
+        run: async () => {
+          await handleSave();
+        },
+      },
+      "merge.takeLeft": {
+        enabled: () => {
+          if (session.readOnly) return "commands.reason.readOnly";
+          const rev = reviewStateRef.current;
+          const seg = rev && rev.cursor >= 0 ? rev.segments[rev.cursor] : null;
+          return seg && seg.changeType !== "stable" ? true : "Select a merge conflict or change";
+        },
+        run: () => {
+          const rev = reviewStateRef.current;
+          const seg = rev && rev.cursor >= 0 ? rev.segments[rev.cursor] : null;
+          if (seg && seg.changeType !== "stable") {
+            handleResolveResolution(seg.index, { kind: "left" });
+          }
+        },
+      },
+      "merge.takeRight": {
+        enabled: () => {
+          if (session.readOnly) return "commands.reason.readOnly";
+          const rev = reviewStateRef.current;
+          const seg = rev && rev.cursor >= 0 ? rev.segments[rev.cursor] : null;
+          return seg && seg.changeType !== "stable" ? true : "Select a merge conflict or change";
+        },
+        run: () => {
+          const rev = reviewStateRef.current;
+          const seg = rev && rev.cursor >= 0 ? rev.segments[rev.cursor] : null;
+          if (seg && seg.changeType !== "stable") {
+            handleResolveResolution(seg.index, { kind: "right" });
+          }
+        },
+      },
+      "merge.takeBase": {
+        enabled: () => {
+          if (session.readOnly) return "commands.reason.readOnly";
+          const rev = reviewStateRef.current;
+          const seg = rev && rev.cursor >= 0 ? rev.segments[rev.cursor] : null;
+          return seg && seg.changeType !== "stable" ? true : "Select a merge conflict or change";
+        },
+        run: () => {
+          const rev = reviewStateRef.current;
+          const seg = rev && rev.cursor >= 0 ? rev.segments[rev.cursor] : null;
+          if (seg && seg.changeType !== "stable") {
+            handleResolveResolution(seg.index, { kind: "base" });
+          }
+        },
+      },
+      "merge.takeBoth": {
+        enabled: () => {
+          if (session.readOnly) return "commands.reason.readOnly";
+          const rev = reviewStateRef.current;
+          const seg = rev && rev.cursor >= 0 ? rev.segments[rev.cursor] : null;
+          return seg && seg.changeType !== "stable" ? true : "Select a merge conflict or change";
+        },
+        run: () => {
+          const rev = reviewStateRef.current;
+          const seg = rev && rev.cursor >= 0 ? rev.segments[rev.cursor] : null;
+          if (seg && seg.changeType !== "stable") {
+            handleResolveResolution(seg.index, { kind: "both", order: "left-right" });
+          }
+        },
+      },
+      "merge.toggleReviewed": {
+        enabled: () => {
+          const rev = reviewStateRef.current;
+          const seg = rev && rev.cursor >= 0 ? rev.segments[rev.cursor] : null;
+          return seg && seg.changeType !== "stable" ? true : "Select a merge conflict or change";
+        },
+        run: () => {
+          const rev = reviewStateRef.current;
+          const seg = rev && rev.cursor >= 0 ? rev.segments[rev.cursor] : null;
+          if (seg && seg.changeType !== "stable") {
+            handleToggleReviewed(seg.index);
+          }
+        },
+      },
+      "merge.editSegment": {
+        enabled: () => {
+          if (session.readOnly) return "commands.reason.readOnly";
+          const rev = reviewStateRef.current;
+          const seg = rev && rev.cursor >= 0 ? rev.segments[rev.cursor] : null;
+          return seg && seg.changeType !== "stable" ? true : "Select a merge conflict or change";
+        },
+        run: () => {
+          const rev = reviewStateRef.current;
+          const seg = rev && rev.cursor >= 0 ? rev.segments[rev.cursor] : null;
+          if (seg && seg.changeType !== "stable") {
+            scrollToSegment(seg.index, true);
+          }
+        },
+      },
+    },
+    { view: "merge", priority: 10 }
+  );
 
   const handleSelectRow = useCallback(
     (rowIndex: number) => {

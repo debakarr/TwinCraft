@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
+import { useCommandHandlers } from "@/components/commands";
 import { RestoreBanner } from "@/components/RestoreBanner";
 import { HexInspectorPanel, type HexFileMeta } from "@/components/hex/HexInspectorPanel";
 import { HexPatchReviewModal } from "@/components/hex/HexPatchReviewModal";
@@ -725,39 +726,38 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
     [insertDeleteEnabled, isLocked, activeSide, leftPath, rightPath, hasPendingEdits, cursorOffset]
   );
 
-  // Keyboard shortcuts
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const mod = e.metaKey || e.ctrlKey;
-      if (mod && e.key.toLowerCase() === "g") {
-        e.preventDefault();
-        gotoInputRef.current?.focus();
-        gotoInputRef.current?.select();
-      } else if (mod && e.key.toLowerCase() === "f") {
-        e.preventDefault();
-        setShowSearch(true);
-        requestAnimationFrame(() => searchInputRef.current?.focus());
-      } else if (mod && e.key.toLowerCase() === "z" && !e.shiftKey && editEnabled) {
-        e.preventDefault();
-        handleUndo();
-      } else if (
-        mod &&
-        ((e.key.toLowerCase() === "z" && e.shiftKey) || e.key.toLowerCase() === "y") &&
-        editEnabled
-      ) {
-        e.preventDefault();
-        handleRedo();
-      } else if ((e.altKey && e.key === "ArrowDown") || (e.key === "F7" && !e.shiftKey)) {
-        e.preventDefault();
-        handleNextDiff();
-      } else if ((e.altKey && e.key === "ArrowUp") || (e.key === "F7" && e.shiftKey)) {
-        e.preventDefault();
-        handlePrevDiff();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [editEnabled, handleUndo, handleRedo, handleNextDiff, handlePrevDiff]);
+  // Wire Hex view shortcuts & actions through the shared CommandRegistry
+  useCommandHandlers(
+    {
+      "search.goto": {
+        run: () => {
+          gotoInputRef.current?.focus();
+          gotoInputRef.current?.select();
+        },
+      },
+      "search.find": {
+        run: () => {
+          setShowSearch(true);
+          requestAnimationFrame(() => searchInputRef.current?.focus());
+        },
+      },
+      "edit.undo": {
+        enabled: () => (!editEnabled ? "Enable Edit mode first" : isLocked ? "commands.reason.readOnly" : true),
+        run: handleUndo,
+      },
+      "edit.redo": {
+        enabled: () => (!editEnabled ? "Enable Edit mode first" : isLocked ? "commands.reason.readOnly" : true),
+        run: handleRedo,
+      },
+      "compare.nextDiff": {
+        run: handleNextDiff,
+      },
+      "compare.prevDiff": {
+        run: handlePrevDiff,
+      },
+    },
+    { view: "hex" }
+  );
 
   const format = session.formatId ? getFormat(session.formatId) : undefined;
   const leftMeta: HexFileMeta | null = leftFile

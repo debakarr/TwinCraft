@@ -13,6 +13,7 @@ import {
   WINDOW_STATE_VERSION,
   writeWindowState,
 } from "./windowState.mjs";
+import { buildElectronMenuTemplate } from "./menuBuilder.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -59,6 +60,23 @@ function sendMenuAction(action) {
   if (target && !target.isDestroyed()) {
     target.webContents.send("menu:action", action);
   }
+}
+
+/**
+ * Dispatch a menu command back to the renderer.
+ * Preserves clipboard sampling on `file.compareClipboard` and maintains compatibility
+ * with the legacy `menu:action` channel for core actions.
+ *
+ * @param {string} commandId
+ * @param {Record<string, unknown>=} args
+ */
+function sendMenuCommand(commandId, args) {
+  if (commandId === "file.compareClipboard") {
+    sampleClipboardHistory();
+  }
+  const target = BrowserWindow.getFocusedWindow() ?? mainWindow;
+  if (!target || target.isDestroyed()) return;
+  target.webContents.send("menu:command", { commandId, ...(args ? { args } : {}) });
 }
 
 /**
@@ -372,6 +390,21 @@ app.whenReady().then(() => {
   });
 
   buildMenu();
+  ipcMain.on("menu:sync", (event, model) => {
+    try {
+      assertAuthorizedIpcSender(event, isAppUrl);
+    } catch {
+      return;
+    }
+    const template = buildElectronMenuTemplate(model, {
+      appName: app.name,
+      isPackaged: app.isPackaged,
+      onCommand: (commandId, args) => sendMenuCommand(commandId, args),
+    });
+    if (template) {
+      Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+    }
+  });
   ipcMain.handle("clipboard:history", () => {
     sampleClipboardHistory();
     return [...clipboardHistory];
