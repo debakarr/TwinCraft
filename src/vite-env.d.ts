@@ -11,11 +11,6 @@ interface DesktopBridge {
   onMenuAction?: (cb: (action: DesktopMenuAction) => void) => () => void;
   getClipboardHistory?: () => Promise<string[]>;
   fs?: import("./lib/fs/types").DesktopFsBridge;
-  convert?: {
-    run: (
-      req: import("./lib/convert/types").ExternalConverterRunRequest
-    ) => Promise<import("./lib/convert/types").ExternalConverterRunResult>;
-  };
 }
 
 interface Window {

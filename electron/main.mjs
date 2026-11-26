@@ -7,7 +7,6 @@ import {
   createAppUrlMatcher,
   createDesktopFsHandler,
 } from "./fsIpc.mjs";
-import { runExternalConverterProcess } from "./converterIpc.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -102,14 +101,6 @@ function registerFsIpc() {
   ipcMain.handle("bc:fs:request", async (event, req) => {
     assertAuthorizedIpcSender(event, isAppUrl);
     return desktopFs.handleRequest(req);
-  });
-
-  ipcMain.handle("bc:convert:run", async (event, req) => {
-    assertAuthorizedIpcSender(event, isAppUrl);
-    return runExternalConverterProcess({
-      ...req,
-      tempBaseDir: app.getPath("temp"),
-    });
   });
 }
 

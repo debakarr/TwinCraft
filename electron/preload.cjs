@@ -23,7 +23,4 @@ contextBridge.exposeInMainWorld("bcDesktop", {
     pickFolder: (title) => ipcRenderer.invoke("bc:fs:pickFolder", { title }),
     request: (req) => ipcRenderer.invoke("bc:fs:request", req),
   },
-  convert: {
-    run: (req) => ipcRenderer.invoke("bc:convert:run", req),
-  },
 });

@@ -31,10 +31,6 @@ export {
   type RunExtractorOptions,
 } from "./registry";
 
-export {
-  buildConverterArgs,
-  isExternalConverterAvailable,
-  runExternalConverter,
-} from "./external";
+export { buildConverterArgs } from "./external";
 
 export { decodeXmlEntities, parseXmlSafe, xmlLocalName, type XmlEventHandlers } from "./xml";
