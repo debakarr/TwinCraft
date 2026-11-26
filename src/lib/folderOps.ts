@@ -1,29 +1,37 @@
 import { parseGitIgnore, isIgnored, type GitIgnoreMatcher } from "./gitignore";
-import { contentEqual, getGrammar } from "./compare";
-import { extractDocumentBytes } from "./convert/registry";
-import { resolveFormat, rulesFor } from "./formats";
+import { DEFAULT_RULES, mergeRules } from "./compare";
+import {
+  DEFAULT_COMPARE_CONCURRENCY,
+  FolderCriteriaCache,
+  aggregateFolderChildren,
+  buildEntrySideInfo,
+  combineVerdict,
+  compareContentFromProviders,
+  defaultFolderCriteriaCache,
+  evaluateQuickTest,
+  folderStatusFrom,
+  hashFolderCriteria,
+  makeErrorOutcome,
+  recordLeafStat,
+  resolveFolderCriteria,
+  shouldRunContentTest,
+  walkProviderSide,
+  type PairCompareOutcome,
+  type WalkedEntry,
+} from "./folder";
 import {
   copyBetweenProviders,
-  DEFAULT_CHUNK_BYTES,
   FsError,
   fsRegistry,
   isPathWritable,
   joinFsPath,
   parentFsPath,
-  readStreamBytes,
   readStreamText,
-  streamsEqual,
   type FileSystemProvider,
-  type FsDirEntry,
   type FsPath,
   type ProviderRegistry,
 } from "./fs";
-import {
-  FORMAT_SAMPLE_BYTES,
-  MTIME_SKEW_MS,
-  passesFolderFilters,
-  resolveFolderContentMode,
-} from "./folderScanCore";
+import { passesFolderFilters, resolveFolderContentMode } from "./folderScanCore";
 import { WritePermissionDeniedError } from "./permissions";
 import { assertSessionUnlocked } from "./sessions/lock";
 import type {
@@ -45,91 +53,6 @@ export const defaultFolderOptions: FolderCompareOptions = {
   respect_case: false,
   respect_gitignore: true,
 };
-
-/** Read size for streaming content comparison — bounds memory per file pair. */
-const COMPARE_CHUNK_BYTES = DEFAULT_CHUNK_BYTES;
-/** File pairs compared concurrently. */
-const COMPARE_CONCURRENCY = 8;
-
-interface ScannedFile {
-  relPath: string;
-  path: FsPath;
-  size: number;
-  mtimeMs: number;
-}
-
-interface WalkedTree {
-  provider: FileSystemProvider;
-  rootPath: FsPath;
-  files: Map<string, ScannedFile>;
-  dirs: Set<string>;
-  gitIgnores: Array<{ baseDir: string; path: FsPath }>;
-}
-
-/**
- * Recursively walk a directory through its `FileSystemProvider` using only
- * `stat`/`list`, collecting files, empty directories, and `.gitignore` paths.
- */
-async function walkProviderDir(
-  rootKey: FsPath,
-  options: FolderCompareOptions,
-  registry: ProviderRegistry,
-  signal?: AbortSignal
-): Promise<WalkedTree> {
-  const { provider, path: rootPath } = registry.resolve(rootKey);
-  const rootStat = await provider.stat(rootPath, { followSymlinks: true, signal });
-  if (rootStat.kind !== "dir") {
-    throw new Error(`"${rootStat.name}" is a file, not a folder`);
-  }
-
-  const files = new Map<string, ScannedFile>();
-  const dirs = new Set<string>();
-  const gitIgnores: Array<{ baseDir: string; path: FsPath }> = [];
-  const respectGitIgnore = options.respect_gitignore !== false;
-  const includeSubfolders = options.include_subfolders !== false;
-
-  const visit = async (dirPath: FsPath, relPrefix: string, isHiddenBranch: boolean): Promise<void> => {
-    const entries: FsDirEntry[] = await provider.list(dirPath, { signal });
-    for (const entry of entries) {
-      const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
-      const entryHidden = isHiddenBranch || entry.name.startsWith(".");
-
-      if (entry.kind === "dir") {
-        if (includeSubfolders) {
-          if (!entryHidden || options.include_hidden) {
-            // Track directory even when empty so empty folders are preserved.
-            if (!options.exclude_filter || passesFolderFilters(rel, { ...options, file_filter: "" })) {
-              dirs.add(rel);
-            }
-            await visit(entry.path, rel, entryHidden);
-          } else if (respectGitIgnore) {
-            // Hidden dirs excluded from comparison do not contribute .gitignore
-            // rules unless needed; skip descending to match previous behavior.
-          }
-        }
-        continue;
-      }
-
-      if (entry.kind === "file") {
-        if (respectGitIgnore && entry.name === ".gitignore") {
-          gitIgnores.push({ baseDir: relPrefix, path: entry.path });
-        }
-        if (!passesFolderFilters(rel, options)) continue;
-        let size = entry.size;
-        let mtimeMs = entry.mtimeMs;
-        if (size === undefined || mtimeMs === undefined) {
-          const st = await provider.stat(entry.path, { signal });
-          size = st.size;
-          mtimeMs = st.mtimeMs;
-        }
-        files.set(rel, { relPath: rel, path: entry.path, size, mtimeMs });
-      }
-    }
-  };
-
-  await visit(rootPath, "", false);
-  return { provider, rootPath, files, dirs, gitIgnores };
-}
 
 async function buildMatchersFromProvider(
   provider: FileSystemProvider,
@@ -157,6 +80,7 @@ async function buildMatchersFromProvider(
 
 /** Run `fn` over `items` with at most `limit` in flight, preserving order. */
 async function mapConcurrent<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  if (items.length === 0) return [];
   const out = new Array<R>(items.length);
   let next = 0;
   const worker = async () => {
@@ -165,182 +89,190 @@ async function mapConcurrent<T, R>(items: T[], limit: number, fn: (item: T) => P
       out[i] = await fn(items[i]);
     }
   };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(Math.max(1, limit), items.length) }, worker));
   return out;
 }
 
 type FileStatus = FolderEntry["status"];
 
-interface FileCompareOutcome {
-  status: FileStatus;
-  conversionFallback?: string;
+function walkedToSideInfo(w: WalkedEntry) {
+  return buildEntrySideInfo({
+    size: w.size,
+    mtimeMs: w.mtimeMs,
+    kind: w.kind,
+    mode: w.mode,
+    uid: w.uid,
+    gid: w.gid,
+    attrs: w.attrs,
+    linkTarget: w.linkTarget,
+  });
 }
 
 async function compareFileStatus(
   relPath: string,
   leftProvider: FileSystemProvider,
   rightProvider: FileSystemProvider,
-  l: ScannedFile | undefined,
-  r: ScannedFile | undefined,
+  l: WalkedEntry | undefined,
+  r: WalkedEntry | undefined,
   opts: FolderCompareOptions,
+  rulesHash: string,
+  cache: FolderCriteriaCache | undefined,
+  bypassCache: boolean,
   signal?: AbortSignal
-): Promise<FileCompareOutcome> {
-  if (l && !r) return { status: "left_only" };
-  if (!l && r) return { status: "right_only" };
+): Promise<PairCompareOutcome> {
+  if (l?.error) return makeErrorOutcome(l.error.code, l.error.message);
+  if (r?.error) return makeErrorOutcome(r.error.code, r.error.message);
+
+  if (l && !r) {
+    return {
+      status: "left_only",
+      detail: {
+        method: "none",
+        quick: { result: "different", reasons: ["present on left side only"] },
+      },
+    };
+  }
+  if (!l && r) {
+    return {
+      status: "right_only",
+      detail: {
+        method: "none",
+        quick: { result: "different", reasons: ["present on right side only"] },
+      },
+    };
+  }
   if (!l || !r) throw new Error("unreachable");
 
-  const mode = resolveFolderContentMode(opts);
+  const criteria = resolveFolderCriteria(opts);
+  const leftInfo = walkedToSideInfo(l);
+  const rightInfo = walkedToSideInfo(r);
+  const quick = evaluateQuickTest(leftInfo, rightInfo, criteria);
 
-  if (mode === "rules") {
-    const sampleProvider = l.size > 0 ? leftProvider : rightProvider;
-    const samplePath = l.size > 0 ? l.path : r.path;
-    const sampleBytes = await readStreamBytes(
-      await sampleProvider.read(samplePath, { offset: 0, length: FORMAT_SAMPLE_BYTES, signal }),
-      { maxBytes: FORMAT_SAMPLE_BYTES, signal }
-    );
-    const format = resolveFormat({ path: relPath, sample: sampleBytes });
-    if (format.view === "hex" || format.view === "picture") {
-      if (l.size !== r.size) return { status: "different" };
-      const [ls, rs] = await Promise.all([
-        leftProvider.read(l.path, { signal }),
-        rightProvider.read(r.path, { signal }),
-      ]);
+  if (!shouldRunContentTest(quick, criteria)) {
+    const verdict = combineVerdict(quick, undefined, criteria);
+    return { status: verdict.status, detail: verdict.detail };
+  }
+
+  const verdictKey = cache
+    ? FolderCriteriaCache.verdictKey({
+        leftProviderId: leftProvider.id,
+        leftPath: l.path,
+        leftSize: l.size,
+        leftMtimeMs: l.mtimeMs,
+        rightProviderId: rightProvider.id,
+        rightPath: r.path,
+        rightSize: r.size,
+        rightMtimeMs: r.mtimeMs,
+        method: criteria.content,
+        rulesHash,
+      })
+    : null;
+
+  if (!bypassCache && cache && verdictKey) {
+    const cached = cache.getVerdict(verdictKey);
+    if (cached && cached.detail) {
       return {
-        status: (await streamsEqual(ls, rs, { chunkSize: COMPARE_CHUNK_BYTES, signal }))
-          ? "equal"
-          : "different",
+        status: cached.status,
+        detail: cached.detail,
+        ...(cached.leftCrc32 !== undefined ? { leftCrc32: cached.leftCrc32 } : {}),
+        ...(cached.rightCrc32 !== undefined ? { rightCrc32: cached.rightCrc32 } : {}),
+        ...(cached.leftVersion !== undefined ? { leftVersion: cached.leftVersion } : {}),
+        ...(cached.rightVersion !== undefined ? { rightVersion: cached.rightVersion } : {}),
+        ...(cached.conversionFallback ? { conversionFallback: cached.conversionFallback } : {}),
       };
     }
-    const effectiveRules = rulesFor(format, opts.rules ? { rules: opts.rules } : undefined);
-    const grammar = format.grammarId ? getGrammar(format.grammarId) : undefined;
-    const [la, ra] = await Promise.all([
-      leftProvider.read(l.path, { signal }).then((s) => readStreamBytes(s, { signal })),
-      rightProvider.read(r.path, { signal }).then((s) => readStreamBytes(s, { signal })),
-    ]);
-
-    if (format.conversion?.kind === "builtin" && format.conversion.id) {
-      try {
-        const [leftEx, rightEx] = await Promise.all([
-          extractDocumentBytes(la, l.path, {
-            extractorId: format.conversion.id,
-            size: l.size,
-            mtimeMs: l.mtimeMs,
-            signal,
-          }),
-          extractDocumentBytes(ra, r.path, {
-            extractorId: format.conversion.id,
-            size: r.size,
-            mtimeMs: r.mtimeMs,
-            signal,
-          }),
-        ]);
-        const eq = contentEqual(
-          { bytes: la, text: leftEx.text },
-          { bytes: ra, text: rightEx.text },
-          effectiveRules,
-          grammar
-        );
-        return { status: eq ? "equal" : "different" };
-      } catch (err) {
-        const reason = err instanceof Error ? err.message : String(err);
-        let binEq = la.byteLength === ra.byteLength;
-        if (binEq) {
-          for (let i = 0; i < la.byteLength; i++) {
-            if (la[i] !== ra[i]) {
-              binEq = false;
-              break;
-            }
-          }
-        }
-        return {
-          status: binEq ? "equal" : "different",
-          conversionFallback: `Text extraction failed (${reason}); fell back to binary comparison.`,
-        };
-      }
-    }
-
-    return {
-      status: contentEqual({ bytes: la }, { bytes: ra }, effectiveRules, grammar)
-        ? "equal"
-        : "different",
-    };
   }
 
-  if (l.size !== r.size) return { status: "different" };
+  const content = await compareContentFromProviders({
+    leftProvider,
+    rightProvider,
+    leftFsPath: l.path,
+    rightFsPath: r.path,
+    leftRelPath: l.relPath || relPath,
+    rightRelPath: r.relPath || relPath,
+    leftInfo,
+    rightInfo,
+    criteria,
+    rulesOverride: opts.rules,
+    cache,
+    bypassCache,
+    signal,
+  });
 
-  if (mode === "binary") {
-    const [ls, rs] = await Promise.all([
-      leftProvider.read(l.path, { signal }),
-      rightProvider.read(r.path, { signal }),
-    ]);
-    return {
-      status: (await streamsEqual(ls, rs, { chunkSize: COMPARE_CHUNK_BYTES, signal }))
-        ? "equal"
-        : "different",
-    };
+  const verdict = combineVerdict(quick, content, criteria);
+  const outcome: PairCompareOutcome = {
+    status: verdict.status,
+    detail: verdict.detail,
+    ...(content.leftCrc32 !== undefined ? { leftCrc32: content.leftCrc32 } : {}),
+    ...(content.rightCrc32 !== undefined ? { rightCrc32: content.rightCrc32 } : {}),
+    ...(content.leftVersion !== undefined ? { leftVersion: content.leftVersion } : {}),
+    ...(content.rightVersion !== undefined ? { rightVersion: content.rightVersion } : {}),
+    ...(content.conversionFallback ? { conversionFallback: content.conversionFallback } : {}),
+  };
+
+  if (cache && verdictKey && outcome.status !== "error") {
+    cache.setVerdict(verdictKey, outcome);
   }
-
-  const lm = l.mtimeMs ?? 0;
-  const rm = r.mtimeMs ?? 0;
-  if (Math.abs(lm - rm) < MTIME_SKEW_MS) return { status: "equal" };
-  return { status: lm > rm ? "left_newer" : "right_newer" };
-}
-
-interface Agg {
-  hasLeft: boolean;
-  hasRight: boolean;
-  allEqual: boolean;
-}
-
-function aggregate(children: FolderEntry[]): Agg {
-  let hasLeft = false;
-  let hasRight = false;
-  let allEqual = true;
-  for (const c of children) {
-    if (c.status !== "right_only" && c.status !== "folder_right_only") hasLeft = true;
-    if (c.status !== "left_only" && c.status !== "folder_left_only") hasRight = true;
-    if (c.status !== "equal" && c.status !== "folder_equal") allEqual = false;
-  }
-  return { hasLeft, hasRight, allEqual };
-}
-
-function folderStatusFrom(agg: Agg, onLeft: boolean, onRight: boolean, hasChildren: boolean): FileStatus {
-  if (!hasChildren) {
-    if (onLeft && onRight) return "folder_equal";
-    if (onLeft) return "folder_left_only";
-    if (onRight) return "folder_right_only";
-    return "folder_equal";
-  }
-  if (agg.allEqual && onLeft === onRight) return "folder_equal";
-  if (!agg.hasLeft && !onLeft) return "folder_right_only";
-  if (!agg.hasRight && !onRight) return "folder_left_only";
-  if (agg.allEqual) return "folder_equal";
-  return "folder_different";
+  return outcome;
 }
 
 export async function compareFolders(
   leftKey: FsPath,
   rightKey: FsPath,
   options: FolderCompareOptions = defaultFolderOptions,
-  ctx?: { registry?: ProviderRegistry; signal?: AbortSignal }
+  ctx?: {
+    registry?: ProviderRegistry;
+    signal?: AbortSignal;
+    cache?: FolderCriteriaCache;
+    bypassCache?: boolean;
+  }
 ): Promise<FolderCompareResult> {
   const registry = ctx?.registry ?? fsRegistry;
   const signal = ctx?.signal;
+  const cache = ctx?.cache ?? defaultFolderCriteriaCache;
+  const bypassCache = ctx?.bypassCache ?? false;
+  const criteria = resolveFolderCriteria(options);
+  const mergedRules = mergeRules(DEFAULT_RULES, options.rules);
+  const rulesHash = hashFolderCriteria(criteria, mergedRules);
+
+  const leftResolved = registry.resolve(leftKey);
+  const rightResolved = registry.resolve(rightKey);
 
   const [leftTree, rightTree] = await Promise.all([
-    walkProviderDir(leftKey, options, registry, signal),
-    walkProviderDir(rightKey, options, registry, signal),
+    walkProviderSide({
+      provider: leftResolved.provider,
+      rootPath: leftResolved.path,
+      options,
+      criteria,
+      passesFilter: passesFolderFilters,
+      signal,
+    }),
+    walkProviderSide({
+      provider: rightResolved.provider,
+      rootPath: rightResolved.path,
+      options,
+      criteria,
+      passesFilter: passesFolderFilters,
+      signal,
+    }),
   ]);
 
-  const norm = (p: string) => (options.respect_case ? p : p.toLowerCase());
+  const caseSensitive = criteria.quick.caseSensitiveNames;
+  const norm = (p: string) => (caseSensitive ? p : p.toLowerCase());
 
-  const leftByNorm = new Map<string, ScannedFile>();
-  for (const [k, f] of leftTree.files) leftByNorm.set(norm(k), f);
-  const rightByNorm = new Map<string, ScannedFile>();
-  for (const [k, f] of rightTree.files) rightByNorm.set(norm(k), f);
+  const leftByNorm = new Map<string, WalkedEntry>();
+  const rightByNorm = new Map<string, WalkedEntry>();
   const displayByNorm = new Map<string, string>();
-  for (const k of leftTree.files.keys()) displayByNorm.set(norm(k), k);
-  for (const k of rightTree.files.keys()) if (!displayByNorm.has(norm(k))) displayByNorm.set(norm(k), k);
+  for (const f of leftTree.files) {
+    const k = norm(f.relPath);
+    leftByNorm.set(k, f);
+    displayByNorm.set(k, f.relPath);
+  }
+  for (const f of rightTree.files) {
+    const k = norm(f.relPath);
+    rightByNorm.set(k, f);
+    if (!displayByNorm.has(k)) displayByNorm.set(k, f.relPath);
+  }
 
   const leftDirNorms = new Set<string>();
   const rightDirNorms = new Set<string>();
@@ -408,10 +340,12 @@ export async function compareFolders(
     folders_compared: 0,
   };
 
-  const pairs: Array<[string, ScannedFile | undefined, ScannedFile | undefined]> = [];
+  const pairs: Array<[string, WalkedEntry | undefined, WalkedEntry | undefined]> = [];
   for (const [key, l] of leftByNorm) pairs.push([key, l, rightByNorm.get(key)]);
   for (const [key, r] of rightByNorm) if (!leftByNorm.has(key)) pairs.push([key, undefined, r]);
-  const statuses = await mapConcurrent(pairs, COMPARE_CONCURRENCY, ([key, l, r]) =>
+
+  const concurrency = criteria.concurrency ?? DEFAULT_COMPARE_CONCURRENCY;
+  const outcomes = await mapConcurrent(pairs, concurrency, ([key, l, r]) =>
     compareFileStatus(
       displayByNorm.get(key) ?? key,
       leftTree.provider,
@@ -419,34 +353,24 @@ export async function compareFolders(
       l,
       r,
       options,
+      rulesHash,
+      cache,
+      bypassCache,
       signal
     )
   );
-  pairs.forEach(([key, l, r], i) => recordFile(key, l, r, statuses[i]));
+  pairs.forEach(([key, l, r], i) => recordFile(key, l, r, outcomes[i]));
 
   function recordFile(
     key: string,
-    l: ScannedFile | undefined,
-    r: ScannedFile | undefined,
-    outcome: FileCompareOutcome
+    l: WalkedEntry | undefined,
+    r: WalkedEntry | undefined,
+    outcome: PairCompareOutcome
   ) {
-    const { status, conversionFallback } = outcome;
-    switch (status) {
-      case "equal":
-        stats.equal++;
-        break;
-      case "different":
-      case "left_newer":
-      case "right_newer":
-        stats.different++;
-        break;
-      case "left_only":
-        stats.left_only++;
-        break;
-      case "right_only":
-        stats.right_only++;
-        break;
-    }
+    const { status, detail, leftCrc32, rightCrc32, leftVersion, rightVersion, conversionFallback } =
+      outcome;
+    recordLeafStat(stats, status);
+
     const displayPath = displayByNorm.get(key)!;
     const parts = displayPath.split("/");
     for (let i = 1; i < parts.length; i++) {
@@ -455,6 +379,36 @@ export async function compareFolders(
       if (r) anc.onRight = true;
     }
     const node = ensureNode(displayPath);
+
+    const leftSide = l
+      ? buildEntrySideInfo({
+          size: l.size,
+          mtimeMs: l.mtimeMs,
+          kind: l.kind,
+          mode: l.mode,
+          uid: l.uid,
+          gid: l.gid,
+          attrs: l.attrs,
+          linkTarget: l.linkTarget,
+          crc32: leftCrc32,
+          version: leftVersion,
+        })
+      : undefined;
+    const rightSide = r
+      ? buildEntrySideInfo({
+          size: r.size,
+          mtimeMs: r.mtimeMs,
+          kind: r.kind,
+          mode: r.mode,
+          uid: r.uid,
+          gid: r.gid,
+          attrs: r.attrs,
+          linkTarget: r.linkTarget,
+          crc32: rightCrc32,
+          version: rightVersion,
+        })
+      : undefined;
+
     node.entry = {
       name: parts[parts.length - 1],
       relative_path: displayPath,
@@ -464,6 +418,9 @@ export async function compareFolders(
       right_size: r ? r.size : null,
       left_modified: l ? (l.mtimeMs ?? null) : null,
       right_modified: r ? (r.mtimeMs ?? null) : null,
+      ...(leftSide ? { left: leftSide } : {}),
+      ...(rightSide ? { right: rightSide } : {}),
+      ...(detail ? { detail } : {}),
       children: [],
       is_ignored: isPathIgnored(displayPath, false),
       ...(conversionFallback ? { conversion_fallback: conversionFallback } : {}),
@@ -484,7 +441,7 @@ export async function compareFolders(
           relative_path: fullPath,
           is_directory: true,
           status: folderStatusFrom(
-            aggregate(children),
+            aggregateFolderChildren(children),
             Boolean(child.onLeft),
             Boolean(child.onRight),
             children.length > 0
@@ -658,7 +615,9 @@ export type SyncDirection = "left-to-right" | "right-to-left" | "mirror";
 type SyncAction = "copyLR" | "copyRL" | "deleteR" | "skip" | "conflict";
 
 function syncActionFor(status: FileStatus, direction: SyncDirection): SyncAction {
-  if (status === "equal") return "skip";
+  if (status === "equal" || status === "error" || status === "unknown" || status === "link") {
+    return "skip";
+  }
   switch (direction) {
     case "left-to-right":
       if (status === "right_only" || status === "right_newer") return "conflict";

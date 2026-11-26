@@ -9,6 +9,7 @@ import {
   SPLIT_RATIO_MIN,
 } from "@/lib/layout";
 import { useLayoutStore, useViewLayout } from "@/stores/layoutStore";
+import { FolderCriteriaModal } from "@/components/folder/FolderCriteriaModal";
 import { RestoreBanner } from "@/components/RestoreBanner";
 import { StatusIcon } from "@/components/StatusIcon";
 import {
@@ -34,6 +35,7 @@ import {
   DEFAULT_ARCHIVE_OPEN_SETTINGS,
   extractArchiveEntries,
   formatFsError,
+  fsRegistry,
   getSupportedArchiveFormat,
   isArchiveConflictError,
   isArchivePath,
@@ -43,6 +45,14 @@ import {
   type FsPath,
   type SupportedArchiveFormat,
 } from "@/lib/fs";
+import {
+  FolderWatchTracker,
+  defaultFolderCriteriaCache,
+  formatCrc32,
+  resolveFolderCriteria,
+  sanitizeFolderCriteria,
+  type FolderCriteria,
+} from "@/lib/folder";
 import { useAppStore } from "@/stores/appStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { assertSessionUnlocked } from "@/lib/sessions";
@@ -89,6 +99,9 @@ import {
   Lock,
   Download,
   Archive,
+  SlidersHorizontal,
+  Link2,
+  Info,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -155,8 +168,10 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortAsc, setSortAsc] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
+  const [showCriteriaModal, setShowCriteriaModal] = useState(false);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
+  const watchTrackerRef = useRef<FolderWatchTracker | null>(null);
 
   // Independent scroll containers for the two panes + center gutter, kept
   // in vertical sync so rows stay aligned across all three columns.
@@ -209,6 +224,27 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   const expanded = useAppStore((s) => s.folderExpanded);
   const setExpanded = useAppStore((s) => s.setFolderExpanded);
   const options = useAppStore((s) => s.folderOptions);
+  const sessionCriteria = useMemo(
+    () => sanitizeFolderCriteria(session.options?.criteria),
+    [session.options?.criteria]
+  );
+  const effectiveOptions = useMemo<FolderCompareOptions>(
+    () =>
+      sessionCriteria
+        ? {
+            ...options,
+            criteria: sessionCriteria,
+            compare_contents: sessionCriteria.content !== "none",
+            content: sessionCriteria.content,
+            respect_case: sessionCriteria.quick.caseSensitiveNames,
+          }
+        : options,
+    [options, sessionCriteria]
+  );
+  const effectiveCriteria = useMemo(
+    () => resolveFolderCriteria(effectiveOptions),
+    [effectiveOptions]
+  );
   const displayFilter = useAppStore((s) => s.folderDisplayFilter);
   const setDisplayFilter = useAppStore((s) => s.setFolderDisplayFilter);
   const excludedPaths = useAppStore((s) => s.folderExcluded);
@@ -220,10 +256,49 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
 
   const updateOptions = useCallback(
     (fn: (o: FolderCompareOptions) => FolderCompareOptions) => {
-      useAppStore.getState().setFolderOptions(fn(useAppStore.getState().folderOptions));
+      const next = fn(useAppStore.getState().folderOptions);
+      useAppStore.getState().setFolderOptions(next);
     },
     []
   );
+
+  const applyCriteria = useCallback(
+    (nextCriteria: FolderCriteria) => {
+      onUpdateSession({
+        options: {
+          ...(session.options ?? {}),
+          criteria: nextCriteria,
+        },
+      });
+      updateOptions((o) => ({
+        ...o,
+        criteria: nextCriteria,
+        compare_contents: nextCriteria.content !== "none",
+        content: nextCriteria.content,
+        respect_case: nextCriteria.quick.caseSensitiveNames,
+      }));
+    },
+    [onUpdateSession, session.options, updateOptions]
+  );
+
+  // Attach provider watch listeners when available so Refresh invalidates only changed entries.
+  useEffect(() => {
+    const tracker = new FolderWatchTracker();
+    watchTrackerRef.current = tracker;
+    for (const key of [leftPath, rightPath]) {
+      if (!key) continue;
+      try {
+        const resolved = fsRegistry.resolve(key);
+        tracker.attach(resolved.provider, resolved.path, defaultFolderCriteriaCache);
+      } catch {
+        // Provider unavailable or not watchable; full scan fallback.
+      }
+    }
+    return () => {
+      tracker.dispose();
+      if (watchTrackerRef.current === tracker) watchTrackerRef.current = null;
+    };
+  }, [leftPath, rightPath]);
 
   const writable = useMemo(() => !!(leftPath && rightPath && canWrite(leftPath, rightPath)), [leftPath, rightPath]);
 
@@ -232,8 +307,8 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       if (!leftPath || !rightPath) return;
       const key = resultCacheKey({
         formatId: "folder",
-        rules: mergeRules(DEFAULT_RULES, options.rules),
-        extra: [leftPath, rightPath, options],
+        rules: mergeRules(DEFAULT_RULES, effectiveOptions.rules),
+        extra: [leftPath, rightPath, effectiveOptions],
       });
       const cached = useAppStore.getState().folderCache;
       // Cache hit: same folders + same options → restore instantly (e.g. Back
@@ -250,12 +325,16 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       if (!cached || cached.key !== key) {
         setExpanded(new Set());
       }
+      const tracker = watchTrackerRef.current;
+      // When watching, dirty entries were already invalidated in defaultFolderCriteriaCache;
+      // only bypass cache completely when no watcher is active.
+      const bypassCache = force && (!tracker?.isWatching || tracker.consumeDirtyPaths().length === 0);
       const handle = startFolderScanJob({
         leftKey: leftPath,
         rightKey: rightPath,
-        options,
+        options: effectiveOptions,
         sessionKey: `folder:${sessionKey}`,
-        bypassCache: force,
+        bypassCache,
       });
       try {
         const r = await job.track(handle, resultRef.current !== null);
@@ -271,7 +350,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         }
       }
     },
-    [leftPath, rightPath, options, setExpanded, sessionKey, job.track, job.clearStale]
+    [leftPath, rightPath, effectiveOptions, setExpanded, sessionKey, job.track, job.clearStale]
   );
 
   useEffect(() => {
@@ -428,6 +507,36 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       );
     },
     [leftPath, rightPath, onOpen, onUpdateSession]
+  );
+
+  const handleCompareLinkTargets = useCallback(
+    async (entry: FolderEntry) => {
+      setContextMenu(null);
+      const leftTarget = entry.left?.linkTarget;
+      const rightTarget = entry.right?.linkTarget;
+      if (!leftTarget && !rightTarget) {
+        setError("Symlink target is unavailable or outside the authorized root.");
+        return;
+      }
+      const inputs: Partial<Record<InputSlot, SessionInput>> = {};
+      if (leftTarget) inputs.left = makeSessionInput("left", leftTarget, entry.name, "file");
+      if (rightTarget) inputs.right = makeSessionInput("right", rightTarget, entry.name, "file");
+      try {
+        const primary = leftTarget ?? rightTarget!;
+        const sample = await readEntrySample(primary);
+        const format = resolveFormat({ path: entry.name, sample });
+        onOpen(
+          createSession(inputs, {
+            formatId: format.id,
+            sample,
+            title: `${entry.name} (targets)`,
+          })
+        );
+      } catch (e) {
+        setError(formatFsError(e));
+      }
+    },
+    [onOpen]
   );
 
   const toggleExpand = (path: string) => {
@@ -776,6 +885,20 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   }, [result, selected]);
 
   const stats = result?.stats;
+  const unsupportedMetadataFields = useMemo(() => {
+    if (!result) return [];
+    const fields = new Set<string>();
+    const walk = (entries: FolderEntry[]) => {
+      for (const e of entries) {
+        if (e.detail?.metadata?.result === "unsupported") {
+          for (const f of e.detail.metadata.fields) fields.add(f);
+        }
+        if (e.children.length > 0) walk(e.children);
+      }
+    };
+    walk(result.entries);
+    return [...fields];
+  }, [result]);
   // Copying a whole directory isn't supported by copyToSide (it looks up a
   // single file), so directories are excluded here — row buttons already
   // hide copy actions for them. Without this the toolbar buttons were
@@ -876,21 +999,36 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         <>
           <ToolButton
             title="Compare file contents byte-by-byte (off: size + modified time)"
-            active={options.compare_contents}
-            onClick={() =>
-              updateOptions((o) => ({
-                ...o,
-                compare_contents: !o.compare_contents,
-                content: !o.compare_contents ? (o.content === "rules" ? "rules" : "binary") : "none",
-              }))
-            }
+            active={effectiveCriteria.content !== "none"}
+            onClick={() => {
+              const turningOn = effectiveCriteria.content === "none";
+              const nextContent = turningOn
+                ? effectiveCriteria.content === "rules"
+                  ? "rules"
+                  : "binary"
+                : "none";
+              if (sessionCriteria) {
+                applyCriteria({
+                  ...effectiveCriteria,
+                  content: nextContent,
+                  contentWhen: turningOn ? "always" : "if-quick-same",
+                  overrideQuick: turningOn,
+                });
+              } else {
+                updateOptions((o) => ({
+                  ...o,
+                  compare_contents: turningOn,
+                  content: nextContent,
+                }));
+              }
+            }}
           >
             <Hash size={16} /> Contents
           </ToolButton>
           {(() => {
-            const contentMode = resolveFolderContentMode(options);
+            const contentMode = resolveFolderContentMode(effectiveOptions);
             const isRulesMode = contentMode === "rules";
-            const effRules = mergeRules(DEFAULT_RULES, options.rules);
+            const effRules = mergeRules(DEFAULT_RULES, effectiveOptions.rules);
             const commentsIgnored = resolveImportanceRules(effRules).comments === "ignore";
             return (
               <>
@@ -900,16 +1038,28 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                   aria-label="Rules-based content comparison"
                   aria-pressed={isRulesMode}
                   data-testid="folder-rules-mode-toggle"
-                  onClick={() =>
-                    updateOptions((o) => {
-                      const nextRules = resolveFolderContentMode(o) !== "rules";
-                      return {
+                  onClick={() => {
+                    const nextRules = !isRulesMode;
+                    const nextContent = nextRules
+                      ? "rules"
+                      : effectiveOptions.compare_contents
+                        ? "binary"
+                        : "none";
+                    if (sessionCriteria) {
+                      applyCriteria({
+                        ...effectiveCriteria,
+                        content: nextContent,
+                        contentWhen: nextRules ? "always" : effectiveCriteria.contentWhen,
+                        overrideQuick: nextRules ? true : effectiveCriteria.overrideQuick,
+                      });
+                    } else {
+                      updateOptions((o) => ({
                         ...o,
                         compare_contents: nextRules ? true : o.compare_contents,
-                        content: nextRules ? "rules" : o.compare_contents ? "binary" : "none",
-                      };
-                    })
-                  }
+                        content: nextContent,
+                      }));
+                    }
+                  }}
                   className={clsx(
                     "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
                     isRulesMode
@@ -957,6 +1107,21 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
               </>
             );
           })()}
+          <button
+            type="button"
+            title="Configure folder comparison criteria (CRC-32, binary, rules, version, timestamps, attributes, symlinks)"
+            aria-label="Comparison criteria"
+            data-testid="folder-criteria-button"
+            onClick={() => setShowCriteriaModal(true)}
+            className={clsx(
+              "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
+              sessionCriteria
+                ? "bg-bc-blue/10 text-bc-blue ring-1 ring-bc-blue/20"
+                : "text-bc-text-muted hover:text-bc-text"
+            )}
+          >
+            <SlidersHorizontal size={14} /> Criteria
+          </button>
           <ToolButton
             title={options.include_hidden ? "Hide hidden files" : "Show hidden files"}
             active={options.include_hidden}
@@ -1077,8 +1242,26 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
               <span className="text-bc-left">Left only: {stats.left_only}</span>
               <span className="text-bc-right">Right only: {stats.right_only}</span>
               <span>Folders: {stats.folders_compared}</span>
+              {(stats.errors ?? 0) > 0 && <span className="text-red-500">Errors: {stats.errors}</span>}
+              {(stats.unknown ?? 0) > 0 && <span className="text-bc-text-muted">Unknown: {stats.unknown}</span>}
+              {(stats.links ?? 0) > 0 && <span className="text-bc-blue">Links: {stats.links}</span>}
               {excludedPaths.size > 0 && <span className="text-bc-text-muted">Excluded: {excludedPaths.size}</span>}
             </>
+          )}
+          {selectedEntry?.detail && (
+            <span
+              data-testid="folder-selected-detail"
+              className="text-xs text-bc-text-muted"
+              title={selectedEntry.detail.quick.reasons.join("; ") || undefined}
+            >
+              Method: {selectedEntry.detail.method}
+              {selectedEntry.detail.method === "crc32"
+                ? ` (L: ${formatCrc32(selectedEntry.left?.crc32)} / R: ${formatCrc32(selectedEntry.right?.crc32)})`
+                : ""}
+              {selectedEntry.detail.overridden ? " [overridden]" : ""}
+              {selectedEntry.detail.verdictSummary ? ` — ${selectedEntry.detail.verdictSummary}` : ""}
+              {selectedEntry.detail.error ? ` — ${selectedEntry.detail.error.code}: ${selectedEntry.detail.error.message}` : ""}
+            </span>
           )}
           {!writable && result && (
             <span className="italic">read-only — pick folders via Browse in a Chromium browser to enable copying</span>
@@ -1119,6 +1302,19 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       )}
       <div className="flex h-full flex-col">
         <RestoreBanner names={unrestorable} />
+        {unsupportedMetadataFields.length > 0 && (
+          <div
+            role="status"
+            data-testid="folder-metadata-unsupported-banner"
+            className="flex items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-800 dark:text-amber-200"
+          >
+            <Info size={14} className="shrink-0" />
+            <span>
+              Requested metadata ({unsupportedMetadataFields.join(", ")}) is not supported by this
+              provider and was skipped without marking differences.
+            </span>
+          </div>
+        )}
         <div className="flex-1 overflow-hidden">
       {error && !result ? (
         <div className="flex items-center justify-center h-full text-bc-diff p-4 text-center">{error}</div>
@@ -1300,6 +1496,15 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                 </>
               );
             })()
+          )}
+          {(contextMenu.entry.left?.kind === "symlink" || contextMenu.entry.right?.kind === "symlink") && (
+            <button
+              role="menuitem"
+              className="w-full text-left px-3 py-1.5 hover:bg-bc-bg flex items-center gap-2 text-bc-text"
+              onClick={() => void handleCompareLinkTargets(contextMenu.entry)}
+            >
+              <Link2 size={14} /> Compare targets
+            </button>
           )}
           {writable && (
             <button
@@ -1516,6 +1721,13 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           </div>
         </div>
       )}
+      {showCriteriaModal && (
+        <FolderCriteriaModal
+          criteria={effectiveCriteria}
+          onApply={applyCriteria}
+          onClose={() => setShowCriteriaModal(false)}
+        />
+      )}
       {confirmDelete && (
         <div className="absolute inset-0 bg-black/40 flex items-center justify-center z-30">
           <div className="bg-bc-panel border border-bc-border rounded-lg p-4 max-w-md shadow-xl">
@@ -1643,8 +1855,11 @@ function FolderSideRow({ side, entry, depth, expanded, onToggle, selected, hover
           <span className="w-[18px] shrink-0" />
         )}
         {present && (
-          <span className={clsx("truncate", entry.is_directory && "font-medium", ignored && "italic text-bc-text-muted")}>
-            {entry.name}
+          <span className={clsx("truncate inline-flex items-center gap-1", entry.is_directory && "font-medium", ignored && "italic text-bc-text-muted")}>
+            {(side === "left" ? entry.left?.kind : entry.right?.kind) === "symlink" && (
+              <Link2 size={12} className="shrink-0 text-bc-blue" aria-label="Symbolic link" />
+            )}
+            <span className="truncate">{entry.name}</span>
           </span>
         )}
         {present && ignored && (
@@ -1696,6 +1911,16 @@ interface FolderGutterCellProps {
 }
 
 function FolderGutterCell({ entry, selected, hovered, onToggle, onSelect, onOpen, onContextMenu }: FolderGutterCellProps) {
+  const detailTooltip = entry.detail
+    ? [
+        `Method: ${entry.detail.method}`,
+        entry.detail.verdictSummary,
+        entry.detail.error ? `${entry.detail.error.code}: ${entry.detail.error.message}` : undefined,
+        entry.detail.quick.reasons.length > 0 ? entry.detail.quick.reasons.join("; ") : undefined,
+      ]
+        .filter(Boolean)
+        .join(" | ")
+    : undefined;
   return (
     <div
       className={clsx(
@@ -1707,7 +1932,7 @@ function FolderGutterCell({ entry, selected, hovered, onToggle, onSelect, onOpen
       onDoubleClick={() => (entry.is_directory ? onToggle() : onOpen())}
       onContextMenu={onContextMenu}
     >
-      <StatusIcon status={entry.status} size={14} />
+      <StatusIcon status={entry.status} size={14} title={detailTooltip} />
     </div>
   );
 }

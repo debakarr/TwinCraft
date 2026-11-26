@@ -16,6 +16,7 @@ import type {
 import type { HexDiffOptions, HexDiffResult } from "@/lib/hex/types";
 import type { PictureDiffPayload, PictureDiffResult } from "@/lib/picture/types";
 import type { ExtractedBlock } from "@/lib/convert/types";
+import type { ComparisonDetail, EntrySideInfo, VersionInfo } from "@/lib/folder/criteria";
 
 /**
  * Memory warning threshold for single-file transfer to workers.
@@ -97,6 +98,15 @@ export interface FolderFileInput {
   relPath: string;
   size: number;
   lastModified: number;
+  kind?: EntrySideInfo["kind"];
+  mode?: number;
+  uid?: number;
+  gid?: number;
+  attrs?: number;
+  linkTarget?: string;
+  crc32?: number;
+  version?: VersionInfo | null;
+  error?: { code: string; message: string };
   /** Optional raw file bytes (transferable). Omitted when metadata or precomputed status suffices. */
   buffer?: ArrayBuffer;
 }
@@ -104,6 +114,16 @@ export interface FolderFileInput {
 export interface FolderGitIgnoreInput {
   baseDir: string;
   content: string;
+}
+
+export interface PrecomputedFolderDetail {
+  status: EntryStatus;
+  detail?: ComparisonDetail;
+  leftCrc32?: number;
+  rightCrc32?: number;
+  leftVersion?: VersionInfo | null;
+  rightVersion?: VersionInfo | null;
+  conversionFallback?: string;
 }
 
 export interface FolderScanPayload {
@@ -119,6 +139,8 @@ export interface FolderScanPayload {
    * of multi-megabyte files).
    */
   precomputedStatuses?: Record<string, EntryStatus>;
+  /** Full pre-computed comparison detail keyed by normalized path. */
+  precomputedDetails?: Record<string, PrecomputedFolderDetail>;
   options: FolderCompareOptions;
 }
 
@@ -185,6 +207,10 @@ export interface JobProgress {
   done: number;
   total: number;
   phase: string;
+  /** Cumulative bytes streamed during scan/comparison (optional). */
+  bytesRead?: number;
+  /** Current entry path being processed (optional). */
+  currentPath?: string;
 }
 
 export type JobEvent =

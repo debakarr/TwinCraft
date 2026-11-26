@@ -558,6 +558,8 @@ export function createDesktopFsHandler(options = {}) {
               size: formatted.kind === "file" ? formatted.size : undefined,
               mtimeMs: formatted.mtimeMs,
               mode: formatted.mode,
+              uid: formatted.uid,
+              gid: formatted.gid,
               ...(formatted.linkTarget ? { linkTarget: formatted.linkTarget } : {}),
             });
           }
