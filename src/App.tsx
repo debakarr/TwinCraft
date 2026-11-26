@@ -1,6 +1,8 @@
 import { CommandRuntime } from "@/components/commands";
+import { CompareDialog, useLauncherEntryPoints } from "@/components/compare";
 import { DirtyCloseDialog } from "@/components/DirtyCloseDialog";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { FileInfoDialog } from "@/components/info";
 import { useLayoutEntryPoints } from "@/components/layout";
 import { SessionManagerModal } from "@/components/SessionManagerModal";
 import { SessionRouter } from "@/components/SessionRouter";
@@ -21,6 +23,7 @@ export default function App() {
 
   useSettingsEntryPoints();
   useLayoutEntryPoints();
+  useLauncherEntryPoints();
 
   return (
     <ThemeProvider>
@@ -45,6 +48,8 @@ export default function App() {
           <WorkspaceManagerModal />
           <SettingsDialog />
           <CommandRuntime />
+          <CompareDialog />
+          <FileInfoDialog />
         </div>
       </ErrorBoundary>
     </ThemeProvider>

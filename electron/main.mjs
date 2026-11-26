@@ -54,7 +54,7 @@ function sampleClipboardHistory() {
   }
 }
 
-/** @param {"find" | "goto" | "compare-clipboard" | "open-settings" | "toggle-focus-mode" | "reset-layout"} action */
+/** @param {"find" | "goto" | "compare-clipboard" | "open-settings" | "toggle-focus-mode" | "reset-layout" | "new-comparison" | "compare-with" | "file-info"} action */
 function sendMenuAction(action) {
   const target = BrowserWindow.getFocusedWindow() ?? mainWindow;
   if (target && !target.isDestroyed()) {
@@ -276,6 +276,21 @@ function buildMenu() {
     {
       label: "File",
       submenu: [
+        {
+          label: "New Comparison…",
+          accelerator: "CmdOrCtrl+N",
+          click: () => sendMenuAction("new-comparison"),
+        },
+        {
+          label: "Compare With…",
+          click: () => sendMenuAction("compare-with"),
+        },
+        {
+          label: "File Info…",
+          accelerator: "CmdOrCtrl+I",
+          click: () => sendMenuAction("file-info"),
+        },
+        { type: "separator" },
         {
           label: "Compare with Clipboard",
           click: () => {

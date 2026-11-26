@@ -1,0 +1,1 @@
+export { FileInfoDialog } from "./FileInfoDialog";
