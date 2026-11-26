@@ -110,6 +110,7 @@ import {
   ChevronDown,
   ArrowRight,
   ArrowLeft,
+  ArrowLeftRight,
   Eye,
   EyeOff,
   RefreshCw,
