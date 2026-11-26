@@ -320,7 +320,7 @@ describe("JobManager revision coalescing, cancellation, and crash recovery", () 
   it("rejects unimplemented job kinds cleanly with UnsupportedJobError", async () => {
     const manager = new JobManager({ forceInline: true });
     const h = manager.runJobInline({
-      kind: "table-diff",
+      kind: "report",
       rulesVersion: RULES_VERSION,
       payload: {},
     });

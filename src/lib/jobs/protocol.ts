@@ -17,6 +17,12 @@ import type { HexDiffOptions, HexDiffResult } from "@/lib/hex/types";
 import type { PictureDiffPayload, PictureDiffResult } from "@/lib/picture/types";
 import type { ExtractedBlock } from "@/lib/convert/types";
 import type { ComparisonDetail, EntrySideInfo, VersionInfo } from "@/lib/folder/criteria";
+import type {
+  CsvParseOptions,
+  TableDiffResult,
+  TableDocument,
+  TableRules,
+} from "@/lib/table/types";
 
 /**
  * Memory warning threshold for single-file transfer to workers.
@@ -166,6 +172,29 @@ export interface HexDiffPayload {
   timeoutMs?: number;
 }
 
+export interface TableDiffPayload {
+  /** Optional raw file bytes (transferable to worker). */
+  leftBuffer?: ArrayBuffer;
+  rightBuffer?: ArrayBuffer;
+  /** Optional Blob/File references for streaming large CSV/TSV files inside the worker. */
+  leftBlob?: Blob;
+  rightBlob?: Blob;
+  /** Optional raw text inputs (small/in-memory strings). */
+  leftText?: string;
+  rightText?: string;
+  /** Optional pre-parsed documents (used for live re-diff after inline edits). */
+  leftDoc?: TableDocument;
+  rightDoc?: TableDocument;
+  leftPath?: string;
+  rightPath?: string;
+  parseOptions?: Partial<CsvParseOptions>;
+  rules?: Partial<TableRules>;
+  /** Selected sheet name for XLSX workbooks. */
+  leftSheet?: string;
+  rightSheet?: string;
+  timeoutMs?: number;
+}
+
 export interface PlaceholderPayload {
   [key: string]: unknown;
 }
@@ -178,7 +207,7 @@ export interface JobPayloadMap {
   "hex-diff": HexDiffPayload;
   "picture-diff": PictureDiffPayload;
   "extract-text": ExtractTextPayload;
-  "table-diff": PlaceholderPayload;
+  "table-diff": TableDiffPayload;
   report: PlaceholderPayload;
 }
 
@@ -190,7 +219,7 @@ export interface JobResultMap {
   "hex-diff": HexDiffResult;
   "picture-diff": PictureDiffResult;
   "extract-text": ExtractTextResult;
-  "table-diff": unknown;
+  "table-diff": TableDiffResult;
   report: unknown;
 }
 
@@ -373,6 +402,10 @@ export function collectTransferables(request: JobRequest): Transferable[] {
   } else if (request.kind === "extract-text") {
     const p = request.payload as ExtractTextPayload;
     add(p.buffer);
+  } else if (request.kind === "table-diff") {
+    const p = request.payload as TableDiffPayload;
+    add(p.leftBuffer);
+    add(p.rightBuffer);
   }
   return out;
 }

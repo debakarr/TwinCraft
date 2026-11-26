@@ -67,6 +67,12 @@ import type {
   MergeResult,
 } from "@/types";
 import type { HexDiffOptions, HexDiffResult } from "@/lib/hex/types";
+import type {
+  CsvParseOptions,
+  TableDiffResult,
+  TableDocument,
+  TableRules,
+} from "@/lib/table/types";
 import { ByteLruCache, buildRulesCacheKey, defaultJobCache } from "./cache";
 import { hashBytes, hashString } from "./hash";
 import {
@@ -1337,6 +1343,170 @@ export async function extractText(
   opts?: Omit<ExtractTextJobInput, "path">
 ): Promise<ExtractTextResult> {
   return startExtractTextJob({ ...opts, path }).promise;
+}
+
+export interface TableDiffJobInput {
+  leftKey?: FsPath;
+  rightKey?: FsPath;
+  leftText?: string;
+  rightText?: string;
+  leftDoc?: TableDocument;
+  rightDoc?: TableDocument;
+  leftPath?: string;
+  rightPath?: string;
+  parseOptions?: Partial<CsvParseOptions>;
+  rules?: Partial<TableRules>;
+  leftSheet?: string;
+  rightSheet?: string;
+  timeoutMs?: number;
+  sessionKey?: string;
+  bypassCache?: boolean;
+  manager?: JobManager;
+  cache?: ByteLruCache;
+  registry?: ProviderRegistry;
+  inline?: boolean;
+}
+
+/**
+ * Run a worker-backed table comparison (CSV, TSV, XLSX) over provider paths,
+ * raw strings, or pre-parsed edited `TableDocument`s.
+ */
+export function startTableDiffJob(input: TableDiffJobInput): JobHandle<TableDiffResult> {
+  const manager = input.manager ?? getJobManager();
+  const cache = input.cache ?? defaultJobCache;
+  const registry = input.registry ?? fsRegistry;
+  const listeners = new Set<(p: JobProgress) => void>();
+  const abortCtrl = new AbortController();
+  let cancelled = false;
+  let innerHandle: JobHandle<TableDiffResult> | null = null;
+  let jobId = `table_${Date.now()}`;
+
+  const emitProgress = (p: JobProgress) => {
+    if (cancelled) return;
+    for (const cb of listeners) cb(p);
+  };
+
+  const promise = (async (): Promise<TableDiffResult> => {
+    await Promise.resolve();
+    if (cancelled) throw new CancelledError(jobId);
+
+    const resolveSide = async (
+      key: FsPath | undefined,
+      hasDirect: boolean
+    ): Promise<{ blob?: Blob; name?: string; sig: string }> => {
+      if (hasDirect) return { sig: "inline" };
+      if (!key) return { sig: "empty" };
+      const r = await resolvePathToBlob(key, { signal: abortCtrl.signal }, registry);
+      return {
+        blob: r.blob,
+        name: r.name,
+        sig: `${key}:${r.size}:${r.mtimeMs}`,
+      };
+    };
+
+    emitProgress({ done: 0, total: 100, phase: "reading" });
+    let leftResolved: { blob?: Blob; name?: string; sig: string };
+    let rightResolved: { blob?: Blob; name?: string; sig: string };
+    try {
+      [leftResolved, rightResolved] = await Promise.all([
+        resolveSide(input.leftKey, input.leftDoc !== undefined || input.leftText !== undefined),
+        resolveSide(input.rightKey, input.rightDoc !== undefined || input.rightText !== undefined),
+      ]);
+    } catch (err) {
+      if (cancelled || (err instanceof FsError && err.code === "ECANCELED")) {
+        throw new CancelledError(jobId);
+      }
+      throw err;
+    }
+    if (cancelled) throw new CancelledError(jobId);
+
+    const canCache =
+      !input.bypassCache &&
+      input.leftDoc === undefined &&
+      input.rightDoc === undefined &&
+      input.leftText === undefined &&
+      input.rightText === undefined;
+
+    const cacheKey = canCache
+      ? buildRulesCacheKey({
+          kind: "table-diff",
+          rules: DEFAULT_RULES,
+          leftHash: leftResolved.sig,
+          rightHash: rightResolved.sig,
+          extra: [
+            input.parseOptions ?? null,
+            input.rules ?? null,
+            input.leftSheet ?? null,
+            input.rightSheet ?? null,
+          ],
+        })
+      : null;
+
+    if (cacheKey) {
+      const cached = cache.get<TableDiffResult>(cacheKey);
+      if (cached) return cached;
+    }
+
+    const handle = manager.runJob(
+      {
+        kind: "table-diff",
+        rulesVersion: RULES_VERSION,
+        payload: {
+          leftBlob: leftResolved.blob,
+          rightBlob: rightResolved.blob,
+          leftText: input.leftText,
+          rightText: input.rightText,
+          leftDoc: input.leftDoc,
+          rightDoc: input.rightDoc,
+          leftPath: input.leftPath ?? leftResolved.name ?? input.leftKey,
+          rightPath: input.rightPath ?? rightResolved.name ?? input.rightKey,
+          parseOptions: input.parseOptions,
+          rules: input.rules,
+          leftSheet: input.leftSheet,
+          rightSheet: input.rightSheet,
+          timeoutMs: input.timeoutMs,
+        },
+      },
+      {
+        sessionKey: input.sessionKey,
+        inline: input.inline,
+      }
+    );
+    jobId = handle.id;
+    innerHandle = handle;
+    const unsub = handle.onProgress(emitProgress);
+    if (cancelled) handle.cancel();
+
+    try {
+      const result = await handle.promise;
+      if (cacheKey && !result.degraded) {
+        cache.set(cacheKey, result, { kind: "table-diff" });
+      }
+      return result;
+    } finally {
+      unsub();
+      if (innerHandle === handle) innerHandle = null;
+    }
+  })();
+
+  return {
+    get id() {
+      return jobId;
+    },
+    promise,
+    cancel() {
+      cancelled = true;
+      abortCtrl.abort();
+      listeners.clear();
+      innerHandle?.cancel();
+    },
+    onProgress(cb) {
+      listeners.add(cb);
+      return () => {
+        listeners.delete(cb);
+      };
+    },
+  };
 }
 
 export { isCancelledError, makeResolvedHandle };

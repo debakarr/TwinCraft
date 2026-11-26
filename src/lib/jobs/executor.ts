@@ -22,6 +22,10 @@ import {
 } from "@/lib/hex";
 import { computePictureDiffAsync, type PixelBufferView } from "@/lib/picture/diff";
 import type { PictureDiffJobInputData, PictureDiffPayload } from "@/lib/picture/types";
+import { parseCsv, parseCsvBlob, parseCsvBytes } from "@/lib/table/csv";
+import { isXlsxPathOrBytes, parseXlsxWorkbook } from "@/lib/table/xlsx";
+import { diffTablesAsync } from "@/lib/table/compare";
+import type { TableDocument } from "@/lib/table/types";
 import {
   CancelledError,
   UnsupportedJobError,
@@ -34,6 +38,7 @@ import {
   type JobResultMap,
   type Merge3Payload,
   type SearchJobPayload,
+  type TableDiffPayload,
   type TextDiffPayload,
 } from "./protocol";
 
@@ -229,7 +234,150 @@ export async function executeJob<K extends JobKind>(
         if (timeoutTimer !== null) clearTimeout(timeoutTimer);
       }
     }
-    case "table-diff":
+    case "table-diff": {
+      const payload = request.payload as TableDiffPayload;
+      onProgress?.(0, 100, "parsing");
+
+      const emptyDoc = (): TableDocument => ({
+        columns: [],
+        rows: [],
+        delimiter: ",",
+        quote: '"',
+        escape: "double",
+        hasHeader: false,
+        encoding: "utf-8",
+        bom: false,
+        lineEnding: "\n",
+        finalNewline: true,
+        truncated: false,
+        diagnostics: [],
+        warnings: [],
+        sourceFormat: "csv",
+      });
+
+      const parseSide = async (
+        doc: TableDocument | undefined,
+        text: string | undefined,
+        buffer: ArrayBuffer | undefined,
+        blob: Blob | undefined,
+        path: string | undefined,
+        sheetName: string | undefined
+      ): Promise<{ doc: TableDocument; sheets?: string[]; activeSheet?: string }> => {
+        checkCancelled();
+        if (doc) {
+          return {
+            doc,
+            ...(doc.sheetName ? { sheets: [doc.sheetName], activeSheet: doc.sheetName } : {}),
+          };
+        }
+        if (text !== undefined) {
+          return {
+            doc: parseCsv(text, {
+              ...payload.parseOptions,
+              sourceFormat: path?.toLowerCase().endsWith(".tsv") ? "tsv" : "csv",
+            }),
+          };
+        }
+        if (buffer !== undefined) {
+          const bytes = new Uint8Array(buffer);
+          if (isXlsxPathOrBytes(path, bytes)) {
+            const ctrl = new AbortController();
+            const wb = await parseXlsxWorkbook(bytes, {
+              path,
+              hasHeader: payload.parseOptions?.hasHeader,
+              maxRows: payload.parseOptions?.maxRows,
+              maxColumns: payload.parseOptions?.maxColumns,
+              signal: ctrl.signal,
+            });
+            checkCancelled();
+            const selected =
+              (sheetName ? wb.sheets.find((s) => s.name === sheetName) : undefined) ?? wb.sheets[0];
+            const chosenDoc = selected?.table ?? emptyDoc();
+            if (wb.warnings.length > 0) {
+              for (const w of wb.warnings) {
+                if (!chosenDoc.warnings.includes(w)) chosenDoc.warnings.push(w);
+              }
+            }
+            return {
+              doc: chosenDoc,
+              sheets: wb.sheets.map((s) => s.name),
+              activeSheet: selected?.name ?? "",
+            };
+          }
+          return { doc: parseCsvBytes(bytes, { ...payload.parseOptions, path }) };
+        }
+        if (blob !== undefined) {
+          if (isXlsxPathOrBytes(path)) {
+            const bytes = new Uint8Array(await blob.arrayBuffer());
+            checkCancelled();
+            const wb = await parseXlsxWorkbook(bytes, {
+              path,
+              hasHeader: payload.parseOptions?.hasHeader,
+              maxRows: payload.parseOptions?.maxRows,
+              maxColumns: payload.parseOptions?.maxColumns,
+            });
+            checkCancelled();
+            const selected =
+              (sheetName ? wb.sheets.find((s) => s.name === sheetName) : undefined) ?? wb.sheets[0];
+            const chosenDoc = selected?.table ?? emptyDoc();
+            if (wb.warnings.length > 0) {
+              for (const w of wb.warnings) {
+                if (!chosenDoc.warnings.includes(w)) chosenDoc.warnings.push(w);
+              }
+            }
+            return {
+              doc: chosenDoc,
+              sheets: wb.sheets.map((s) => s.name),
+              activeSheet: selected?.name ?? "",
+            };
+          }
+          const parsed = await parseCsvBlob(blob, {
+            ...payload.parseOptions,
+            path,
+            checkCancelled,
+            onProgress,
+          });
+          return { doc: parsed };
+        }
+        return { doc: emptyDoc() };
+      };
+
+      const [leftParsed, rightParsed] = await Promise.all([
+        parseSide(
+          payload.leftDoc,
+          payload.leftText,
+          payload.leftBuffer,
+          payload.leftBlob,
+          payload.leftPath,
+          payload.leftSheet
+        ),
+        parseSide(
+          payload.rightDoc,
+          payload.rightText,
+          payload.rightBuffer,
+          payload.rightBlob,
+          payload.rightPath,
+          payload.rightSheet
+        ),
+      ]);
+      checkCancelled();
+
+      const result = await diffTablesAsync(leftParsed.doc, rightParsed.doc, payload.rules, {
+        checkCancelled,
+        onProgress,
+        timeoutMs: payload.timeoutMs,
+      });
+      if (leftParsed.sheets || rightParsed.sheets) {
+        result.sheetInfo = {
+          leftSheets: leftParsed.sheets ?? [],
+          rightSheets: rightParsed.sheets ?? [],
+          activeLeftSheet: leftParsed.activeSheet ?? "",
+          activeRightSheet: rightParsed.activeSheet ?? "",
+        };
+      }
+      checkCancelled();
+      return result as JobResultMap[K];
+    }
     case "report":
       throw new UnsupportedJobError(request.kind);
   }
