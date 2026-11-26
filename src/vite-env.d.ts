@@ -3,7 +3,13 @@
 /** Injected from package.json by vite.config.ts. */
 declare const __APP_VERSION__: string;
 
-type DesktopMenuAction = "find" | "goto" | "compare-clipboard" | "open-settings";
+type DesktopMenuAction =
+  | "find"
+  | "goto"
+  | "compare-clipboard"
+  | "open-settings"
+  | "toggle-focus-mode"
+  | "reset-layout";
 
 interface DesktopBridge {
   platform: string;

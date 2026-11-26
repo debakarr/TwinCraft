@@ -595,3 +595,26 @@ body {
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
 }
+
+/* Zero-re-render CSS variable pane sizing for splitters (#37) */
+.diff-pane-left {
+  flex: var(--left-pane-grow, 50) 1 0%;
+}
+.diff-pane-right {
+  flex: var(--right-pane-grow, 50) 1 0%;
+}
+.merge-col-left-4 {
+  width: var(--merge-col-left, 25%);
+}
+.merge-col-left-3 {
+  width: var(--merge-col-left, 33.3333%);
+}
+.merge-col-base-4 {
+  width: var(--merge-col-base, 20%);
+}
+.merge-col-right-4 {
+  width: var(--merge-col-right, 25%);
+}
+.merge-col-right-3 {
+  width: var(--merge-col-right, 33.3333%);
+}

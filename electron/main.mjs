@@ -1,5 +1,5 @@
 // @ts-check
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, session, shell } from "electron";
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, screen, session, shell } from "electron";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
@@ -7,6 +7,12 @@ import {
   createAppUrlMatcher,
   createDesktopFsHandler,
 } from "./fsIpc.mjs";
+import {
+  clampWindowBounds,
+  readWindowState,
+  WINDOW_STATE_VERSION,
+  writeWindowState,
+} from "./windowState.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -47,7 +53,7 @@ function sampleClipboardHistory() {
   }
 }
 
-/** @param {"find" | "goto" | "compare-clipboard" | "open-settings"} action */
+/** @param {"find" | "goto" | "compare-clipboard" | "open-settings" | "toggle-focus-mode" | "reset-layout"} action */
 function sendMenuAction(action) {
   const target = BrowserWindow.getFocusedWindow() ?? mainWindow;
   if (target && !target.isDestroyed()) {
@@ -108,10 +114,32 @@ function themeBackground() {
   return nativeTheme.shouldUseDarkColors ? "#1e1e2e" : "#ffffff";
 }
 
+function windowStateFilePath() {
+  return path.join(app.getPath("userData"), "window-state.json");
+}
+
+function listDisplayInfo() {
+  const primaryId = screen.getPrimaryDisplay().id;
+  return screen.getAllDisplays().map((d) => ({
+    id: d.id,
+    workArea: d.workArea,
+    isPrimary: d.id === primaryId,
+  }));
+}
+
 function createWindow() {
+  const stateFile = windowStateFilePath();
+  const saved = readWindowState(stateFile);
+  const resolved = clampWindowBounds(saved, listDisplayInfo(), {
+    minWidth: 940,
+    minHeight: 600,
+  });
+
   const win = new BrowserWindow({
-    width: 1280,
-    height: 800,
+    x: resolved.x,
+    y: resolved.y,
+    width: resolved.width,
+    height: resolved.height,
     minWidth: 940,
     minHeight: 600,
     show: false,
@@ -127,7 +155,54 @@ function createWindow() {
     },
   });
 
-  win.once("ready-to-show", () => win.show());
+  win.once("ready-to-show", () => {
+    if (resolved.isMaximized) {
+      win.maximize();
+    }
+    if (resolved.isFullScreen) {
+      win.setFullScreen(true);
+    }
+    win.show();
+  });
+
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  let saveBoundsTimer = null;
+  const captureAndSaveBounds = () => {
+    if (win.isDestroyed()) return;
+    const normal = win.getNormalBounds();
+    const display = screen.getDisplayMatching(normal);
+    writeWindowState(stateFile, {
+      version: WINDOW_STATE_VERSION,
+      x: normal.x,
+      y: normal.y,
+      width: normal.width,
+      height: normal.height,
+      isMaximized: win.isMaximized(),
+      isFullScreen: win.isFullScreen(),
+      displayId: display?.id,
+    });
+  };
+  const scheduleSaveBounds = () => {
+    if (saveBoundsTimer !== null) clearTimeout(saveBoundsTimer);
+    saveBoundsTimer = setTimeout(() => {
+      saveBoundsTimer = null;
+      captureAndSaveBounds();
+    }, 250);
+  };
+
+  win.on("resize", scheduleSaveBounds);
+  win.on("move", scheduleSaveBounds);
+  win.on("maximize", scheduleSaveBounds);
+  win.on("unmaximize", scheduleSaveBounds);
+  win.on("enter-full-screen", scheduleSaveBounds);
+  win.on("leave-full-screen", scheduleSaveBounds);
+  win.on("close", () => {
+    if (saveBoundsTimer !== null) {
+      clearTimeout(saveBoundsTimer);
+      saveBoundsTimer = null;
+    }
+    captureAndSaveBounds();
+  });
 
   // Open external links in the user's browser, never in-app.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -238,6 +313,16 @@ function buildMenu() {
         { role: "resetZoom" },
         { role: "zoomIn" },
         { role: "zoomOut" },
+        { type: "separator" },
+        {
+          label: "Toggle Focus Mode",
+          accelerator: "CmdOrCtrl+Alt+Z",
+          click: () => sendMenuAction("toggle-focus-mode"),
+        },
+        {
+          label: "Reset Layout",
+          click: () => sendMenuAction("reset-layout"),
+        },
         { type: "separator" },
         { role: "togglefullscreen" },
       ],

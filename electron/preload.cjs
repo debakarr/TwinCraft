@@ -6,9 +6,9 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("bcDesktop", {
   platform: process.platform,
   isDesktop: true,
-  /** @param {(action: "find" | "goto" | "compare-clipboard" | "open-settings") => void} cb */
+  /** @param {(action: "find" | "goto" | "compare-clipboard" | "open-settings" | "toggle-focus-mode" | "reset-layout") => void} cb */
   onMenuAction(cb) {
-    /** @param {unknown} _event @param {"find" | "goto" | "compare-clipboard" | "open-settings"} action */
+    /** @param {unknown} _event @param {"find" | "goto" | "compare-clipboard" | "open-settings" | "toggle-focus-mode" | "reset-layout"} action */
     const listener = (_event, action) => cb(action);
     ipcRenderer.on("menu:action", listener);
     return () => {

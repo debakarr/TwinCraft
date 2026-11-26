@@ -1,5 +1,18 @@
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useId } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
+import { Splitter } from "@/components/layout";
+import {
+  BOTTOM_PANEL_DEFAULT,
+  BOTTOM_PANEL_MIN,
+  getEffectiveSplitRatio,
+  SIDE_PANEL_DEFAULT,
+  SIDE_PANEL_MAX,
+  SIDE_PANEL_MIN,
+  SPLIT_RATIO_DEFAULT,
+  SPLIT_RATIO_MAX,
+  SPLIT_RATIO_MIN,
+} from "@/lib/layout";
+import { useLayoutStore, useViewLayout } from "@/stores/layoutStore";
 import {
   DiffStrategyControls,
   readPersistedDiffOptions,
@@ -470,8 +483,23 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   const wordWrap = displaySettings.wordWrap;
   const [expandedRanges, setExpandedRanges] = useState<Set<string>>(() => new Set());
   const [narrowContainer, setNarrowContainer] = useState(false);
-  const autoNarrowLayout = narrowContainer && !displaySettings.layoutPinned;
-  const effectiveLayout: TextLayout = autoNarrowLayout ? "over-under" : displaySettings.layout;
+  const textLayout = useViewLayout("text", session.id);
+  const setLayoutSplitRatio = useLayoutStore((s) => s.setSplitRatio);
+  const setLayoutPreset = useLayoutStore((s) => s.setPreset);
+  const setLayoutRegionState = useLayoutStore((s) => s.setRegionState);
+  const effectiveSplitRatio = getEffectiveSplitRatio(textLayout);
+  const autoNarrowLayout = narrowContainer && !displaySettings.layoutPinned && !textLayout.presetPinned;
+  const effectiveLayout: TextLayout =
+    textLayout.preset === "over-under"
+      ? "over-under"
+      : textLayout.presetPinned
+        ? "side-by-side"
+        : autoNarrowLayout
+          ? "over-under"
+          : displaySettings.layout;
+  const virtualWrapRef = useRef<HTMLDivElement>(null);
+  const detailsContainerRef = useRef<HTMLDivElement>(null);
+  const [liveDetailsSize, setLiveDetailsSize] = useState<number | null>(null);
 
   const [detailsOpen, setDetailsOpen] = useState(() => Boolean(session.options?.detailsOpen));
   const [detailsDock, setDetailsDock] = useState<DetailsDock>(() =>
@@ -3388,6 +3416,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
             </div>
           ) : (
             <div
+              ref={detailsContainerRef}
               className={
                 detailsOpen && detailsDock === "right"
                   ? "flex h-full flex-row overflow-hidden bg-bc-bg"
@@ -3398,30 +3427,95 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
                 ref={gridWrapRef}
                 onWheel={handleGridWheel}
                 data-effective-layout={effectiveLayout}
+                data-layout-preset={textLayout.preset}
                 className="flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden bg-bc-bg"
-                style={{ fontFamily: displaySettings.fontFamily }}
+                style={
+                  {
+                    fontFamily: displaySettings.fontFamily,
+                    "--pane-split-ratio": String(effectiveSplitRatio),
+                    "--left-pane-grow": String(Math.round(effectiveSplitRatio * 1000) / 10),
+                    "--right-pane-grow": String(Math.round((1 - effectiveSplitRatio) * 1000) / 10),
+                  } as React.CSSProperties
+                }
               >
                 <div className="flex flex-1 min-h-0 overflow-hidden">
-                  <VirtualRows
-                    ref={virtualRef}
-                    rows={rows}
-                    rowHeight={effectiveLayout === "over-under" ? lineHeight * 2 : lineHeight}
-                    overscan={8}
-                    variableHeight={wordWrap}
-                    measureResetKey={`${fontSize}:${displaySettings.extraLineSpacing}:${effectiveLayout}:${displaySettings.visibility}`}
-                    renderRow={renderDiffRow}
-                    renderOverlay={renderInlineOverlay}
-                    onRangeChange={handleVisibleRangeChange}
-                    onScrollTopChange={handleScrollTopChange}
-                    onApproximateChange={setLayoutApproximate}
-                    colCount={2}
-                    ariaLabel="Text comparison"
-                    activeIndex={activeRow}
-                    onActiveIndexChange={setActiveRow}
-                    onActivateRow={handleActivateRow}
-                    className="flex-1 overflow-auto bg-bc-bg"
-                    testId="text-compare-grid"
-                  />
+                  <div ref={virtualWrapRef} className="relative flex flex-1 min-w-0 min-h-0 overflow-hidden">
+                    <VirtualRows
+                      ref={virtualRef}
+                      rows={rows}
+                      rowHeight={effectiveLayout === "over-under" ? lineHeight * 2 : lineHeight}
+                      overscan={8}
+                      variableHeight={wordWrap}
+                      measureResetKey={`${fontSize}:${displaySettings.extraLineSpacing}:${effectiveLayout}:${displaySettings.visibility}`}
+                      renderRow={renderDiffRow}
+                      renderOverlay={renderInlineOverlay}
+                      onRangeChange={handleVisibleRangeChange}
+                      onScrollTopChange={handleScrollTopChange}
+                      onApproximateChange={setLayoutApproximate}
+                      colCount={2}
+                      ariaLabel="Text comparison"
+                      activeIndex={activeRow}
+                      onActiveIndexChange={setActiveRow}
+                      onActivateRow={handleActivateRow}
+                      className="flex-1 overflow-auto bg-bc-bg"
+                      testId="text-compare-grid"
+                    />
+                    {effectiveLayout !== "over-under" && (
+                      <Splitter
+                        orientation="vertical"
+                        value={effectiveSplitRatio}
+                        unit="ratio"
+                        min={SPLIT_RATIO_MIN}
+                        max={SPLIT_RATIO_MAX}
+                        defaultValue={SPLIT_RATIO_DEFAULT}
+                        containerRef={virtualWrapRef}
+                        fixedChromePx={48}
+                        label="Resize left and right text comparison panes"
+                        testId="text-pane-splitter"
+                        className="!absolute inset-y-0 z-20"
+                        style={{
+                          left: "calc((100% - 48px) * var(--pane-split-ratio, 0.5) + 44px)",
+                        }}
+                        onChange={(nextRatio) => {
+                          const el = gridWrapRef.current;
+                          if (!el) return;
+                          el.style.setProperty("--pane-split-ratio", String(nextRatio));
+                          el.style.setProperty("--left-pane-grow", String(nextRatio * 100));
+                          el.style.setProperty("--right-pane-grow", String((1 - nextRatio) * 100));
+                        }}
+                        onCommit={(finalRatio) => {
+                          if (textLayout.preset === "focus-left" || textLayout.preset === "focus-right") {
+                            setLayoutPreset("text", "side-by-side", session.id);
+                          }
+                          setLayoutSplitRatio("text", finalRatio, session.id);
+                        }}
+                        onReset={() => {
+                          setLayoutPreset("text", "side-by-side", session.id);
+                          setLayoutSplitRatio("text", SPLIT_RATIO_DEFAULT, session.id);
+                        }}
+                      />
+                    )}
+                    {(textLayout.preset === "focus-left" || textLayout.preset === "focus-right") &&
+                      effectiveLayout !== "over-under" && (
+                        <button
+                          type="button"
+                          data-testid="text-focus-switch-btn"
+                          onClick={() =>
+                            setLayoutPreset(
+                              "text",
+                              textLayout.preset === "focus-left" ? "focus-right" : "focus-left",
+                              session.id
+                            )
+                          }
+                          title="Switch focused pane"
+                          className={`absolute top-2 z-20 rounded border border-bc-border bg-bc-panel/95 px-2 py-0.5 text-[11px] font-medium text-bc-text shadow-sm hover:border-bc-blue ${
+                            textLayout.preset === "focus-left" ? "right-2" : "left-2"
+                          }`}
+                        >
+                          {textLayout.preset === "focus-left" ? "Focus Right" : "Focus Left"}
+                        </button>
+                      )}
+                  </div>
                   <OverviewMap
                     lines={result.lines}
                     totalRows={rows.length}
@@ -3452,7 +3546,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
                         ref={leftHScrollRef}
                         data-testid="left-hscroll"
                         onScroll={(e) => handleHorizontalBarScroll("left", e)}
-                        className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden h-3"
+                        className="diff-pane-left min-w-0 overflow-x-auto overflow-y-hidden h-3"
                       >
                         <div style={{ width: leftContentWidth, height: 1 }} />
                       </div>
@@ -3461,7 +3555,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
                         ref={rightHScrollRef}
                         data-testid="right-hscroll"
                         onScroll={(e) => handleHorizontalBarScroll("right", e)}
-                        className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden h-3"
+                        className="diff-pane-right min-w-0 overflow-x-auto overflow-y-hidden h-3"
                       >
                         <div style={{ width: rightContentWidth, height: 1 }} />
                       </div>
@@ -3471,23 +3565,57 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
               </div>
 
               {detailsOpen && detailsBundle && (
-                <DetailsPanel
-                  open={detailsOpen}
-                  dock={detailsDock}
-                  onChangeDock={handleChangeDetailsDock}
-                  onClose={handleToggleDetails}
-                  activeTab={detailsTab}
-                  onChangeTab={setDetailsTab}
-                  textDetails={detailsBundle.textDetails}
-                  hexDetails={detailsBundle.hexDetails}
-                  alignmentDetails={detailsBundle.alignmentDetails}
-                  leftFileInfo={detailsBundle.leftFileInfo}
-                  rightFileInfo={detailsBundle.rightFileInfo}
-                  grammarId={effectiveGrammarId}
-                  leftDoc={leftDoc}
-                  rightDoc={rightDoc}
-                  dark={isDarkTheme}
-                />
+                <>
+                  <Splitter
+                    orientation={detailsDock === "right" ? "vertical" : "horizontal"}
+                    value={
+                      liveDetailsSize ??
+                      (detailsDock === "right"
+                        ? textLayout.regions.rightPanel.size
+                        : textLayout.regions.bottomPanel.size)
+                    }
+                    unit="px"
+                    min={detailsDock === "right" ? SIDE_PANEL_MIN : BOTTOM_PANEL_MIN}
+                    max={detailsDock === "right" ? SIDE_PANEL_MAX : 500}
+                    defaultValue={detailsDock === "right" ? SIDE_PANEL_DEFAULT : BOTTOM_PANEL_DEFAULT}
+                    inverted
+                    label="Resize details panel"
+                    testId="details-panel-splitter"
+                    onChange={(next) => setLiveDetailsSize(next)}
+                    onCommit={(finalSize) => {
+                      setLiveDetailsSize(null);
+                      setLayoutRegionState(
+                        "text",
+                        detailsDock === "right" ? "rightPanel" : "bottomPanel",
+                        { size: finalSize },
+                        session.id
+                      );
+                    }}
+                  />
+                  <DetailsPanel
+                    open={detailsOpen}
+                    dock={detailsDock}
+                    onChangeDock={handleChangeDetailsDock}
+                    onClose={handleToggleDetails}
+                    activeTab={detailsTab}
+                    onChangeTab={setDetailsTab}
+                    textDetails={detailsBundle.textDetails}
+                    hexDetails={detailsBundle.hexDetails}
+                    alignmentDetails={detailsBundle.alignmentDetails}
+                    leftFileInfo={detailsBundle.leftFileInfo}
+                    rightFileInfo={detailsBundle.rightFileInfo}
+                    grammarId={effectiveGrammarId}
+                    leftDoc={leftDoc}
+                    rightDoc={rightDoc}
+                    dark={isDarkTheme}
+                    size={
+                      liveDetailsSize ??
+                      (detailsDock === "right"
+                        ? textLayout.regions.rightPanel.size
+                        : textLayout.regions.bottomPanel.size)
+                    }
+                  />
+                </>
               )}
             </div>
           )}

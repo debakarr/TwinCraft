@@ -1,5 +1,13 @@
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useAppStore } from "@/stores/appStore";
+import {
+  getResponsiveMode,
+  SIDE_PANEL_DEFAULT,
+  SIDE_PANEL_MAX,
+  SIDE_PANEL_MIN,
+} from "@/lib/layout";
+import { useLayoutStore, useViewLayout } from "@/stores/layoutStore";
+import { Splitter, useElementSize } from "@/components/layout";
 import {
   createSession,
   getView,
@@ -59,6 +67,14 @@ export function Home() {
   const [error, setError] = useState<string | null>(null);
   const [sessionQuery, setSessionQuery] = useState("");
   const [clipboardFallbackMsg, setClipboardFallbackMsg] = useState<string | null>(null);
+  const homeRootRef = useRef<HTMLDivElement>(null);
+  const sidebarRef = useRef<HTMLDivElement>(null);
+  const homeSize = useElementSize(homeRootRef);
+  const responsiveMode = getResponsiveMode(homeSize.width);
+  const isCompact = responsiveMode === "compact";
+  const homeLayout = useViewLayout("home", undefined, homeSize);
+  const setRegionState = useLayoutStore((s) => s.setRegionState);
+  const sidebarWidth = homeLayout.regions.rightPanel.size;
 
   const openClipboardComparison = useCallback(
     (clipText: string) => {
@@ -150,13 +166,19 @@ export function Home() {
   const recentSessions = useMemo(() => sessions.slice(0, 6), [sessions]);
 
   return (
-    <div className="flex flex-col h-full bg-bc-bg text-bc-text">
+    <div
+      ref={homeRootRef}
+      data-testid="home-view"
+      data-responsive-mode={responsiveMode}
+      className="flex flex-col h-full bg-bc-bg text-bc-text overflow-x-hidden"
+    >
       {/* Top bar — drag region on macOS, inset for traffic lights.
           No backdrop-filter: it breaks -webkit-app-region: drag in Electron. */}
       <div
         className={clsx(
-          "app-drag flex items-center justify-between px-4 py-2 border-b border-bc-border bg-bc-panel select-none",
-          isMac() && "pl-[76px]"
+          "app-drag flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-bc-border bg-bc-panel select-none",
+          isMac() && "pl-[76px]",
+          isCompact && "px-2"
         )}
       >
         <div className="flex items-center gap-2.5">
@@ -206,9 +228,19 @@ export function Home() {
       {/* Tab strip below title bar when tabs are open */}
       {tabs.length > 0 && <TabBar />}
 
-      <div className="flex flex-1 overflow-hidden">
+      <div
+        className={clsx(
+          "flex flex-1 min-h-0",
+          isCompact ? "flex-col overflow-y-auto overflow-x-hidden" : "flex-row overflow-hidden"
+        )}
+      >
         {/* Left: hero + registered view tiles + dynamic input pickers */}
-        <div className="flex-1 overflow-auto p-8">
+        <div
+          className={clsx(
+            "min-w-0",
+            isCompact ? "shrink-0 p-3" : "flex-1 overflow-auto p-8"
+          )}
+        >
           <div className="max-w-2xl animate-slide-in">
             <h1 className="text-2xl font-bold tracking-tight">
               New <span className="gradient-text">Comparison</span>
@@ -218,7 +250,12 @@ export function Home() {
             </p>
           </div>
 
-          <div className="mt-6 grid max-w-2xl grid-cols-3 gap-3">
+          <div
+            className={clsx(
+              "mt-6 grid max-w-2xl gap-3",
+              isCompact ? "grid-cols-1" : "grid-cols-3"
+            )}
+          >
             {homeViews.map((v) => {
               const isActive = selectedDef?.kind === v.kind;
               return (
@@ -282,7 +319,7 @@ export function Home() {
                   {error}
                 </p>
               )}
-              <div className="mt-4 flex gap-2">
+              <div className={clsx("mt-4 flex gap-2", isCompact && "flex-col")}>
                 <button
                   onClick={handleOpen}
                   disabled={!hasAnyInput}
@@ -296,7 +333,7 @@ export function Home() {
                     data-testid="home-compare-clipboard-btn"
                     onClick={() => void handleCompareWithClipboard()}
                     title="Compare clipboard text with the selected file"
-                    className="toolbar-btn flex items-center gap-1.5 rounded-lg border border-bc-border px-3 py-2 text-sm font-medium text-bc-text hover:border-bc-blue"
+                    className="toolbar-btn flex items-center justify-center gap-1.5 rounded-lg border border-bc-border px-3 py-2 text-sm font-medium text-bc-text hover:border-bc-blue"
                   >
                     <ClipboardPaste size={15} /> Compare with Clipboard
                   </button>
@@ -306,8 +343,42 @@ export function Home() {
           )}
         </div>
 
+        {!isCompact && (
+          <Splitter
+            orientation="vertical"
+            value={sidebarWidth}
+            unit="px"
+            min={SIDE_PANEL_MIN}
+            max={SIDE_PANEL_MAX}
+            defaultValue={SIDE_PANEL_DEFAULT}
+            inverted
+            controlsId="home-sessions-sidebar"
+            label="Resize saved sessions sidebar"
+            testId="home-sidebar-splitter"
+            onChange={(next) => {
+              if (sidebarRef.current) {
+                sidebarRef.current.style.width = `${Math.round(next)}px`;
+              }
+            }}
+            onCommit={(finalWidth) => {
+              setRegionState("home", "rightPanel", { size: finalWidth });
+            }}
+          />
+        )}
+
         {/* Right: Saved & recent sessions (virtualized for 500+ sessions) */}
-        <div className="w-76 shrink-0 flex flex-col gap-4 overflow-hidden border-l border-bc-border bg-bc-panel/40 p-4 backdrop-blur-sm">
+        <div
+          id="home-sessions-sidebar"
+          ref={sidebarRef}
+          data-testid="home-sessions-sidebar"
+          style={isCompact ? undefined : { width: sidebarWidth }}
+          className={clsx(
+            "shrink-0 flex flex-col gap-4 bg-bc-panel/40 p-4 backdrop-blur-sm",
+            isCompact
+              ? "w-full border-t border-bc-border"
+              : "overflow-hidden border-l border-bc-border"
+          )}
+        >
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="mb-2 flex items-center justify-between gap-2">
               <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bc-text-muted">

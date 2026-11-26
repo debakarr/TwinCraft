@@ -40,6 +40,7 @@ import {
   type SettingsCategoryId,
 } from "@/lib/settings";
 import { activeSessionOf, useAppStore } from "@/stores/appStore";
+import { resetAllLayouts } from "@/stores/layoutStore";
 import { useSettingsStore, type SettingsUpdateEntry } from "@/stores/settingsStore";
 import type { ViewKind } from "@/lib/views";
 import { SettingControl } from "./SettingControl";
@@ -55,7 +56,7 @@ interface DraftState {
 }
 
 interface PendingResetConfirm {
-  kind: "category" | "view" | "all";
+  kind: "category" | "view" | "all" | "layouts";
   summary: string;
 }
 
@@ -519,6 +520,11 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
 
   const executePendingReset = useCallback(() => {
     if (!pendingReset) return;
+    if (pendingReset.kind === "layouts") {
+      resetAllLayouts();
+      setPendingReset(null);
+      return;
+    }
     setUndoSnapshot(cloneSettingValue(draft));
     setValidationErrors({});
     setDraft((prev) => {
@@ -983,6 +989,22 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                     {t("settings.ui.resetView", "Reset {view} defaults", { view: activeView })}
                   </button>
                 )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="settings-reset-layouts-item"
+                  onClick={() => {
+                    setResetMenuOpen(false);
+                    setPendingReset({
+                      kind: "layouts",
+                      summary:
+                        "Reset all workspace pane sizes, panel visibility, and layout presets across every view and session?",
+                    });
+                  }}
+                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-bc-text hover:bg-bc-bg"
+                >
+                  Reset all layouts
+                </button>
                 <button
                   type="button"
                   role="menuitem"
@@ -1484,7 +1506,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
         )}
 
         {/* Footer */}
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-bc-border bg-bc-panel px-4 py-3">
+        <footer className="sticky bottom-0 z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-bc-border bg-bc-panel px-4 py-3">
           <div className="flex items-center gap-3 text-xs">
             <span data-testid="settings-dirty-count" className="text-bc-text-muted">
               {dirtyCount > 0

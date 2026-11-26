@@ -1,5 +1,14 @@
 import { useState, useCallback, useEffect, useMemo, useRef, useId } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
+import { Splitter, useElementSize } from "@/components/layout";
+import {
+  getEffectivePreset,
+  getEffectiveSplitRatio,
+  SPLIT_RATIO_DEFAULT,
+  SPLIT_RATIO_MAX,
+  SPLIT_RATIO_MIN,
+} from "@/lib/layout";
+import { useLayoutStore, useViewLayout } from "@/stores/layoutStore";
 import { RestoreBanner } from "@/components/RestoreBanner";
 import { StatusIcon } from "@/components/StatusIcon";
 import {
@@ -782,6 +791,15 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     ? "Respect .gitignore (grey out ignored, collapsed by default)"
     : "Ignore .gitignore";
 
+  const folderWrapRef = useRef<HTMLDivElement>(null);
+  const folderSize = useElementSize(folderWrapRef, result !== null);
+  const folderLayout = useViewLayout("folder", session.id, folderSize);
+  const setFolderSplitRatio = useLayoutStore((s) => s.setSplitRatio);
+  const setFolderPreset = useLayoutStore((s) => s.setPreset);
+  const folderEffectivePreset = getEffectivePreset(folderLayout, folderSize.width);
+  const folderSplitRatio = getEffectiveSplitRatio(folderLayout);
+  const isFolderOverUnder = folderEffectivePreset.preset === "over-under";
+
   // One tree per side (Beyond Compare style) sharing the same row order so
   // the center gutter stays aligned with both panes.
   const renderPane = (side: "left" | "right") => {
@@ -789,7 +807,13 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     const modKey = side === "left" ? "left_modified" : "right_modified";
     const scrollRef = side === "left" ? leftScrollRef : rightScrollRef;
     return (
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div
+        data-testid={`folder-pane-${side}`}
+        className={clsx(
+          "flex min-w-0 min-h-0 flex-col",
+          side === "left" ? "diff-pane-left" : "diff-pane-right"
+        )}
+      >
         <div className="flex h-8 shrink-0 items-center gap-1 border-b border-bc-border bg-bc-panel/90 px-2">
           <div className="min-w-0 flex-1">
             <SortBtn label="Name" k="name" sortKey={sortKey} sortAsc={sortAsc} setSortKey={setSortKey} setSortAsc={setSortAsc} align="left" />
@@ -1103,33 +1127,96 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           {loading ? "Comparing folders..." : "Select folders to compare"}
         </div>
       ) : (
-        <div className="flex h-full text-sm">
+        <div
+          ref={folderWrapRef}
+          data-testid="folder-panes-container"
+          data-effective-layout={folderEffectivePreset.preset}
+          style={
+            {
+              "--left-pane-grow": String(Math.round(folderSplitRatio * 1000) / 10),
+              "--right-pane-grow": String(Math.round((1 - folderSplitRatio) * 1000) / 10),
+            } as React.CSSProperties
+          }
+          className={clsx("flex h-full text-sm", isFolderOverUnder ? "flex-col" : "flex-row")}
+        >
           {renderPane("left")}
-          <div className="flex w-11 shrink-0 flex-col border-l border-r border-bc-border/60">
-            <div
-              className="flex h-8 shrink-0 items-center justify-center border-b border-bc-border bg-bc-panel/90"
-              title="Comparison status"
-            >
-              <ArrowLeftRight size={13} className="text-bc-text-muted" />
-            </div>
-            <div ref={gutterScrollRef} className="flex-1 overflow-hidden">
-              {flatEntries.map(({ entry }) => (
-                <FolderGutterCell
-                  key={entry.relative_path}
-                  entry={entry}
-                  selected={selected === entry.relative_path}
-                  hovered={hovered === entry.relative_path}
-                  onToggle={() => toggleExpand(entry.relative_path)}
-                  onSelect={() => setSelected(entry.relative_path)}
-                  onOpen={() => void handleOpenInDiff(entry)}
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    openContextMenuFor(e.clientX, e.clientY, entry);
-                  }}
-                />
-              ))}
-            </div>
-          </div>
+          {isFolderOverUnder ? (
+            <Splitter
+              orientation="horizontal"
+              value={folderSplitRatio}
+              unit="ratio"
+              min={SPLIT_RATIO_MIN}
+              max={SPLIT_RATIO_MAX}
+              defaultValue={SPLIT_RATIO_DEFAULT}
+              containerRef={folderWrapRef}
+              label="Resize top and bottom folder comparison panes"
+              testId="folder-pane-splitter"
+              onChange={(nextRatio) => {
+                const el = folderWrapRef.current;
+                if (!el) return;
+                el.style.setProperty("--left-pane-grow", String(nextRatio * 100));
+                el.style.setProperty("--right-pane-grow", String((1 - nextRatio) * 100));
+              }}
+              onCommit={(finalRatio) => setFolderSplitRatio("folder", finalRatio, session.id)}
+              onReset={() => setFolderSplitRatio("folder", SPLIT_RATIO_DEFAULT, session.id)}
+            />
+          ) : (
+            <>
+              <div className="flex w-11 shrink-0 flex-col border-l border-r border-bc-border/60">
+                <div
+                  className="flex h-8 shrink-0 items-center justify-center border-b border-bc-border bg-bc-panel/90"
+                  title="Comparison status"
+                >
+                  <ArrowLeftRight size={13} className="text-bc-text-muted" />
+                </div>
+                <div ref={gutterScrollRef} className="flex-1 overflow-hidden">
+                  {flatEntries.map(({ entry }) => (
+                    <FolderGutterCell
+                      key={entry.relative_path}
+                      entry={entry}
+                      selected={selected === entry.relative_path}
+                      hovered={hovered === entry.relative_path}
+                      onToggle={() => toggleExpand(entry.relative_path)}
+                      onSelect={() => setSelected(entry.relative_path)}
+                      onOpen={() => void handleOpenInDiff(entry)}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        openContextMenuFor(e.clientX, e.clientY, entry);
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+              <Splitter
+                orientation="vertical"
+                value={folderSplitRatio}
+                unit="ratio"
+                min={SPLIT_RATIO_MIN}
+                max={SPLIT_RATIO_MAX}
+                defaultValue={SPLIT_RATIO_DEFAULT}
+                containerRef={folderWrapRef}
+                fixedChromePx={44}
+                label="Resize left and right folder comparison panes"
+                testId="folder-pane-splitter"
+                onChange={(nextRatio) => {
+                  const el = folderWrapRef.current;
+                  if (!el) return;
+                  el.style.setProperty("--left-pane-grow", String(nextRatio * 100));
+                  el.style.setProperty("--right-pane-grow", String((1 - nextRatio) * 100));
+                }}
+                onCommit={(finalRatio) => {
+                  if (folderLayout.preset === "focus-left" || folderLayout.preset === "focus-right") {
+                    setFolderPreset("folder", "side-by-side", session.id);
+                  }
+                  setFolderSplitRatio("folder", finalRatio, session.id);
+                }}
+                onReset={() => {
+                  setFolderPreset("folder", "side-by-side", session.id);
+                  setFolderSplitRatio("folder", SPLIT_RATIO_DEFAULT, session.id);
+                }}
+              />
+            </>
+          )}
           {renderPane("right")}
         </div>
       )}

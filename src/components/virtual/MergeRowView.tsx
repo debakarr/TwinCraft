@@ -163,12 +163,12 @@ export const MergeRowView = memo(function MergeRowView({
   const bg = segmentColor(row.changeType);
 
   const leftColClass = showBase
-    ? "w-1/4 shrink-0 border-r border-bc-border/40"
-    : "w-1/3 shrink-0 border-r border-bc-border/40";
-  const baseColClass = "w-1/5 shrink-0 border-r border-bc-border/40";
+    ? "merge-col-left-4 shrink-0 border-r border-bc-border/40"
+    : "merge-col-left-3 shrink-0 border-r border-bc-border/40";
+  const baseColClass = "merge-col-base-4 shrink-0 border-r border-bc-border/40";
   const rightColClass = showBase
-    ? "w-1/4 shrink-0 border-r border-bc-border/40"
-    : "w-1/3 shrink-0 border-r border-bc-border/40";
+    ? "merge-col-right-4 shrink-0 border-r border-bc-border/40"
+    : "merge-col-right-3 shrink-0 border-r border-bc-border/40";
 
   // Word-level inline highlights computed lazily only for mounted non-stable line rows.
   const wordDiffs = useMemo(() => {

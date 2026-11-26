@@ -1,6 +1,7 @@
 import { TriangleAlert, X } from "lucide-react";
 import { t } from "@/lib/settings";
 import { useAppStore } from "@/stores/appStore";
+import { useLayoutStore } from "@/stores/layoutStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 
 export function StorageNoticeBanner() {
@@ -13,6 +14,10 @@ export function StorageNoticeBanner() {
   const dismissSettingsWarnings = useSettingsStore((s) => s.dismissWarnings);
   const openSettings = useSettingsStore((s) => s.openSettings);
 
+  const layoutWarnings = useLayoutStore((s) => s.warnings);
+  const layoutQuotaError = useLayoutStore((s) => s.quotaError);
+  const dismissLayoutWarnings = useLayoutStore((s) => s.dismissWarnings);
+
   const settingsMessage =
     settingsQuotaError ??
     (settingsWarnings.length > 0
@@ -21,8 +26,13 @@ export function StorageNoticeBanner() {
         })
       : null);
 
-  const message = quotaError ?? migrationNotice ?? settingsMessage;
+  const layoutMessage =
+    layoutQuotaError ?? (layoutWarnings.length > 0 ? layoutWarnings[0].message : null);
+
+  const message = quotaError ?? migrationNotice ?? settingsMessage ?? layoutMessage;
   const isSettingsNotice = !quotaError && !migrationNotice && Boolean(settingsMessage);
+  const isLayoutNotice =
+    !quotaError && !migrationNotice && !settingsMessage && Boolean(layoutMessage);
   if (!message) return null;
 
   return (
@@ -46,6 +56,7 @@ export function StorageNoticeBanner() {
         type="button"
         onClick={() => {
           if (isSettingsNotice) dismissSettingsWarnings();
+          else if (isLayoutNotice) dismissLayoutWarnings();
           else clearStorageNotices();
         }}
         aria-label="Dismiss notice"
