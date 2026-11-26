@@ -185,7 +185,7 @@ export const DEFAULT_COMMAND_MESSAGES: Readonly<Record<string, string>> = {
   "commands.view.toggleLineNumbers.title": "Toggle Line Numbers",
   "commands.view.toggleLineNumbers.description": "Show or hide line number gutters",
 
-  "commands.folder.compareSubfolder.title": "Compare Subfolder",
+  "commands.folder.compareSubfolder.title": "Compare this folder",
   "commands.folder.compareSubfolder.description": "Open the selected subfolder pair in a child Folder Compare",
   "commands.folder.compressToZip.title": "Compress to ZIP…",
   "commands.folder.compressToZip.description": "Create a ZIP archive from the selected entry",

@@ -129,7 +129,9 @@ export function createSettingsCommandDefinitions(
       icon: isReset ? "RotateCcw" : desc.section === "appearance" ? "Palette" : "Settings",
       keywords: [desc.labelKey, "preferences", "options", ...(desc.section ? [desc.section] : [])],
       shortcutSettingId: desc.defaultShortcutSettingId,
-      defaultKeybindings: isOpen ? { default: ["Mod+,"] } : undefined,
+      defaultKeybindings: isOpen
+        ? { mac: ["Mod+,", "Ctrl+,"], default: ["Mod+,"] }
+        : undefined,
       allowInTextInput: isOpen,
       allowRepeat: false,
       mutates: isReset ? "session" : "none",
