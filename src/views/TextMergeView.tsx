@@ -4,6 +4,7 @@ import type { LayoutPreset } from "@/lib/layout";
 import { useLayoutStore, useViewLayout } from "@/stores/layoutStore";
 import { useCommandHandlers } from "@/components/commands";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import { useSessionFeedback } from "@/components/feedback";
 import { type EditorPaneHandle } from "@/components/editor";
 import {
   BulkResolveConfirmDialog,
@@ -41,7 +42,7 @@ import {
   type SearchPane,
   type SearchSelections,
 } from "@/lib/search";
-import { reloadFromDisk } from "@/lib/api";
+import { pickFile, reloadFromDisk } from "@/lib/api";
 import { getGrammar } from "@/lib/compare";
 import { getFormat, resolveFormat } from "@/lib/formats";
 import { isPathWritable } from "@/lib/fs";
@@ -196,7 +197,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const [leftPath, setLeftPath] = useState(() => aliveOrEmpty(initialLeft));
   const [rightPath, setRightPath] = useState(() => aliveOrEmpty(initialRight));
   const [basePath, setBasePath] = useState(() => aliveOrEmpty(initialBase));
-  const [unrestorable] = useState(() =>
+  const [unrestorable, setUnrestorable] = useState(() =>
     deadDisplayNames([initialLeft, initialBase, initialRight])
   );
   const sessionKey = useId();
@@ -212,8 +213,21 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const reviewStateRef = useRef<MergeReviewState | null>(null);
   reviewStateRef.current = reviewState;
 
-  const [error, setError] = useState<string | null>(null);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const recoveryRef = useRef<{
+    retry?: () => void | Promise<void>;
+    reload?: () => void | Promise<void>;
+    repick?: () => void | Promise<void>;
+    resetView?: () => void;
+  }>({});
+  const { error, statusMsg, setError, setStatusMsg } = useSessionFeedback({
+    sessionId: session.id,
+    category: "merge",
+    operation: "merge.compare",
+    onRetry: () => recoveryRef.current.retry?.(),
+    onReload: () => recoveryRef.current.reload?.(),
+    onRepick: () => recoveryRef.current.repick?.(),
+    onResetView: () => recoveryRef.current.resetView?.(),
+  });
   const [liveActionAnnouncement, setLiveActionAnnouncement] = useState<string>("");
   const [activeRow, setActiveRow] = useState(-1);
   const [wordWrap, setWordWrap] = useState(() => Boolean(session.options?.wordWrap));
@@ -597,6 +611,42 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
     await Promise.all([basePath, leftPath, rightPath].map((k) => reloadFromDisk(k)));
     await runMerge(true);
   }, [confirmDiscard, basePath, leftPath, rightPath, runMerge]);
+
+  const handleRepickMissing = useCallback(async () => {
+    const nextInputs = { ...session.inputs };
+    if (!leftPath) {
+      const picked = await pickFile("Select Left File");
+      if (picked) {
+        setLeftPath(picked);
+        nextInputs.left = makeSessionInput("left", picked, undefined, "file");
+      }
+    }
+    if (!basePath) {
+      const picked = await pickFile("Select Base File");
+      if (picked) {
+        setBasePath(picked);
+        nextInputs.base = makeSessionInput("base", picked, undefined, "file");
+      }
+    }
+    if (!rightPath) {
+      const picked = await pickFile("Select Right File");
+      if (picked) {
+        setRightPath(picked);
+        nextInputs.right = makeSessionInput("right", picked, undefined, "file");
+      }
+    }
+    onUpdateSession({ inputs: nextInputs });
+    setUnrestorable([]);
+  }, [leftPath, basePath, rightPath, onUpdateSession, session.inputs]);
+
+  recoveryRef.current = {
+    retry: () => runMerge(true),
+    reload: () => handleRefresh(),
+    repick: handleRepickMissing,
+    resetView: () => {
+      setActiveRow(-1);
+    },
+  };
 
   const handleRestartMerge = useCallback(async () => {
     const rev = reviewStateRef.current;
@@ -2153,7 +2203,11 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
         <span className="sr-only" aria-live="polite" data-testid="merge-live-region">
           {liveAnnouncement}
         </span>
-        <RestoreBanner names={unrestorable} />
+        <RestoreBanner
+          names={unrestorable}
+          sessionId={session.id}
+          onRepick={() => void handleRepickMissing()}
+        />
         {search.open && baseResult && (
           <FindReplaceBar
             query={search.query}

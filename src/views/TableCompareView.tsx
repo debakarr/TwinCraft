@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import { useSessionFeedback } from "@/components/feedback";
 import { TableDetailPanel } from "@/components/table/TableDetailPanel";
 import {
   TableGrid,
@@ -168,9 +169,18 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
   // Result & status
   const [result, setResult] = useState<TableDiffResult | null>(null);
   const hasResultRef = useRef(false);
-  const [error, setError] = useState<string | null>(null);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [fileVersion, setFileVersion] = useState(0);
+  const { error, statusMsg, setError, setStatusMsg } = useSessionFeedback({
+    sessionId: session.id,
+    category: "comparison",
+    operation: "table.compare",
+    onRetry: () => setFileVersion((v) => v + 1),
+    onReload: () => setFileVersion((v) => v + 1),
+    onResetView: () => {
+      setSelectedCell(null);
+      setSelectionRange(null);
+    },
+  });
 
   // Editing state (lazy materialized on first edit; respects session.readOnly lock)
   const isLocked = Boolean(session.readOnly);

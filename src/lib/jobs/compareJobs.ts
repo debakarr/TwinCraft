@@ -977,7 +977,7 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
               options: { ...options, respect_gitignore: false },
             },
           },
-          { inline: input.inline }
+          { inline: input.inline, silent: true }
         );
         activeInner = batchHandle;
         if (cancelled) batchHandle.cancel();
@@ -1035,6 +1035,7 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
       {
         sessionKey: input.sessionKey,
         inline: input.inline,
+        silent: true,
       }
     );
     activeInner = finalHandle;
@@ -1051,7 +1052,7 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
     }
   })();
 
-  return {
+  const handle: JobHandle<FolderCompareResult> = {
     id: jobId,
     promise,
     cancel() {
@@ -1067,6 +1068,7 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
       };
     },
   };
+  return manager.observeExternalJob("folder-scan", handle, input.sessionKey);
 }
 
 export interface SearchJobInput {

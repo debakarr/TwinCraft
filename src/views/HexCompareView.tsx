@@ -16,6 +16,7 @@ import {
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { useCommandHandlers } from "@/components/commands";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import { useSessionFeedback } from "@/components/feedback";
 import { HexInspectorPanel, type HexFileMeta } from "@/components/hex/HexInspectorPanel";
 import { HexPatchReviewModal } from "@/components/hex/HexPatchReviewModal";
 import { HexVirtualPane, type HexVirtualPaneHandle } from "@/components/hex/HexVirtualPane";
@@ -139,9 +140,19 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
   // Diff & status state
   const [diffResult, setDiffResult] = useState<HexDiffResult>(EMPTY_RESULT);
   const hasResultRef = useRef(false);
-  const [error, setError] = useState<string | null>(null);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [fileVersion, setFileVersion] = useState(0);
+  const { error, statusMsg, setError, setStatusMsg } = useSessionFeedback({
+    sessionId: session.id,
+    category: "comparison",
+    operation: "hex.compare",
+    onRetry: () => setFileVersion((v) => v + 1),
+    onReload: () => setFileVersion((v) => v + 1),
+    onResetView: () => {
+      setCursorOffset(0);
+      setSelectionStart(null);
+      setSelectionEnd(null);
+    },
+  });
 
   // Cursor & selection
   const [activeSide, setActiveSide] = useState<"left" | "right">(() =>

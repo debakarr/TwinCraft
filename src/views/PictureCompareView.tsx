@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import { useSessionFeedback } from "@/components/feedback";
 import { PictureViewport, type PictureViewportHandle } from "@/components/picture/PictureViewport";
 import { aliveOrEmpty, deadDisplayNames, displayName } from "@/lib/fileStore";
 import { resolvePathToBlob } from "@/lib/fs";
@@ -163,10 +164,22 @@ export function PictureCompareView({ session, onUpdateSession }: ViewProps) {
   const [showMeta, setShowMeta] = useState(true);
   const [compareMeta, setCompareMeta] = useState(true);
   const [diff, setDiff] = useState<PictureDiffResult | null>(null);
-  const [diffError, setDiffError] = useState<string | null>(null);
+  const {
+    error: diffError,
+    statusMsg,
+    setError: setDiffError,
+    setStatusMsg,
+  } = useSessionFeedback({
+    sessionId: session.id,
+    category: "comparison",
+    operation: "picture.compare",
+    onResetView: () => {
+      setViews({ left: FIT_STATE, right: FIT_STATE });
+      setRegionIdx(-1);
+    },
+  });
   const [regionIdx, setRegionIdx] = useState(-1);
   const [sample, setSample] = useState<PixelSample | null>(null);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const hasResultRef = useRef(false);
   hasResultRef.current = diff !== null;
   const jobRef = useRef(job);

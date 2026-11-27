@@ -13,6 +13,7 @@ import {
 import { attachSettingsLifecycle } from "@/stores/settingsStore";
 import { attachAppStoreSettingsBridge } from "@/stores/settingsBridge";
 import { attachLayoutLifecycle } from "@/stores/layoutStore";
+import { attachFeedbackIntegrations } from "@/lib/feedback";
 
 const rootEl = document.getElementById("root") as HTMLElement;
 
@@ -21,6 +22,7 @@ attachPersistenceLifecycle();
 attachSettingsLifecycle();
 attachAppStoreSettingsBridge();
 attachLayoutLifecycle();
+attachFeedbackIntegrations();
 
 // Request persistent storage once and surface the result in Settings.
 void requestPersistentStorage().then((granted) => {
