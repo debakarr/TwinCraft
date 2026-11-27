@@ -17,6 +17,23 @@ files:
 
 asar: true
 
+# Only app-specific and diff/delimited formats. Common source extensions
+# (.txt, .ts, .json, ...) are deliberately not claimed. "Alternate" rank keeps
+# Diverge in "Open With" without taking over another editor's default.
+fileAssociations:
+  - ext: [diff, patch]
+    name: Unified Diff
+    role: Editor
+    rank: Alternate
+  - ext: [csv, tsv]
+    name: Delimited Text
+    role: Editor
+    rank: Alternate
+  - ext: dvgsnap
+    name: Diverge Snapshot
+    role: Viewer
+    rank: Owner
+
 linux:
   icon: build/icon.png
   category: Utility
@@ -35,6 +52,12 @@ mac:
       arch: [x64, arm64]
     - target: zip
       arch: [x64, arm64]
+  # Declares the diverge:// scheme; it only becomes the default handler once
+  # the user enables "Open diverge:// links" in Settings.
+  extendInfo:
+    CFBundleURLTypes:
+      - CFBundleURLName: Diverge
+        CFBundleURLSchemes: [diverge]
   # Local/unpublished builds stay unsigned; set CSC_LINK/CSC_KEY_PASSWORD
   # (and notarization creds) to sign for distribution.
   identity: null

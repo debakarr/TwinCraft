@@ -14,6 +14,7 @@ import {
   writeWindowState,
 } from "./windowState.mjs";
 import { buildElectronMenuTemplate } from "./menuBuilder.mjs";
+import { buildLaunchPayload, MAX_LAUNCH_INPUTS, parseLaunchArgv, PROTOCOL } from "./launch.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -105,6 +106,95 @@ let mainWindow = null;
 const desktopFs = createDesktopFsHandler({
   trashItem: (absPath) => shell.trashItem(absPath),
 });
+
+/**
+ * Launch requests (argv, `open-file`, `diverge://`, second instance) wait here
+ * until the renderer has mounted and drained them (#28).
+ * @type {Array<import("./launch.mjs").LaunchPayload>}
+ */
+const pendingLaunches = [];
+let launchReady = false;
+const MAX_PENDING_LAUNCHES = 20;
+
+/** @param {import("./launch.mjs").LaunchPayload} payload */
+function deliverLaunch(payload) {
+  const win = mainWindow;
+  if (win && !win.isDestroyed()) {
+    if (win.isMinimized()) win.restore();
+    win.focus();
+    if (launchReady) {
+      win.webContents.send("launch:request", payload);
+      return;
+    }
+  }
+  if (pendingLaunches.length < MAX_PENDING_LAUNCHES) pendingLaunches.push(payload);
+}
+
+/**
+ * @param {{ source: "argv" | "open-file" | "url"; paths?: string[]; urls?: string[]; options?: object; errors?: string[]; cwd?: string }} args
+ */
+async function handleLaunch(args) {
+  try {
+    const payload = await buildLaunchPayload({
+      ...args,
+      cwd: args.cwd || process.cwd(),
+      registerRoot: desktopFs.registerRoot,
+    });
+    if (payload) deliverLaunch(payload);
+  } catch {
+    // A bad launch request must never crash the app.
+  }
+}
+
+/**
+ * @param {readonly string[]} argv
+ * @param {string} cwd
+ */
+function handleArgv(argv, cwd) {
+  const parsed = parseLaunchArgv(argv, { defaultApp: Boolean(process.defaultApp) });
+  if (parsed.paths.length === 0 && parsed.urls.length === 0 && parsed.errors.length === 0) return;
+  void handleLaunch({ source: "argv", ...parsed, cwd });
+}
+
+function registerLaunchIpc() {
+  ipcMain.handle("launch:drain", (event) => {
+    assertAuthorizedIpcSender(event, isAppUrl);
+    launchReady = true;
+    return pendingLaunches.splice(0, pendingLaunches.length);
+  });
+
+  // Paths come from the preload's `webUtils.getPathForFile`, which only resolves real OS-backed files.
+  ipcMain.handle("launch:drop", async (event, paths) => {
+    assertAuthorizedIpcSender(event, isAppUrl);
+    if (!Array.isArray(paths) || paths.length === 0 || paths.length > MAX_LAUNCH_INPUTS) return null;
+    const clean = paths.filter((p) => typeof p === "string" && p.length > 0 && path.isAbsolute(p));
+    return buildLaunchPayload({
+      source: "drop",
+      paths: clean,
+      cwd: process.cwd(),
+      registerRoot: desktopFs.registerRoot,
+    });
+  });
+
+  ipcMain.handle("os:getProtocolHandler", (event) => {
+    assertAuthorizedIpcSender(event, isAppUrl);
+    return app.isDefaultProtocolClient(PROTOCOL);
+  });
+
+  ipcMain.handle("os:setProtocolHandler", (event, enabled) => {
+    assertAuthorizedIpcSender(event, isAppUrl);
+    if (enabled === true) {
+      if (process.defaultApp && process.argv[1]) {
+        app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [path.resolve(process.argv[1])]);
+      } else {
+        app.setAsDefaultProtocolClient(PROTOCOL);
+      }
+    } else {
+      app.removeAsDefaultProtocolClient(PROTOCOL);
+    }
+    return app.isDefaultProtocolClient(PROTOCOL);
+  });
+}
 
 function registerFsIpc() {
   ipcMain.handle("bc:fs:pickFile", async (event, opts) => {
@@ -254,6 +344,10 @@ function createWindow() {
       sandbox: true,
       spellcheck: false,
     },
+  });
+
+  win.webContents.on("did-start-loading", () => {
+    launchReady = false;
   });
 
   win.once("ready-to-show", () => {
@@ -467,10 +561,23 @@ const hasInstanceLock = app.requestSingleInstanceLock();
 if (!hasInstanceLock) {
   app.quit();
 } else {
-  app.on("second-instance", () => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.focus();
+  app.on("second-instance", (_event, argv, workingDirectory) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    }
+    handleArgv(argv, workingDirectory);
+  });
+
+  // macOS: Finder "Open With", dock drops and `open -a Diverge file1 file2`.
+  // Registered before `ready` so early events are not lost; paths are queued.
+  app.on("open-file", (event, filePath) => {
+    event.preventDefault();
+    void handleLaunch({ source: "open-file", paths: [filePath] });
+  });
+  app.on("open-url", (event, url) => {
+    event.preventDefault();
+    void handleLaunch({ source: "url", urls: [url] });
   });
 }
 
@@ -538,7 +645,9 @@ app.whenReady().then(() => {
     return [...clipboardHistory];
   });
   registerFsIpc();
+  registerLaunchIpc();
   mainWindow = createWindow();
+  handleArgv(process.argv, process.cwd());
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) {

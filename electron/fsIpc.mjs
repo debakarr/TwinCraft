@@ -26,9 +26,21 @@ export const MAX_IPC_CHUNK_BYTES = 16 * 1024 * 1024;
 const MAX_PATH_LENGTH = 4096;
 
 /**
- * @typedef {{ id: string; realPath: string; name: string; kind: "file" | "dir" }} RegisteredRoot
+ * @typedef {{ id: string; realPath: string; name: string; kind: "file" | "dir"; readOnly?: boolean }} RegisteredRoot
  * @typedef {{ tmpPath: string; targetPath: string; stream: fs.WriteStream; rootId: string; aborted: boolean }} PendingWrite
  */
+
+const MUTATING_OPS = new Set([
+  "write",
+  "writeBegin",
+  "mkdir",
+  "remove",
+  "move",
+  "copy",
+  "chmod",
+  "utimes",
+  "trash",
+]);
 
 /**
  * @param {string} rootReal
@@ -176,9 +188,10 @@ export function createDesktopFsHandler(options = {}) {
    * Register an OS-authorized path (from native dialog) and return only opaque metadata.
    * @param {string} absPath
    * @param {"file" | "dir"} [expectedKind]
+   * @param {{ readOnly?: boolean }} [opts] `readOnly` roots reject every mutating op (used for `diverge://` links).
    * @returns {Promise<{ rootId: string; name: string; kind: "file" | "dir" }>}
    */
-  async function registerRoot(absPath, expectedKind) {
+  async function registerRoot(absPath, expectedKind, opts) {
     if (typeof absPath !== "string" || absPath.length === 0) {
       throw makeErrno("ENOENT", "Invalid root path.");
     }
@@ -192,7 +205,7 @@ export function createDesktopFsHandler(options = {}) {
     const prefix = kind === "dir" ? "d" : "f";
     const rootId = `${prefix}${crypto.randomBytes(8).toString("hex")}`;
     const name = path.basename(realPath) || (kind === "dir" ? "root" : "file");
-    roots.set(rootId, { id: rootId, realPath, name, kind });
+    roots.set(rootId, { id: rootId, realPath, name, kind, ...(opts?.readOnly ? { readOnly: true } : {}) });
     return { rootId, name, kind };
   }
 
@@ -519,6 +532,10 @@ export function createDesktopFsHandler(options = {}) {
     const root = roots.get(rootId);
     if (!root) {
       return { ok: false, error: { code: "ENOENT", message: "Unknown or unauthorized root ID." } };
+    }
+
+    if (root.readOnly && MUTATING_OPS.has(req.op)) {
+      return { ok: false, error: { code: "EACCES", message: "This location was opened read-only." } };
     }
 
     const requestId = typeof req.requestId === "string" ? req.requestId : undefined;

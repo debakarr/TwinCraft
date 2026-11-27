@@ -31,6 +31,15 @@ interface DesktopBridge {
   }) => void;
   getClipboardHistory?: () => Promise<string[]>;
   fs?: import("./lib/fs/types").DesktopFsBridge;
+  launch?: {
+    drain: () => Promise<import("./lib/launch").LaunchPayload[]>;
+    onRequest: (cb: (payload: import("./lib/launch").LaunchPayload) => void) => () => void;
+    resolveDrop: (files: FileList | File[]) => Promise<import("./lib/launch").LaunchPayload | null>;
+  };
+  integration?: {
+    getProtocolHandler: () => Promise<boolean>;
+    setProtocolHandler: (enabled: boolean) => Promise<boolean>;
+  };
   report?: {
     openSaved?: (payload: { rootId: string; fileName: string }) => Promise<{ ok: boolean; error?: string }>;
     printHtml?: (html: string, title?: string) => Promise<{ ok: boolean; error?: string }>;

@@ -1,7 +1,7 @@
 // Sandboxed preload scripts must be CommonJS. Expose only minimal, typed IPC
 // bridges (DesktopFsProvider, menu actions, clipboard history) — never expose
 // Node `fs`, `path`, `child_process`, or raw `ipcRenderer`.
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
 contextBridge.exposeInMainWorld("bcDesktop", {
   platform: process.platform,
@@ -43,6 +43,41 @@ contextBridge.exposeInMainWorld("bcDesktop", {
     pickFolder: (title) => ipcRenderer.invoke("bc:fs:pickFolder", { title }),
     pickSave: (opts) => ipcRenderer.invoke("bc:fs:pickSave", opts),
     request: (req) => ipcRenderer.invoke("bc:fs:request", req),
+  },
+  /**
+   * OS launch requests (argv, Finder open, `diverge://`, second instance). The
+   * main process validates and registers paths; the renderer only gets opaque
+   * root ids.
+   */
+  launch: {
+    /** Pending requests that arrived before the UI mounted; also marks the UI ready. */
+    drain: () => ipcRenderer.invoke("launch:drain"),
+    /** @param {(payload: unknown) => void} cb */
+    onRequest(cb) {
+      const listener = (_event, payload) => cb(payload);
+      ipcRenderer.on("launch:request", listener);
+      return () => {
+        ipcRenderer.removeListener("launch:request", listener);
+      };
+    },
+    /** Resolve dropped `File` objects to registered roots. Non-OS-backed files are ignored. */
+    async resolveDrop(files) {
+      const paths = [];
+      for (const file of Array.from(files ?? []).slice(0, 8)) {
+        try {
+          const p = webUtils.getPathForFile(file);
+          if (typeof p === "string" && p) paths.push(p);
+        } catch {
+          // Not a real file.
+        }
+      }
+      if (paths.length === 0) return null;
+      return ipcRenderer.invoke("launch:drop", paths);
+    },
+  },
+  integration: {
+    getProtocolHandler: () => ipcRenderer.invoke("os:getProtocolHandler"),
+    setProtocolHandler: (enabled) => ipcRenderer.invoke("os:setProtocolHandler", enabled === true),
   },
   report: {
     openSaved: (payload) => ipcRenderer.invoke("bc:report:openSaved", payload),

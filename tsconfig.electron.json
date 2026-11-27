@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["electron/main.mjs", "electron/fsIpc.mjs", "electron/converterIpc.mjs", "electron/windowState.mjs", "electron/menuBuilder.mjs"]
+  "include": ["electron/main.mjs", "electron/fsIpc.mjs", "electron/converterIpc.mjs", "electron/windowState.mjs", "electron/menuBuilder.mjs", "electron/launch.mjs"]
 }

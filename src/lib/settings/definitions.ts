@@ -197,6 +197,17 @@ export const BUILTIN_SETTINGS: readonly SettingDefinition[] = [
     exportGroup: "behavior",
   },
   {
+    id: "startup.registerProtocol",
+    category: "startup",
+    subsectionKey: "settings.subsection.startup.launch",
+    labelKey: "settings.item.startup.registerProtocol.label",
+    descriptionKey: "settings.item.startup.registerProtocol.description",
+    kind: "boolean",
+    scope: "global",
+    defaultValue: false,
+    exportGroup: "behavior",
+  },
+  {
     id: "startup.checkUpdates",
     category: "startup",
     subsectionKey: "settings.subsection.startup.launch",

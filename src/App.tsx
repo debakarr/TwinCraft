@@ -1,5 +1,6 @@
 import { RecipesModal, useRecipeEntryPoints } from "@/components/automation";
 import { FormatManager, useFormatEntryPoints } from "@/components/formats";
+import { LaunchHost } from "@/components/launch";
 import { CommandRuntime } from "@/components/commands";
 import { CompareDialog, useLauncherEntryPoints } from "@/components/compare";
 import { DirtyCloseDialog } from "@/components/DirtyCloseDialog";
@@ -79,6 +80,7 @@ export default function App() {
             <ReportDialogHost />
             <RecipesModal />
             <FormatManager />
+            <LaunchHost />
           </div>
         </ErrorBoundary>
       </ThemeProvider>

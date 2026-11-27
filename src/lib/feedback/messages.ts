@@ -139,6 +139,8 @@ export const DEFAULT_FEEDBACK_MESSAGES: Readonly<Record<string, string>> = {
   "feedback.session.corrupt": "Session storage recovered in safe mode",
   "feedback.session.quota": "Session storage quota exceeded",
   "feedback.session.handleLost": "Could not restore {count} previous file handle(s)",
+  "feedback.launch.error.title": "Could not open the request",
+  "feedback.launch.error.message": "{detail}",
   "feedback.session.handleLostMessage":
     "Re-pick {names} to resume without reloading other tabs.",
   "feedback.activity.corrupt": "Activity history reset in safe mode",
