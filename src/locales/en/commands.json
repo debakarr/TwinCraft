@@ -253,5 +253,65 @@
     "message": "Cancel",
     "description": "Cancel button in command confirm dialog",
     "context": "Confirm Dialog"
+  },
+  "commands.sync.open.title": {
+    "message": "Open Folder Sync…",
+    "description": "Command title to open Folder Sync workspace",
+    "context": "Commands"
+  },
+  "commands.sync.open.description": {
+    "message": "Open the dedicated Folder Sync workspace with preview and per-item overrides",
+    "description": "Command description to open Folder Sync workspace",
+    "context": "Commands"
+  },
+  "commands.sync.run.title": {
+    "message": "Run Folder Sync…",
+    "description": "Command title to execute sync plan",
+    "context": "Commands"
+  },
+  "commands.sync.run.description": {
+    "message": "Confirm preview and execute the active sync plan",
+    "description": "Command description to execute sync plan",
+    "context": "Commands"
+  },
+  "commands.sync.dryRun.title": {
+    "message": "Dry Run Sync",
+    "description": "Command title for sync dry run",
+    "context": "Commands"
+  },
+  "commands.sync.dryRun.description": {
+    "message": "Simulate the sync plan without modifying disk",
+    "description": "Command description for sync dry run",
+    "context": "Commands"
+  },
+  "commands.sync.nextConflict.title": {
+    "message": "Next Sync Conflict",
+    "description": "Command title to jump to next sync conflict",
+    "context": "Commands"
+  },
+  "commands.sync.nextConflict.description": {
+    "message": "Jump to the next unresolved sync conflict",
+    "description": "Command description to jump to next sync conflict",
+    "context": "Commands"
+  },
+  "commands.sync.prevConflict.title": {
+    "message": "Previous Sync Conflict",
+    "description": "Command title to jump to previous sync conflict",
+    "context": "Commands"
+  },
+  "commands.sync.prevConflict.description": {
+    "message": "Jump to the previous unresolved sync conflict",
+    "description": "Command description to jump to previous sync conflict",
+    "context": "Commands"
+  },
+  "commands.sync.undo.title": {
+    "message": "Undo Last Sync",
+    "description": "Command title to undo last sync batch",
+    "context": "Commands"
+  },
+  "commands.sync.undo.description": {
+    "message": "Reverse the most recent sync batch from the undo journal",
+    "description": "Command description to undo last sync batch",
+    "context": "Commands"
   }
 }

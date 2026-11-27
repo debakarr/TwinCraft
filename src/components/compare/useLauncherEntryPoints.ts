@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { asCommandId, commandRegistry } from "@/lib/commands";
 import { parseCompareDeepLink, pathToInputRef } from "@/lib/compare";
 import { activeSessionOf, useAppStore } from "@/stores/appStore";
+import { createSession, makeSessionInput } from "@/lib/views";
 import { ensureAppCommandsWired } from "@/stores/commandStore";
 import { useLauncherStore } from "@/stores/launcherStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -110,6 +111,26 @@ function registerLauncherCommands(): () => void {
         return;
       }
       openActiveSessionFileInfo();
+    },
+  });
+
+  registerIfMissing({
+    id: asCommandId("sync.open"),
+    titleKey: "commands.sync.open.title",
+    descriptionKey: "commands.sync.open.description",
+    category: "folder",
+    icon: "RefreshCw",
+    keywords: ["sync", "mirror", "update", "workspace"],
+    mutates: "none",
+    run: () => {
+      const app = useAppStore.getState();
+      const active = activeSessionOf(app.navigation);
+      const inputs: Parameters<typeof createSession>[0] = {};
+      if (active && (active.view === "folder" || active.view === "sync")) {
+        if (active.inputs.left) inputs.left = makeSessionInput("left", active.inputs.left.path, active.inputs.left.displayName, "folder");
+        if (active.inputs.right) inputs.right = makeSessionInput("right", active.inputs.right.path, active.inputs.right.displayName, "folder");
+      }
+      app.openTab(createSession(inputs, { view: "sync" }));
     },
   });
 

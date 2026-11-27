@@ -904,6 +904,18 @@ export const BUILTIN_SETTINGS: readonly SettingDefinition[] = [
     ],
     exportGroup: "behavior",
   },
+  {
+    id: "fileOps.syncEmptyDirs",
+    category: "file-operations",
+    subsectionKey: "settings.subsection.fileOps.attributes",
+    labelKey: "settings.item.fileOps.syncEmptyDirs.label",
+    descriptionKey: "settings.item.fileOps.syncEmptyDirs.description",
+    kind: "boolean",
+    scope: "view",
+    views: ["sync"],
+    defaultValue: true,
+    exportGroup: "behavior",
+  },
 
   // ---- Archives ----
   {

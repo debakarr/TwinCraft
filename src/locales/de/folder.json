@@ -34,5 +34,119 @@
   },
   "folder.column.status": {
     "message": "Status"
+  },
+  "sync.view.title": {
+    "message": "Ordnersynchronisation"
+  },
+  "sync.preset.updateRight": {
+    "message": "Rechts aktualisieren"
+  },
+  "sync.preset.updateLeft": {
+    "message": "Links aktualisieren"
+  },
+  "sync.preset.updateBoth": {
+    "message": "Beide aktualisieren"
+  },
+  "sync.preset.mirrorRight": {
+    "message": "Nach rechts spiegeln"
+  },
+  "sync.preset.mirrorLeft": {
+    "message": "Nach links spiegeln"
+  },
+  "sync.action.leave": {
+    "message": "Belassen"
+  },
+  "sync.action.copyLr": {
+    "message": "Kopieren L → R"
+  },
+  "sync.action.copyRl": {
+    "message": "Kopieren R → L"
+  },
+  "sync.action.deleteLeft": {
+    "message": "Links löschen"
+  },
+  "sync.action.deleteRight": {
+    "message": "Rechts löschen"
+  },
+  "sync.action.mkdirLeft": {
+    "message": "Ordner links erstellen"
+  },
+  "sync.action.mkdirRight": {
+    "message": "Ordner rechts erstellen"
+  },
+  "sync.action.resetToPreset": {
+    "message": "Auf Vorgabe zurücksetzen"
+  },
+  "sync.action.dryRun": {
+    "message": "Testlauf"
+  },
+  "sync.action.execute": {
+    "message": "Jetzt synchronisieren"
+  },
+  "sync.action.undo": {
+    "message": "Synchronisation rückgängig"
+  },
+  "sync.action.verify": {
+    "message": "Nach Synchronisation prüfen"
+  },
+  "sync.action.emptyDirs": {
+    "message": "Leere Ordner"
+  },
+  "sync.action.stopOnError": {
+    "message": "Bei Fehler stoppen"
+  },
+  "sync.action.useTrash": {
+    "message": "Papierkorb verwenden"
+  },
+  "sync.action.prevConflict": {
+    "message": "Vorheriger Konflikt"
+  },
+  "sync.action.nextConflict": {
+    "message": "Nächster Konflikt"
+  },
+  "sync.toggle.showActions": {
+    "message": "Aktionen anzeigen"
+  },
+  "sync.toggle.showStatus": {
+    "message": "Status anzeigen"
+  },
+  "sync.filter.all": {
+    "message": "Alle"
+  },
+  "sync.filter.changes": {
+    "message": "Änderungen"
+  },
+  "sync.filter.conflicts": {
+    "message": "Konflikte"
+  },
+  "sync.confirm.title": {
+    "message": "Synchronisation bestätigen"
+  },
+  "sync.confirm.mirrorTitle": {
+    "message": "Spiegelung bestätigen"
+  },
+  "sync.confirm.deleteWarning": {
+    "message": "Zum Löschen vorgesehene Elemente:"
+  },
+  "sync.confirm.typedPrompt": {
+    "message": "Geben Sie DELETE ein, um endgültig zu löschen:"
+  },
+  "sync.summary.title": {
+    "message": "Synchronisationsbericht"
+  },
+  "sync.summary.dryRunTitle": {
+    "message": "Testlauf-Zusammenfassung"
+  },
+  "sync.verification.passed": {
+    "message": "Überprüfung bestanden: {count, number} betroffene Elemente stimmen überein."
+  },
+  "sync.verification.diffs": {
+    "message": "{count, number} Elemente unterscheiden sich nach der Synchronisation weiterhin"
+  },
+  "sync.staleError": {
+    "message": "Ordnerinhalt hat sich seit der Vorschau geändert. Vor der Synchronisation aktualisieren."
+  },
+  "sync.emptyState": {
+    "message": "Wählen Sie oben einen linken und rechten Ordner aus, um Synchronisationsaktionen anzuzeigen."
   }
 }

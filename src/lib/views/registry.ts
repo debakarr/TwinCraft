@@ -190,6 +190,7 @@ const loadPictureView = () => import("@/views/PictureCompareView");
 const loadPatchView = () => import("@/views/PatchView");
 const loadArchiveView = () => import("@/views/ArchiveCompareView");
 const loadFormatPreviewView = () => import("@/views/FormatPreviewView");
+const loadSyncView = () => import("@/views/SyncView");
 
 export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
   {
@@ -358,14 +359,14 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
     icon: "RefreshCw",
     color: "text-bc-blue",
     showOnHome: false,
-    enabled: false,
+    enabled: true,
     inputs: [
       { slot: "left", label: "Left", kind: "folder", required: true },
       { slot: "right", label: "Right", kind: "folder", required: true },
     ],
     validate: validateFolderOnly,
     accepts: (ctx) => validateFolderOnly(ctx).ok,
-    load: loadFolderView,
+    load: loadSyncView,
   },
 ];
 

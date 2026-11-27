@@ -58,5 +58,195 @@
     "message": "Status",
     "description": "Column header for comparison status",
     "context": "Folder Compare table header"
+  },
+  "sync.view.title": {
+    "message": "Folder Sync",
+    "description": "Title of the dedicated Folder Sync workspace",
+    "context": "Folder Sync view"
+  },
+  "sync.preset.updateRight": {
+    "message": "Update Right",
+    "description": "Sync preset copying newer and left-only files to Right",
+    "context": "Folder Sync preset selector"
+  },
+  "sync.preset.updateLeft": {
+    "message": "Update Left",
+    "description": "Sync preset copying newer and right-only files to Left",
+    "context": "Folder Sync preset selector"
+  },
+  "sync.preset.updateBoth": {
+    "message": "Update Both",
+    "description": "Sync preset copying newer files in both directions",
+    "context": "Folder Sync preset selector"
+  },
+  "sync.preset.mirrorRight": {
+    "message": "Mirror Right",
+    "description": "Sync preset replacing Right with Left and deleting Right-only items",
+    "context": "Folder Sync preset selector"
+  },
+  "sync.preset.mirrorLeft": {
+    "message": "Mirror Left",
+    "description": "Sync preset replacing Left with Right and deleting Left-only items",
+    "context": "Folder Sync preset selector"
+  },
+  "sync.action.leave": {
+    "message": "Leave",
+    "description": "Sync action leaving an entry untouched",
+    "context": "Folder Sync action label"
+  },
+  "sync.action.copyLr": {
+    "message": "Copy L → R",
+    "description": "Sync action copying from Left to Right",
+    "context": "Folder Sync action label"
+  },
+  "sync.action.copyRl": {
+    "message": "Copy R → L",
+    "description": "Sync action copying from Right to Left",
+    "context": "Folder Sync action label"
+  },
+  "sync.action.deleteLeft": {
+    "message": "Delete Left",
+    "description": "Sync action deleting an entry on the Left side",
+    "context": "Folder Sync action label"
+  },
+  "sync.action.deleteRight": {
+    "message": "Delete Right",
+    "description": "Sync action deleting an entry on the Right side",
+    "context": "Folder Sync action label"
+  },
+  "sync.action.mkdirLeft": {
+    "message": "Create Folder Left",
+    "description": "Sync action creating an empty directory on Left",
+    "context": "Folder Sync action label"
+  },
+  "sync.action.mkdirRight": {
+    "message": "Create Folder Right",
+    "description": "Sync action creating an empty directory on Right",
+    "context": "Folder Sync action label"
+  },
+  "sync.action.resetToPreset": {
+    "message": "Reset to preset",
+    "description": "Menu action reverting a per-item override to the preset default",
+    "context": "Folder Sync item menu"
+  },
+  "sync.action.dryRun": {
+    "message": "Dry Run",
+    "description": "Button label to simulate sync without writing",
+    "context": "Folder Sync toolbar"
+  },
+  "sync.action.execute": {
+    "message": "Sync Now",
+    "description": "Button label to confirm and execute sync",
+    "context": "Folder Sync toolbar"
+  },
+  "sync.action.undo": {
+    "message": "Undo Sync",
+    "description": "Button label to reverse the last sync batch",
+    "context": "Folder Sync toolbar"
+  },
+  "sync.action.verify": {
+    "message": "Verify after sync",
+    "description": "Toggle label for post-sync criteria verification",
+    "context": "Folder Sync options"
+  },
+  "sync.action.emptyDirs": {
+    "message": "Empty folders",
+    "description": "Toggle label for creating and deleting empty folders",
+    "context": "Folder Sync options"
+  },
+  "sync.action.stopOnError": {
+    "message": "Stop on error",
+    "description": "Toggle label to abort sync on the first error",
+    "context": "Folder Sync options"
+  },
+  "sync.action.useTrash": {
+    "message": "Use Trash",
+    "description": "Toggle label to move deleted items to reversible Trash",
+    "context": "Folder Sync options"
+  },
+  "sync.action.prevConflict": {
+    "message": "Prev conflict",
+    "description": "Button label to navigate to previous sync conflict",
+    "context": "Folder Sync toolbar"
+  },
+  "sync.action.nextConflict": {
+    "message": "Next conflict",
+    "description": "Button label to navigate to next sync conflict",
+    "context": "Folder Sync toolbar"
+  },
+  "sync.toggle.showActions": {
+    "message": "Show actions",
+    "description": "Toggle label displaying planned sync operations per row",
+    "context": "Folder Sync toolbar"
+  },
+  "sync.toggle.showStatus": {
+    "message": "Show status",
+    "description": "Toggle label displaying comparison statuses per row",
+    "context": "Folder Sync toolbar"
+  },
+  "sync.filter.all": {
+    "message": "All",
+    "description": "Filter showing all sync items",
+    "context": "Folder Sync filter"
+  },
+  "sync.filter.changes": {
+    "message": "Changes",
+    "description": "Filter showing items with planned actions",
+    "context": "Folder Sync filter"
+  },
+  "sync.filter.conflicts": {
+    "message": "Conflicts",
+    "description": "Filter showing unresolved conflict items",
+    "context": "Folder Sync filter"
+  },
+  "sync.confirm.title": {
+    "message": "Confirm Synchronization",
+    "description": "Title of the sync confirmation modal",
+    "context": "Folder Sync confirm dialog"
+  },
+  "sync.confirm.mirrorTitle": {
+    "message": "Confirm mirror",
+    "description": "Title of mirror preview confirmation dialog",
+    "context": "Folder Compare / Sync confirm dialog"
+  },
+  "sync.confirm.deleteWarning": {
+    "message": "Items scheduled for deletion:",
+    "description": "Heading above exact paths scheduled for deletion",
+    "context": "Folder Sync confirm dialog"
+  },
+  "sync.confirm.typedPrompt": {
+    "message": "Type DELETE to confirm permanent deletion:",
+    "description": "Label above typed DELETE confirmation input",
+    "context": "Folder Sync confirm dialog"
+  },
+  "sync.summary.title": {
+    "message": "Sync Summary",
+    "description": "Title of the post-sync execution summary",
+    "context": "Folder Sync summary"
+  },
+  "sync.summary.dryRunTitle": {
+    "message": "Dry Run Summary",
+    "description": "Title of the dry-run summary",
+    "context": "Folder Sync summary"
+  },
+  "sync.verification.passed": {
+    "message": "Verification passed: {count, number} affected items match.",
+    "description": "Verification status when no differences remain",
+    "context": "Folder Sync verification"
+  },
+  "sync.verification.diffs": {
+    "message": "{count, number} items still differ after sync",
+    "description": "Verification warning when post-sync checks still see differences",
+    "context": "Folder Sync verification"
+  },
+  "sync.staleError": {
+    "message": "Folder contents changed since preview. Refresh before executing sync.",
+    "description": "Error shown when executing a stale sync plan",
+    "context": "Folder Sync error"
+  },
+  "sync.emptyState": {
+    "message": "Select Left and Right folders above to preview synchronization actions.",
+    "description": "Empty state message before folders are compared in Sync view",
+    "context": "Folder Sync empty state"
   }
 }

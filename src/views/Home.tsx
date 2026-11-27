@@ -60,6 +60,7 @@ import {
   Settings,
   Camera,
   ShieldCheck,
+  RefreshCw,
 } from "lucide-react";
 import { useLauncherStore } from "@/stores/launcherStore";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -120,10 +121,27 @@ export function Home() {
     }
   }, [openClipboardComparison]);
 
+  const handleOpenFolderSync = useCallback(() => {
+    const leftRaw = slotValues.left?.trim();
+    const rightRaw = slotValues.right?.trim();
+    const inputs: Partial<Record<InputSlot, SessionInput>> = {};
+    if (leftRaw) {
+      inputs.left = makeSessionInput("left", leftRaw, displayName(leftRaw), "folder");
+    }
+    if (rightRaw) {
+      inputs.right = makeSessionInput("right", rightRaw, displayName(rightRaw), "folder");
+    }
+    const descriptor = createSession(inputs, { view: "sync", title: tr("sync.view.title") });
+    openTab(descriptor);
+  }, [openTab, slotValues.left, slotValues.right, tr]);
+
   useCommandHandlers(
     {
       "file.compareClipboard": {
         run: () => handleCompareWithClipboard(),
+      },
+      "sync.open": {
+        run: () => handleOpenFolderSync(),
       },
     },
     { view: "home" }
@@ -363,6 +381,15 @@ export function Home() {
               extraActions={
                 selectedDef.kind === "folder" ? (
                   <>
+                    <button
+                      type="button"
+                      data-testid="home-folder-sync-btn"
+                      onClick={handleOpenFolderSync}
+                      title={tr("sync.view.title")}
+                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-lg border border-bc-border px-3 py-2 text-sm font-medium text-bc-text hover:border-bc-blue"
+                    >
+                      <RefreshCw size={15} /> {tr("sync.view.title")}
+                    </button>
                     <button
                       type="button"
                       data-testid="home-new-snapshot-btn"

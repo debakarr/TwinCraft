@@ -943,7 +943,9 @@ export function buildSessionFromRequest(
 
   const explicitView: ViewKind | undefined =
     request.mode === "folders"
-      ? "folder"
+      ? request.viewOverride === "sync"
+        ? "sync"
+        : "folder"
       : request.mode === "merge"
         ? "merge"
         : request.overrideUnsupportedAsText

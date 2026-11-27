@@ -36,17 +36,19 @@ import { CaptureSnapshotModal } from "@/components/snapshot/CaptureSnapshotModal
 import { CompareSnapshotModal } from "@/components/snapshot/CompareSnapshotModal";
 import { isSnapshotPath, snapshotFsProvider, type SnapshotHeader } from "@/lib/snapshot";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import { SyncConfirmDialog } from "@/components/sync";
 import { useSessionFeedback } from "@/components/feedback";
 import {
   pickFolder,
-  syncFolders,
-  planSync,
   canWrite,
   reloadFromDisk,
-  type SyncDirection,
-  type SyncOutcome,
-  type SyncPlan,
 } from "@/lib/api";
+import {
+  buildSyncPlan,
+  executeSyncPlan,
+  type SyncPlan,
+  type SyncPreset,
+} from "@/lib/sync";
 import { formatBytes, formatTimestamp } from "@/lib/format";
 import {
   aliveOrEmpty,
@@ -258,7 +260,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       onResetView: () => recoveryRef.current.resetView?.(),
     });
   const [selected, setSelected] = useState<string | null>(null);
-  const [confirmSync, setConfirmSync] = useState<{ direction: SyncDirection; plan: SyncPlan } | null>(null);
+  const [confirmSync, setConfirmSync] = useState<{ plan: SyncPlan } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{
     summary: DeleteTargetSummary;
     ops: FolderOperation[];
@@ -1784,8 +1786,31 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     await runCompare(true);
   }, [leftPath, rightPath, runCompare]);
 
+  const openSyncWorkspace = useCallback(
+    (preset: SyncPreset = "update-right") => {
+      const inputs: Partial<Record<InputSlot, SessionInput>> = {};
+      if (leftPath) {
+        inputs.left = makeSessionInput("left", leftPath, displayName(leftPath), "folder");
+      }
+      if (rightPath) {
+        inputs.right = makeSessionInput("right", rightPath, displayName(rightPath), "folder");
+      }
+      onOpen(
+        createSession(inputs, {
+          view: "sync",
+          options: {
+            ...(sessionCriteria ? { criteria: sessionCriteria } : {}),
+            syncPreset: preset,
+          },
+          readOnly: session.readOnly,
+        })
+      );
+    },
+    [leftPath, onOpen, rightPath, session.readOnly, sessionCriteria]
+  );
+
   const requestSync = useCallback(
-    (direction: SyncDirection) => {
+    (direction: "mirror") => {
       if (!result) return;
       try {
         assertSessionUnlocked(session.readOnly);
@@ -1793,41 +1818,61 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         setError(e instanceof Error ? e.message : String(e));
         return;
       }
-      setConfirmSync({ direction, plan: planSync(result, direction) });
+      const preset: SyncPreset = direction === "mirror" ? "mirror-right" : "update-right";
+      setConfirmSync({
+        plan: buildSyncPlan(result, preset, new Map(), { syncEmptyDirs: false }),
+      });
     },
-    [result, session.readOnly]
+    [result, session.readOnly, setError]
   );
 
   const handleSync = useCallback(
-    async (direction: SyncDirection) => {
+    async (
+      plan: SyncPlan,
+      opts: { toTrash: boolean; confirmPermanentDelete: boolean }
+    ) => {
       setConfirmSync(null);
       if (!result) return;
       setBusyOp(true);
       setError(null);
       try {
-        const outcome: SyncOutcome = await syncFolders(
-          result,
-          leftPath,
-          rightPath,
-          direction,
-          { locked: Boolean(session.readOnly) }
+        const outcome = await executeSyncPlan(plan, leftPath, rightPath, {
+          locked: Boolean(session.readOnly),
+          caseSensitive: effectiveCriteria.quick.caseSensitiveNames,
+          criteria: effectiveCriteria,
+          currentResult: result,
+          confirmPreviewed: true,
+          verifyDiskFreshness: false,
+          toTrash: opts.toTrash,
+          confirmPermanentDelete: opts.confirmPermanentDelete,
+          fallbackPermanentDeleteWhenTrashUnsupported: true,
+          verify: false,
+          journal: undoJournalRef.current,
+        });
+        setJournalVersion((v) => v + 1);
+        const parts = [`copied ${outcome.executed.copied}`, `deleted ${outcome.executed.deleted}`];
+        if (outcome.unresolvedConflicts.length > 0) {
+          parts.push(`skipped ${outcome.unresolvedConflicts.length}`);
+        }
+        if (outcome.failedItems.length > 0) {
+          parts.push(`failed ${outcome.failedItems.length}`);
+        }
+        const errorStrings = outcome.failedItems.map(
+          (f) => `${f.item.path}: ${f.error?.message ?? "Sync failed"}`
         );
-        const parts = [`copied ${outcome.copied}`, `deleted ${outcome.deleted}`];
-        if (outcome.skipped_conflicts > 0) parts.push(`skipped ${outcome.skipped_conflicts}`);
-        if (outcome.errors.length > 0) parts.push(`failed ${outcome.errors.length}`);
         reportSyncOutcome({
           summary: `Sync complete: ${parts.join(", ")}`,
-          errors: outcome.errors,
-          onRetry: () => handleSync(direction),
+          errors: errorStrings,
+          onRetry: () => handleSync(plan, opts),
         });
         pushLog({
-          level: outcome.errors.length > 0 ? "warn" : "info",
+          level: outcome.failedItems.length > 0 ? "warn" : "info",
           scope: "sync",
-          message: `Sync (${direction}) complete: ${parts.join(", ")}`,
+          message: `Sync (${plan.preset}) complete: ${parts.join(", ")}`,
         });
-        if (outcome.errors.length > 0) {
+        if (errorStrings.length > 0) {
           pushLog(
-            outcome.errors.map((errText) => {
+            errorStrings.map((errText) => {
               const colon = errText.indexOf(": ");
               return {
                 level: "error" as const,
@@ -1844,7 +1889,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         setError(e, {
           operation: "folder.sync",
           category: "sync",
-          onRetry: () => handleSync(direction),
+          onRetry: () => handleSync(plan, opts),
         });
         pushLog({
           level: "error",
@@ -1855,7 +1900,17 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         setBusyOp(false);
       }
     },
-    [result, leftPath, rightPath, runCompare, session.readOnly, pushLog, reportSyncOutcome, setError]
+    [
+      effectiveCriteria,
+      leftPath,
+      pushLog,
+      reportSyncOutcome,
+      result,
+      rightPath,
+      runCompare,
+      session.readOnly,
+      setError,
+    ]
   );
 
   const handleRepickMissing = useCallback(async () => {
@@ -2411,6 +2466,9 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       "folder.collapseAll": {
         run: () => setExpanded(new Set()),
       },
+      "sync.open": {
+        run: () => openSyncWorkspace("update-right"),
+      },
     },
     { view: "folder" }
   );
@@ -2719,6 +2777,16 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           </ToolButton>
           <ToolSeparator />
           <span className="text-xs text-bc-text-muted px-1">Sync:</span>
+          <button
+            type="button"
+            data-testid="folder-open-sync-btn"
+            title="Open Folder Sync workspace with preview and per-item overrides"
+            onClick={() => openSyncWorkspace("update-right")}
+            disabled={!leftPath && !rightPath}
+            className="toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-bc-text-muted hover:text-bc-text disabled:opacity-40"
+          >
+            <RefreshCw size={14} /> Sync…
+          </button>
           <ToolButton
             title="Mirror: make right identical to left"
             onClick={() => requestSync("mirror")}
@@ -3414,35 +3482,31 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           />
         );
       })()}
-      {confirmSync && (
-        <div className="absolute inset-0 bg-black/40 flex items-center justify-center z-30">
-          <div role="dialog" aria-modal="true" className="bg-bc-panel border border-bc-border rounded-lg p-4 max-w-md shadow-xl">
-            <h3 className="font-semibold mb-2">Confirm mirror</h3>
-            <p className="text-sm text-bc-text-muted mb-2">Make the RIGHT folder identical to the LEFT folder:</p>
-            <ul className="text-sm mb-4 list-disc pl-5 space-y-0.5">
-              <li>
-                Copy <span className="font-mono text-bc-text">{confirmSync.plan.copy}</span> file(s) to the right,
-                overwriting existing ones
-              </li>
-              <li className={confirmSync.plan.delete > 0 ? "text-bc-diff" : undefined}>
-                Permanently delete <span className="font-mono">{confirmSync.plan.delete}</span> right-only file(s)
-              </li>
-            </ul>
-            <div className="flex justify-end gap-2">
-              <button onClick={() => setConfirmSync(null)} className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm">
-                Cancel
-              </button>
-              <button
-                onClick={() => handleSync(confirmSync.direction)}
-                disabled={confirmSync.plan.copy + confirmSync.plan.delete === 0}
-                className="rounded-md bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white px-3 py-1.5 text-sm font-medium"
-              >
-                Mirror
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {confirmSync && (() => {
+        const canTrashSide = (p: string) => {
+          if (!p) return false;
+          try {
+            const { provider } = fsRegistry.resolve(p);
+            return provider.capabilities.has("move") || provider.capabilities.has("trash");
+          } catch {
+            return false;
+          }
+        };
+        return (
+          <SyncConfirmDialog
+            mirrorMode
+            plan={confirmSync.plan}
+            canTrashLeft={canTrashSide(leftPath)}
+            canTrashRight={canTrashSide(rightPath)}
+            onOpenSyncView={() => {
+              setConfirmSync(null);
+              openSyncWorkspace("mirror-right");
+            }}
+            onCancel={() => setConfirmSync(null)}
+            onConfirm={(opts) => void handleSync(confirmSync.plan, opts)}
+          />
+        );
+      })()}
       {extractConflict && (
         <div className="absolute inset-0 bg-black/40 flex items-center justify-center z-30">
           <div
