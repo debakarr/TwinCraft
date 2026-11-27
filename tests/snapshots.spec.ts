@@ -159,7 +159,7 @@ test.describe("Folder snapshots UI workflows (#24)", () => {
     await expect(page.getByTestId("folder-snapshot-badge")).toBeVisible({ timeout: 10000 });
     await expect(page.getByTestId("folder-capture-time-col-left")).toContainText("Capture time");
     await expect(page.locator("text=/Equal:\\s*2/")).toBeVisible({ timeout: 10000 });
-    await expect(page.locator("button[title='Mirror: make right identical to left']")).toBeDisabled();
+    await expect(page.locator("button[title^='Mirror: make right identical to left']")).toBeDisabled();
   });
 
   test("verifies drift with CRC-32, opens Snapshot vs Live in Folder Compare, and shows 'Content not stored in snapshot' in Text Compare", async ({

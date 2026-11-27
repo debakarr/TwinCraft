@@ -22,9 +22,11 @@ diverge://open?view=text&left=<path>&right=<path>&format=text.typescript
 diverge://compare?left=<path>&right=<path>
 diverge://compare?left=<path>&base=<path>&right=<path>
 diverge://session/<id>
+diverge://help/<topic>
+diverge://help?view=folder
 ```
 
-Links always show the launcher with the paths filled in before anything is read, and the files are registered read-only. Unknown actions, unknown views and non-local paths are rejected. Registration is off by default: enable **Settings → Startup → Open diverge:// links**.
+Help links open the Help Center; an unknown topic falls back to its index. Other links always show the launcher with the paths filled in before anything is read, and the files are registered read-only. Unknown actions, unknown views and non-local paths are rejected. Registration is off by default: enable **Settings → Startup → Open diverge:// links**.
 
 ## File associations
 

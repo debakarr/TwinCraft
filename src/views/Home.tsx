@@ -36,6 +36,8 @@ import {
   setClipboardText,
 } from "@/lib/search";
 import { CompareDialog } from "@/components/compare";
+import { WelcomePanel, WhatsNewBanner } from "@/components/onboarding";
+import { createSample, type SampleKind } from "@/lib/samples";
 import { ClipboardCompareModal } from "@/components/search";
 import { CaptureSnapshotModal } from "@/components/snapshot/CaptureSnapshotModal";
 import { CompareSnapshotModal } from "@/components/snapshot/CompareSnapshotModal";
@@ -123,6 +125,15 @@ export function Home() {
       setClipboardFallbackMsg(res.message);
     }
   }, [openClipboardComparison]);
+
+  const handleTrySample = useCallback(
+    (kind: SampleKind) => {
+      const sample = createSample(kind);
+      // Opened without a session record, so samples never appear in saved or recent lists.
+      openTab(sample.descriptor, { title: sample.descriptor.title });
+    },
+    [openTab]
+  );
 
   const handleOpenFolderSync = useCallback(() => {
     const leftRaw = slotValues.left?.trim();
@@ -367,6 +378,13 @@ export function Home() {
               </div>
             )}
           </div>
+
+          <WhatsNewBanner />
+          <WelcomePanel
+            onChooseFiles={() => setSelectedView("text")}
+            onChooseFolders={() => setSelectedView("folder")}
+            onTrySample={handleTrySample}
+          />
 
           <div
             className={clsx(

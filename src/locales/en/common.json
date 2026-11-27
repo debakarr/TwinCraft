@@ -753,5 +753,365 @@
     "message": "The dropped items could not be opened.",
     "description": "OS launch and drag-and-drop (#28)",
     "context": "Launch"
+  },
+  "help.common.close": {
+    "message": "Close",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.center.title": {
+    "message": "Help Center",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.center.searchPlaceholder": {
+    "message": "Search help",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.center.topics": {
+    "message": "Help topics",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.center.noResults": {
+    "message": "No topics match your search.",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.center.relatedCommands": {
+    "message": "Related commands",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.center.relatedTopics": {
+    "message": "Related topics",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.shortcuts.title": {
+    "message": "Keyboard Shortcuts",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.shortcuts.searchPlaceholder": {
+    "message": "Search commands or keys",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.shortcuts.thisViewOnly": {
+    "message": "This view only",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.shortcuts.copyMarkdown": {
+    "message": "Copy as Markdown",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.shortcuts.copied": {
+    "message": "Copied",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.shortcuts.customize": {
+    "message": "Customize in Settings",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.shortcuts.none": {
+    "message": "No shortcuts match.",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.shortcuts.unbound": {
+    "message": "Not set",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.shortcuts.conflict": {
+    "message": "Shares a key with {names}",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.about.title": {
+    "message": "About Diverge",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.about.diagnostics": {
+    "message": "Diagnostics",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.about.privacy": {
+    "message": "Diagnostics never include file paths or file contents. Review them before you share.",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.about.copy": {
+    "message": "Copy diagnostics",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.about.docs": {
+    "message": "Documentation",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "help.about.issues": {
+    "message": "Issue tracker",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.welcome.title": {
+    "message": "Welcome to Diverge",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.welcome.tagline": {
+    "message": "See exactly how two files or folders diverge, then copy or merge the changes.",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.welcome.files": {
+    "message": "Compare two files",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.welcome.folders": {
+    "message": "Compare two folders",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.welcome.sample": {
+    "message": "Try a sample",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.welcome.moreSamples": {
+    "message": "More samples:",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.welcome.sampleFolder": {
+    "message": "Folders",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.welcome.sampleMerge": {
+    "message": "Three-way merge",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.welcome.skip": {
+    "message": "Skip for now",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.welcome.never": {
+    "message": "Don't show again",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.hint.dismiss": {
+    "message": "Dismiss hint",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.sample.badge": {
+    "message": "Sample",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.sample.text": {
+    "message": "This sample has {count} differences. Use {shortcut} to jump between them. Try ignoring whitespace in the compare rules: one difference disappears.",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.sample.folder": {
+    "message": "This sample has {count} differences between two folders. Double-click a file to open it, then copy changes to the other side.",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.sample.merge": {
+    "message": "This sample has {count} changes and one conflict. Use {shortcut} to jump to the conflict, resolve it, then save.",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.tip.text": {
+    "message": "Use {shortcut} to jump to the next difference.",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.tip.folder": {
+    "message": "Double-click a file to open it in Text Compare. Use the filter buttons to hide equal rows.",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.tip.merge": {
+    "message": "Resolve each conflict, then save. Unresolved conflicts are never written silently.",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.whatsNew.message": {
+    "message": "Diverge was updated to {version}.",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "onboarding.whatsNew.open": {
+    "message": "See what's new",
+    "description": "Help and onboarding (#34)",
+    "context": "Help"
+  },
+  "empty.learnMore": {
+    "message": "Learn more",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.showDetails": {
+    "message": "Show details",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.hideDetails": {
+    "message": "Hide details",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.noInput.files.title": {
+    "message": "Choose two files to compare",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.noInput.files.description": {
+    "message": "Pick a left and a right file, or drop two files on the window.",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.noInput.folders.title": {
+    "message": "Choose two folders to compare",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.noInput.folders.description": {
+    "message": "Pick a left and a right folder, or drop two folders on the window.",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.noInput.merge.title": {
+    "message": "Choose a base, left and right file",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.noInput.merge.description": {
+    "message": "Three-way merge needs all three files before it can show conflicts.",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.noInput.sample": {
+    "message": "Try a sample",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.loading.comparing": {
+    "message": "Comparing…",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.loading.folders": {
+    "message": "Scanning and comparing folders…",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.loading.merging": {
+    "message": "Merging…",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.noResults.title": {
+    "message": "No items match the current filters",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.noResults.description": {
+    "message": "Filters are hiding every row. Clear them to see all items.",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.noResults.clear": {
+    "message": "Clear filters",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.allEqual.title": {
+    "message": "No differences",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.allEqual.description": {
+    "message": "Compared {count} items by {method}.",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.method.quick": {
+    "message": "size and modified time",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.method.content": {
+    "message": "size, modified time and contents",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.emptyFolder.title": {
+    "message": "These folders are empty",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.emptyFolder.description": {
+    "message": "Neither side contains any items.",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.emptyFolder.refresh": {
+    "message": "Refresh",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "disabled.readOnly": {
+    "message": "This session is read-only.",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "disabled.notWritable": {
+    "message": "Choose locations that can be written to enable this.",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "disabled.busy": {
+    "message": "Wait for the current operation to finish.",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "disabled.selectItems": {
+    "message": "Select items first.",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "disabled.nothingToCopy": {
+    "message": "The selected items have nothing to copy in this direction.",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "disabled.compareFirst": {
+    "message": "Run a comparison first.",
+    "description": "Empty states and disabled explanations (#34)",
+    "context": "Feedback"
+  },
+  "empty.noInput.choose": {
+    "message": "Choose…",
+    "description": "Empty states (#34)",
+    "context": "Feedback"
   }
 }

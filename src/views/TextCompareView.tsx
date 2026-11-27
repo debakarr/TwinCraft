@@ -40,7 +40,8 @@ import {
 } from "@/components/text";
 import { RestoreBanner } from "@/components/RestoreBanner";
 import { useReportSource } from "@/components/report";
-import { useSessionFeedback } from "@/components/feedback";
+import { EmptyState, NoInputState, useSessionFeedback } from "@/components/feedback";
+import { useT } from "@/lib/i18n";
 import { InlinePaneOverlay, type ActivePaneCell } from "@/components/editor";
 import {
   BookmarksMenu,
@@ -365,6 +366,7 @@ async function inspectStoredFileMeta(
 }
 
 export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps) {
+  const tr = useT();
   const appFontSize = useAppStore((s) => s.fontSize);
   const theme = useAppStore((s) => s.theme);
   const textDisplayDefaults = useAppStore((s) => s.textDisplayDefaults);
@@ -3536,9 +3538,11 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
               )}
             </div>
           ) : !result ? (
-            <div className="flex items-center justify-center h-full text-bc-text-muted">
-              {job.running ? "Comparing..." : "Select files to compare"}
-            </div>
+            job.running ? (
+              <EmptyState kind="loading" title={tr("empty.loading.comparing")} />
+            ) : (
+              <NoInputState mode="files" />
+            )
           ) : (
             <div
               ref={detailsContainerRef}

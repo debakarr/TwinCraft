@@ -11,6 +11,9 @@ export interface LaunchPayload extends LaunchOptions {
   source: "argv" | "open-file" | "url" | "drop";
   inputs: Array<{ rootId: string; name: string; kind: "file" | "dir" }>;
   sessionId?: string;
+  /** Present (possibly empty) for `diverge://help` links. */
+  helpTopic?: string;
+  helpView?: string;
   errors: string[];
 }
 
@@ -22,6 +25,7 @@ export function parseLaunchArgv(
 export type ParsedDivergeUrl =
   | { ok: true; action: "open" | "compare"; paths: string[]; options: LaunchOptions }
   | { ok: true; action: "session"; sessionId: string }
+  | { ok: true; action: "help"; topic?: string; view?: string }
   | { ok: false; error: string };
 
 export function parseDivergeUrl(raw: string): ParsedDivergeUrl;

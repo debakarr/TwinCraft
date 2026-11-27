@@ -451,5 +451,221 @@
   },
   "launch.drop.unreadable": {
     "message": "Die abgelegten Elemente konnten nicht geöffnet werden."
+  },
+  "help.common.close": {
+    "message": "Schließen"
+  },
+  "help.center.title": {
+    "message": "Hilfezentrum"
+  },
+  "help.center.searchPlaceholder": {
+    "message": "Hilfe durchsuchen"
+  },
+  "help.center.topics": {
+    "message": "Hilfethemen"
+  },
+  "help.center.noResults": {
+    "message": "Keine Themen entsprechen Ihrer Suche."
+  },
+  "help.center.relatedCommands": {
+    "message": "Verwandte Befehle"
+  },
+  "help.center.relatedTopics": {
+    "message": "Verwandte Themen"
+  },
+  "help.shortcuts.title": {
+    "message": "Tastenkombinationen"
+  },
+  "help.shortcuts.searchPlaceholder": {
+    "message": "Befehle oder Tasten suchen"
+  },
+  "help.shortcuts.thisViewOnly": {
+    "message": "Nur in dieser Ansicht"
+  },
+  "help.shortcuts.copyMarkdown": {
+    "message": "Als Markdown kopieren"
+  },
+  "help.shortcuts.copied": {
+    "message": "Kopiert"
+  },
+  "help.shortcuts.customize": {
+    "message": "In den Einstellungen anpassen"
+  },
+  "help.shortcuts.none": {
+    "message": "Keine passenden Tastenkombinationen."
+  },
+  "help.shortcuts.unbound": {
+    "message": "Nicht belegt"
+  },
+  "help.shortcuts.conflict": {
+    "message": "Teilt sich eine Taste mit {names}"
+  },
+  "help.about.title": {
+    "message": "Info zu Diverge"
+  },
+  "help.about.diagnostics": {
+    "message": "Diagnose"
+  },
+  "help.about.privacy": {
+    "message": "Diagnosedaten enthalten nie Dateipfade oder Dateiinhalte. Prüfen Sie sie, bevor Sie sie teilen."
+  },
+  "help.about.copy": {
+    "message": "Diagnosedaten kopieren"
+  },
+  "help.about.docs": {
+    "message": "Dokumentation"
+  },
+  "help.about.issues": {
+    "message": "Issue-Tracker"
+  },
+  "onboarding.welcome.title": {
+    "message": "Willkommen bei Diverge"
+  },
+  "onboarding.welcome.tagline": {
+    "message": "Sehen Sie genau, wie sich zwei Dateien oder Ordner unterscheiden, und kopieren oder führen Sie die Änderungen dann zusammen."
+  },
+  "onboarding.welcome.files": {
+    "message": "Zwei Dateien vergleichen"
+  },
+  "onboarding.welcome.folders": {
+    "message": "Zwei Ordner vergleichen"
+  },
+  "onboarding.welcome.sample": {
+    "message": "Beispiel ausprobieren"
+  },
+  "onboarding.welcome.moreSamples": {
+    "message": "Weitere Beispiele:"
+  },
+  "onboarding.welcome.sampleFolder": {
+    "message": "Ordner"
+  },
+  "onboarding.welcome.sampleMerge": {
+    "message": "Drei-Wege-Zusammenführung"
+  },
+  "onboarding.welcome.skip": {
+    "message": "Vorerst überspringen"
+  },
+  "onboarding.welcome.never": {
+    "message": "Nicht mehr anzeigen"
+  },
+  "onboarding.hint.dismiss": {
+    "message": "Hinweis schließen"
+  },
+  "onboarding.sample.badge": {
+    "message": "Beispiel"
+  },
+  "onboarding.sample.text": {
+    "message": "Dieses Beispiel hat {count} Unterschiede. Mit {shortcut} springen Sie zwischen ihnen. Versuchen Sie, Leerzeichen in den Vergleichsregeln zu ignorieren: Dann verschwindet ein Unterschied."
+  },
+  "onboarding.sample.folder": {
+    "message": "Dieses Beispiel hat {count} Unterschiede zwischen zwei Ordnern. Doppelklicken Sie auf eine Datei, um sie zu öffnen, und kopieren Sie Änderungen dann auf die andere Seite."
+  },
+  "onboarding.sample.merge": {
+    "message": "Dieses Beispiel hat {count} Änderungen und einen Konflikt. Springen Sie mit {shortcut} zum Konflikt, lösen Sie ihn auf und speichern Sie dann."
+  },
+  "onboarding.tip.text": {
+    "message": "Verwenden Sie {shortcut}, um zum nächsten Unterschied zu springen."
+  },
+  "onboarding.tip.folder": {
+    "message": "Doppelklicken Sie auf eine Datei, um sie im Textvergleich zu öffnen. Verwenden Sie die Filterschaltflächen, um gleiche Zeilen auszublenden."
+  },
+  "onboarding.tip.merge": {
+    "message": "Lösen Sie jeden Konflikt und speichern Sie dann. Ungelöste Konflikte werden niemals stillschweigend geschrieben."
+  },
+  "onboarding.whatsNew.message": {
+    "message": "Diverge wurde auf {version} aktualisiert."
+  },
+  "onboarding.whatsNew.open": {
+    "message": "Neuigkeiten anzeigen"
+  },
+  "empty.learnMore": {
+    "message": "Mehr erfahren"
+  },
+  "empty.showDetails": {
+    "message": "Details anzeigen"
+  },
+  "empty.hideDetails": {
+    "message": "Details ausblenden"
+  },
+  "empty.noInput.files.title": {
+    "message": "Wählen Sie zwei Dateien zum Vergleichen aus"
+  },
+  "empty.noInput.files.description": {
+    "message": "Wählen Sie eine linke und eine rechte Datei aus oder legen Sie zwei Dateien im Fenster ab."
+  },
+  "empty.noInput.folders.title": {
+    "message": "Wählen Sie zwei Ordner zum Vergleichen aus"
+  },
+  "empty.noInput.folders.description": {
+    "message": "Wählen Sie einen linken und einen rechten Ordner aus oder legen Sie zwei Ordner im Fenster ab."
+  },
+  "empty.noInput.merge.title": {
+    "message": "Wählen Sie eine Basis-, linke und rechte Datei aus"
+  },
+  "empty.noInput.merge.description": {
+    "message": "Die Drei-Wege-Zusammenführung benötigt alle drei Dateien, bevor sie Konflikte anzeigen kann."
+  },
+  "empty.noInput.sample": {
+    "message": "Beispiel ausprobieren"
+  },
+  "empty.loading.comparing": {
+    "message": "Vergleich läuft…"
+  },
+  "empty.loading.folders": {
+    "message": "Ordner werden gescannt und verglichen…"
+  },
+  "empty.loading.merging": {
+    "message": "Zusammenführung läuft…"
+  },
+  "empty.noResults.title": {
+    "message": "Keine Elemente entsprechen den aktuellen Filtern"
+  },
+  "empty.noResults.description": {
+    "message": "Die Filter blenden alle Zeilen aus. Heben Sie sie auf, um alle Elemente zu sehen."
+  },
+  "empty.noResults.clear": {
+    "message": "Filter zurücksetzen"
+  },
+  "empty.allEqual.title": {
+    "message": "Keine Unterschiede"
+  },
+  "empty.allEqual.description": {
+    "message": "{count} Elemente nach {method} verglichen."
+  },
+  "empty.method.quick": {
+    "message": "Größe und Änderungszeitpunkt"
+  },
+  "empty.method.content": {
+    "message": "Größe, Änderungszeitpunkt und Inhalt"
+  },
+  "empty.emptyFolder.title": {
+    "message": "Diese Ordner sind leer"
+  },
+  "empty.emptyFolder.description": {
+    "message": "Keine Seite enthält Elemente."
+  },
+  "empty.emptyFolder.refresh": {
+    "message": "Aktualisieren"
+  },
+  "disabled.readOnly": {
+    "message": "Diese Sitzung ist schreibgeschützt."
+  },
+  "disabled.notWritable": {
+    "message": "Wählen Sie beschreibbare Speicherorte, um dies zu aktivieren."
+  },
+  "disabled.busy": {
+    "message": "Warten Sie, bis der aktuelle Vorgang abgeschlossen ist."
+  },
+  "disabled.selectItems": {
+    "message": "Wählen Sie zuerst Elemente aus."
+  },
+  "disabled.nothingToCopy": {
+    "message": "Die ausgewählten Elemente haben in dieser Richtung nichts zu kopieren."
+  },
+  "disabled.compareFirst": {
+    "message": "Führen Sie zuerst einen Vergleich durch."
+  },
+  "empty.noInput.choose": {
+    "message": "Auswählen…"
   }
 }

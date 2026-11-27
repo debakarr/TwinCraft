@@ -4,6 +4,8 @@ import { activityStore } from "@/lib/feedback";
 import { desktopFsProvider } from "@/lib/fs";
 import { storeFile } from "@/lib/fileStore";
 import { useT } from "@/lib/i18n";
+import { topicForView } from "@/lib/help";
+import { useHelpStore } from "@/stores/helpStore";
 import { toLaunchRequest, routeLaunch, type LaunchDeps, type LaunchPayload } from "@/lib/launch";
 import { useAppStore } from "@/stores/appStore";
 import { useLauncherStore } from "@/stores/launcherStore";
@@ -29,6 +31,8 @@ function deps(): LaunchDeps {
     openTab: (descriptor) => void app.openTab(descriptor),
     openCompareDialog: (prefill) => useLauncherStore.getState().openCompareDialog(prefill),
     openSavedSession: (id) => app.openSavedSession(id),
+    openHelp: (topicId, view) =>
+      useHelpStore.getState().openHelp(topicId ?? (view ? topicForView(view).id : null)),
     report,
   };
 }

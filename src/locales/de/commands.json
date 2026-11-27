@@ -247,5 +247,41 @@
   },
   "commands.formats.manage.description": {
     "message": "Erkennungs- und Vergleichsregeln für Dateiformate durchsuchen, bearbeiten, testen, importieren und exportieren"
+  },
+  "commands.help.center.title": {
+    "message": "Hilfezentrum"
+  },
+  "commands.help.center.description": {
+    "message": "Durchsuchbare Hilfe für die aktuelle Ansicht öffnen"
+  },
+  "commands.help.whatsNew.title": {
+    "message": "Neuigkeiten"
+  },
+  "commands.help.whatsNew.description": {
+    "message": "Änderungen in dieser Version anzeigen"
+  },
+  "commands.help.documentation.title": {
+    "message": "Dokumentation"
+  },
+  "commands.help.documentation.description": {
+    "message": "Dokumentation in Ihrem Browser öffnen"
+  },
+  "commands.help.reportProblem.title": {
+    "message": "Problem melden"
+  },
+  "commands.help.reportProblem.description": {
+    "message": "Issue-Tracker in Ihrem Browser öffnen"
+  },
+  "commands.help.about.title": {
+    "message": "Info zu Diverge"
+  },
+  "commands.help.about.description": {
+    "message": "Versionsdetails anzeigen und Diagnosedaten kopieren"
+  },
+  "commands.help.showWelcome.title": {
+    "message": "Begrüßung erneut anzeigen"
+  },
+  "commands.help.showWelcome.description": {
+    "message": "Begrüßungsbereich und Hinweise erneut anzeigen"
   }
 }

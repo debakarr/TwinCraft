@@ -1,6 +1,9 @@
+import { useEffect } from "react";
 import { RecipesModal, useRecipeEntryPoints } from "@/components/automation";
 import { FormatManager, useFormatEntryPoints } from "@/components/formats";
 import { LaunchHost } from "@/components/launch";
+import { AboutDialog, HelpCenter, ShortcutSheet, useHelpEntryPoints } from "@/components/help";
+import { ContextHints } from "@/components/onboarding";
 import { CommandRuntime } from "@/components/commands";
 import { CompareDialog, useLauncherEntryPoints } from "@/components/compare";
 import { DirtyCloseDialog } from "@/components/DirtyCloseDialog";
@@ -18,6 +21,7 @@ import { I18nProvider } from "@/lib/i18n";
 import { WorkspaceManagerModal } from "@/components/WorkspaceManagerModal";
 import { activeSessionOf, useAppStore } from "@/stores/appStore";
 import { useLayoutStore } from "@/stores/layoutStore";
+import { useOnboardingStore } from "@/stores/onboardingStore";
 import { Home } from "@/views/Home";
 
 export default function App() {
@@ -33,6 +37,10 @@ export default function App() {
   useLauncherEntryPoints();
   useRecipeEntryPoints();
   useFormatEntryPoints();
+  useHelpEntryPoints();
+  useEffect(() => {
+    useOnboardingStore.getState().markVersionSeen(__APP_VERSION__);
+  }, []);
 
   const handleResetSessionState = () => {
     const view = activeSession?.view ?? "home";
@@ -59,6 +67,9 @@ export default function App() {
               {activeSession === null ? (
                 <Home />
               ) : (
+                <div className="flex h-full flex-col">
+                <ContextHints session={activeSession} />
+                <div className="min-h-0 flex-1">
                 <SessionRouter
                   key={`${activeTabId ?? "nav"}:${activeSession.id}`}
                   session={activeSession}
@@ -66,6 +77,8 @@ export default function App() {
                   onOpen={openSession}
                   onClose={closeSession}
                 />
+                </div>
+                </div>
               )}
             </div>
             <ActivityPanelHost />
@@ -81,6 +94,9 @@ export default function App() {
             <RecipesModal />
             <FormatManager />
             <LaunchHost />
+            <HelpCenter />
+            <ShortcutSheet />
+            <AboutDialog />
           </div>
         </ErrorBoundary>
       </ThemeProvider>
