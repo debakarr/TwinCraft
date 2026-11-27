@@ -6,6 +6,11 @@ const { contextBridge, ipcRenderer, webUtils } = require("electron");
 contextBridge.exposeInMainWorld("bcDesktop", {
   platform: process.platform,
   isDesktop: true,
+  versions: {
+    electron: process.versions.electron,
+    chrome: process.versions.chrome,
+    node: process.versions.node,
+  },
   /** @param {(action: "find" | "goto" | "compare-clipboard" | "open-settings" | "toggle-focus-mode" | "reset-layout" | "new-comparison" | "compare-with" | "file-info") => void} cb */
   onMenuAction(cb) {
     /** @param {unknown} _event @param {"find" | "goto" | "compare-clipboard" | "open-settings" | "toggle-focus-mode" | "reset-layout" | "new-comparison" | "compare-with" | "file-info"} action */

@@ -2,6 +2,8 @@
 
 /** Injected from package.json by vite.config.ts. */
 declare const __APP_VERSION__: string;
+/** Build date (YYYY-MM-DD), injected by vite.config.ts. */
+declare const __BUILD_DATE__: string;
 
 type DesktopMenuAction =
   | "find"
@@ -17,6 +19,7 @@ type DesktopMenuAction =
 interface DesktopBridge {
   platform: string;
   isDesktop: boolean;
+  versions?: { electron: string; chrome: string; node: string };
   onMenuAction?: (cb: (action: DesktopMenuAction) => void) => () => void;
   onMenuCommand?: (
     cb: (payload: { commandId: string; args?: Record<string, unknown> }) => void

@@ -17,6 +17,9 @@ export interface LaunchPayload {
   source: "argv" | "open-file" | "url" | "drop";
   inputs: Array<{ rootId: string; name: string; kind: "file" | "dir" }>;
   sessionId?: string;
+  /** Set (possibly empty) for `diverge://help` links. */
+  helpTopic?: string;
+  helpView?: string;
   view?: string;
   formatId?: string;
   readOnly?: boolean;
@@ -29,7 +32,7 @@ export interface LaunchInput {
   kind: "file" | "folder";
 }
 
-export type LaunchKind = "open" | "compare" | "merge" | "patch" | "session" | "none";
+export type LaunchKind = "open" | "compare" | "merge" | "patch" | "session" | "help" | "none";
 
 export interface LaunchRequest {
   kind: LaunchKind;
@@ -39,6 +42,8 @@ export interface LaunchRequest {
   formatId?: string;
   readOnly: boolean;
   sessionId?: string;
+  helpTopic?: string;
+  helpView?: string;
   errors: string[];
 }
 
@@ -46,6 +51,8 @@ export interface LaunchDeps {
   openTab: (descriptor: SessionDescriptor) => void;
   openCompareDialog: (prefill: Partial<CompareRequest>) => void;
   openSavedSession: (sessionId: string) => unknown;
+  /** Open the Help Center. `topicId`/`view` are resolved by the viewer, which falls back to its index. */
+  openHelp: (topicId: string | null, view: string | null) => void;
   /** Called with a human-readable problem; the app stays usable. */
   report: (message: string) => void;
 }
@@ -65,6 +72,7 @@ export function toLaunchRequest(
 
   let kind: LaunchKind = "none";
   if (payload.sessionId) kind = "session";
+  else if (payload.helpTopic !== undefined) kind = "help";
   else if (inputs.length === 1) {
     kind = inputs[0].kind === "file" && PATCH_EXT_RE.test(inputs[0].name) ? "patch" : "open";
   } else if (inputs.length === 2) kind = "compare";
@@ -78,6 +86,9 @@ export function toLaunchRequest(
     ...(payload.formatId ? { formatId: payload.formatId } : {}),
     readOnly: Boolean(payload.readOnly),
     ...(payload.sessionId ? { sessionId: payload.sessionId } : {}),
+    ...(payload.helpTopic !== undefined
+      ? { helpTopic: payload.helpTopic, ...(payload.helpView ? { helpView: payload.helpView } : {}) }
+      : {}),
     errors: payload.errors,
   };
 }
@@ -93,6 +104,11 @@ function withReadOnly(desc: SessionDescriptor, req: LaunchRequest): SessionDescr
 export function routeLaunch(req: LaunchRequest, deps: LaunchDeps): void {
   for (const message of req.errors) deps.report(message);
   if (req.kind === "none") return;
+
+  if (req.kind === "help") {
+    deps.openHelp(req.helpTopic || null, req.helpView ?? null);
+    return;
+  }
 
   if (req.kind === "session") {
     if (req.sessionId && !deps.openSavedSession(req.sessionId)) {

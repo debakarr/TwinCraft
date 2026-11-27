@@ -26,6 +26,7 @@ const VIEWS = new Set([
 ]);
 const FORMAT_ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/;
 const SESSION_ID_RE = /^[a-zA-Z0-9_-]{1,80}$/;
+const HELP_TOPIC_RE = /^[a-z0-9-]{1,64}$/;
 
 /**
  * @typedef {{ view?: string; formatId?: string; readOnly?: boolean }} LaunchOptions
@@ -33,6 +34,8 @@ const SESSION_ID_RE = /^[a-zA-Z0-9_-]{1,80}$/;
  *   source: "argv" | "open-file" | "url" | "drop";
  *   inputs: Array<{ rootId: string; name: string; kind: "file" | "dir" }>;
  *   sessionId?: string;
+ *   helpTopic?: string;
+ *   helpView?: string;
  *   errors: string[];
  * } & LaunchOptions} LaunchPayload
  */
@@ -103,12 +106,13 @@ export function parseLaunchArgv(argv, opts = {}) {
 }
 
 /**
- * Parse a `diverge://` URL. Only `open`, `compare` and `session/<id>` exist;
- * anything else is rejected.
+ * Parse a `diverge://` URL. Only `open`, `compare`, `session/<id>` and
+ * `help[/<topic>]` exist; anything else is rejected.
  *
  * @param {string} raw
  * @returns {{ ok: true; action: "open" | "compare"; paths: string[]; options: LaunchOptions }
  *   | { ok: true; action: "session"; sessionId: string }
+ *   | { ok: true; action: "help"; topic?: string; view?: string }
  *   | { ok: false; error: string }}
  */
 export function parseDivergeUrl(raw) {
@@ -136,6 +140,13 @@ export function parseDivergeUrl(raw) {
     return SESSION_ID_RE.test(id)
       ? { ok: true, action: "session", sessionId: id }
       : { ok: false, error: "Invalid session link." };
+  }
+  if (action === "help") {
+    // Unknown topics and views are not errors: the Help Center falls back to its index.
+    const topic = segments[0] && HELP_TOPIC_RE.test(segments[0]) ? segments[0] : undefined;
+    const viewParam = url.searchParams.get("view");
+    const view = viewParam && VIEWS.has(viewParam) ? viewParam : undefined;
+    return { ok: true, action: "help", ...(topic ? { topic } : {}), ...(view ? { view } : {}) };
   }
   if (!URL_ACTIONS.has(action)) return { ok: false, error: `Unsupported link action "${action}".` };
 
@@ -213,6 +224,11 @@ export async function buildLaunchPayload(args) {
   let readOnlyRoots = false;
   /** @type {string | undefined} */
   let sessionId;
+  /** @type {string | undefined} */
+  let helpTopic;
+  /** @type {string | undefined} */
+  let helpView;
+  let isHelp = false;
 
   const urls = args.urls ?? [];
   if (urls.length > 0) {
@@ -222,6 +238,11 @@ export async function buildLaunchPayload(args) {
       errors.push(parsed.error);
     } else if (parsed.action === "session") {
       sessionId = parsed.sessionId;
+      source = "url";
+    } else if (parsed.action === "help") {
+      isHelp = true;
+      helpTopic = parsed.topic;
+      helpView = parsed.view;
       source = "url";
     } else {
       rawPaths = [...parsed.paths];
@@ -253,11 +274,12 @@ export async function buildLaunchPayload(args) {
     }
   }
 
-  if (inputs.length === 0 && !sessionId && errors.length === 0) return null;
+  if (inputs.length === 0 && !sessionId && !isHelp && errors.length === 0) return null;
   return {
     source,
     inputs,
     ...(sessionId ? { sessionId } : {}),
+    ...(isHelp ? { helpTopic: helpTopic ?? "", ...(helpView ? { helpView } : {}) } : {}),
     ...options,
     ...(readOnlyRoots ? { readOnly: true } : {}),
     errors,

@@ -48,7 +48,7 @@ import { useLauncherStore } from "@/stores/launcherStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { formatPercent, useT } from "@/lib/i18n";
 import { clsx } from "clsx";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 interface ComparisonShellProps {
   type: ViewKind;
@@ -806,6 +806,12 @@ interface ToolButtonProps {
   disabled?: boolean;
   active?: boolean;
   title: string;
+  /**
+   * Why the button is disabled (#34). The button then stays focusable with
+   * `aria-disabled`, shows the reason as a tooltip on hover and focus, and
+   * exposes it to assistive technology via `aria-describedby`.
+   */
+  disabledReason?: string;
   children: React.ReactNode;
   "data-testid"?: string;
 }
@@ -815,15 +821,20 @@ export function ToolButton({
   disabled,
   active,
   title,
+  disabledReason,
   children,
   "data-testid": testId,
 }: ToolButtonProps) {
+  const reasonId = useId();
+  const explained = Boolean(disabled && disabledReason);
   return (
     <button
       data-testid={testId}
-      onClick={onClick}
-      disabled={disabled}
-      title={title}
+      onClick={explained ? undefined : onClick}
+      disabled={disabled && !explained}
+      aria-disabled={explained ? true : undefined}
+      aria-describedby={explained ? reasonId : undefined}
+      title={explained ? `${title} — ${disabledReason}` : title}
       className={clsx(
         "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium",
         active
@@ -833,6 +844,11 @@ export function ToolButton({
       )}
     >
       {children}
+      {explained && (
+        <span id={reasonId} className="sr-only">
+          {disabledReason}
+        </span>
+      )}
     </button>
   );
 }

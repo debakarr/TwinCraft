@@ -413,5 +413,65 @@
     "message": "Browse, edit, test, import, and export file format detection and comparison rules",
     "description": "Command description file formats manager",
     "context": "Commands"
+  },
+  "commands.help.center.title": {
+    "message": "Help Center",
+    "description": "Help command title (#34)",
+    "context": "Commands"
+  },
+  "commands.help.center.description": {
+    "message": "Open searchable help for the current view",
+    "description": "Help command description (#34)",
+    "context": "Commands"
+  },
+  "commands.help.whatsNew.title": {
+    "message": "What's New",
+    "description": "Help command title (#34)",
+    "context": "Commands"
+  },
+  "commands.help.whatsNew.description": {
+    "message": "See what changed in this version",
+    "description": "Help command description (#34)",
+    "context": "Commands"
+  },
+  "commands.help.documentation.title": {
+    "message": "Documentation",
+    "description": "Help command title (#34)",
+    "context": "Commands"
+  },
+  "commands.help.documentation.description": {
+    "message": "Open the documentation in your browser",
+    "description": "Help command description (#34)",
+    "context": "Commands"
+  },
+  "commands.help.reportProblem.title": {
+    "message": "Report a Problem",
+    "description": "Help command title (#34)",
+    "context": "Commands"
+  },
+  "commands.help.reportProblem.description": {
+    "message": "Open the issue tracker in your browser",
+    "description": "Help command description (#34)",
+    "context": "Commands"
+  },
+  "commands.help.about.title": {
+    "message": "About Diverge",
+    "description": "Help command title (#34)",
+    "context": "Commands"
+  },
+  "commands.help.about.description": {
+    "message": "Show version details and copy diagnostics",
+    "description": "Help command description (#34)",
+    "context": "Commands"
+  },
+  "commands.help.showWelcome.title": {
+    "message": "Show Welcome Again",
+    "description": "Help command title (#34)",
+    "context": "Commands"
+  },
+  "commands.help.showWelcome.description": {
+    "message": "Show the welcome panel and hints again",
+    "description": "Help command description (#34)",
+    "context": "Commands"
   }
 }

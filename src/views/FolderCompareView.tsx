@@ -50,7 +50,7 @@ import { isSnapshotPath, snapshotFsProvider, type SnapshotHeader } from "@/lib/s
 import { RestoreBanner } from "@/components/RestoreBanner";
 import { SyncConfirmDialog } from "@/components/sync";
 import { useReportSource } from "@/components/report";
-import { useSessionFeedback } from "@/components/feedback";
+import { EmptyState, NoInputState, useSessionFeedback } from "@/components/feedback";
 import {
   pickFolder,
   canWrite,
@@ -2912,6 +2912,49 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     }
   }, [updateFilterState, clearExcluded]);
 
+  // Why the tree is empty: nothing to compare, nothing different, or filters hiding rows (#34).
+  const treeEmptyState = useMemo(() => {
+    if (!result) return undefined;
+    const st = result.stats;
+    if (totalEntryCount === 0) {
+      return (
+        <EmptyState
+          kind="empty-folder"
+          title={tr("empty.emptyFolder.title")}
+          description={tr("empty.emptyFolder.description")}
+          primaryAction={{ label: tr("empty.emptyFolder.refresh"), onClick: () => runCompare(true) }}
+        />
+      );
+    }
+    const differing =
+      st.different + st.left_only + st.right_only + (st.errors ?? 0) + (st.unknown ?? 0);
+    if (differing === 0) {
+      return (
+        <EmptyState
+          kind="all-equal"
+          title={tr("empty.allEqual.title")}
+          description={tr("empty.allEqual.description", {
+            count: totalEntryCount,
+            method: tr(
+              effectiveCriteria.content === "none" ? "empty.method.quick" : "empty.method.content"
+            ),
+          })}
+          secondaryAction={{ label: tr("empty.noResults.clear"), onClick: handleClearAllFilters }}
+          helpTopicId="why-equal"
+        />
+      );
+    }
+    return (
+      <EmptyState
+        kind="no-results"
+        title={tr("empty.noResults.title")}
+        description={tr("empty.noResults.description")}
+        primaryAction={{ label: tr("empty.noResults.clear"), onClick: handleClearAllFilters }}
+        helpTopicId="why-equal"
+      />
+    );
+  }, [result, totalEntryCount, effectiveCriteria.content, tr, runCompare, handleClearAllFilters]);
+
   const handlePairByPathSuffix = useCallback(() => {
     if (displayMode !== "flatten") return;
     const suggested = pairByPathSuffix(displayProjection.entries, {
@@ -3115,6 +3158,16 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     }
     return false;
   }, [selection.selected, fullEntryByPath.map]);
+  // Why write actions are unavailable, shown on disabled toolbar buttons (#34).
+  const writeBlockedReason = session.readOnly
+    ? tr("disabled.readOnly")
+    : !writable
+      ? tr("disabled.notWritable")
+      : loading
+        ? tr("disabled.busy")
+        : undefined;
+  const copyBlockedReason =
+    writeBlockedReason ?? (selection.selected.size === 0 ? tr("disabled.selectItems") : tr("disabled.nothingToCopy"));
 
   const gitToggleTitle = options.respect_gitignore
     ? "Respect .gitignore (grey out ignored, collapsed by default)"
@@ -3656,6 +3709,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             title="New folder"
             onClick={() => handleStartNewFolder(selectedEntry, "left")}
             disabled={!result || !writable || Boolean(session.readOnly) || loading}
+            disabledReason={writeBlockedReason ?? tr("disabled.compareFirst")}
           >
             <FolderPlus size={15} />
           </ToolButton>
@@ -3686,6 +3740,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             title="Copy selected to right"
             onClick={() => void handleBatchCopyOrMove("copy", "left-to-right")}
             disabled={!canCopyLeftToRight || !writable || Boolean(session.readOnly)}
+            disabledReason={copyBlockedReason}
           >
             <ArrowRight size={16} />
           </ToolButton>
@@ -3693,6 +3748,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             title="Copy selected to left"
             onClick={() => void handleBatchCopyOrMove("copy", "right-to-left")}
             disabled={!canCopyRightToLeft || !writable || Boolean(session.readOnly)}
+            disabledReason={copyBlockedReason}
           >
             <ArrowLeft size={16} />
           </ToolButton>
@@ -3700,6 +3756,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             title="Compare selected"
             onClick={() => handleCompareSelected()}
             disabled={selection.selected.size === 0}
+            disabledReason={tr("disabled.selectItems")}
           >
             <FileDiff size={15} />
           </ToolButton>
@@ -3761,6 +3818,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             title="Mirror: make right identical to left"
             onClick={() => requestSync("mirror")}
             disabled={!result || loading || !writable}
+            disabledReason={writeBlockedReason ?? tr("disabled.compareFirst")}
           >
             <Play size={14} /> Mirror →
           </ToolButton>
@@ -4168,9 +4226,11 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       {error && !result ? (
         <div className="flex items-center justify-center h-full text-bc-diff p-4 text-center">{error}</div>
       ) : !result ? (
-        <div className="flex items-center justify-center h-full text-bc-text-muted">
-          {loading ? "Comparing folders..." : "Select folders to compare"}
-        </div>
+        loading ? (
+          <EmptyState kind="loading" title={tr("empty.loading.folders")} />
+        ) : (
+          <NoInputState mode="folders" />
+        )
       ) : (
         <FolderVirtualTree
           ref={treeRef}
@@ -4282,6 +4342,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           onCommitInlineEdit={(name) => void handleCommitInlineEdit(name)}
           onCancelInlineEdit={() => setInlineEdit(null)}
           onDropEntries={handleDropEntries}
+          emptyState={treeEmptyState}
           onSortClick={handleSortClick}
           onResizeColumn={handleResizeColumn}
           onAutoFitColumn={handleAutoFitColumn}

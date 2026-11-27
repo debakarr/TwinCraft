@@ -149,6 +149,8 @@ export interface FolderVirtualTreeProps {
   onCommitInlineEdit?: (name: string) => void;
   onCancelInlineEdit?: () => void;
   onDropEntries?: (payload: FolderDropPayload) => void;
+  /** Shown instead of the rows when there is nothing to list. */
+  emptyState?: React.ReactNode;
   onSortClick: (columnId: ColumnId, side: "left" | "right", shiftKey: boolean) => void;
   onResizeColumn: (columnId: ColumnId, width: number) => void;
   onAutoFitColumn: (columnId: ColumnId, side: "left" | "right", visibleRows: readonly FolderFlatRow[]) => void;
@@ -749,6 +751,7 @@ export function FolderVirtualTree({
   onCommitInlineEdit,
   onCancelInlineEdit,
   onDropEntries,
+  emptyState,
   onSortClick,
   onResizeColumn,
   onAutoFitColumn,
@@ -1706,7 +1709,7 @@ export function FolderVirtualTree({
           )}
         >
           {rows.length === 0 ? (
-            <div className="px-3 py-8 text-center text-bc-text-muted">No items to display</div>
+            (emptyState ?? <div className="px-3 py-8 text-center text-bc-text-muted">No items to display</div>)
           ) : (
             <div
               style={{

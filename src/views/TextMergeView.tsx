@@ -5,7 +5,8 @@ import { useLayoutStore, useViewLayout } from "@/stores/layoutStore";
 import { useCommandHandlers } from "@/components/commands";
 import { RestoreBanner } from "@/components/RestoreBanner";
 import { useReportSource } from "@/components/report";
-import { useSessionFeedback } from "@/components/feedback";
+import { EmptyState, NoInputState, useSessionFeedback } from "@/components/feedback";
+import { useT } from "@/lib/i18n";
 import { type EditorPaneHandle } from "@/components/editor";
 import {
   BulkResolveConfirmDialog,
@@ -188,6 +189,7 @@ function computeMinimalChange(prevDoc: string, nextDoc: string): TextChange {
 }
 
 export function TextMergeView({ session, onUpdateSession }: ViewProps) {
+  const tr = useT();
   const fontSize = useAppStore((s) => s.fontSize);
   const activeTabId = useAppStore((s) => s.activeTabId);
   const setTabDirty = useAppStore((s) => s.setTabDirty);
@@ -2304,9 +2306,11 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
               {error}
             </div>
           ) : !baseResult || !reviewState ? (
-            <div className="flex items-center justify-center h-full text-bc-text-muted">
-              {job.running ? "Merging..." : "Select base, left and right files"}
-            </div>
+            job.running ? (
+              <EmptyState kind="loading" title={tr("empty.loading.merging")} />
+            ) : (
+              <NoInputState mode="merge" />
+            )
           ) : (
             <MergeWorkspace
               result={baseResult}

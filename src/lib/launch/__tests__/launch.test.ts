@@ -51,6 +51,10 @@ describe("parseDivergeUrl", () => {
     expect(parseDivergeUrl("diverge://compare?left=/a&base=/m&right=/b")).toMatchObject({
       paths: ["/a", "/m", "/b"],
     });
+    expect(parseDivergeUrl("diverge://help/three-way-merge")).toEqual({ ok: true, action: "help", topic: "three-way-merge" });
+    expect(parseDivergeUrl("diverge://help?view=folder")).toEqual({ ok: true, action: "help", view: "folder" });
+    // Invalid topic or view is not an error; the Help Center falls back to its index.
+    expect(parseDivergeUrl("diverge://help/Bad%20Topic?view=nope")).toEqual({ ok: true, action: "help" });
     expect(parseDivergeUrl("diverge://session/abc-123")).toEqual({ ok: true, action: "session", sessionId: "abc-123" });
   });
 
@@ -155,6 +159,7 @@ describe("routeLaunch", () => {
       openTab: vi.fn(),
       openCompareDialog: vi.fn(),
       openSavedSession: vi.fn(() => true),
+      openHelp: vi.fn(),
       report: vi.fn(),
     };
   });
@@ -205,6 +210,13 @@ describe("routeLaunch", () => {
     routeLaunch(make([f("f1", "a"), f("f2", "b")], { readOnly: true, errors: ["boom"] }), deps);
     expect(deps.report).toHaveBeenCalledWith("boom");
     expect(vi.mocked(deps.openTab).mock.calls[0][0].readOnly).toBe(true);
+  });
+
+  it("routes help links, passing unknown topics through for the viewer to resolve", () => {
+    routeLaunch(make([], { helpTopic: "three-way-merge" }), deps);
+    expect(deps.openHelp).toHaveBeenLastCalledWith("three-way-merge", null);
+    routeLaunch(make([], { helpTopic: "", helpView: "folder" }), deps);
+    expect(deps.openHelp).toHaveBeenLastCalledWith(null, "folder");
   });
 
   it("opens saved sessions and reports unknown ones", () => {
