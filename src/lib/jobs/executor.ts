@@ -5,7 +5,7 @@
  * Must remain free of DOM, window, document, localStorage, File, React,
  * Zustand, and Electron imports.
  */
-import { getGrammar } from "@/lib/compare";
+import { getGrammar } from "@/lib/compare/grammar";
 import { getFormat } from "@/lib/formats";
 import { decodeTextPreservingEndings } from "@/lib/text";
 import { extractDocumentBytes } from "@/lib/convert/registry";

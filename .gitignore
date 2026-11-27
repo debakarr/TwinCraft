@@ -9,6 +9,7 @@ lerna-debug.log*
 
 node_modules
 dist
+dist-cli
 dist-ssr
 *.local
 
@@ -36,3 +37,8 @@ playwright-report/
 # Electron
 release/
 package-lock.json
+
+.projectmem/events.jsonl
+.projectmem/watch.pid
+.projectmem/watch.log
+.projectmem/structure.json

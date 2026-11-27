@@ -9,12 +9,17 @@
     "email": "diverge@example.com"
   },
   "main": "electron/main.mjs",
+  "bin": {
+    "diverge": "./bin/diverge.mjs"
+  },
   "scripts": {
     "dev": "vite",
     "dev:electron": "VITE_DEV_SERVER_URL=http://localhost:1420 electron .",
     "start": "electron .",
     "icons": "node scripts/make-icons.mjs",
-    "build": "pnpm typecheck && vite build",
+    "build": "pnpm typecheck && vite build && vite build --config vite.cli.config.ts",
+    "build:cli": "vite build --config vite.cli.config.ts",
+    "diverge": "node ./bin/diverge.mjs",
     "dist": "pnpm build && electron-builder --publish never",
     "dist:linux": "pnpm build && electron-builder --linux AppImage deb --publish never",
     "dist:mac": "pnpm build && electron-builder --mac dmg --publish never",

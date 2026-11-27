@@ -9,7 +9,8 @@
  *
  * Zero DOM, window, document, localStorage, React, Zustand, or Electron dependencies.
  */
-import { contentEqual, getGrammar, type ComparisonRules } from "@/lib/compare";
+import { getGrammar } from "@/lib/compare/grammar";
+import { contentEqual, type ComparisonRules } from "@/lib/compare/rules";
 import { extractDocumentBytes } from "@/lib/convert/registry";
 import { resolveFormat, rulesFor } from "@/lib/formats";
 import { FsError, checkAborted, isFsError } from "@/lib/fs/errors";
