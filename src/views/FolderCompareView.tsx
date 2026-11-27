@@ -1006,8 +1006,22 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         });
 
         if (batchRes.summary.failed > 0) {
-          const firstErr = batchRes.results.find((r) => r.status === "failed")?.error;
-          if (firstErr) setError(formatFsError(firstErr));
+          const failed = batchRes.results.filter((r) => r.status === "failed");
+          const firstErr = failed[0]?.error;
+          if (firstErr) {
+            const failedOps = failed.map((r) => r.operation);
+            setError(firstErr, {
+              operation: "folder.ops",
+              category: "copy",
+              items: failed.map(
+                (r) =>
+                  `${"to" in r.operation ? r.operation.to : r.operation.path}: ${r.error?.message ?? "failed"}`
+              ),
+              onRetry: () => {
+                void executePlannedBatch(failedOps, meta);
+              },
+            });
+          }
         } else if (batchRes.summary.done > 0) {
           setStatusMsg(`${meta.label} (${summaryParts.join(", ")})`);
         }
@@ -1033,6 +1047,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       getFileOpsSetting,
       patchTreeInPlace,
       pushLog,
+      setError,
     ]
   );
 

@@ -129,6 +129,9 @@ test.describe("Activity center: notifications, errors, and recovery (#35)", () =
           name,
           queryPermission: async () => "granted",
           requestPermission: async () => "granted",
+          removeEntry: async (fileName: string) => {
+            files.delete(fileName);
+          },
           entries: async function* () {
             for (const [fileName, content] of files.entries()) {
               yield [

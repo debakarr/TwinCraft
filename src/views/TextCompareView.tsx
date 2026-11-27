@@ -975,6 +975,8 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         setActiveRow(first >= 0 ? first : out.result.lines.length > 0 ? 0 : -1);
         if (out.memoryWarning) setStatusMsg(out.memoryWarning);
       } catch (e) {
+        // A superseded or cancelled run is not a failure; the newer run reports its own outcome.
+        if (isCancelledError(e)) return;
         if (isWorkerCrashedError(e)) {
           setError("Comparison worker stopped unexpectedly. Click Refresh to retry.");
         } else if (isFsError(e) && e.code === "ENOTSUP") {
