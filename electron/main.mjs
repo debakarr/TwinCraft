@@ -97,6 +97,9 @@ function openExternalSafely(url) {
   }
 }
 
+/** File extensions the report exporter writes; the only ones `bc:report:openSaved` may open. */
+const REPORT_OPEN_EXTENSIONS = new Set([".html", ".htm", ".txt", ".md", ".csv", ".json"]);
+
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
 const desktopFs = createDesktopFsHandler({
@@ -165,6 +168,10 @@ function registerFsIpc() {
     const rootId = typeof payload?.rootId === "string" ? payload.rootId : "";
     const fileName = typeof payload?.fileName === "string" ? payload.fileName : "";
     if (!rootId || !fileName) return { ok: false, error: "Invalid file reference" };
+    // Never hand arbitrary files (scripts, apps, executables) to the OS opener: report formats only.
+    if (!REPORT_OPEN_EXTENSIONS.has(path.extname(fileName).toLowerCase())) {
+      return { ok: false, error: "Only report files can be opened" };
+    }
     const absPath = await desktopFs.resolveExistingFilePath(rootId, fileName);
     const errMsg = await shell.openPath(absPath);
     return errMsg ? { ok: false, error: errMsg } : { ok: true };
