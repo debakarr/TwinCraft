@@ -2,6 +2,7 @@ import { parseArgs } from "node:util";
 import { runCompareCommand, type CompareViewOption, type ContentOption, type QuickOption } from "./commands/compare";
 import { runMergeCommand } from "./commands/merge";
 import { runPatchCommand } from "./commands/patch";
+import { runRecipeCommand, runValidateRecipeCommand } from "./commands/recipe";
 import { isReportFormat, runReportCommand, type ReportFormat, type ReportInclude } from "./commands/report";
 import { runRulesValidateCommand } from "./commands/rules";
 import { runSnapshotCreateCommand, runSnapshotVerifyCommand } from "./commands/snapshot";
@@ -56,6 +57,8 @@ Usage:
   diverge snapshot verify <snapshot> --root <dir> [options]
   diverge report <left> <right> [options]
   diverge rules validate <file>
+  diverge run <recipe-file> [options]
+  diverge validate <recipe-file>
 
 Global / Common Options:
   -h, --help                         Show help text and exit 0
@@ -120,6 +123,13 @@ Report Options:
   --context <n>                      Context lines around text differences (default: 3)
   -o, --output <file>                Write report to file instead of stdout
 
+Recipe Options:
+  --dry-run                          Validate and simulate steps without mutating disk
+  --yes                              Confirm mutating/destructive steps in non-interactive mode
+  --set <key=value>                  Override recipe variable or run.date (repeatable)
+  --list-steps                       Validate recipe and print step plan without executing
+  --trust                            Acknowledge running a recipe from an external source
+
 Exit Codes:
   0   OK          Success and no differences (or differences not selected by --fail-on)
   1   DIFFERENT   Differences or drift found (default for compare and snapshot verify)
@@ -178,6 +188,9 @@ export interface ParsedCliInvocation {
   emptyDirs?: boolean;
   include?: ReportInclude;
   context?: number;
+  setVars: string[];
+  listSteps: boolean;
+  trust: boolean;
   policyConfig?: CliPolicyConfig;
 }
 
@@ -278,6 +291,9 @@ export async function parseCliArgs(argv: string[]): Promise<ParsedCliInvocation>
         "empty-dirs": { type: "boolean" },
         include: { type: "string" },
         context: { type: "string" },
+        set: { type: "string", multiple: true },
+        "list-steps": { type: "boolean" },
+        trust: { type: "boolean" },
       },
     });
   } catch (err) {
@@ -433,6 +449,9 @@ export async function parseCliArgs(argv: string[]): Promise<ParsedCliInvocation>
     emptyDirs: v["empty-dirs"],
     include: v.include as ReportInclude | undefined,
     context,
+    setVars: v.set ?? [],
+    listSteps: Boolean(v["list-steps"]),
+    trust: Boolean(v.trust),
     policyConfig,
   };
 }
@@ -849,6 +868,40 @@ export async function runCli(
           );
         }
         outcome = await runRulesValidateCommand(parsed.positionals[0], runtime);
+        break;
+      }
+
+      case "validate": {
+        if (parsed.positionals.length < 1) {
+          throw new CliError(
+            ExitCode.USAGE,
+            "ERR_USAGE",
+            "Usage: diverge validate <recipe-file> [--json]"
+          );
+        }
+        outcome = await runValidateRecipeCommand(parsed.positionals[0], runtime);
+        break;
+      }
+
+      case "run": {
+        if (parsed.positionals.length < 1) {
+          throw new CliError(
+            ExitCode.USAGE,
+            "ERR_USAGE",
+            "Usage: diverge run <recipe-file> [--dry-run] [--yes] [--json] [--set key=value] [--list-steps]"
+          );
+        }
+        outcome = await runRecipeCommand(
+          {
+            recipeFile: parsed.positionals[0],
+            dryRun: parsed.dryRun,
+            yes: parsed.yes,
+            trust: parsed.trust,
+            listSteps: parsed.listSteps,
+            setVars: parsed.setVars,
+          },
+          runtime
+        );
         break;
       }
 

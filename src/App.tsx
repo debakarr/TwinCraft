@@ -1,3 +1,4 @@
+import { RecipesModal, useRecipeEntryPoints } from "@/components/automation";
 import { CommandRuntime } from "@/components/commands";
 import { CompareDialog, useLauncherEntryPoints } from "@/components/compare";
 import { DirtyCloseDialog } from "@/components/DirtyCloseDialog";
@@ -28,6 +29,7 @@ export default function App() {
   useSettingsEntryPoints();
   useLayoutEntryPoints();
   useLauncherEntryPoints();
+  useRecipeEntryPoints();
 
   const handleResetSessionState = () => {
     const view = activeSession?.view ?? "home";
@@ -73,6 +75,7 @@ export default function App() {
             <CompareDialog />
             <FileInfoDialog />
             <ReportDialogHost />
+            <RecipesModal />
           </div>
         </ErrorBoundary>
       </ThemeProvider>
