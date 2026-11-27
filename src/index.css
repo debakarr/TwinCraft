@@ -627,3 +627,22 @@ body {
 .merge-col-right-3 {
   width: var(--merge-col-right, 33.3333%);
 }
+
+/* ---- Internationalization, RTL mirroring, and bidi isolation (#33) ---- */
+
+/* Mirror directional navigation icons (back/forward chevrons & arrows) in RTL. */
+[dir="rtl"] .rtl-flip {
+  transform: scaleX(-1);
+}
+
+/* Keep file paths, filenames, and code/diff content isolated in LTR direction
+   even when the surrounding UI shell is rendered in RTL. */
+.bidi-ltr-isolate {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.diff-content-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}

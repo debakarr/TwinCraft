@@ -105,7 +105,12 @@ export function buildElectronMenuTemplate(rawModel, opts) {
       if (item.kind === "role" && typeof item.role === "string") {
         if (!ALLOWED_ROLES.has(item.role)) continue;
         if (item.role === "toggleDevTools" && opts.isPackaged) continue;
-        out.push({ role: item.role });
+        /** @type {Record<string, unknown>} */
+        const roleOption = { role: item.role };
+        if (typeof item.label === "string" && item.label.trim().length > 0) {
+          roleOption.label = item.label.slice(0, 128);
+        }
+        out.push(roleOption);
         continue;
       }
 

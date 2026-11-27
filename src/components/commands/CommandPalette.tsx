@@ -15,6 +15,7 @@ import {
   useCommandStore,
 } from "@/stores/commandStore";
 import { CommandIcon } from "./CommandIcon";
+import { useLocale } from "@/lib/i18n";
 import { useCommandRegistryRevision, useKeybindingOverrides } from "./hooks";
 
 function HighlightedTitle({ text, ranges }: { text: string; ranges: MatchRange[] }) {
@@ -55,6 +56,7 @@ export function CommandPalette() {
   const viewContextPatch = useCommandStore((s) => s.viewContextPatch);
   const revision = useCommandRegistryRevision();
   const overrides = useKeybindingOverrides();
+  const { locale } = useLocale();
 
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -79,7 +81,7 @@ export function CommandPalette() {
       overrides,
       recentIds: recentCommandIds,
     });
-  }, [open, ctx, query, overrides, recentCommandIds]);
+  }, [open, ctx, query, overrides, recentCommandIds, locale]);
 
   // Group items into sections (Recent first when query is empty, otherwise by category)
   const sections = useMemo(() => {

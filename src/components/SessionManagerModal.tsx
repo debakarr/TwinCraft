@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { ViewIcon } from "@/components/ViewIcon";
 import { getFormat } from "@/lib/formats";
+import { formatDate } from "@/lib/i18n";
 import { getView, INPUT_SLOTS } from "@/lib/views";
 import {
   exportSessionsPayload,
@@ -488,7 +489,7 @@ export function SessionManagerModal() {
                         {formatInputsSummary(s)}
                       </td>
                       <td className="px-2 py-2 whitespace-nowrap text-bc-text-muted">
-                        {new Date(s.updatedAt).toLocaleDateString()}
+                        {formatDate(s.updatedAt, { dateStyle: "short" })}
                       </td>
                       <td className="px-2 py-2">
                         <div className="flex flex-wrap items-center gap-1">

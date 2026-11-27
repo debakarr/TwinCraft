@@ -63,9 +63,11 @@ import {
 } from "lucide-react";
 import { useLauncherStore } from "@/stores/launcherStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { BidiText, formatDate, FormattedMessage, useT } from "@/lib/i18n";
 import { clsx } from "clsx";
 
 export function Home() {
+  const tr = useT();
   const sessions = useAppStore((s) => s.sessions);
   const tabs = useAppStore((s) => s.tabs);
   const openTab = useAppStore((s) => s.openTab);
@@ -183,47 +185,47 @@ export function Home() {
       <div
         className={clsx(
           "app-drag flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-bc-border bg-bc-panel select-none",
-          isMac() && "pl-[76px]",
+          isMac() && "ps-[76px]",
           isCompact && "px-2"
         )}
       >
-        <div className="flex items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
           <CommandMenuBar />
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-bc-blue to-bc-accent shadow-md shadow-bc-blue/30">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-bc-blue to-bc-accent shadow-md shadow-bc-blue/30">
             <img src="./diverge.svg" alt="logo" className="w-6 h-6 rounded-md" />
           </div>
-          <span className="text-[15px] font-semibold tracking-tight">Diverge</span>
+          <span className="text-[15px] font-semibold tracking-tight">{tr("app.name")}</span>
           <span className="rounded-full border border-bc-border bg-bc-panel px-2 py-0.5 text-[10px] font-medium text-bc-text-muted">
             v{__APP_VERSION__}
           </span>
         </div>
-        <div className="app-no-drag flex items-center gap-1.5">
+        <div className="app-no-drag flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             data-testid="home-new-compare-btn"
             onClick={() => useLauncherStore.getState().openCompareDialog()}
-            title="New Comparison (Cmd/Ctrl+N)"
+            title={tr("home.topBar.compareTitle", { shortcut: "Cmd/Ctrl+N" })}
             className="toolbar-btn flex items-center gap-1 rounded-md border border-bc-border px-2 py-1 text-xs font-medium text-bc-text hover:border-bc-blue"
           >
-            <FilePlus2 size={14} /> Compare…
+            <FilePlus2 size={14} /> {tr("home.topBar.compare")}
           </button>
           {tabs.length === 0 && (
             <>
               <button
                 type="button"
                 onClick={() => setActiveModal("sessions")}
-                title="Open Session Manager"
+                title={tr("home.topBar.sessionsTitle")}
                 className="toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs text-bc-text-muted hover:text-bc-text"
               >
-                <FolderKanban size={14} /> Sessions
+                <FolderKanban size={14} /> {tr("home.topBar.sessions")}
               </button>
               <button
                 type="button"
                 onClick={() => setActiveModal("workspaces")}
-                title="Manage Workspaces"
+                title={tr("home.topBar.workspacesTitle")}
                 className="toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs text-bc-text-muted hover:text-bc-text"
               >
-                <Layers size={14} /> Workspaces
+                <Layers size={14} /> {tr("home.topBar.workspaces")}
               </button>
             </>
           )}
@@ -232,8 +234,10 @@ export function Home() {
             type="button"
             onClick={() => void executeAppCommand("palette.open")}
             data-testid="home-palette-btn"
-            aria-label="Open Command Palette"
-            title={isMac() ? "Command Palette (⌘⇧P)" : "Command Palette (Ctrl+Shift+P)"}
+            aria-label={tr("home.topBar.commandPaletteAria")}
+            title={tr("home.topBar.commandPaletteTitle", {
+              shortcut: isMac() ? "⌘⇧P" : "Ctrl+Shift+P",
+            })}
             className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
           >
             <Command size={18} />
@@ -242,8 +246,8 @@ export function Home() {
             type="button"
             onClick={() => useSettingsStore.getState().openSettings({ view: null, scope: "global" })}
             data-testid="home-settings-btn"
-            aria-label="Open Settings"
-            title="Settings (Cmd/Ctrl+,)"
+            aria-label={tr("common.action.openSettings")}
+            title={tr("home.topBar.settingsTitle", { shortcut: "Cmd/Ctrl+," })}
             className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
           >
             <Settings size={18} />
@@ -270,10 +274,15 @@ export function Home() {
         >
           <div className="max-w-2xl animate-slide-in">
             <h1 className="text-2xl font-bold tracking-tight">
-              New <span className="gradient-text">Comparison</span>
+              <FormattedMessage
+                id="home.hero.title"
+                components={{
+                  accent: (chunks) => <span className="gradient-text">{chunks}</span>,
+                }}
+              />
             </h1>
             <p className="mt-1 text-sm text-bc-text-muted">
-              Pick what you want to compare — folders, files, or a three-way merge.
+              {tr("home.hero.subtitle")}
             </p>
             {lastSession && (
               <div
@@ -281,7 +290,17 @@ export function Home() {
                 className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-bc-border bg-bc-panel/70 px-3 py-2 text-xs"
               >
                 <span className="truncate text-bc-text-muted">
-                  Last comparison: <strong className="font-medium text-bc-text">{lastSession.name}</strong>
+                  <FormattedMessage
+                    id="home.resume.lastComparison"
+                    values={{ name: lastSession.name }}
+                    components={{
+                      strong: (chunks) => (
+                        <strong className="font-medium text-bc-text">
+                          <BidiText dir="auto">{chunks}</BidiText>
+                        </strong>
+                      ),
+                    }}
+                  />
                 </span>
                 <button
                   type="button"
@@ -289,7 +308,7 @@ export function Home() {
                   onClick={() => handleOpenSaved(lastSession)}
                   className="inline-flex shrink-0 items-center gap-1 rounded-md bg-bc-blue/10 px-2.5 py-1 font-medium text-bc-blue hover:bg-bc-blue/20"
                 >
-                  <Play size={11} /> Resume
+                  <Play size={11} className="rtl-flip" /> {tr("home.resume.button")}
                 </button>
               </div>
             )}
@@ -310,7 +329,7 @@ export function Home() {
                     setSelectedView(v.kind);
                   }}
                   className={clsx(
-                    "card-lift flex flex-col items-start gap-3 rounded-xl border p-4 text-left",
+                    "card-lift flex flex-col items-start gap-3 rounded-xl border p-4 text-start",
                     isActive
                       ? "border-bc-blue/50 bg-bc-blue/5 ring-2 ring-bc-blue/20"
                       : "border-bc-border bg-bc-panel/60 hover:border-bc-blue/40"
@@ -348,19 +367,19 @@ export function Home() {
                       type="button"
                       data-testid="home-new-snapshot-btn"
                       onClick={() => setShowCaptureSnapshot(true)}
-                      title="Capture a point-in-time folder snapshot"
+                      title={tr("home.actions.newSnapshotTitle")}
                       className="toolbar-btn flex items-center justify-center gap-1.5 rounded-lg border border-bc-border px-3 py-2 text-sm font-medium text-bc-text hover:border-bc-blue"
                     >
-                      <Camera size={15} /> New Snapshot
+                      <Camera size={15} /> {tr("home.actions.newSnapshot")}
                     </button>
                     <button
                       type="button"
                       data-testid="home-compare-snapshot-btn"
                       onClick={() => setShowCompareSnapshot(true)}
-                      title="Compare or verify a live folder against a saved snapshot"
+                      title={tr("home.actions.compareSnapshotTitle")}
                       className="toolbar-btn flex items-center justify-center gap-1.5 rounded-lg border border-bc-border px-3 py-2 text-sm font-medium text-bc-text hover:border-bc-blue"
                     >
-                      <ShieldCheck size={15} /> Compare with Snapshot
+                      <ShieldCheck size={15} /> {tr("home.actions.compareSnapshot")}
                     </button>
                   </>
                 ) : selectedDef.kind === "text" ? (
@@ -368,10 +387,10 @@ export function Home() {
                     type="button"
                     data-testid="home-compare-clipboard-btn"
                     onClick={() => void handleCompareWithClipboard()}
-                    title="Compare clipboard text with the selected file"
+                    title={tr("home.actions.compareClipboardTitle")}
                     className="toolbar-btn flex items-center justify-center gap-1.5 rounded-lg border border-bc-border px-3 py-1.5 text-xs font-medium text-bc-text hover:border-bc-blue"
                   >
-                    <ClipboardPaste size={14} /> Compare with Clipboard
+                    <ClipboardPaste size={14} /> {tr("home.actions.compareClipboard")}
                   </button>
                 ) : undefined
               }
@@ -389,7 +408,7 @@ export function Home() {
             defaultValue={SIDE_PANEL_DEFAULT}
             inverted
             controlsId="home-sessions-sidebar"
-            label="Resize saved sessions sidebar"
+            label={tr("home.sidebar.resizeLabel")}
             testId="home-sidebar-splitter"
             onChange={(next) => {
               if (sidebarRef.current) {
@@ -412,20 +431,20 @@ export function Home() {
             "shrink-0 flex flex-col gap-4 bg-bc-panel/40 p-4 backdrop-blur-sm",
             isCompact
               ? "w-full border-t border-bc-border"
-              : "overflow-hidden border-l border-bc-border"
+              : "overflow-hidden border-s border-bc-border"
           )}
         >
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="mb-2 flex items-center justify-between gap-2">
               <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bc-text-muted">
-                <Star size={12} /> Saved Sessions ({sessions.length})
+                <Star size={12} /> {tr("home.sidebar.savedSessions", { count: sessions.length })}
               </h3>
               <button
                 type="button"
                 onClick={() => setActiveModal("sessions")}
                 className="text-[11px] font-medium text-bc-blue hover:underline"
               >
-                Manage
+                {tr("home.sidebar.manage")}
               </button>
             </div>
 
@@ -433,15 +452,15 @@ export function Home() {
               <div className="relative mb-2">
                 <Search
                   size={12}
-                  className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-bc-text-muted"
+                  className="pointer-events-none absolute start-2 top-1/2 -translate-y-1/2 text-bc-text-muted"
                 />
                 <input
                   type="search"
                   value={sessionQuery}
                   onChange={(e) => setSessionQuery(e.target.value)}
-                  placeholder="Filter name, path, format, tag…"
-                  aria-label="Filter saved sessions"
-                  className="w-full rounded-md border border-bc-border bg-bc-bg py-1 pl-7 pr-2 text-xs outline-none focus:border-bc-blue"
+                  placeholder={tr("home.sidebar.filterPlaceholder")}
+                  aria-label={tr("home.sidebar.filterAria")}
+                  className="w-full rounded-md border border-bc-border bg-bc-bg py-1 ps-7 pe-2 text-xs outline-none focus:border-bc-blue"
                 />
               </div>
             )}
@@ -459,7 +478,7 @@ export function Home() {
           {pinnedSessions.length > 0 && (
             <div className="shrink-0" data-testid="home-pinned-sessions">
               <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bc-text-muted">
-                <Pin size={12} /> Pinned
+                <Pin size={12} /> {tr("home.sidebar.pinned")}
               </h3>
               <div className="space-y-1">
                 {pinnedSessions.map((s) => {
@@ -473,7 +492,9 @@ export function Home() {
                       <div className={clsx("flex h-5 w-5 shrink-0 items-center justify-center rounded", viewTileBg(def?.color))}>
                         <ViewIcon name={def?.icon ?? "FileText"} size={11} />
                       </div>
-                      <span className="flex-1 truncate text-xs font-medium">{s.name}</span>
+                      <span className="flex-1 truncate text-xs font-medium">
+                        <BidiText dir="auto">{s.name}</BidiText>
+                      </span>
                     </div>
                   );
                 })}
@@ -483,11 +504,11 @@ export function Home() {
 
           <div className="shrink-0">
             <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bc-text-muted">
-              <Clock size={12} /> Recent
+              <Clock size={12} /> {tr("home.sidebar.recent")}
             </h3>
             {recentSessions.length === 0 ? (
               <p className="rounded-lg border border-dashed border-bc-border px-3 py-4 text-center text-xs italic text-bc-text-muted">
-                No recent comparisons
+                {tr("home.sidebar.noRecent")}
               </p>
             ) : (
               <div className="space-y-1">
@@ -502,15 +523,17 @@ export function Home() {
                         !alive && "opacity-60"
                       )}
                       onClick={() => handleOpenSaved(s)}
-                      title={alive ? undefined : "Files from a previous session — you'll be asked to pick them again"}
+                      title={alive ? undefined : tr("home.sidebar.staleFilesTitle")}
                     >
                       <div className={clsx("flex h-5 w-5 shrink-0 items-center justify-center rounded", viewTileBg(def?.color))}>
                         <ViewIcon name={def?.icon ?? "FileText"} size={11} />
                       </div>
-                      <span className="flex-1 truncate text-xs">{s.name}</span>
+                      <span className="flex-1 truncate text-xs">
+                        <BidiText dir="auto">{s.name}</BidiText>
+                      </span>
                       {s.locked && <Lock size={10} className="shrink-0 text-amber-600 dark:text-amber-400" />}
                       <span className="text-[10px] text-bc-text-muted">
-                        {new Date(s.updatedAt).toLocaleDateString()}
+                        {formatDate(s.updatedAt, { dateStyle: "short" })}
                       </span>
                     </div>
                   );

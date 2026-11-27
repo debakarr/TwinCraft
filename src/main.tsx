@@ -14,6 +14,7 @@ import { attachSettingsLifecycle } from "@/stores/settingsStore";
 import { attachAppStoreSettingsBridge } from "@/stores/settingsBridge";
 import { attachLayoutLifecycle } from "@/stores/layoutStore";
 import { attachFeedbackIntegrations } from "@/lib/feedback";
+import { t } from "@/lib/i18n";
 
 const rootEl = document.getElementById("root") as HTMLElement;
 
@@ -33,8 +34,8 @@ void requestPersistentStorage().then((granted) => {
 // Without this gate the views mount first, see an empty store, and report
 // "Not loaded in this session" for files that are actually restorable.
 rootEl.innerHTML =
-  '<div style="display:flex;height:100%;align-items:center;justify-content:center;' +
-  'font:14px system-ui,sans-serif;color:#6b7280">Restoring session…</div>';
+  `<div style="display:flex;height:100%;align-items:center;justify-content:center;` +
+  `font:14px system-ui,sans-serif;color:#6b7280">${t("app.restoringSession")}</div>`;
 
 void rehydrateFileStore()
   // Reclaim browser storage held by picks nothing can reach anymore.

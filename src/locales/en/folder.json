@@ -1,0 +1,62 @@
+{
+  "folder.status.leftOnly": {
+    "message": "Left only",
+    "description": "Comparison status for an entry present only on the Left side",
+    "context": "Folder Compare status column"
+  },
+  "folder.status.rightOnly": {
+    "message": "Right only",
+    "description": "Comparison status for an entry present only on the Right side",
+    "context": "Folder Compare status column"
+  },
+  "folder.status.equal": {
+    "message": "Same",
+    "description": "Comparison status for identical entries on both sides",
+    "context": "Folder Compare status column"
+  },
+  "folder.status.different": {
+    "message": "Different",
+    "description": "Comparison status for entries whose contents differ",
+    "context": "Folder Compare status column"
+  },
+  "folder.status.leftNewer": {
+    "message": "Left newer",
+    "description": "Comparison status when the Left file has a newer modification timestamp",
+    "context": "Folder Compare status column"
+  },
+  "folder.status.rightNewer": {
+    "message": "Right newer",
+    "description": "Comparison status when the Right file has a newer modification timestamp",
+    "context": "Folder Compare status column"
+  },
+  "folder.confirm.delete": {
+    "message": "Delete {count, plural, one {# item} other {# items}} from {side}? This cannot be undone.",
+    "description": "Confirmation before deleting folder entries",
+    "context": "Folder Compare confirmation dialog"
+  },
+  "folder.action.copyItems": {
+    "message": "Copy {count, plural, one {# item} other {# items}} to {side}",
+    "description": "Action label to copy selected entries to the opposite side",
+    "context": "Folder Compare toolbar"
+  },
+  "folder.column.name": {
+    "message": "Name",
+    "description": "Column header for file or folder name",
+    "context": "Folder Compare table header"
+  },
+  "folder.column.size": {
+    "message": "Size",
+    "description": "Column header for file size",
+    "context": "Folder Compare table header"
+  },
+  "folder.column.modified": {
+    "message": "Modified",
+    "description": "Column header for last modification timestamp",
+    "context": "Folder Compare table header"
+  },
+  "folder.column.status": {
+    "message": "Status",
+    "description": "Column header for comparison status",
+    "context": "Folder Compare table header"
+  }
+}

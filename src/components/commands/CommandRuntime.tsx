@@ -5,6 +5,7 @@ import {
   commandRegistry,
   resolveKeybindingDispatch,
 } from "@/lib/commands";
+import { useLocale } from "@/lib/i18n";
 import { deriveSessionName } from "@/lib/sessions";
 import { activeSessionOf, useAppStore } from "@/stores/appStore";
 import {
@@ -48,6 +49,7 @@ const LEGACY_MENU_ACTION_TO_COMMAND: Readonly<Record<string, string>> = {
 export function CommandRuntime() {
   const revision = useCommandRegistryRevision();
   const overrides = useKeybindingOverrides();
+  const { locale } = useLocale();
   const viewContextPatch = useCommandStore((s) => s.viewContextPatch);
   const navigation = useAppStore((s) => s.navigation);
   const tabs = useAppStore((s) => s.tabs);
@@ -172,7 +174,7 @@ export function CommandRuntime() {
       }),
     });
     syncMenu(model);
-  }, [revision, overrides, viewContextPatch, navigation, tabs, activeTabId, sessions]);
+  }, [revision, overrides, viewContextPatch, navigation, tabs, activeTabId, sessions, locale]);
 
   return (
     <>

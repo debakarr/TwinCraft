@@ -1,0 +1,233 @@
+{
+  "app.name": {
+    "message": "Diverge"
+  },
+  "app.restoringSession": {
+    "message": "Sitzung wird wiederhergestellt…"
+  },
+  "app.about.description": {
+    "message": "Plattformübergreifendes Werkzeug für Datei- und Ordnervergleiche sowie Drei-Wege-Zusammenführungen"
+  },
+  "common.side.left": {
+    "message": "Links"
+  },
+  "common.side.right": {
+    "message": "Rechts"
+  },
+  "common.side.base": {
+    "message": "Basis"
+  },
+  "common.side.leftFile": {
+    "message": "Linke Datei"
+  },
+  "common.side.rightFile": {
+    "message": "Rechte Datei"
+  },
+  "common.action.cancel": {
+    "message": "Abbrechen"
+  },
+  "common.action.dismiss": {
+    "message": "Schließen"
+  },
+  "common.action.retry": {
+    "message": "Erneut versuchen"
+  },
+  "common.action.reload": {
+    "message": "Neu laden"
+  },
+  "common.action.browse": {
+    "message": "Durchsuchen…"
+  },
+  "common.action.openSettings": {
+    "message": "Einstellungen öffnen"
+  },
+  "common.theme.toggle": {
+    "message": "Farbschema umschalten"
+  },
+  "common.language.systemDefault": {
+    "message": "Systemstandard"
+  },
+  "common.language.systemDefaultWithDetected": {
+    "message": "Systemstandard ({language})"
+  },
+  "common.language.status.complete": {
+    "message": "Vollständig"
+  },
+  "common.language.status.partial": {
+    "message": "Teilweise"
+  },
+  "common.language.status.experimental": {
+    "message": "Experimentell"
+  },
+  "common.language.status.pseudo": {
+    "message": "Pseudo"
+  },
+  "common.ordinal": {
+    "message": "{value, selectordinal, other {#.}}"
+  },
+  "home.topBar.compare": {
+    "message": "Vergleichen…"
+  },
+  "home.topBar.compareTitle": {
+    "message": "Neuer Vergleich ({shortcut})"
+  },
+  "home.topBar.sessions": {
+    "message": "Sitzungen"
+  },
+  "home.topBar.sessionsTitle": {
+    "message": "Sitzungsverwaltung öffnen"
+  },
+  "home.topBar.workspaces": {
+    "message": "Arbeitsbereiche"
+  },
+  "home.topBar.workspacesTitle": {
+    "message": "Arbeitsbereiche verwalten"
+  },
+  "home.topBar.commandPaletteAria": {
+    "message": "Befehlspalette öffnen"
+  },
+  "home.topBar.commandPaletteTitle": {
+    "message": "Befehlspalette ({shortcut})"
+  },
+  "home.topBar.settingsTitle": {
+    "message": "Einstellungen ({shortcut})"
+  },
+  "home.hero.title": {
+    "message": "Neuer <accent>Vergleich</accent>"
+  },
+  "home.hero.subtitle": {
+    "message": "Wählen Sie, was verglichen werden soll — Ordner, Dateien oder eine Drei-Wege-Zusammenführung."
+  },
+  "home.resume.lastComparison": {
+    "message": "Letzter Vergleich: <strong>{name}</strong>"
+  },
+  "home.resume.button": {
+    "message": "Fortsetzen"
+  },
+  "home.actions.newSnapshot": {
+    "message": "Neuer Schnappschuss"
+  },
+  "home.actions.newSnapshotTitle": {
+    "message": "Einen zeitpunktbezogenen Ordnerschnappschuss erfassen"
+  },
+  "home.actions.compareSnapshot": {
+    "message": "Mit Schnappschuss vergleichen"
+  },
+  "home.actions.compareSnapshotTitle": {
+    "message": "Einen Ordner mit einem gespeicherten Schnappschuss vergleichen oder prüfen"
+  },
+  "home.actions.compareClipboard": {
+    "message": "Mit Zwischenablage vergleichen"
+  },
+  "home.actions.compareClipboardTitle": {
+    "message": "Text aus der Zwischenablage mit der ausgewählten Datei vergleichen"
+  },
+  "home.sidebar.resizeLabel": {
+    "message": "Seitenleiste für gespeicherte Sitzungen skalieren"
+  },
+  "home.sidebar.savedSessions": {
+    "message": "Gespeicherte Sitzungen ({count, number})"
+  },
+  "home.sidebar.manage": {
+    "message": "Verwalten"
+  },
+  "home.sidebar.filterPlaceholder": {
+    "message": "Name, Pfad, Format, Schlagwort filtern…"
+  },
+  "home.sidebar.filterAria": {
+    "message": "Gespeicherte Sitzungen filtern"
+  },
+  "home.sidebar.pinned": {
+    "message": "Angeheftet"
+  },
+  "home.sidebar.recent": {
+    "message": "Zuletzt verwendet"
+  },
+  "home.sidebar.noRecent": {
+    "message": "Keine kürzlichen Vergleiche"
+  },
+  "home.sidebar.staleFilesTitle": {
+    "message": "Dateien aus einer früheren Sitzung — Sie werden gebeten, sie erneut auszuwählen"
+  },
+  "shell.nav.backTitle": {
+    "message": "Zurück zum vorherigen Vergleich ({shortcut})"
+  },
+  "shell.nav.forwardTitle": {
+    "message": "Vorwärts zum nächsten Vergleich ({shortcut})"
+  },
+  "shell.nav.home": {
+    "message": "Startseite"
+  },
+  "shell.badge.locked": {
+    "message": "Gesperrt"
+  },
+  "shell.badge.stale": {
+    "message": "Veraltet"
+  },
+  "shell.badge.staleCancelled": {
+    "message": "Veraltet (abgebrochen)"
+  },
+  "shell.action.swapSidesAria": {
+    "message": "Linke und rechte Seite tauschen"
+  },
+  "shell.action.swapSidesTitle": {
+    "message": "Linke und rechte Seite tauschen ({shortcut})"
+  },
+  "shell.action.fileInfo": {
+    "message": "Dateiinformationen"
+  },
+  "shell.action.fileInfoTitle": {
+    "message": "Dateiinformationen ({shortcut})"
+  },
+  "shell.action.infoShort": {
+    "message": "Info"
+  },
+  "shell.action.newComparison": {
+    "message": "Neuer Vergleich"
+  },
+  "shell.action.refresh": {
+    "message": "Vergleich aktualisieren"
+  },
+  "shell.action.cancelComparison": {
+    "message": "Vergleich abbrechen"
+  },
+  "shell.worker.restarted": {
+    "message": "Der Vergleichs-Worker wurde nach einem unerwarteten Fehler neu gestartet."
+  },
+  "shell.worker.dismissNotice": {
+    "message": "Worker-Hinweis schließen"
+  },
+  "pathPicker.placeholder.file": {
+    "message": "Dateipfad eingeben…"
+  },
+  "pathPicker.placeholder.folder": {
+    "message": "Ordnerpfad eingeben…"
+  },
+  "pathPicker.selectTitle": {
+    "message": "{target} auswählen"
+  },
+  "pathPicker.defaultTarget.file": {
+    "message": "Datei"
+  },
+  "pathPicker.defaultTarget.folder": {
+    "message": "Ordner"
+  },
+  "errorBoundary.title": {
+    "message": "Etwas ist schiefgelaufen"
+  },
+  "errorBoundary.body": {
+    "message": "In Diverge ist ein unerwarteter Fehler aufgetreten. Ihre Dateien auf dem Datenträger wurden nicht verändert."
+  },
+  "errorBoundary.backToHome": {
+    "message": "Zurück zur Startseite"
+  },
+  "errorBoundary.technicalDetails": {
+    "message": "Technische Details"
+  },
+  "storageNotice.dismissAria": {
+    "message": "Hinweis schließen"
+  },
+  "storageNotice.settingsWarningFallback": {
+    "message": "Einstellungswarnung"
+  }
+}

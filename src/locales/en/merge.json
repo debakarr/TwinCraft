@@ -1,0 +1,32 @@
+{
+  "merge.status.conflictCount": {
+    "message": "{count, plural, =0 {No conflicts remaining} one {# conflict remaining} other {# conflicts remaining}}",
+    "description": "Remaining unresolved conflict count in three-way merge",
+    "context": "Text Merge status bar"
+  },
+  "merge.action.takeLeft": {
+    "message": "Take Left",
+    "description": "Resolve the active conflict using the Left input",
+    "context": "Text Merge toolbar"
+  },
+  "merge.action.takeRight": {
+    "message": "Take Right",
+    "description": "Resolve the active conflict using the Right input",
+    "context": "Text Merge toolbar"
+  },
+  "merge.action.takeBase": {
+    "message": "Take Base",
+    "description": "Resolve the active conflict using the Base ancestor input",
+    "context": "Text Merge toolbar"
+  },
+  "merge.action.takeBoth": {
+    "message": "Take Both",
+    "description": "Resolve the active conflict by keeping Left followed by Right",
+    "context": "Text Merge toolbar"
+  },
+  "merge.status.savedBytes": {
+    "message": "Saved {name} ({bytes, number} bytes)",
+    "description": "Confirmation message shown after saving merged output",
+    "context": "Text Merge footer"
+  }
+}

@@ -8,6 +8,7 @@ import {
   type MenuSectionModel,
 } from "@/lib/commands";
 import { deriveSessionName } from "@/lib/sessions";
+import { useLocale } from "@/lib/i18n";
 import { activeSessionOf, useAppStore } from "@/stores/appStore";
 import {
   buildCurrentCommandContext,
@@ -41,6 +42,7 @@ export function CommandMenuBar({
 }) {
   const revision = useCommandRegistryRevision();
   const overrides = useKeybindingOverrides();
+  const { locale } = useLocale();
   const viewContextPatch = useCommandStore((s) => s.viewContextPatch);
   const sessions = useAppStore((s) => s.sessions);
   const tabs = useAppStore((s) => s.tabs);
@@ -83,7 +85,7 @@ export function CommandMenuBar({
       }),
     };
     return buildMenuModel(commandRegistry, ctx, overrides, dynamic);
-  }, [revision, overrides, viewContextPatch, sessions, tabs, activeTabId, navigation]);
+  }, [revision, overrides, viewContextPatch, sessions, tabs, activeTabId, navigation, locale]);
 
   // Filter out pure Electron-only role items in browser UI so every menu stays clean and actionable
   const sections = useMemo<MenuSectionModel[]>(() => {

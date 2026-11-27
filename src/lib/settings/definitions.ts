@@ -219,6 +219,24 @@ export const BUILTIN_SETTINGS: readonly SettingDefinition[] = [
 
   // ---- Appearance ----
   {
+    id: "appearance.language",
+    category: "appearance",
+    subsectionKey: "settings.subsection.appearance.language",
+    labelKey: "settings.item.appearance.language.label",
+    descriptionKey: "settings.item.appearance.language.description",
+    kind: "enum",
+    scope: "global",
+    defaultValue: "system",
+    options: [
+      { value: "system", labelKey: "settings.option.language.system" },
+      { value: "en", labelKey: "settings.option.language.en" },
+      { value: "de", labelKey: "settings.option.language.de" },
+      { value: "en-XA", labelKey: "settings.option.language.enXA" },
+      { value: "ar-XB", labelKey: "settings.option.language.arXB" },
+    ],
+    exportGroup: "appearance",
+  },
+  {
     id: "appearance.theme",
     category: "appearance",
     subsectionKey: "settings.subsection.appearance.theme",

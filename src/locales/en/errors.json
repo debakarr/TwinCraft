@@ -1,0 +1,87 @@
+{
+  "errors.unexpected": {
+    "message": "An unexpected error occurred.",
+    "description": "Generic fallback message for unknown errors",
+    "context": "Error reporting"
+  },
+  "errors.fs.ENOENT": {
+    "message": "The file or folder {path} was not found.",
+    "description": "Filesystem error when a path does not exist",
+    "context": "Filesystem error"
+  },
+  "errors.fs.ENOENT.noPath": {
+    "message": "The requested file or folder was not found.",
+    "description": "Filesystem error when a path does not exist and no path is available",
+    "context": "Filesystem error"
+  },
+  "errors.fs.EACCES": {
+    "message": "Permission denied accessing {path}.",
+    "description": "Filesystem error when read/write permission is denied",
+    "context": "Filesystem error"
+  },
+  "errors.fs.EACCES.noPath": {
+    "message": "Permission denied accessing this location.",
+    "description": "Filesystem permission denied error without path",
+    "context": "Filesystem error"
+  },
+  "errors.fs.EPERM": {
+    "message": "Operation not permitted on {path}.",
+    "description": "Filesystem operation not permitted error",
+    "context": "Filesystem error"
+  },
+  "errors.fs.EISDIR": {
+    "message": "Expected a file, but {path} is a folder.",
+    "description": "Error when a folder was provided where a file was required",
+    "context": "Filesystem error"
+  },
+  "errors.fs.ENOTDIR": {
+    "message": "Expected a folder, but {path} is a file.",
+    "description": "Error when a file was provided where a folder was required",
+    "context": "Filesystem error"
+  },
+  "errors.fs.EEXIST": {
+    "message": "Entry {path} already exists.",
+    "description": "Error when creating a file or folder that already exists",
+    "context": "Filesystem error"
+  },
+  "errors.fs.ELOOP": {
+    "message": "Too many symbolic links encountered for {path}.",
+    "description": "Error when symlink resolution loops",
+    "context": "Filesystem error"
+  },
+  "errors.fs.ENOSPC": {
+    "message": "Not enough disk or browser storage space.",
+    "description": "Error when storage quota or disk space is exhausted",
+    "context": "Filesystem error"
+  },
+  "errors.fs.ECANCELED": {
+    "message": "Operation was cancelled.",
+    "description": "Notice when the user cancels a filesystem or comparison operation",
+    "context": "Filesystem error"
+  },
+  "errors.fs.ENOTSUP": {
+    "message": "This operation is not supported for {path}.",
+    "description": "Error when a provider lacks a requested capability",
+    "context": "Filesystem error"
+  },
+  "errors.fs.EIO": {
+    "message": "Input/output error accessing {path}.",
+    "description": "Generic I/O error accessing a file or folder",
+    "context": "Filesystem error"
+  },
+  "errors.fs.EIO.noPath": {
+    "message": "Input/output error reading or writing data.",
+    "description": "Generic I/O error without a specific path",
+    "context": "Filesystem error"
+  },
+  "errors.permission.writeDenied": {
+    "message": "Write permission was denied for {path}.",
+    "description": "Error when browser or OS denies write access to a selected file",
+    "context": "Permissions"
+  },
+  "errors.session.locked": {
+    "message": "This session is locked (read-only). Unlock it before saving changes.",
+    "description": "Error when trying to modify a read-only session",
+    "context": "Session lock"
+  }
+}

@@ -1,0 +1,257 @@
+{
+  "commands.category.file": {
+    "message": "File",
+    "description": "Command category label for File commands",
+    "context": "Command Palette"
+  },
+  "commands.category.session": {
+    "message": "Session",
+    "description": "Command category label for Session commands",
+    "context": "Command Palette"
+  },
+  "commands.category.edit": {
+    "message": "Edit",
+    "description": "Command category label for Edit commands",
+    "context": "Command Palette"
+  },
+  "commands.category.search": {
+    "message": "Search",
+    "description": "Command category label for Search commands",
+    "context": "Command Palette"
+  },
+  "commands.category.view": {
+    "message": "View",
+    "description": "Command category label for View commands",
+    "context": "Command Palette"
+  },
+  "commands.category.compare": {
+    "message": "Compare",
+    "description": "Command category label for Compare commands",
+    "context": "Command Palette"
+  },
+  "commands.category.folder": {
+    "message": "Folder",
+    "description": "Command category label for Folder commands",
+    "context": "Command Palette"
+  },
+  "commands.category.merge": {
+    "message": "Merge",
+    "description": "Command category label for Merge commands",
+    "context": "Command Palette"
+  },
+  "commands.category.tools": {
+    "message": "Tools",
+    "description": "Command category label for Tools commands",
+    "context": "Command Palette"
+  },
+  "commands.category.help": {
+    "message": "Help",
+    "description": "Command category label for Help commands",
+    "context": "Command Palette"
+  },
+  "commands.menu.app": {
+    "message": "Diverge",
+    "description": "Application menu bar top-level label",
+    "context": "Menu bar"
+  },
+  "commands.menu.file": {
+    "message": "File",
+    "description": "File top-level menu label",
+    "context": "Menu bar"
+  },
+  "commands.menu.edit": {
+    "message": "Edit",
+    "description": "Edit top-level menu label",
+    "context": "Menu bar"
+  },
+  "commands.menu.session": {
+    "message": "Session",
+    "description": "Session top-level menu label",
+    "context": "Menu bar"
+  },
+  "commands.menu.actions": {
+    "message": "Actions",
+    "description": "Actions top-level menu label",
+    "context": "Menu bar"
+  },
+  "commands.menu.view": {
+    "message": "View",
+    "description": "View top-level menu label",
+    "context": "Menu bar"
+  },
+  "commands.menu.tools": {
+    "message": "Tools",
+    "description": "Tools top-level menu label",
+    "context": "Menu bar"
+  },
+  "commands.menu.window": {
+    "message": "Window",
+    "description": "Window top-level menu label",
+    "context": "Menu bar"
+  },
+  "commands.menu.help": {
+    "message": "Help",
+    "description": "Help top-level menu label",
+    "context": "Menu bar"
+  },
+  "commands.menu.recentSessions": {
+    "message": "Recent Sessions",
+    "description": "Submenu label listing recent comparison sessions",
+    "context": "Menu bar"
+  },
+  "commands.menu.openTabs": {
+    "message": "Open Tabs",
+    "description": "Submenu label listing open comparison tabs",
+    "context": "Menu bar"
+  },
+  "commands.menu.noRecentSessions": {
+    "message": "No recent sessions",
+    "description": "Placeholder item when no recent sessions exist",
+    "context": "Menu bar"
+  },
+  "commands.menu.noOpenTabs": {
+    "message": "No open tabs",
+    "description": "Placeholder item when no tabs are open",
+    "context": "Menu bar"
+  },
+  "commands.menu.searchCommands": {
+    "message": "Search Commands…",
+    "description": "Menu item to open the Command Palette",
+    "context": "Menu bar"
+  },
+  "commands.palette.open.title": {
+    "message": "Command Palette…",
+    "description": "Command title to open Command Palette",
+    "context": "Commands"
+  },
+  "commands.palette.open.description": {
+    "message": "Search and run any available application command",
+    "description": "Command description for Command Palette",
+    "context": "Commands"
+  },
+  "commands.settings.open.title": {
+    "message": "Open Settings…",
+    "description": "Command title to open Settings dialog",
+    "context": "Commands"
+  },
+  "commands.settings.open.description": {
+    "message": "Open the Settings and Preferences center",
+    "description": "Command description for Open Settings",
+    "context": "Commands"
+  },
+  "commands.settings.openAppearance.title": {
+    "message": "Appearance Settings…",
+    "description": "Command title to open Appearance settings",
+    "context": "Commands"
+  },
+  "commands.settings.openAppearance.description": {
+    "message": "Open Appearance theme, language, and typography settings",
+    "description": "Command description for Appearance Settings",
+    "context": "Commands"
+  },
+  "commands.compare.new.title": {
+    "message": "New Comparison…",
+    "description": "Command title to start a new comparison",
+    "context": "Commands"
+  },
+  "commands.compare.files.title": {
+    "message": "Compare Files…",
+    "description": "Command title to compare two files",
+    "context": "Commands"
+  },
+  "commands.compare.folders.title": {
+    "message": "Compare Folders…",
+    "description": "Command title to compare two folders",
+    "context": "Commands"
+  },
+  "commands.compare.merge.title": {
+    "message": "New Merge…",
+    "description": "Command title to start a three-way merge",
+    "context": "Commands"
+  },
+  "commands.fileInfo.inspect.title": {
+    "message": "File Info…",
+    "description": "Command title to open File Info inspector",
+    "context": "Commands"
+  },
+  "commands.nav.home.title": {
+    "message": "Go to Home",
+    "description": "Command title to return to Home view",
+    "context": "Commands"
+  },
+  "commands.nav.back.title": {
+    "message": "Navigate Back",
+    "description": "Command title to navigate back in comparison history",
+    "context": "Commands"
+  },
+  "commands.nav.forward.title": {
+    "message": "Navigate Forward",
+    "description": "Command title to navigate forward in comparison history",
+    "context": "Commands"
+  },
+  "commands.session.refresh.title": {
+    "message": "Refresh Comparison",
+    "description": "Command title to recompute active comparison",
+    "context": "Commands"
+  },
+  "commands.view.toggleTheme.title": {
+    "message": "Toggle Color Theme",
+    "description": "Command title to toggle dark and light themes",
+    "context": "Commands"
+  },
+  "commands.search.find.title": {
+    "message": "Find",
+    "description": "Command title to open Find bar",
+    "context": "Commands"
+  },
+  "commands.search.goto.title": {
+    "message": "Go to Line / Offset…",
+    "description": "Command title to jump to a line or byte offset",
+    "context": "Commands"
+  },
+  "commands.palette.placeholder": {
+    "message": "Type a command or search…",
+    "description": "Search input placeholder inside Command Palette",
+    "context": "Command Palette"
+  },
+  "commands.palette.empty": {
+    "message": "No matching commands",
+    "description": "Empty state when no commands match the query",
+    "context": "Command Palette"
+  },
+  "commands.palette.recent": {
+    "message": "Recent",
+    "description": "Section header for recently run commands",
+    "context": "Command Palette"
+  },
+  "commands.palette.resultCount": {
+    "message": "{count, plural, one {# matching command} other {# matching commands}}",
+    "description": "Screen-reader announcement for command search results",
+    "context": "Command Palette"
+  },
+  "commands.toolbar.overflow": {
+    "message": "More toolbar actions",
+    "description": "Tooltip for toolbar overflow menu button",
+    "context": "Command Toolbar"
+  },
+  "commands.toolbar.customize": {
+    "message": "Customize toolbar…",
+    "description": "Menu item to customize toolbar buttons",
+    "context": "Command Toolbar"
+  },
+  "commands.toolbar.reset": {
+    "message": "Reset toolbar to default",
+    "description": "Menu item to reset toolbar customization",
+    "context": "Command Toolbar"
+  },
+  "commands.confirm.ok": {
+    "message": "Confirm",
+    "description": "Primary confirmation button in command confirm dialog",
+    "context": "Confirm Dialog"
+  },
+  "commands.confirm.cancel": {
+    "message": "Cancel",
+    "description": "Cancel button in command confirm dialog",
+    "context": "Confirm Dialog"
+  }
+}

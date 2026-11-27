@@ -1,0 +1,32 @@
+{
+  "text.toolbar.nextDifference": {
+    "message": "Next difference",
+    "description": "Toolbar button that jumps to the next changed block",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.previousDifference": {
+    "message": "Previous difference",
+    "description": "Toolbar button that jumps to the previous changed block",
+    "context": "Text Compare toolbar"
+  },
+  "text.status.differenceCount": {
+    "message": "{current, number} of {total, plural, one {# difference} other {# differences}}",
+    "description": "Position in the difference list",
+    "context": "Text Compare status bar"
+  },
+  "text.status.noDifferences": {
+    "message": "Files are identical",
+    "description": "Status message when both text files match completely",
+    "context": "Text Compare status bar"
+  },
+  "text.status.lineCount": {
+    "message": "{count, plural, one {# line} other {# lines}}",
+    "description": "Localized line count in a text pane",
+    "context": "Text Compare status bar"
+  },
+  "text.status.replacedMatches": {
+    "message": "Replaced {count, plural, one {# match} other {# matches}} in {sides}.",
+    "description": "Status message after Find and Replace completes",
+    "context": "Text Compare footer"
+  }
+}

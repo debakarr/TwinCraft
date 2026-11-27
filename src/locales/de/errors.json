@@ -1,0 +1,53 @@
+{
+  "errors.unexpected": {
+    "message": "Ein unerwarteter Fehler ist aufgetreten."
+  },
+  "errors.fs.ENOENT": {
+    "message": "Die Datei oder der Ordner {path} wurde nicht gefunden."
+  },
+  "errors.fs.ENOENT.noPath": {
+    "message": "Die angeforderte Datei oder der Ordner wurde nicht gefunden."
+  },
+  "errors.fs.EACCES": {
+    "message": "Zugriff auf {path} verweigert."
+  },
+  "errors.fs.EACCES.noPath": {
+    "message": "Zugriff auf diesen Speicherort verweigert."
+  },
+  "errors.fs.EPERM": {
+    "message": "Vorgang für {path} nicht zulässig."
+  },
+  "errors.fs.EISDIR": {
+    "message": "Eine Datei wurde erwartet, aber {path} ist ein Ordner."
+  },
+  "errors.fs.ENOTDIR": {
+    "message": "Ein Ordner wurde erwartet, aber {path} ist eine Datei."
+  },
+  "errors.fs.EEXIST": {
+    "message": "Der Eintrag {path} existiert bereits."
+  },
+  "errors.fs.ELOOP": {
+    "message": "Zu viele symbolische Verknüpfungen für {path}."
+  },
+  "errors.fs.ENOSPC": {
+    "message": "Nicht genügend Speicherplatz auf dem Datenträger oder im Browser."
+  },
+  "errors.fs.ECANCELED": {
+    "message": "Der Vorgang wurde abgebrochen."
+  },
+  "errors.fs.ENOTSUP": {
+    "message": "Dieser Vorgang wird für {path} nicht unterstützt."
+  },
+  "errors.fs.EIO": {
+    "message": "Ein-/Ausgabefehler beim Zugriff auf {path}."
+  },
+  "errors.fs.EIO.noPath": {
+    "message": "Ein-/Ausgabefehler beim Lesen oder Schreiben von Daten."
+  },
+  "errors.permission.writeDenied": {
+    "message": "Schreibberechtigung für {path} wurde verweigert."
+  },
+  "errors.session.locked": {
+    "message": "Diese Sitzung ist gesperrt (schreibgeschützt). Entsperren Sie sie vor dem Speichern."
+  }
+}

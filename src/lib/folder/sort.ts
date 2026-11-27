@@ -9,6 +9,7 @@
  * - Async chunked sort helper when sorting exceeds the 10 ms frame budget on 100k rows.
  */
 import type { FolderEntry } from "@/types";
+import { createDisplayCollator } from "@/lib/i18n/format";
 import { COLUMN_DEFINITION_MAP, isValidColumnId, type ColumnId } from "./columns";
 
 export type SortDirection = "asc" | "desc";
@@ -34,14 +35,8 @@ export const DEFAULT_FOLDER_SORT_STATE: FolderSortState = Object.freeze({
   directoriesFirst: true,
 });
 
-const DEFAULT_COLLATOR = new Intl.Collator(undefined, {
-  numeric: true,
-  sensitivity: "base",
-});
-
 export function createFolderCollator(locale?: string): Intl.Collator {
-  if (!locale) return DEFAULT_COLLATOR;
-  return new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
+  return createDisplayCollator(locale, { numeric: true, sensitivity: "base" });
 }
 
 export function sanitizeFolderSortState(raw: unknown): FolderSortState {
@@ -181,7 +176,7 @@ export function compareFolderEntries(
   a: FolderEntry,
   b: FolderEntry,
   sortState: FolderSortState,
-  collator: Intl.Collator = DEFAULT_COLLATOR
+  collator: Intl.Collator = createFolderCollator()
 ): number {
   if (sortState.directoriesFirst && a.is_directory !== b.is_directory) {
     return a.is_directory ? -1 : 1;
@@ -217,7 +212,7 @@ export function compareFolderEntries(
 export function sortFolderEntriesImmutable(
   entries: readonly FolderEntry[],
   sortState: FolderSortState,
-  collator: Intl.Collator = DEFAULT_COLLATOR
+  collator: Intl.Collator = createFolderCollator()
 ): FolderEntry[] {
   if (entries.length <= 1) return entries.slice();
   return entries.slice().sort((a, b) => compareFolderEntries(a, b, sortState, collator));
@@ -233,7 +228,7 @@ export async function sortFolderEntriesAsync(
   sortState: FolderSortState,
   opts?: { collator?: Intl.Collator; signal?: AbortSignal; frameBudgetMs?: number }
 ): Promise<FolderEntry[]> {
-  const collator = opts?.collator ?? DEFAULT_COLLATOR;
+  const collator = opts?.collator ?? createFolderCollator();
   if (entries.length <= 5_000) {
     return sortFolderEntriesImmutable(entries, sortState, collator);
   }

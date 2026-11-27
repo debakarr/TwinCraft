@@ -1,0 +1,155 @@
+{
+  "commands.category.file": {
+    "message": "Datei"
+  },
+  "commands.category.session": {
+    "message": "Sitzung"
+  },
+  "commands.category.edit": {
+    "message": "Bearbeiten"
+  },
+  "commands.category.search": {
+    "message": "Suchen"
+  },
+  "commands.category.view": {
+    "message": "Ansicht"
+  },
+  "commands.category.compare": {
+    "message": "Vergleich"
+  },
+  "commands.category.folder": {
+    "message": "Ordner"
+  },
+  "commands.category.merge": {
+    "message": "Zusammenführen"
+  },
+  "commands.category.tools": {
+    "message": "Werkzeuge"
+  },
+  "commands.category.help": {
+    "message": "Hilfe"
+  },
+  "commands.menu.app": {
+    "message": "Diverge"
+  },
+  "commands.menu.file": {
+    "message": "Datei"
+  },
+  "commands.menu.edit": {
+    "message": "Bearbeiten"
+  },
+  "commands.menu.session": {
+    "message": "Sitzung"
+  },
+  "commands.menu.actions": {
+    "message": "Aktionen"
+  },
+  "commands.menu.view": {
+    "message": "Ansicht"
+  },
+  "commands.menu.tools": {
+    "message": "Werkzeuge"
+  },
+  "commands.menu.window": {
+    "message": "Fenster"
+  },
+  "commands.menu.help": {
+    "message": "Hilfe"
+  },
+  "commands.menu.recentSessions": {
+    "message": "Zuletzt verwendete Sitzungen"
+  },
+  "commands.menu.openTabs": {
+    "message": "Geöffnete Tabs"
+  },
+  "commands.menu.noRecentSessions": {
+    "message": "Keine kürzlichen Sitzungen"
+  },
+  "commands.menu.noOpenTabs": {
+    "message": "Keine geöffneten Tabs"
+  },
+  "commands.menu.searchCommands": {
+    "message": "Befehle suchen…"
+  },
+  "commands.palette.open.title": {
+    "message": "Befehlspalette…"
+  },
+  "commands.palette.open.description": {
+    "message": "Alle verfügbaren Anwendungsbefehle suchen und ausführen"
+  },
+  "commands.settings.open.title": {
+    "message": "Einstellungen öffnen…"
+  },
+  "commands.settings.open.description": {
+    "message": "Einstellungs- und Konfigurationszentrum öffnen"
+  },
+  "commands.settings.openAppearance.title": {
+    "message": "Darstellungseinstellungen…"
+  },
+  "commands.settings.openAppearance.description": {
+    "message": "Farbschema-, Sprach- und Typografieeinstellungen öffnen"
+  },
+  "commands.compare.new.title": {
+    "message": "Neuer Vergleich…"
+  },
+  "commands.compare.files.title": {
+    "message": "Dateien vergleichen…"
+  },
+  "commands.compare.folders.title": {
+    "message": "Ordner vergleichen…"
+  },
+  "commands.compare.merge.title": {
+    "message": "Neue Zusammenführung…"
+  },
+  "commands.fileInfo.inspect.title": {
+    "message": "Dateiinformationen…"
+  },
+  "commands.nav.home.title": {
+    "message": "Zur Startseite"
+  },
+  "commands.nav.back.title": {
+    "message": "Zurück navigieren"
+  },
+  "commands.nav.forward.title": {
+    "message": "Vorwärts navigieren"
+  },
+  "commands.session.refresh.title": {
+    "message": "Vergleich aktualisieren"
+  },
+  "commands.view.toggleTheme.title": {
+    "message": "Farbschema umschalten"
+  },
+  "commands.search.find.title": {
+    "message": "Suchen"
+  },
+  "commands.search.goto.title": {
+    "message": "Gehe zu Zeile / Offset…"
+  },
+  "commands.palette.placeholder": {
+    "message": "Befehl eingeben oder suchen…"
+  },
+  "commands.palette.empty": {
+    "message": "Keine passenden Befehle"
+  },
+  "commands.palette.recent": {
+    "message": "Zuletzt verwendet"
+  },
+  "commands.palette.resultCount": {
+    "message": "{count, plural, one {# passender Befehl} other {# passende Befehle}}"
+  },
+  "commands.toolbar.overflow": {
+    "message": "Weitere Symbolleistenaktionen"
+  },
+  "commands.toolbar.customize": {
+    "message": "Symbolleiste anpassen…"
+  },
+  "commands.toolbar.reset": {
+    "message": "Symbolleiste zurücksetzen"
+  },
+  "commands.confirm.ok": {
+    "message": "Bestätigen"
+  },
+  "commands.confirm.cancel": {
+    "message": "Abbrechen"
+  }
+}

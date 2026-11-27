@@ -1,0 +1,387 @@
+{
+  "app.name": {
+    "message": "Diverge",
+    "description": "Application product name (intentionally untranslated)",
+    "context": "Window title and top bar"
+  },
+  "app.restoringSession": {
+    "message": "Restoring session…",
+    "description": "Loading label shown while persisted files rehydrate at startup",
+    "context": "Startup splash"
+  },
+  "app.about.description": {
+    "message": "Cross-platform file and folder comparison and three-way merge tool",
+    "description": "Short application description shown in the native About panel",
+    "context": "Electron About panel"
+  },
+  "common.side.left": {
+    "message": "Left",
+    "description": "Logical Left input side in a comparison (conceptual side, not screen direction)",
+    "context": "PathPicker and pane headers"
+  },
+  "common.side.right": {
+    "message": "Right",
+    "description": "Logical Right input side in a comparison (conceptual side, not screen direction)",
+    "context": "PathPicker and pane headers"
+  },
+  "common.side.base": {
+    "message": "Base",
+    "description": "Common ancestor input in a three-way merge",
+    "context": "PathPicker and merge headers"
+  },
+  "common.side.leftFile": {
+    "message": "Left file",
+    "description": "Screen-reader label for the logical Left file pane",
+    "context": "Accessibility label"
+  },
+  "common.side.rightFile": {
+    "message": "Right file",
+    "description": "Screen-reader label for the logical Right file pane",
+    "context": "Accessibility label"
+  },
+  "common.action.cancel": {
+    "message": "Cancel",
+    "description": "Generic cancel button label",
+    "context": "Dialogs and progress bars"
+  },
+  "common.action.dismiss": {
+    "message": "Dismiss",
+    "description": "Button label to dismiss a notification banner",
+    "context": "Banners"
+  },
+  "common.action.retry": {
+    "message": "Retry",
+    "description": "Button label to retry a failed view render or action",
+    "context": "ErrorBoundary"
+  },
+  "common.action.reload": {
+    "message": "Reload",
+    "description": "Button label to reload the application window",
+    "context": "ErrorBoundary"
+  },
+  "common.action.browse": {
+    "message": "Browse...",
+    "description": "Tooltip for file/folder browse button",
+    "context": "PathPicker"
+  },
+  "common.action.openSettings": {
+    "message": "Open Settings",
+    "description": "Button label and aria-label to open the Settings dialog",
+    "context": "Top bar and banners"
+  },
+  "common.theme.toggle": {
+    "message": "Toggle theme",
+    "description": "Tooltip for the light/dark theme toggle button",
+    "context": "Top bar"
+  },
+  "common.language.systemDefault": {
+    "message": "System default",
+    "description": "First option in the language picker meaning follow the OS or browser locale",
+    "context": "Settings > Appearance > Language"
+  },
+  "common.language.systemDefaultWithDetected": {
+    "message": "System default ({language})",
+    "description": "System default language option showing the detected locale name",
+    "context": "Settings > Appearance > Language"
+  },
+  "common.language.status.complete": {
+    "message": "Complete",
+    "description": "Badge indicating a locale has 100% translated strings",
+    "context": "Language picker"
+  },
+  "common.language.status.partial": {
+    "message": "Partial",
+    "description": "Badge indicating a locale has incomplete translations that fall back to English",
+    "context": "Language picker"
+  },
+  "common.language.status.experimental": {
+    "message": "Experimental",
+    "description": "Badge indicating a locale is experimental",
+    "context": "Language picker"
+  },
+  "common.language.status.pseudo": {
+    "message": "Pseudo",
+    "description": "Badge indicating a synthetic testing pseudo-locale",
+    "context": "Language picker"
+  },
+  "common.ordinal": {
+    "message": "{value, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+    "description": "Locale-aware ordinal number formatting",
+    "context": "Number formatter"
+  },
+  "home.topBar.compare": {
+    "message": "Compare…",
+    "description": "Top bar button that opens the New Comparison dialog",
+    "context": "Home top bar"
+  },
+  "home.topBar.compareTitle": {
+    "message": "New Comparison ({shortcut})",
+    "description": "Tooltip for the New Comparison button with keyboard shortcut",
+    "context": "Home top bar"
+  },
+  "home.topBar.sessions": {
+    "message": "Sessions",
+    "description": "Top bar button that opens the Session Manager",
+    "context": "Home top bar"
+  },
+  "home.topBar.sessionsTitle": {
+    "message": "Open Session Manager",
+    "description": "Tooltip for the Sessions button",
+    "context": "Home top bar"
+  },
+  "home.topBar.workspaces": {
+    "message": "Workspaces",
+    "description": "Top bar button that opens the Workspace Manager",
+    "context": "Home top bar"
+  },
+  "home.topBar.workspacesTitle": {
+    "message": "Manage Workspaces",
+    "description": "Tooltip for the Workspaces button",
+    "context": "Home top bar"
+  },
+  "home.topBar.commandPaletteAria": {
+    "message": "Open Command Palette",
+    "description": "Accessible label for the Command Palette toolbar button",
+    "context": "Top bar"
+  },
+  "home.topBar.commandPaletteTitle": {
+    "message": "Command Palette ({shortcut})",
+    "description": "Tooltip for the Command Palette button with shortcut",
+    "context": "Top bar"
+  },
+  "home.topBar.settingsTitle": {
+    "message": "Settings ({shortcut})",
+    "description": "Tooltip for the Settings gear button with shortcut",
+    "context": "Top bar"
+  },
+  "home.hero.title": {
+    "message": "New <accent>Comparison</accent>",
+    "description": "Main heading on the Home screen with highlighted product word",
+    "context": "Home hero"
+  },
+  "home.hero.subtitle": {
+    "message": "Pick what you want to compare — folders, files, or a three-way merge.",
+    "description": "Subtitle below the Home screen heading",
+    "context": "Home hero"
+  },
+  "home.resume.lastComparison": {
+    "message": "Last comparison: <strong>{name}</strong>",
+    "description": "Banner showing the most recently opened comparison session",
+    "context": "Home hero"
+  },
+  "home.resume.button": {
+    "message": "Resume",
+    "description": "Button to reopen the last comparison session",
+    "context": "Home hero"
+  },
+  "home.actions.newSnapshot": {
+    "message": "New Snapshot",
+    "description": "Button to capture a point-in-time folder snapshot",
+    "context": "Home folder actions"
+  },
+  "home.actions.newSnapshotTitle": {
+    "message": "Capture a point-in-time folder snapshot",
+    "description": "Tooltip for the New Snapshot button",
+    "context": "Home folder actions"
+  },
+  "home.actions.compareSnapshot": {
+    "message": "Compare with Snapshot",
+    "description": "Button to compare a live folder against a saved snapshot",
+    "context": "Home folder actions"
+  },
+  "home.actions.compareSnapshotTitle": {
+    "message": "Compare or verify a live folder against a saved snapshot",
+    "description": "Tooltip for the Compare with Snapshot button",
+    "context": "Home folder actions"
+  },
+  "home.actions.compareClipboard": {
+    "message": "Compare with Clipboard",
+    "description": "Button to compare clipboard text with the selected file",
+    "context": "Home text actions"
+  },
+  "home.actions.compareClipboardTitle": {
+    "message": "Compare clipboard text with the selected file",
+    "description": "Tooltip for the Compare with Clipboard button",
+    "context": "Home text actions"
+  },
+  "home.sidebar.resizeLabel": {
+    "message": "Resize saved sessions sidebar",
+    "description": "Accessible label for the Home sidebar splitter",
+    "context": "Home layout"
+  },
+  "home.sidebar.savedSessions": {
+    "message": "Saved Sessions ({count, number})",
+    "description": "Heading for the Saved Sessions list in the Home sidebar",
+    "context": "Home sidebar"
+  },
+  "home.sidebar.manage": {
+    "message": "Manage",
+    "description": "Link button to open the full Session Manager modal",
+    "context": "Home sidebar"
+  },
+  "home.sidebar.filterPlaceholder": {
+    "message": "Filter name, path, format, tag…",
+    "description": "Placeholder text for the saved sessions search input",
+    "context": "Home sidebar"
+  },
+  "home.sidebar.filterAria": {
+    "message": "Filter saved sessions",
+    "description": "Accessible label for the saved sessions search input",
+    "context": "Home sidebar"
+  },
+  "home.sidebar.pinned": {
+    "message": "Pinned",
+    "description": "Heading for pinned sessions in the Home sidebar",
+    "context": "Home sidebar"
+  },
+  "home.sidebar.recent": {
+    "message": "Recent",
+    "description": "Heading for recent sessions in the Home sidebar",
+    "context": "Home sidebar"
+  },
+  "home.sidebar.noRecent": {
+    "message": "No recent comparisons",
+    "description": "Empty state shown when no recent comparisons exist",
+    "context": "Home sidebar"
+  },
+  "home.sidebar.staleFilesTitle": {
+    "message": "Files from a previous session — you will be asked to pick them again",
+    "description": "Tooltip on recent session items whose browser file handles expired",
+    "context": "Home sidebar"
+  },
+  "shell.nav.backTitle": {
+    "message": "Back to previous comparison ({shortcut})",
+    "description": "Tooltip for the Back navigation button",
+    "context": "ComparisonShell top bar"
+  },
+  "shell.nav.forwardTitle": {
+    "message": "Forward to next comparison ({shortcut})",
+    "description": "Tooltip for the Forward navigation button",
+    "context": "ComparisonShell top bar"
+  },
+  "shell.nav.home": {
+    "message": "Home",
+    "description": "Tooltip for the Home navigation button",
+    "context": "ComparisonShell top bar"
+  },
+  "shell.badge.locked": {
+    "message": "Locked",
+    "description": "Badge displayed when a session is read-only",
+    "context": "ComparisonShell top bar"
+  },
+  "shell.badge.stale": {
+    "message": "Stale",
+    "description": "Compact badge displayed when comparison results are stale after cancellation",
+    "context": "ComparisonShell top bar"
+  },
+  "shell.badge.staleCancelled": {
+    "message": "Stale (cancelled)",
+    "description": "Status bar badge shown when a comparison job was cancelled",
+    "context": "ComparisonShell status bar"
+  },
+  "shell.action.swapSidesAria": {
+    "message": "Swap Left and Right sides",
+    "description": "Accessible label for the swap sides button",
+    "context": "ComparisonShell top bar"
+  },
+  "shell.action.swapSidesTitle": {
+    "message": "Swap Left and Right sides ({shortcut})",
+    "description": "Tooltip for the swap sides button with keyboard shortcut",
+    "context": "ComparisonShell top bar"
+  },
+  "shell.action.fileInfo": {
+    "message": "File Info",
+    "description": "Accessible label for the File Info inspector button",
+    "context": "ComparisonShell top bar"
+  },
+  "shell.action.fileInfoTitle": {
+    "message": "File Info ({shortcut})",
+    "description": "Tooltip for the File Info button with keyboard shortcut",
+    "context": "ComparisonShell top bar"
+  },
+  "shell.action.infoShort": {
+    "message": "Info",
+    "description": "Short label for the status bar File Info button",
+    "context": "ComparisonShell status bar"
+  },
+  "shell.action.newComparison": {
+    "message": "New Comparison",
+    "description": "Accessible label for the New Comparison button",
+    "context": "ComparisonShell top bar"
+  },
+  "shell.action.refresh": {
+    "message": "Refresh comparison",
+    "description": "Tooltip for the Refresh comparison button",
+    "context": "ComparisonShell top bar"
+  },
+  "shell.action.cancelComparison": {
+    "message": "Cancel comparison",
+    "description": "Accessible label for the job cancel button",
+    "context": "ComparisonShell status bar"
+  },
+  "shell.worker.restarted": {
+    "message": "Comparison worker restarted after an unexpected error.",
+    "description": "Banner shown after a background comparison worker recovers from a crash",
+    "context": "ComparisonShell banner"
+  },
+  "shell.worker.dismissNotice": {
+    "message": "Dismiss worker notice",
+    "description": "Accessible label for dismissing the worker crash banner",
+    "context": "ComparisonShell banner"
+  },
+  "pathPicker.placeholder.file": {
+    "message": "Enter file path…",
+    "description": "Placeholder text inside a file path input",
+    "context": "PathPicker"
+  },
+  "pathPicker.placeholder.folder": {
+    "message": "Enter folder path…",
+    "description": "Placeholder text inside a folder path input",
+    "context": "PathPicker"
+  },
+  "pathPicker.selectTitle": {
+    "message": "Select {target}",
+    "description": "Title passed to file/folder picker dialog",
+    "context": "PathPicker"
+  },
+  "pathPicker.defaultTarget.file": {
+    "message": "file",
+    "description": "Default target noun when picking a file without a side label",
+    "context": "PathPicker"
+  },
+  "pathPicker.defaultTarget.folder": {
+    "message": "folder",
+    "description": "Default target noun when picking a folder without a side label",
+    "context": "PathPicker"
+  },
+  "errorBoundary.title": {
+    "message": "Something went wrong",
+    "description": "Heading displayed when a view hits an unhandled error",
+    "context": "ErrorBoundary"
+  },
+  "errorBoundary.body": {
+    "message": "Diverge hit an unexpected error. Your files on disk were not changed.",
+    "description": "Reassuring explanation shown in the error fallback screen",
+    "context": "ErrorBoundary"
+  },
+  "errorBoundary.backToHome": {
+    "message": "Back to Home",
+    "description": "Primary recovery button in the error boundary",
+    "context": "ErrorBoundary"
+  },
+  "errorBoundary.technicalDetails": {
+    "message": "Technical details",
+    "description": "Expandable disclosure label showing diagnostic details for an error",
+    "context": "ErrorBoundary"
+  },
+  "storageNotice.dismissAria": {
+    "message": "Dismiss notice",
+    "description": "Accessible label for dismissing the storage notice banner",
+    "context": "StorageNoticeBanner"
+  },
+  "storageNotice.settingsWarningFallback": {
+    "message": "Settings warning",
+    "description": "Fallback text if a settings warning has no message",
+    "context": "StorageNoticeBanner"
+  }
+}
