@@ -86,6 +86,8 @@ export interface FolderVirtualTreeProps {
   layoutPreset: string;
   /** When a side is a folder snapshot (#24), shows a read-only "Capture time" column on that side. */
   snapshotCaptureTime?: { left?: number | null; right?: number | null };
+  /** Whether suppressed (filtered-out) rows can be selected for operations (default false). */
+  allowSelectSuppressed?: boolean;
   onSelect: (path: string) => void;
   onToggleExpand: (path: string) => void;
   onOpen: (entry: FolderEntry) => void;
@@ -128,6 +130,7 @@ export function FolderVirtualTree({
   splitRatio,
   layoutPreset,
   snapshotCaptureTime,
+  allowSelectSuppressed = false,
   onSelect,
   onToggleExpand,
   onOpen,
@@ -717,7 +720,7 @@ export function FolderVirtualTree({
             >
               {visibleSlice.map((flatRow, offset) => {
                 const rowIdx = range.start + offset;
-                const { entry, depth, posInSet, setSize, childCount } = flatRow;
+                const { entry, depth, posInSet, setSize, childCount, suppressed, suppressedReason } = flatRow;
                 const rowOffset = model.offsetForIndex(rowIdx);
                 const domY = scrollMetrics.compressed
                   ? domScrollTop + (rowOffset - clampedTop)
@@ -741,7 +744,15 @@ export function FolderVirtualTree({
                 const statusDef = getStatusDefinition(entry.status);
                 const copyDir = side === "left" ? "left-to-right" : "right-to-left";
                 const sideInfo = side === "left" ? entry.left : entry.right;
-                const tooltip = formatStatusTooltip(entry);
+                const baseTooltip = formatStatusTooltip(entry);
+                const tooltip = suppressedReason
+                  ? `${baseTooltip} • Suppressed (${suppressedReason})`
+                  : baseTooltip;
+                const canSelectRow = !suppressed || allowSelectSuppressed;
+                const sideRealPath = side === "left" ? entry.left_path : entry.right_path;
+                const sideDisplayName = sideRealPath
+                  ? (sideRealPath.split("/").pop() ?? entry.name)
+                  : entry.name;
 
                 return (
                   <div
@@ -752,6 +763,7 @@ export function FolderVirtualTree({
                     }
                     aria-level={side === "left" ? depth + 1 : undefined}
                     aria-selected={side === "left" ? isSelected : undefined}
+                    aria-disabled={suppressed && !allowSelectSuppressed ? true : undefined}
                     aria-posinset={side === "left" ? posInSet : undefined}
                     aria-setsize={side === "left" ? setSize : undefined}
                     data-row={entry.relative_path}
@@ -768,6 +780,9 @@ export function FolderVirtualTree({
                       );
                       e.dataTransfer.effectAllowed = "copyMove";
                     }}
+                    data-suppressed={suppressed ? "true" : undefined}
+                    data-ambiguous={entry.ambiguous ? "true" : undefined}
+                    data-aligned={entry.alignment ? "true" : undefined}
                     style={{
                       position: "absolute",
                       top: 0,
@@ -777,18 +792,27 @@ export function FolderVirtualTree({
                       transform: `translate3d(0, ${domY}px, 0)`,
                     }}
                     className={clsx(
-                      "tree-row flex cursor-pointer items-center border-b border-bc-border/30",
+                      "tree-row flex items-center border-b border-bc-border/30",
+                      canSelectRow ? "cursor-pointer" : "cursor-default",
                       isSelected
                         ? "bg-bc-selected-bg ring-1 ring-inset ring-bc-blue/40"
-                        : isHovered
-                          ? "bg-bc-text/[0.05]"
-                          : statusDef.rowTintClass,
-                      (ignored || isSessionIgnored) && present && "opacity-60"
+                        : suppressed
+                          ? "bg-teal-500/[0.06] text-teal-700 dark:text-teal-300 opacity-60"
+                          : isHovered
+                            ? "bg-bc-text/[0.05]"
+                            : statusDef.rowTintClass,
+                      !suppressed && (ignored || isSessionIgnored) && present && "opacity-60"
                     )}
-                    onClick={() => onSelect(entry.relative_path)}
-                    onDoubleClick={() =>
-                      entry.is_directory ? onToggleExpand(entry.relative_path) : onOpen(entry)
-                    }
+                    onClick={() => {
+                      if (canSelectRow) onSelect(entry.relative_path);
+                    }}
+                    onDoubleClick={() => {
+                      if (entry.is_directory) {
+                        onToggleExpand(entry.relative_path);
+                      } else if (canSelectRow) {
+                        onOpen(entry);
+                      }
+                    }}
                     onContextMenu={(e) => {
                       e.preventDefault();
                       onContextMenu(e.clientX, e.clientY, entry);
@@ -895,7 +919,7 @@ export function FolderVirtualTree({
                                       aria-label="Symbolic link"
                                     />
                                   )}
-                                  <span className="truncate">{entry.name}</span>
+                                  <span className="truncate">{sideDisplayName}</span>
                                   {entry.is_directory && childCount > 0 && (
                                     <span
                                       className="shrink-0 rounded bg-bc-border/60 px-1 py-px font-mono text-[10px] leading-tight text-bc-text-muted tabular-nums"
@@ -906,6 +930,34 @@ export function FolderVirtualTree({
                                   )}
                                 </span>
                               )
+                            )}
+                            {present && entry.alignment && (
+                              <span
+                                data-testid="folder-aligned-badge"
+                                className="inline-flex shrink-0 items-center gap-0.5 rounded border border-bc-blue/30 bg-bc-blue/10 px-1 py-0 text-[10px] leading-3 text-bc-blue"
+                                title={`${entry.alignment.explicit ? "Manually aligned" : "Aligned by rule"}: ${entry.alignment.ruleLabel}`}
+                              >
+                                <Link2 size={9} />
+                                aligned
+                              </span>
+                            )}
+                            {present && entry.ambiguous && (
+                              <span
+                                data-testid="folder-ambiguous-badge"
+                                className="shrink-0 rounded border border-amber-500/40 bg-amber-500/15 px-1 py-0 text-[10px] leading-3 font-medium text-amber-800 dark:text-amber-200"
+                                title={`Ambiguous basename "${entry.collision_group ?? entry.name}" — align manually or pair by path suffix`}
+                              >
+                                ambiguous
+                              </span>
+                            )}
+                            {present && suppressed && suppressedReason && side === "left" && (
+                              <span
+                                data-testid="folder-suppressed-reason"
+                                className="shrink-0 rounded border border-teal-500/40 bg-teal-500/10 px-1 py-0 text-[10px] leading-3 text-teal-700 dark:text-teal-300"
+                                title={suppressedReason}
+                              >
+                                {suppressedReason}
+                              </span>
                             )}
                             {present && ignored && (
                               <span
@@ -1020,7 +1072,7 @@ export function FolderVirtualTree({
                           <Check size={12} />
                         </button>
                       )}
-                      {isHovered && writable && present && (
+                      {isHovered && writable && present && canSelectRow && (
                         <>
                           {!entry.is_directory && (
                             <button
@@ -1130,14 +1182,18 @@ export function FolderVirtualTree({
               <div style={{ position: "relative", height: scrollMetrics.domHeight, width: "100%" }}>
                 {visibleSlice.map((flatRow, offset) => {
                   const rowIdx = range.start + offset;
-                  const { entry } = flatRow;
+                  const { entry, suppressed, suppressedReason } = flatRow;
                   const rowOffset = model.offsetForIndex(rowIdx);
                   const domY = scrollMetrics.compressed
                     ? domScrollTop + (rowOffset - clampedTop)
                     : rowOffset;
                   const isSelected = selected === entry.relative_path;
                   const isHovered = hovered === entry.relative_path;
-                  const tooltip = formatStatusTooltip(entry);
+                  const canSelectRow = !suppressed || allowSelectSuppressed;
+                  const baseTooltip = formatStatusTooltip(entry);
+                  const tooltip = suppressedReason
+                    ? `${baseTooltip} • Suppressed (${suppressedReason})`
+                    : baseTooltip;
                   const badge = getContentMethodBadge(entry);
                   const statusDef = getStatusDefinition(entry.status);
 
@@ -1145,6 +1201,7 @@ export function FolderVirtualTree({
                     <div
                       key={entry.relative_path}
                       data-gutter-row={entry.relative_path}
+                      data-suppressed={suppressed ? "true" : undefined}
                       style={{
                         position: "absolute",
                         top: 0,
@@ -1154,17 +1211,23 @@ export function FolderVirtualTree({
                         transform: `translate3d(0, ${domY}px, 0)`,
                       }}
                       className={clsx(
-                        "flex cursor-pointer items-center justify-center border-b border-bc-border/30 px-1",
+                        "flex items-center justify-center border-b border-bc-border/30 px-1",
+                        canSelectRow ? "cursor-pointer" : "cursor-default",
                         isSelected
                           ? "bg-bc-selected-bg ring-1 ring-inset ring-bc-blue/40"
-                          : isHovered
-                            ? "bg-bc-text/[0.05]"
-                            : statusDef.rowTintClass
+                          : suppressed
+                            ? "bg-teal-500/[0.06] opacity-60"
+                            : isHovered
+                              ? "bg-bc-text/[0.05]"
+                              : statusDef.rowTintClass
                       )}
-                      onClick={() => onSelect(entry.relative_path)}
-                      onDoubleClick={() =>
-                        entry.is_directory ? onToggleExpand(entry.relative_path) : onOpen(entry)
-                      }
+                      onClick={() => {
+                        if (canSelectRow) onSelect(entry.relative_path);
+                      }}
+                      onDoubleClick={() => {
+                        if (entry.is_directory) onToggleExpand(entry.relative_path);
+                        else if (canSelectRow) onOpen(entry);
+                      }}
                       onContextMenu={(e) => {
                         e.preventDefault();
                         onContextMenu(e.clientX, e.clientY, entry);

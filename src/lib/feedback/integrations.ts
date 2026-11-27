@@ -40,6 +40,7 @@ const JOB_LABELS: Readonly<Record<JobKind, string>> = {
   "text-diff": "Text comparison",
   merge3: "Three-way merge",
   "folder-scan": "Folder scan",
+  "folder-filter": "Folder filter",
   search: "Search",
   "hex-diff": "Hex comparison",
   "picture-diff": "Picture comparison",
@@ -49,7 +50,7 @@ const JOB_LABELS: Readonly<Record<JobKind, string>> = {
 };
 
 function categoryForJobKind(kind: JobKind): EventCategory {
-  if (kind === "folder-scan") return "scan";
+  if (kind === "folder-scan" || kind === "folder-filter") return "scan";
   if (kind === "merge3") return "merge";
   return "comparison";
 }

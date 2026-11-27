@@ -7,6 +7,7 @@ import {
   type SupportedArchiveFormat,
 } from "@/lib/fs/archive/types";
 import type { ColumnState } from "@/lib/folder/columns";
+import { sanitizeFilterPresets, type FilterPreset } from "@/lib/folder/filters";
 import { MAX_PATTERN_LENGTH, type SearchQuery } from "@/lib/search";
 import type { StorageHealth, ThemePreference } from "@/lib/sessions";
 import type { TextDisplaySettings } from "@/lib/views/textDisplay";
@@ -51,6 +52,11 @@ export interface SettingsSlice {
   /** App-level default: icon-only or icon+label in Folder Compare status gutter. */
   folderStatusLabelMode: "icon" | "icon-text";
   setFolderStatusLabelMode: (mode: "icon" | "icon-text") => void;
+
+  /** Named folder filter presets persisted per workspace (never per session). */
+  workspaceFilterPresets: Record<string, FilterPreset[]>;
+  saveWorkspaceFilterPreset: (workspaceKey: string, preset: FilterPreset) => void;
+  deleteWorkspaceFilterPreset: (workspaceKey: string, presetId: string) => void;
 
   storageHealth: StorageHealth;
   setStoragePersisted: (persisted: boolean | null) => void;
@@ -129,6 +135,33 @@ export const createSettingsSlice: StateCreator<SettingsSlice, [], [], SettingsSl
   setFolderDirectoriesFirst: (folderDirectoriesFirst) => set({ folderDirectoriesFirst }),
   folderStatusLabelMode: "icon",
   setFolderStatusLabelMode: (folderStatusLabelMode) => set({ folderStatusLabelMode }),
+
+  workspaceFilterPresets: {},
+  saveWorkspaceFilterPreset: (workspaceKey, preset) =>
+    set((s) => {
+      const key = workspaceKey || "__default__";
+      const current = sanitizeFilterPresets(s.workspaceFilterPresets?.[key]);
+      const cleaned = sanitizeFilterPresets([preset])[0];
+      if (!cleaned) return {};
+      const next = [...current.filter((p) => p.id !== cleaned.id), cleaned];
+      return {
+        workspaceFilterPresets: {
+          ...(s.workspaceFilterPresets ?? {}),
+          [key]: next,
+        },
+      };
+    }),
+  deleteWorkspaceFilterPreset: (workspaceKey, presetId) =>
+    set((s) => {
+      const key = workspaceKey || "__default__";
+      const current = sanitizeFilterPresets(s.workspaceFilterPresets?.[key]);
+      return {
+        workspaceFilterPresets: {
+          ...(s.workspaceFilterPresets ?? {}),
+          [key]: current.filter((p) => p.id !== presetId),
+        },
+      };
+    }),
 
   storageHealth: {
     persisted: null,

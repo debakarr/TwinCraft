@@ -45,6 +45,7 @@ import {
 import { passesFolderFilters } from "@/lib/folderScanCore";
 import {
   DEFAULT_COMPARE_CONCURRENCY,
+  FILTER_BUDGET_MS,
   FolderCriteriaCache,
   buildEntrySideInfo,
   combineVerdict,
@@ -53,14 +54,18 @@ import {
   evaluateQuickTest,
   hashFolderCriteria,
   makeErrorOutcome,
+  resolveAlignedPairs,
   resolveEffectiveContentMethod,
   resolveFolderCriteria,
   shouldRunContentTest,
   walkProviderSide,
+  type FilterEvaluationResult,
+  type FilterState,
   type WalkedEntry,
 } from "@/lib/folder";
 import type {
   CompareResult,
+  EntryStatus,
   FolderCompareOptions,
   FolderCompareResult,
   FolderEntry,
@@ -675,23 +680,25 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
     checkCancelled();
 
     const caseSensitive = criteria.quick.caseSensitiveNames;
-    const norm = (p: string) => (caseSensitive ? p : p.toLowerCase());
 
     const leftMeta: FolderFileInput[] = [];
     const rightMeta: FolderFileInput[] = [];
-    const leftByNorm = new Map<string, WalkedEntry>();
-    const rightByNorm = new Map<string, WalkedEntry>();
 
     for (const f of leftWalk.files) {
       checkCancelled();
-      leftByNorm.set(norm(f.relPath), f);
       leftMeta.push(walkedEntryToFileInput(f));
     }
     for (const f of rightWalk.files) {
       checkCancelled();
-      rightByNorm.set(norm(f.relPath), f);
       rightMeta.push(walkedEntryToFileInput(f));
     }
+
+    const alignedPairs = resolveAlignedPairs(
+      leftWalk.files,
+      rightWalk.files,
+      options.alignmentOverrides,
+      caseSensitive
+    );
 
     const respectGitIgnore = options.respect_gitignore !== false;
     const [leftGitIgnores, rightGitIgnores] = respectGitIgnore
@@ -715,13 +722,15 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
     const streamingPairs: ContentPairTask[] = [];
     const workerPairs: ContentPairTask[] = [];
 
-    const totalCommon = [...leftByNorm.keys()].filter((k) => rightByNorm.has(k)).length;
+    const totalCommon = alignedPairs.filter((p) => p.left && p.right).length;
     let comparedCount = 0;
 
-    for (const [key, lItem] of leftByNorm) {
+    for (const aligned of alignedPairs) {
       checkCancelled();
-      const rItem = rightByNorm.get(key);
-      if (!rItem) continue;
+      const lItem = aligned.left;
+      const rItem = aligned.right;
+      if (!lItem || !rItem) continue;
+      const key = aligned.key;
 
       if (lItem.error) {
         const errOut = makeErrorOutcome(lItem.error.code, lItem.error.message);
@@ -1069,6 +1078,68 @@ export function startFolderScanJob(input: FolderScanJobInput): JobHandle<FolderC
     },
   };
   return manager.observeExternalJob("folder-scan", handle, input.sessionKey);
+}
+
+export interface FolderFilterJobInput {
+  entries: FolderEntry[];
+  filterState: FilterState;
+  selectedPaths?: ReadonlySet<string>;
+  excludedPaths?: ReadonlySet<string>;
+  statusFilter?: EntryStatus | null;
+  nowMs?: number;
+  timeoutMs?: number;
+  sessionKey?: string;
+  manager?: JobManager;
+  inline?: boolean;
+}
+
+/**
+ * Run a worker-backed folder filter evaluation with a hard termination budget (default 2 s)
+ * for large trees (>= 10k entries) and potentially backtracking regex expressions.
+ */
+export function startFolderFilterJob(
+  input: FolderFilterJobInput
+): JobHandle<FilterEvaluationResult> {
+  const manager = input.manager ?? getJobManager();
+  const timeoutMs = input.timeoutMs ?? FILTER_BUDGET_MS;
+  const inner = manager.runJob(
+    {
+      kind: "folder-filter",
+      rulesVersion: RULES_VERSION,
+      payload: {
+        entries: input.entries,
+        filterState: input.filterState,
+        ...(input.selectedPaths ? { selectedPaths: Array.from(input.selectedPaths) } : {}),
+        ...(input.excludedPaths ? { excludedPaths: Array.from(input.excludedPaths) } : {}),
+        statusFilter: input.statusFilter ?? null,
+        nowMs: input.nowMs,
+        timeoutMs,
+      },
+    },
+    {
+      sessionKey: input.sessionKey,
+      inline: input.inline,
+      timeoutMs,
+    }
+  );
+
+  return {
+    id: inner.id,
+    promise: inner.promise.then((res) => ({
+      matchedPaths: new Set(res.matchedPaths),
+      ancestorPaths: new Set(res.ancestorPaths),
+      suppressedReasons: new Map(res.suppressedReasons),
+      filterCounts: res.filterCounts,
+      groupCounts: res.groupCounts,
+      hiddenCount: res.hiddenCount,
+      hiddenErrorCount: res.hiddenErrorCount,
+      visibleFileCount: res.visibleFileCount,
+      totalFileCount: res.totalFileCount,
+      ...(res.expressionError ? { expressionError: res.expressionError } : {}),
+    })),
+    cancel: () => inner.cancel(),
+    onProgress: (cb) => inner.onProgress(cb),
+  };
 }
 
 export interface SearchJobInput {

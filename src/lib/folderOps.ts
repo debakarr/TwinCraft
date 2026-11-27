@@ -13,9 +13,11 @@ import {
   hashFolderCriteria,
   makeErrorOutcome,
   recordLeafStat,
+  resolveAlignedPairs,
   resolveFolderCriteria,
   shouldRunContentTest,
   walkProviderSide,
+  type AlignedPair,
   type PairCompareOutcome,
   type WalkedEntry,
 } from "./folder";
@@ -284,20 +286,6 @@ export async function compareFolders(
   const caseSensitive = criteria.quick.caseSensitiveNames;
   const norm = (p: string) => (caseSensitive ? p : p.toLowerCase());
 
-  const leftByNorm = new Map<string, WalkedEntry>();
-  const rightByNorm = new Map<string, WalkedEntry>();
-  const displayByNorm = new Map<string, string>();
-  for (const f of leftTree.files) {
-    const k = norm(f.relPath);
-    leftByNorm.set(k, f);
-    displayByNorm.set(k, f.relPath);
-  }
-  for (const f of rightTree.files) {
-    const k = norm(f.relPath);
-    rightByNorm.set(k, f);
-    if (!displayByNorm.has(k)) displayByNorm.set(k, f.relPath);
-  }
-
   const leftDirNorms = new Set<string>();
   const rightDirNorms = new Set<string>();
   const dirDisplayByNorm = new Map<string, string>();
@@ -364,18 +352,21 @@ export async function compareFolders(
     folders_compared: 0,
   };
 
-  const pairs: Array<[string, WalkedEntry | undefined, WalkedEntry | undefined]> = [];
-  for (const [key, l] of leftByNorm) pairs.push([key, l, rightByNorm.get(key)]);
-  for (const [key, r] of rightByNorm) if (!leftByNorm.has(key)) pairs.push([key, undefined, r]);
+  const pairs = resolveAlignedPairs(
+    leftTree.files,
+    rightTree.files,
+    options.alignmentOverrides,
+    caseSensitive
+  );
 
   const concurrency = criteria.concurrency ?? DEFAULT_COMPARE_CONCURRENCY;
-  const outcomes = await mapConcurrent(pairs, concurrency, ([key, l, r]) =>
+  const outcomes = await mapConcurrent(pairs, concurrency, (pair) =>
     compareFileStatus(
-      displayByNorm.get(key) ?? key,
+      pair.displayPath,
       leftTree.provider,
       rightTree.provider,
-      l,
-      r,
+      pair.left,
+      pair.right,
       options,
       rulesHash,
       cache,
@@ -383,19 +374,17 @@ export async function compareFolders(
       signal
     )
   );
-  pairs.forEach(([key, l, r], i) => recordFile(key, l, r, outcomes[i]));
+  pairs.forEach((pair, i) => recordFile(pair, outcomes[i]));
 
   function recordFile(
-    key: string,
-    l: WalkedEntry | undefined,
-    r: WalkedEntry | undefined,
+    pair: AlignedPair<WalkedEntry>,
     outcome: PairCompareOutcome
   ) {
+    const { left: l, right: r, displayPath, alignment } = pair;
     const { status, detail, leftCrc32, rightCrc32, leftVersion, rightVersion, conversionFallback } =
       outcome;
     recordLeafStat(stats, status);
 
-    const displayPath = displayByNorm.get(key)!;
     const parts = displayPath.split("/");
     for (let i = 1; i < parts.length; i++) {
       const anc = ensureNode(parts.slice(0, i).join("/"));
@@ -448,6 +437,13 @@ export async function compareFolders(
       children: [],
       is_ignored: isPathIgnored(displayPath, false),
       ...(conversionFallback ? { conversion_fallback: conversionFallback } : {}),
+      ...(alignment
+        ? {
+            left_path: l?.relPath,
+            right_path: r?.relPath,
+            alignment,
+          }
+        : {}),
     };
   }
 
@@ -585,7 +581,13 @@ export async function copyToSide(
   leftKey: FsPath,
   rightKey: FsPath,
   relPath: string,
-  opts?: { locked?: boolean; registry?: ProviderRegistry; signal?: AbortSignal }
+  opts?: {
+    locked?: boolean;
+    registry?: ProviderRegistry;
+    signal?: AbortSignal;
+    /** Optional destination relative path when copying an aligned pair with different names/paths. */
+    destRelPath?: string;
+  }
 ): Promise<void> {
   assertSessionUnlocked(opts?.locked);
   const registry = opts?.registry ?? fsRegistry;
@@ -615,7 +617,7 @@ export async function copyToSide(
     throw err;
   }
 
-  const dstRel = await resolveActualRelPath(dstProvider, dstRoot, relPath, signal);
+  const dstRel = await resolveActualRelPath(dstProvider, dstRoot, opts?.destRelPath ?? relPath, signal);
   const dstFilePath = joinFsPath(dstRoot, dstRel);
   const dstParent = parentFsPath(dstFilePath);
 

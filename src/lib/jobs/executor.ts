@@ -12,6 +12,7 @@ import { extractDocumentBytes } from "@/lib/convert/registry";
 import { diffTextAsync } from "@/lib/textDiff";
 import { mergeThreeWayAsync } from "@/lib/merge3";
 import { compareFolderScanAsync } from "@/lib/folderScanCore";
+import { evaluateFolderFilters } from "@/lib/folder/filters";
 import { executeSearch } from "@/lib/search/execute";
 import {
   BufferHexSource,
@@ -30,6 +31,7 @@ import {
   CancelledError,
   UnsupportedJobError,
   type ExtractTextPayload,
+  type FolderFilterPayload,
   type FolderScanPayload,
   type HexDiffPayload,
   type JobKind,
@@ -38,6 +40,7 @@ import {
   type JobResultMap,
   type Merge3Payload,
   type SearchJobPayload,
+  type SerializedFolderFilterResult,
   type TableDiffPayload,
   type TextDiffPayload,
 } from "./protocol";
@@ -145,6 +148,36 @@ export async function executeJob<K extends JobKind>(
       });
       checkCancelled();
       return result as JobResultMap[K];
+    }
+
+    case "folder-filter": {
+      const payload = request.payload as FolderFilterPayload;
+      const deadlineMs =
+        typeof payload.timeoutMs === "number" && payload.timeoutMs > 0
+          ? Date.now() + payload.timeoutMs
+          : undefined;
+      const evalRes = evaluateFolderFilters(payload.entries, payload.filterState, {
+        selectedPaths: payload.selectedPaths ? new Set(payload.selectedPaths) : undefined,
+        excludedPaths: payload.excludedPaths ? new Set(payload.excludedPaths) : undefined,
+        statusFilter: payload.statusFilter ?? null,
+        nowMs: payload.nowMs,
+        checkCancelled,
+        deadlineMs,
+      });
+      checkCancelled();
+      const serialized: SerializedFolderFilterResult = {
+        matchedPaths: Array.from(evalRes.matchedPaths),
+        ancestorPaths: Array.from(evalRes.ancestorPaths),
+        suppressedReasons: Array.from(evalRes.suppressedReasons.entries()),
+        filterCounts: evalRes.filterCounts,
+        groupCounts: evalRes.groupCounts,
+        hiddenCount: evalRes.hiddenCount,
+        hiddenErrorCount: evalRes.hiddenErrorCount,
+        visibleFileCount: evalRes.visibleFileCount,
+        totalFileCount: evalRes.totalFileCount,
+        ...(evalRes.expressionError ? { expressionError: evalRes.expressionError } : {}),
+      };
+      return serialized as JobResultMap[K];
     }
 
     case "search": {
