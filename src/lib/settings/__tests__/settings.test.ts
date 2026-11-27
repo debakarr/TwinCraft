@@ -94,8 +94,8 @@ describe("settings schema & import safety", () => {
     }
   });
 
-  it("declares all 14 categories, all 9 setting kinds, and all 7 export groups", () => {
-    expect(SETTINGS_CATEGORIES.length).toBe(14);
+  it("declares all 15 categories, all 9 setting kinds, and all 7 export groups", () => {
+    expect(SETTINGS_CATEGORIES.length).toBe(15);
     const coveredCats = new Set(BUILTIN_SETTINGS.map((d) => d.category));
     for (const cat of SETTINGS_CATEGORIES) {
       expect(coveredCats.has(cat.id), `category ${cat.id} has settings`).toBe(true);

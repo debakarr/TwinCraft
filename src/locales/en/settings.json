@@ -49,6 +49,16 @@
     "description": "Settings category description for File Views",
     "context": "Settings header"
   },
+  "settings.category.file-formats.label": {
+    "message": "File Formats",
+    "description": "Settings category label for file format and rules manager",
+    "context": "Settings sidebar"
+  },
+  "settings.category.file-formats.description": {
+    "message": "Manage file detection masks, grammars, and per-format comparison rules.",
+    "description": "Settings category description for File Formats",
+    "context": "Settings header"
+  },
   "settings.category.text-editing.label": {
     "message": "Text Editing",
     "description": "Settings category label for text editing",
@@ -448,5 +458,60 @@
     "message": "Undo reset",
     "description": "Button to undo a recent settings reset",
     "context": "Settings dialog"
+  },
+  "settings.subsection.fileFormats.registry": {
+    "message": "Format Registry",
+    "description": "Subsection header for file format registry settings",
+    "context": "Settings > File Formats"
+  },
+  "settings.item.formats.preferUserFormats.label": {
+    "message": "Prioritize custom formats",
+    "description": "Toggle whether user-defined formats take precedence over built-ins",
+    "context": "Settings > File Formats"
+  },
+  "settings.item.formats.preferUserFormats.description": {
+    "message": "Match user-defined formats before built-in formats for the same file mask.",
+    "description": "Description for formats.preferUserFormats",
+    "context": "Settings > File Formats"
+  },
+  "settings.item.formats.userFormatsJson.label": {
+    "message": "Custom formats registry (JSON)",
+    "description": "Advanced setting storing serialized custom formats",
+    "context": "Settings > File Formats"
+  },
+  "settings.item.formats.userFormatsJson.description": {
+    "message": "Serialized user-defined file formats stored in settings.",
+    "description": "Description for formats.userFormatsJson",
+    "context": "Settings > File Formats"
+  },
+  "settings.item.formats.builtinOverridesJson.label": {
+    "message": "Built-in format overrides (JSON)",
+    "description": "Advanced setting storing built-in format overrides",
+    "context": "Settings > File Formats"
+  },
+  "settings.item.formats.builtinOverridesJson.description": {
+    "message": "Enable/disable and priority overrides applied to built-in formats.",
+    "description": "Description for formats.builtinOverridesJson",
+    "context": "Settings > File Formats"
+  },
+  "settings.item.formats.backupJson.label": {
+    "message": "Last format backup (JSON)",
+    "description": "Advanced setting storing pre-import format backup",
+    "context": "Settings > File Formats"
+  },
+  "settings.item.formats.backupJson.description": {
+    "message": "Automatic snapshot saved before importing a format pack.",
+    "description": "Description for formats.backupJson",
+    "context": "Settings > File Formats"
+  },
+  "settings.item.formats.viewDefaultsJson.label": {
+    "message": "Per-view format defaults (JSON)",
+    "description": "Advanced setting storing view-scoped format defaults",
+    "context": "Settings > File Formats"
+  },
+  "settings.item.formats.viewDefaultsJson.description": {
+    "message": "Default format options scoped to a specific comparison view.",
+    "description": "Description for formats.viewDefaultsJson",
+    "context": "Settings > File Formats"
   }
 }

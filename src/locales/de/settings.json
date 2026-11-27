@@ -29,6 +29,12 @@
   "settings.category.file-views.description": {
     "message": "Darstellungsstandards für Text-, Zusammenführungs-, Hex- und Bildansichten."
   },
+  "settings.category.file-formats.label": {
+    "message": "Dateiformate"
+  },
+  "settings.category.file-formats.description": {
+    "message": "Dateierkennungsmasken, Grammatiken und Vergleichsregeln je Format verwalten."
+  },
   "settings.category.text-editing.label": {
     "message": "Textbearbeitung"
   },
@@ -268,5 +274,38 @@
   },
   "settings.ui.undoReset": {
     "message": "Zurücksetzen rückgängig machen"
+  },
+  "settings.subsection.fileFormats.registry": {
+    "message": "Formatregistrierung"
+  },
+  "settings.item.formats.preferUserFormats.label": {
+    "message": "Benutzerdefinierte Formate bevorzugen"
+  },
+  "settings.item.formats.preferUserFormats.description": {
+    "message": "Benutzerdefinierte Formate bei gleicher Dateimaske vor integrierten Formaten anwenden."
+  },
+  "settings.item.formats.userFormatsJson.label": {
+    "message": "Benutzerdefinierte Formate (JSON)"
+  },
+  "settings.item.formats.userFormatsJson.description": {
+    "message": "Serialisierte benutzerdefinierte Dateiformate in den Einstellungen."
+  },
+  "settings.item.formats.builtinOverridesJson.label": {
+    "message": "Überschreibungen integrierter Formate (JSON)"
+  },
+  "settings.item.formats.builtinOverridesJson.description": {
+    "message": "Aktivierungs- und Prioritätsüberschreibungen für integrierte Formate."
+  },
+  "settings.item.formats.backupJson.label": {
+    "message": "Letzte Formatsicherung (JSON)"
+  },
+  "settings.item.formats.backupJson.description": {
+    "message": "Automatische Sicherung vor dem Import eines Formatpakets."
+  },
+  "settings.item.formats.viewDefaultsJson.label": {
+    "message": "Ansichtsbezogene Formatstandards (JSON)"
+  },
+  "settings.item.formats.viewDefaultsJson.description": {
+    "message": "Standard-Formatoptionen für eine bestimmte Vergleichsansicht."
   }
 }

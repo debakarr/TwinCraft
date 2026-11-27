@@ -1,0 +1,101 @@
+{
+  "formats.manager.title": {
+    "message": "Dateiformate & Regeln verwalten"
+  },
+  "formats.manager.subtitle": {
+    "message": "Erkennungsmasken durchsuchen, Vergleichsregeln bearbeiten, Erkennung testen und Formatpakete teilen."
+  },
+  "formats.manager.newFormat": {
+    "message": "Neues Format"
+  },
+  "formats.manager.wizard": {
+    "message": "Assistent…"
+  },
+  "formats.manager.import": {
+    "message": "Importieren…"
+  },
+  "formats.manager.export": {
+    "message": "Exportieren…"
+  },
+  "formats.manager.testDetection": {
+    "message": "Erkennung testen"
+  },
+  "formats.manager.detectionOrder": {
+    "message": "Erkennungsreihenfolge"
+  },
+  "formats.manager.searchPlaceholder": {
+    "message": "Name, Erweiterung, MIME oder Kategorie suchen…"
+  },
+  "formats.manager.emptyCustom": {
+    "message": "Noch keine benutzerdefinierten Formate. Duplizieren Sie ein integriertes Format, um es anzupassen."
+  },
+  "formats.manager.emptySearch": {
+    "message": "Keine Formate entsprechen der aktuellen Suche oder dem Filter."
+  },
+  "formats.manager.builtinReadOnly": {
+    "message": "Integrierte Formate können nicht direkt bearbeitet werden. Zum Anpassen duplizieren."
+  },
+  "formats.manager.duplicateToCustomize": {
+    "message": "Zum Anpassen duplizieren"
+  },
+  "formats.manager.recompareNotice": {
+    "message": "Beim Speichern werden zwischengespeicherte Vergleiche ungültig und betroffene geöffnete Sitzungen zum Neuvergleich markiert."
+  },
+  "formats.manager.deleteConfirm": {
+    "message": "Benutzerdefiniertes Format \"{name}\" löschen? Betroffene Sitzungen verwenden wieder die automatische Erkennung."
+  },
+  "formats.manager.filter.all": {
+    "message": "Alle"
+  },
+  "formats.manager.filter.builtin": {
+    "message": "Integriert"
+  },
+  "formats.manager.filter.custom": {
+    "message": "Benutzerdefiniert"
+  },
+  "formats.manager.filter.enabled": {
+    "message": "Aktiviert"
+  },
+  "formats.manager.filter.disabled": {
+    "message": "Deaktiviert"
+  },
+  "formats.manager.filter.modified": {
+    "message": "Geändert"
+  },
+  "formats.manager.usedBySessions": {
+    "message": "{count, plural, =0 {Unbenutzt} one {Von # Sitzung verwendet} other {Von # Sitzungen verwendet}}"
+  },
+  "formats.editor.tab.general": {
+    "message": "Allgemein"
+  },
+  "formats.editor.tab.detection": {
+    "message": "Erkennung"
+  },
+  "formats.editor.tab.comparison": {
+    "message": "Vergleich"
+  },
+  "formats.editor.tab.grammar": {
+    "message": "Grammatik & Anzeige"
+  },
+  "formats.editor.tab.conversion": {
+    "message": "Konvertierung"
+  },
+  "formats.editor.tab.advanced": {
+    "message": "Erweitert"
+  },
+  "formats.tester.title": {
+    "message": "Erkennungstest"
+  },
+  "formats.tester.compareFile": {
+    "message": "Diese Datei vergleichen"
+  },
+  "formats.compareAs.title": {
+    "message": "Vergleichen als…"
+  },
+  "formats.compareAs.setDefault": {
+    "message": "Als globalen Standard festlegen"
+  },
+  "formats.session.updatedNotice": {
+    "message": "Format \"{name}\" wurde aktualisiert. Erneut vergleichen, um neue Regeln anzuwenden."
+  }
+}

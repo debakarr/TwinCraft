@@ -1,0 +1,167 @@
+{
+  "formats.manager.title": {
+    "message": "File Formats & Rules Manager",
+    "description": "Title of the file format manager dialog",
+    "context": "Format Manager"
+  },
+  "formats.manager.subtitle": {
+    "message": "Browse detection masks, edit comparison rules, test matching, and share format packs.",
+    "description": "Subtitle in format manager",
+    "context": "Format Manager"
+  },
+  "formats.manager.newFormat": {
+    "message": "New Format",
+    "description": "Button to create a new custom format",
+    "context": "Format Manager"
+  },
+  "formats.manager.wizard": {
+    "message": "Wizard…",
+    "description": "Button to launch format inference wizard",
+    "context": "Format Manager"
+  },
+  "formats.manager.import": {
+    "message": "Import…",
+    "description": "Button to import a format pack",
+    "context": "Format Manager"
+  },
+  "formats.manager.export": {
+    "message": "Export…",
+    "description": "Button to export formats",
+    "context": "Format Manager"
+  },
+  "formats.manager.testDetection": {
+    "message": "Test Detection",
+    "description": "Button to open detection test panel",
+    "context": "Format Manager"
+  },
+  "formats.manager.detectionOrder": {
+    "message": "Detection Order",
+    "description": "Button to open detection precedence order modal",
+    "context": "Format Manager"
+  },
+  "formats.manager.searchPlaceholder": {
+    "message": "Search name, extension, MIME, or category…",
+    "description": "Search placeholder in format manager",
+    "context": "Format Manager"
+  },
+  "formats.manager.emptyCustom": {
+    "message": "No custom formats yet. Duplicate a built-in format to customize it.",
+    "description": "Empty state message when filtering custom formats",
+    "context": "Format Manager"
+  },
+  "formats.manager.emptySearch": {
+    "message": "No formats match the current search or filter.",
+    "description": "Empty state when search yields no formats",
+    "context": "Format Manager"
+  },
+  "formats.manager.builtinReadOnly": {
+    "message": "Built-in formats cannot be edited. Duplicate to customize.",
+    "description": "Notice shown when inspecting a built-in format in the editor",
+    "context": "Format Editor"
+  },
+  "formats.manager.duplicateToCustomize": {
+    "message": "Duplicate to Customize",
+    "description": "Button to duplicate a built-in format into an editable custom format",
+    "context": "Format Editor"
+  },
+  "formats.manager.recompareNotice": {
+    "message": "Saving changes invalidates cached comparisons and marks affected open sessions for re-compare.",
+    "description": "Warning shown in format editor when editing an active format",
+    "context": "Format Editor"
+  },
+  "formats.manager.deleteConfirm": {
+    "message": "Delete custom format \"{name}\"? Affected sessions will fall back to automatic detection.",
+    "description": "Confirmation message before deleting a custom format",
+    "context": "Format Manager"
+  },
+  "formats.manager.filter.all": {
+    "message": "All",
+    "description": "Filter chip for all formats",
+    "context": "Format Manager"
+  },
+  "formats.manager.filter.builtin": {
+    "message": "Built-in",
+    "description": "Filter chip for built-in formats",
+    "context": "Format Manager"
+  },
+  "formats.manager.filter.custom": {
+    "message": "Custom",
+    "description": "Filter chip for custom formats",
+    "context": "Format Manager"
+  },
+  "formats.manager.filter.enabled": {
+    "message": "Enabled",
+    "description": "Filter chip for enabled formats",
+    "context": "Format Manager"
+  },
+  "formats.manager.filter.disabled": {
+    "message": "Disabled",
+    "description": "Filter chip for disabled formats",
+    "context": "Format Manager"
+  },
+  "formats.manager.filter.modified": {
+    "message": "Modified",
+    "description": "Filter chip for overridden built-in formats",
+    "context": "Format Manager"
+  },
+  "formats.manager.usedBySessions": {
+    "message": "{count, plural, =0 {Unused} one {Used by # session} other {Used by # sessions}}",
+    "description": "Session usage column text in format manager",
+    "context": "Format Manager"
+  },
+  "formats.editor.tab.general": {
+    "message": "General",
+    "description": "General tab in format editor",
+    "context": "Format Editor"
+  },
+  "formats.editor.tab.detection": {
+    "message": "Detection",
+    "description": "Detection tab in format editor",
+    "context": "Format Editor"
+  },
+  "formats.editor.tab.comparison": {
+    "message": "Comparison",
+    "description": "Comparison tab in format editor",
+    "context": "Format Editor"
+  },
+  "formats.editor.tab.grammar": {
+    "message": "Grammar & Display",
+    "description": "Grammar and display tab in format editor",
+    "context": "Format Editor"
+  },
+  "formats.editor.tab.conversion": {
+    "message": "Conversion",
+    "description": "Conversion tab in format editor",
+    "context": "Format Editor"
+  },
+  "formats.editor.tab.advanced": {
+    "message": "Advanced",
+    "description": "Advanced tab in format editor",
+    "context": "Format Editor"
+  },
+  "formats.tester.title": {
+    "message": "Detection Tester",
+    "description": "Title of detection tester panel",
+    "context": "Detection Tester"
+  },
+  "formats.tester.compareFile": {
+    "message": "Compare This File",
+    "description": "Action button to launch comparison with tested file",
+    "context": "Detection Tester"
+  },
+  "formats.compareAs.title": {
+    "message": "Compare As…",
+    "description": "Title of Compare As format override picker",
+    "context": "Compare As"
+  },
+  "formats.compareAs.setDefault": {
+    "message": "Set as Global Default",
+    "description": "Button to promote session format override to global format",
+    "context": "Compare As"
+  },
+  "formats.session.updatedNotice": {
+    "message": "Format \"{name}\" was updated. Re-compare to apply the new rules.",
+    "description": "Notice when active session uses an older format version",
+    "context": "Session status"
+  }
+}

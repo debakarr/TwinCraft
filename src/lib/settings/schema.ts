@@ -38,6 +38,7 @@ export type SettingsCategoryId =
   | "appearance"
   | "folder-views"
   | "file-views"
+  | "file-formats"
   | "text-editing"
   | "next-difference"
   | "backups"
@@ -94,11 +95,18 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategoryDefinition[] = [
     order: 5,
   },
   {
+    id: "file-formats",
+    labelKey: "settings.category.file-formats.label",
+    descriptionKey: "settings.category.file-formats.description",
+    icon: "FileCog",
+    order: 6,
+  },
+  {
     id: "text-editing",
     labelKey: "settings.category.text-editing.label",
     descriptionKey: "settings.category.text-editing.description",
     icon: "PenLine",
-    order: 6,
+    order: 7,
   },
   {
     id: "next-difference",

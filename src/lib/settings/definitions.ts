@@ -93,6 +93,70 @@ export type FolderStatusStyleSetting = "icons-and-color" | "color-only" | "text-
  * message keys resolved through the localization seam (`src/lib/settings/i18n.ts`).
  * No hardcoded English UI text is embedded here.
  */
+function validateJsonArrayString(settingId: string, raw: unknown): string {
+  if (typeof raw !== "string") {
+    throw new SettingsValidationError("settings.validation.expectedString", {
+      code: "type_mismatch",
+      settingId,
+    });
+  }
+  const trimmed = raw.trim() || "[]";
+  if (trimmed.length > 2 * 1024 * 1024) {
+    throw new SettingsValidationError("settings.validation.maxLength", {
+      code: "max_length",
+      settingId,
+    });
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    throw new SettingsValidationError("settings.validation.patternMismatch", {
+      code: "invalid_value",
+      settingId,
+    });
+  }
+  if (!Array.isArray(parsed)) {
+    throw new SettingsValidationError("settings.validation.patternMismatch", {
+      code: "invalid_value",
+      settingId,
+    });
+  }
+  return JSON.stringify(parsed);
+}
+
+function validateJsonObjectString(settingId: string, raw: unknown): string {
+  if (typeof raw !== "string") {
+    throw new SettingsValidationError("settings.validation.expectedString", {
+      code: "type_mismatch",
+      settingId,
+    });
+  }
+  const trimmed = raw.trim() || "{}";
+  if (trimmed.length > 2 * 1024 * 1024) {
+    throw new SettingsValidationError("settings.validation.maxLength", {
+      code: "max_length",
+      settingId,
+    });
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    throw new SettingsValidationError("settings.validation.patternMismatch", {
+      code: "invalid_value",
+      settingId,
+    });
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new SettingsValidationError("settings.validation.patternMismatch", {
+      code: "invalid_value",
+      settingId,
+    });
+  }
+  return JSON.stringify(parsed);
+}
+
 export const BUILTIN_SETTINGS: readonly SettingDefinition[] = [
   // ---- Startup ----
   {
@@ -1269,6 +1333,71 @@ export const BUILTIN_SETTINGS: readonly SettingDefinition[] = [
     advanced: true,
     requiresRestart: true,
     exportGroup: "state",
+  },
+
+  // ---- File Formats ----
+  {
+    id: "formats.preferUserFormats",
+    category: "file-formats",
+    subsectionKey: "settings.subsection.fileFormats.registry",
+    labelKey: "settings.item.formats.preferUserFormats.label",
+    descriptionKey: "settings.item.formats.preferUserFormats.description",
+    kind: "boolean",
+    scope: "global",
+    defaultValue: true,
+    exportGroup: "formats",
+  },
+  {
+    id: "formats.userFormatsJson",
+    category: "file-formats",
+    subsectionKey: "settings.subsection.fileFormats.registry",
+    labelKey: "settings.item.formats.userFormatsJson.label",
+    descriptionKey: "settings.item.formats.userFormatsJson.description",
+    kind: "string",
+    scope: "global",
+    defaultValue: "[]",
+    advanced: true,
+    exportGroup: "formats",
+    validate: (raw) => validateJsonArrayString("formats.userFormatsJson", raw),
+  },
+  {
+    id: "formats.builtinOverridesJson",
+    category: "file-formats",
+    subsectionKey: "settings.subsection.fileFormats.registry",
+    labelKey: "settings.item.formats.builtinOverridesJson.label",
+    descriptionKey: "settings.item.formats.builtinOverridesJson.description",
+    kind: "string",
+    scope: "global",
+    defaultValue: "{}",
+    advanced: true,
+    exportGroup: "formats",
+    validate: (raw) => validateJsonObjectString("formats.builtinOverridesJson", raw),
+  },
+  {
+    id: "formats.backupJson",
+    category: "file-formats",
+    subsectionKey: "settings.subsection.fileFormats.registry",
+    labelKey: "settings.item.formats.backupJson.label",
+    descriptionKey: "settings.item.formats.backupJson.description",
+    kind: "string",
+    scope: "global",
+    defaultValue: "",
+    advanced: true,
+    exportGroup: "formats",
+  },
+  {
+    id: "formats.viewDefaultsJson",
+    category: "file-formats",
+    subsectionKey: "settings.subsection.fileFormats.registry",
+    labelKey: "settings.item.formats.viewDefaultsJson.label",
+    descriptionKey: "settings.item.formats.viewDefaultsJson.description",
+    kind: "string",
+    scope: "view",
+    views: ["text", "table", "hex", "picture", "patch", "archive", "merge"],
+    defaultValue: "{}",
+    advanced: true,
+    exportGroup: "formats",
+    validate: (raw) => validateJsonObjectString("formats.viewDefaultsJson", raw),
   },
 ];
 

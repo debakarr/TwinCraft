@@ -12,6 +12,7 @@ import merge from "@/locales/de/merge.json";
 import errors from "@/locales/de/errors.json";
 import settings from "@/locales/de/settings.json";
 import commands from "@/locales/de/commands.json";
+import formats from "@/locales/de/formats.json";
 import { flattenCatalogEntries } from "./en";
 
 export function loadDeCatalog(): Record<string, string> {
@@ -23,5 +24,6 @@ export function loadDeCatalog(): Record<string, string> {
     ...errors,
     ...settings,
     ...commands,
+    ...formats,
   });
 }
