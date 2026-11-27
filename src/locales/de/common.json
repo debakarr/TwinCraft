@@ -355,5 +355,86 @@
   },
   "report.error.noSource": {
     "message": "Führen Sie zuerst einen Vergleich durch."
+  },
+  "home.topBar.recipes": {
+    "message": "Rezepte"
+  },
+  "home.topBar.recipesTitle": {
+    "message": "Automatisierungsrezepte ausführen"
+  },
+  "recipes.modal.title": {
+    "message": "Automatisierungsrezepte"
+  },
+  "recipes.modal.subtitle": {
+    "message": "Deklarative JSON/YAML-Pipelines für Vergleiche, Filter, Synchronisierungen, Schnappschüsse und Berichte validieren und ausführen."
+  },
+  "recipes.modal.closeAria": {
+    "message": "Automatisierungsrezepte schließen"
+  },
+  "recipes.action.loadFile": {
+    "message": "Datei laden…"
+  },
+  "recipes.action.starterTemplate": {
+    "message": "Startvorlage"
+  },
+  "recipes.action.dryRun": {
+    "message": "Testlauf"
+  },
+  "recipes.action.run": {
+    "message": "Rezept ausführen"
+  },
+  "recipes.action.downloadReport": {
+    "message": "Bericht herunterladen"
+  },
+  "recipes.field.defaultLeft": {
+    "message": "Standardpfad Links"
+  },
+  "recipes.field.defaultLeftPlaceholder": {
+    "message": "Linken Ordner oder Datei wählen…"
+  },
+  "recipes.field.defaultRight": {
+    "message": "Standardpfad Rechts"
+  },
+  "recipes.field.defaultRightPlaceholder": {
+    "message": "Rechten Ordner oder Datei wählen…"
+  },
+  "recipes.field.definition": {
+    "message": "Rezeptdefinition (JSON oder YAML)"
+  },
+  "recipes.validation.valid": {
+    "message": "Gültig ({count, plural, one {# Schritt} other {# Schritte}})"
+  },
+  "recipes.validation.invalid": {
+    "message": "Ungültiges Schema"
+  },
+  "recipes.steps.heading": {
+    "message": "Pipeline-Schritte"
+  },
+  "recipes.badge.dryRun": {
+    "message": "Testlauf"
+  },
+  "recipes.option.dryRun": {
+    "message": "Testlauf-Modus (nur Planung, keine Schreibvorgänge)"
+  },
+  "recipes.option.confirmDestructive": {
+    "message": "Ändernde und destruktive Dateioperationen bestätigen"
+  },
+  "recipes.result.summary": {
+    "message": "Lauf {status}: {completed, number}/{total, number} Schritt(e) abgeschlossen"
+  },
+  "recipes.error.invalidSchema": {
+    "message": "Die Validierung des Rezeptschemas ist fehlgeschlagen."
+  },
+  "recipes.error.confirmRequired": {
+    "message": "Bestätigen Sie ändernde Operationen, bevor Sie den Testlauf deaktivieren."
+  },
+  "recipes.confirmDialog.title": {
+    "message": "Änderndes Rezept ausführen?"
+  },
+  "recipes.confirmDialog.message": {
+    "message": "Das Rezept „{name}“ enthält ändernde oder destruktive Dateischritte. Fortfahren?"
+  },
+  "recipes.confirmDialog.confirm": {
+    "message": "Rezept ausführen"
   }
 }

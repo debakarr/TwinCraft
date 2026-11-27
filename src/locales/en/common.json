@@ -593,5 +593,140 @@
     "message": "Run a comparison before exporting a report.",
     "description": "Error shown when trying to export a report without comparison data",
     "context": "ReportDialog"
+  },
+  "home.topBar.recipes": {
+    "message": "Recipes",
+    "description": "Top bar button that opens the Automation Recipes runner modal",
+    "context": "Home top bar"
+  },
+  "home.topBar.recipesTitle": {
+    "message": "Run Automation Recipes",
+    "description": "Tooltip for the Automation Recipes button",
+    "context": "Home top bar"
+  },
+  "recipes.modal.title": {
+    "message": "Automation Recipes",
+    "description": "Heading for the Automation Recipes modal dialog",
+    "context": "RecipesModal"
+  },
+  "recipes.modal.subtitle": {
+    "message": "Validate and run declarative JSON/YAML pipelines over Diverge comparisons, filters, syncs, snapshots, and reports.",
+    "description": "Subtitle explaining automation recipes in the modal",
+    "context": "RecipesModal"
+  },
+  "recipes.modal.closeAria": {
+    "message": "Close Automation Recipes",
+    "description": "Accessible label for closing the Automation Recipes modal",
+    "context": "RecipesModal"
+  },
+  "recipes.action.loadFile": {
+    "message": "Load file…",
+    "description": "Button to load a recipe JSON or YAML file from disk",
+    "context": "RecipesModal"
+  },
+  "recipes.action.starterTemplate": {
+    "message": "Starter template",
+    "description": "Button to reset the recipe editor to the built-in starter template",
+    "context": "RecipesModal"
+  },
+  "recipes.action.dryRun": {
+    "message": "Dry Run",
+    "description": "Primary button label when running a recipe in dry-run simulation mode",
+    "context": "RecipesModal"
+  },
+  "recipes.action.run": {
+    "message": "Run Recipe",
+    "description": "Primary button label when executing a recipe",
+    "context": "RecipesModal"
+  },
+  "recipes.action.downloadReport": {
+    "message": "Download Report",
+    "description": "Button to download the rendered report output from a recipe run",
+    "context": "RecipesModal"
+  },
+  "recipes.field.defaultLeft": {
+    "message": "Default Left path",
+    "description": "Label for optional default left input path override",
+    "context": "RecipesModal"
+  },
+  "recipes.field.defaultLeftPlaceholder": {
+    "message": "Select left folder or file…",
+    "description": "Placeholder for default left path picker",
+    "context": "RecipesModal"
+  },
+  "recipes.field.defaultRight": {
+    "message": "Default Right path",
+    "description": "Label for optional default right input path override",
+    "context": "RecipesModal"
+  },
+  "recipes.field.defaultRightPlaceholder": {
+    "message": "Select right folder or file…",
+    "description": "Placeholder for default right path picker",
+    "context": "RecipesModal"
+  },
+  "recipes.field.definition": {
+    "message": "Recipe definition (JSON or YAML)",
+    "description": "Label above the recipe JSON/YAML editor textarea",
+    "context": "RecipesModal"
+  },
+  "recipes.validation.valid": {
+    "message": "Valid ({count, plural, one {# step} other {# steps}})",
+    "description": "Badge showing the recipe schema is valid and step count",
+    "context": "RecipesModal"
+  },
+  "recipes.validation.invalid": {
+    "message": "Invalid schema",
+    "description": "Badge showing the recipe failed schema validation",
+    "context": "RecipesModal"
+  },
+  "recipes.steps.heading": {
+    "message": "Pipeline steps",
+    "description": "Heading above the ordered list of steps in the recipe",
+    "context": "RecipesModal"
+  },
+  "recipes.badge.dryRun": {
+    "message": "dry-run",
+    "description": "Badge indicating a step will simulate without mutating files",
+    "context": "RecipesModal"
+  },
+  "recipes.option.dryRun": {
+    "message": "Dry-run mode (plan only, no writes)",
+    "description": "Checkbox label to run the recipe in dry-run simulation mode",
+    "context": "RecipesModal"
+  },
+  "recipes.option.confirmDestructive": {
+    "message": "Confirm mutating and destructive file operations",
+    "description": "Checkbox label required before running live mutating steps",
+    "context": "RecipesModal"
+  },
+  "recipes.result.summary": {
+    "message": "Run {status}: {completed, number}/{total, number} step(s) completed",
+    "description": "Summary banner after a recipe finishes running",
+    "context": "RecipesModal"
+  },
+  "recipes.error.invalidSchema": {
+    "message": "Recipe schema validation failed.",
+    "description": "Fallback error when running an invalid recipe",
+    "context": "RecipesModal"
+  },
+  "recipes.error.confirmRequired": {
+    "message": "Confirm mutating operations before running outside dry-run mode.",
+    "description": "Error when attempting live execution without confirming mutating steps",
+    "context": "RecipesModal"
+  },
+  "recipes.confirmDialog.title": {
+    "message": "Run mutating recipe?",
+    "description": "Title of confirmation dialog before executing live mutating recipe steps",
+    "context": "RecipesModal"
+  },
+  "recipes.confirmDialog.message": {
+    "message": "Recipe \"{name}\" contains mutating or destructive file steps. Continue?",
+    "description": "Body of confirmation dialog before executing live mutating recipe steps",
+    "context": "RecipesModal"
+  },
+  "recipes.confirmDialog.confirm": {
+    "message": "Run Recipe",
+    "description": "Confirm button in the mutating recipe confirmation dialog",
+    "context": "RecipesModal"
   }
 }

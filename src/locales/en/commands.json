@@ -333,5 +333,15 @@
     "message": "Print a formatted comparison report for the active session",
     "description": "Command description for Print Report",
     "context": "Commands"
+  },
+  "commands.automation.recipes.title": {
+    "message": "Automation Recipes…",
+    "description": "Command title to open the Automation Recipes runner modal",
+    "context": "Commands"
+  },
+  "commands.automation.recipes.description": {
+    "message": "Validate and run declarative comparison, sync, snapshot, and report recipes",
+    "description": "Command description for Automation Recipes",
+    "context": "Commands"
   }
 }

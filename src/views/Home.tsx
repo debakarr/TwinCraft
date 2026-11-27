@@ -61,7 +61,9 @@ import {
   Camera,
   ShieldCheck,
   RefreshCw,
+  FileCode2,
 } from "lucide-react";
+import { useAutomationStore } from "@/stores/automationStore";
 import { useLauncherStore } from "@/stores/launcherStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { BidiText, formatDate, FormattedMessage, useT } from "@/lib/i18n";
@@ -226,6 +228,15 @@ export function Home() {
             className="toolbar-btn flex items-center gap-1 rounded-md border border-bc-border px-2 py-1 text-xs font-medium text-bc-text hover:border-bc-blue"
           >
             <FilePlus2 size={14} /> {tr("home.topBar.compare")}
+          </button>
+          <button
+            type="button"
+            data-testid="home-recipes-btn"
+            onClick={() => useAutomationStore.getState().openRecipesModal()}
+            title={tr("home.topBar.recipesTitle")}
+            className="toolbar-btn flex items-center gap-1 rounded-md border border-bc-border px-2 py-1 text-xs font-medium text-bc-text hover:border-bc-blue"
+          >
+            <FileCode2 size={14} /> {tr("home.topBar.recipes")}
           </button>
           {tabs.length === 0 && (
             <>

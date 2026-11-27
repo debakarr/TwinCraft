@@ -199,5 +199,11 @@
   },
   "commands.file.printReport.description": {
     "message": "Formatierten Vergleichsbericht für die aktive Sitzung drucken"
+  },
+  "commands.automation.recipes.title": {
+    "message": "Automatisierungsrezepte…"
+  },
+  "commands.automation.recipes.description": {
+    "message": "Deklarative Vergleichs-, Synchronisierungs-, Schnappschuss- und Berichtsrezepte validieren und ausführen"
   }
 }
