@@ -18,6 +18,8 @@ export const DEFAULT_SETTINGS_MESSAGES: Readonly<Record<string, string>> = {
   "settings.category.folder-views.description": "Default folder comparison criteria, filters, and display options.",
   "settings.category.file-views.label": "File Views",
   "settings.category.file-views.description": "Text, merge, hex, and picture view rendering defaults.",
+  "settings.category.file-formats.label": "File Formats",
+  "settings.category.file-formats.description": "Manage file detection masks, grammars, and per-format comparison rules.",
   "settings.category.text-editing.label": "Text Editing",
   "settings.category.text-editing.description": "Indentation, tab width, context lines, and search helpers.",
   "settings.category.next-difference.label": "Next Difference",
@@ -71,6 +73,7 @@ export const DEFAULT_SETTINGS_MESSAGES: Readonly<Record<string, string>> = {
   "settings.subsection.privacy.diagnostics": "Diagnostics & Updates",
   "settings.subsection.advanced.performance": "Performance Tuning",
   "settings.subsection.advanced.diagnostics": "Logging & Developer",
+  "settings.subsection.fileFormats.registry": "Format Registry",
 
   // Units
   "settings.unit.percent": "%",
@@ -233,6 +236,17 @@ export const DEFAULT_SETTINGS_MESSAGES: Readonly<Record<string, string>> = {
   "settings.item.archives.tempFolder.description": "Custom scratch directory for archive extraction (blank uses OS temp).",
   "settings.item.archives.maxExtractMb.label": "Maximum archive extraction size",
   "settings.item.archives.maxExtractMb.description": "Safety limit preventing runaway extraction of oversized archives.",
+
+  "settings.item.formats.preferUserFormats.label": "Prioritize custom formats",
+  "settings.item.formats.preferUserFormats.description": "Match user-defined formats before built-in formats for the same file mask.",
+  "settings.item.formats.userFormatsJson.label": "Custom formats registry (JSON)",
+  "settings.item.formats.userFormatsJson.description": "Serialized user-defined file formats stored in settings.",
+  "settings.item.formats.builtinOverridesJson.label": "Built-in format overrides (JSON)",
+  "settings.item.formats.builtinOverridesJson.description": "Enable/disable and priority overrides applied to built-in formats.",
+  "settings.item.formats.backupJson.label": "Last format backup (JSON)",
+  "settings.item.formats.backupJson.description": "Automatic snapshot saved before importing a format pack.",
+  "settings.item.formats.viewDefaultsJson.label": "Per-view format defaults (JSON)",
+  "settings.item.formats.viewDefaultsJson.description": "Default format options scoped to a specific comparison view.",
 
   "settings.item.commands.displayFilterMode.label": "Display filter style",
   "settings.item.commands.displayFilterMode.description": "Visual layout for All / Diffs / Same filter controls in toolbars.",

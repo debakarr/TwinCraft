@@ -1,19 +1,92 @@
 export {
   BUILTIN_FORMATS,
   detectBom,
+  explainFormat,
   getFormat,
+  getFormatCategory,
+  getFormatsRevision,
   isBinarySample,
+  isBuiltinFormatId,
+  isFormatOverridden,
+  listBuiltinFormats,
   listFormats,
   registerFormat,
+  resetBuiltinFormat,
   resetFormats,
   resolveFormat,
   rulesFor,
+  subscribeFormats,
   unregisterFormat,
+} from "./registry";
+
+export {
+  DETECTION_RULE_KINDS,
+  FORMAT_CATEGORIES,
   type BomEncoding,
   type BomInfo,
+  type ConversionFailureMode,
   type ConversionSpec,
+  type DetectionCandidateResult,
+  type DetectionExplanation,
+  type DetectionRule,
+  type DetectionRuleKind,
   type FileFormat,
+  type FormatCategory,
+  type FormatConflict,
+  type FormatDisplayOptions,
   type FormatOverride,
+  type FormatValidationIssue,
+  type MatchedRuleTrace,
   type ResolveContext,
   type ViewKind,
-} from "./registry";
+} from "./types";
+
+export {
+  MAX_DETECTION_SCAN_BYTES,
+  SAFE_FORMAT_ID_RE,
+  VALID_FORMAT_VIEWS,
+  detectFormatConflicts,
+  detectUnreachableRules,
+  parseHexBytes,
+  summarizeFormatRules,
+  validateComparisonRuleSet,
+  validateDetectionRule,
+  validateFormatDefinition,
+  validateFormatMask,
+  validateFormatRegex,
+  type PatternValidationResult,
+} from "./validation";
+
+export {
+  DEFAULT_SNIFF_LIMIT_BYTES,
+  evaluateDetectionRule,
+  evaluateFormatMatch,
+  explainFormatDetection,
+  matchMaskPattern,
+  resolveInheritedRulesForFormat,
+} from "./detection";
+
+export {
+  FORMAT_PACK_SCHEMA,
+  FORMAT_PACK_VERSION,
+  MAX_FORMAT_PACK_BYTES,
+  MAX_FORMAT_PACK_ITEMS,
+  applyFormatPackImport,
+  exportFormatPack,
+  previewFormatPackImport,
+  sanitizeImportedFormat,
+  type FormatConflictKind,
+  type FormatImportPreviewItem,
+  type FormatImportResolution,
+  type FormatPack,
+  type FormatPackImportPreview,
+} from "./pack";
+
+export {
+  COMPARISON_RULE_PRESETS,
+  applyRulesPreset,
+  detectRulesPreset,
+  inferFormatFromSample,
+  type RulesPreset,
+  type RulesPresetId,
+} from "./presets";

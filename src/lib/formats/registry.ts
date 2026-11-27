@@ -1,71 +1,35 @@
 import {
-  DEFAULT_RULES,
-  mergeRules,
   type ComparisonRules,
 } from "@/lib/compare/rules";
+import {
+  DEFAULT_SNIFF_LIMIT_BYTES,
+  evaluateFormatMatch,
+  explainFormatDetection,
+  resolveInheritedRulesForFormat,
+} from "./detection";
+import type {
+  BomEncoding,
+  BomInfo,
+  ConversionSpec,
+  DetectionExplanation,
+  FileFormat,
+  FormatCategory,
+  FormatOverride,
+  ResolveContext,
+  ViewKind,
+} from "./types";
 
-export type ViewKind =
-  | "folder"
-  | "folder-merge"
-  | "sync"
-  | "text"
-  | "merge"
-  | "patch"
-  | "editor"
-  | "hex"
-  | "table"
-  | "picture"
-  | "archive";
+export type {
+  BomEncoding,
+  BomInfo,
+  ConversionSpec,
+  FileFormat,
+  FormatOverride,
+  ResolveContext,
+  ViewKind,
+};
 
-export interface ConversionSpec {
-  /** `"builtin"` or `"external"` (or legacy custom converter kind). */
-  kind: "builtin" | "external" | string;
-  /** Extractor or external converter identifier, e.g. `"pdf"`, `"docx"`, `"xlsx"`, `"odt"`, `"rtf"`, `"html"`. */
-  id?: string;
-  /** Optional converter-specific JSON-serializable options. */
-  options?: Record<string, unknown>;
-}
-
-export interface FileFormat {
-  id: string;
-  label: string;
-  /** Ordered masks, most specific first. Supports "*", "?", "**". */
-  masks: string[];
-  view: ViewKind;
-  grammarId?: string;
-  tabWidth?: number;
-  /** Preferred decode order; detection can override. */
-  encodingHint?: string;
-  conversion?: ConversionSpec;
-  rules: Partial<ComparisonRules>;
-  /** Higher priority wins when two formats match equally. */
-  priority: number;
-  builtin: boolean;
-  enabled: boolean;
-}
-
-export interface FormatOverride {
-  formatId?: string;
-  rules?: Partial<ComparisonRules>;
-  tabWidth?: number;
-  encoding?: string;
-}
-
-export interface ResolveContext {
-  path: string;
-  /** First 8 KiB of the file, optional. */
-  sample?: Uint8Array;
-  override?: FormatOverride;
-}
-
-export type BomEncoding = "utf-8" | "utf-16le" | "utf-16be" | "utf-32le" | "utf-32be";
-
-export interface BomInfo {
-  encoding: BomEncoding;
-  length: number;
-}
-
-const SNIFF_LIMIT_BYTES = 8192;
+const SNIFF_LIMIT_BYTES = DEFAULT_SNIFF_LIMIT_BYTES;
 
 export const BUILTIN_FORMATS: readonly FileFormat[] = [
   {
@@ -311,12 +275,36 @@ function cloneFormat(f: FileFormat): FileFormat {
   return {
     ...f,
     masks: [...f.masks],
-    rules: { ...f.rules },
+    ...(f.detection ? { detection: f.detection.map((r) => ({ ...r })) } : {}),
+    ...(f.display ? { display: { ...f.display } } : {}),
+    rules: {
+      ...f.rules,
+      ...(f.rules.importantTokens ? { importantTokens: [...f.rules.importantTokens] } : {}),
+      ...(f.rules.importance ? { importance: { ...f.rules.importance } } : {}),
+      ...(f.rules.replacements
+        ? {
+            replacements: f.rules.replacements.map((r) => ({
+              ...r,
+              ...(r.scope ? { scope: [...r.scope] } : {}),
+            })),
+          }
+        : {}),
+      ...(f.rules.lineFilters
+        ? { lineFilters: f.rules.lineFilters.map((lf) => ({ ...lf })) }
+        : {}),
+    },
     ...(f.conversion
       ? {
           conversion: {
             kind: f.conversion.kind,
             ...(f.conversion.id !== undefined ? { id: f.conversion.id } : {}),
+            ...(f.conversion.timeoutMs !== undefined ? { timeoutMs: f.conversion.timeoutMs } : {}),
+            ...(f.conversion.maxInputBytes !== undefined
+              ? { maxInputBytes: f.conversion.maxInputBytes }
+              : {}),
+            ...(f.conversion.failureMode !== undefined
+              ? { failureMode: f.conversion.failureMode }
+              : {}),
             ...(f.conversion.options ? { options: { ...f.conversion.options } } : {}),
           },
         }
@@ -325,6 +313,16 @@ function cloneFormat(f: FileFormat): FileFormat {
 }
 
 const registry = new Map<string, FileFormat>();
+const builtinMap = new Map<string, FileFormat>(BUILTIN_FORMATS.map((f) => [f.id, f]));
+const listeners = new Set<() => void>();
+let formatsRevision = 0;
+
+function notifyListeners(): void {
+  formatsRevision += 1;
+  for (const cb of listeners) {
+    cb();
+  }
+}
 
 function seedRegistry(): void {
   registry.clear();
@@ -335,8 +333,35 @@ function seedRegistry(): void {
 
 seedRegistry();
 
+export function subscribeFormats(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function getFormatsRevision(): number {
+  return formatsRevision;
+}
+
 export function listFormats(): FileFormat[] {
   return Array.from(registry.values(), cloneFormat);
+}
+
+export function listBuiltinFormats(): FileFormat[] {
+  return BUILTIN_FORMATS.map(cloneFormat);
+}
+
+export function isBuiltinFormatId(id: string): boolean {
+  return builtinMap.has(id);
+}
+
+export function isFormatOverridden(id: string): boolean {
+  const builtin = builtinMap.get(id);
+  if (!builtin) return false;
+  const current = registry.get(id);
+  if (!current) return true;
+  return JSON.stringify(current) !== JSON.stringify(builtin);
 }
 
 export function getFormat(id: string): FileFormat | undefined {
@@ -346,101 +371,85 @@ export function getFormat(id: string): FileFormat | undefined {
 
 export function registerFormat(format: FileFormat): void {
   registry.set(format.id, cloneFormat(format));
+  notifyListeners();
 }
 
 export function unregisterFormat(id: string): boolean {
-  return registry.delete(id);
+  const deleted = registry.delete(id);
+  if (deleted) notifyListeners();
+  return deleted;
+}
+
+export function resetBuiltinFormat(id: string): FileFormat | null {
+  const builtin = builtinMap.get(id);
+  if (!builtin) return null;
+  const restored = cloneFormat(builtin);
+  registry.set(id, restored);
+  notifyListeners();
+  return cloneFormat(restored);
 }
 
 export function resetFormats(): void {
   seedRegistry();
+  notifyListeners();
 }
 
-export function rulesFor(format: FileFormat, override?: FormatOverride): ComparisonRules {
-  return mergeRules(DEFAULT_RULES, format.rules, override?.rules);
+export function getFormatCategory(fmt: FileFormat): FormatCategory {
+  if (fmt.category) return fmt.category;
+  if (fmt.conversion) return "document";
+  switch (fmt.view) {
+    case "picture":
+      return "image";
+    case "hex":
+      return "binary";
+    case "archive":
+      return "archive";
+    case "table":
+      return "data";
+    default:
+      if (fmt.id === "text.json" || fmt.id === "text.xml") return "data";
+      if (fmt.grammarId && fmt.grammarId !== "none" && fmt.grammarId !== "markdown") return "code";
+      return fmt.builtin ? "text" : "custom";
+  }
+}
+
+export function rulesFor(
+  format: FileFormat,
+  override?: FormatOverride,
+  allFormats: readonly FileFormat[] = Array.from(registry.values())
+): ComparisonRules {
+  const base = resolveInheritedRulesForFormat(format, allFormats);
+  if (!override?.rules) return base;
+  return {
+    ...base,
+    ...override.rules,
+    ...(override.rules.importance || base.importance
+      ? {
+          importance: {
+            ...(base.importance ?? {
+              comments: "unimportant",
+              strings: "important",
+              keywords: "important",
+              numbers: "important",
+              identifiers: "important",
+              operators: "important",
+              whitespace: "important",
+              unimportantLines: "compare",
+            }),
+            ...override.rules.importance,
+          },
+        }
+      : {}),
+  };
 }
 
 function normalizePath(path: string): string {
   return path.replace(/\\/g, "/").replace(/^\.\//, "").replace(/^\/+/, "");
 }
 
-function maskToRegExp(mask: string): RegExp {
-  let pattern = "";
-  let i = 0;
-  while (i < mask.length) {
-    const ch = mask[i];
-    if (ch === "*") {
-      if (mask[i + 1] === "*") {
-        if (mask[i + 2] === "/") {
-          pattern += "(?:.*/)?";
-          i += 3;
-        } else {
-          pattern += ".*";
-          i += 2;
-        }
-      } else {
-        pattern += "[^/]*";
-        i++;
-      }
-    } else if (ch === "?") {
-      pattern += "[^/]";
-      i++;
-    } else if (".+^${}()|[]\\".includes(ch)) {
-      pattern += `\\${ch}`;
-      i++;
-    } else {
-      pattern += ch;
-      i++;
-    }
-  }
-  return new RegExp(`^${pattern}$`, "i");
-}
-
-interface MaskMatch {
-  specificity: number;
-  isCatchAll: boolean;
-}
-
-function matchMask(mask: string, normPath: string, baseName: string): MaskMatch | null {
-  const trimmed = mask.trim().replace(/\\/g, "/").replace(/^\.\//, "");
-  if (!trimmed) return null;
-
-  const hasSlash = trimmed.includes("/");
-  const re = maskToRegExp(trimmed);
-  const matched = hasSlash ? re.test(normPath) : re.test(baseName);
-  if (!matched) return null;
-
-  let literalChars = 0;
-  let doubleStars = 0;
-  let singleStars = 0;
-  let questions = 0;
-  for (let i = 0; i < trimmed.length; i++) {
-    const ch = trimmed[i];
-    if (ch === "*") {
-      if (trimmed[i + 1] === "*") {
-        doubleStars++;
-        i++;
-      } else {
-        singleStars++;
-      }
-    } else if (ch === "?") {
-      questions++;
-    } else if (ch !== "/") {
-      literalChars++;
-    }
-  }
-
-  const isCatchAll = literalChars === 0;
-  const exactBonus = doubleStars === 0 && singleStars === 0 && questions === 0 ? 1000 : 0;
-  const pathBonus = hasSlash ? 100 : 0;
-  const specificity =
-    exactBonus + pathBonus + literalChars * 10 - doubleStars * 10 - singleStars * 2 - questions;
-
-  return { specificity, isCatchAll };
-}
-
 function bestFormatForMasks(
   formats: FileFormat[],
+  ctx: ResolveContext,
   normPath: string,
   baseName: string,
   allowCatchAll: boolean
@@ -449,28 +458,29 @@ function bestFormatForMasks(
   let bestNonCatchAll = false;
   let bestSpecificity = -Infinity;
   let bestPriority = -Infinity;
+  let bestScore = -Infinity;
 
   for (const fmt of formats) {
     if (!fmt.enabled) continue;
-    for (const mask of fmt.masks) {
-      const m = matchMask(mask, normPath, baseName);
-      if (!m) continue;
-      if (!allowCatchAll && m.isCatchAll) continue;
+    const evalRes = evaluateFormatMatch(fmt, ctx, normPath, baseName, allowCatchAll);
+    if (!evalRes.matched) continue;
 
-      const nonCatchAll = !m.isCatchAll;
-      const better =
-        !best ||
-        (nonCatchAll && !bestNonCatchAll) ||
-        (nonCatchAll === bestNonCatchAll &&
-          (m.specificity > bestSpecificity ||
-            (m.specificity === bestSpecificity && fmt.priority > bestPriority)));
+    const nonCatchAll = !evalRes.isCatchAllOnly;
+    const better =
+      !best ||
+      (nonCatchAll && !bestNonCatchAll) ||
+      (nonCatchAll === bestNonCatchAll &&
+        (evalRes.specificity > bestSpecificity ||
+          (evalRes.specificity === bestSpecificity &&
+            (fmt.priority > bestPriority ||
+              (fmt.priority === bestPriority && evalRes.score > bestScore)))));
 
-      if (better) {
-        best = fmt;
-        bestNonCatchAll = nonCatchAll;
-        bestSpecificity = m.specificity;
-        bestPriority = fmt.priority;
-      }
+    if (better) {
+      best = fmt;
+      bestNonCatchAll = nonCatchAll;
+      bestSpecificity = evalRes.specificity;
+      bestPriority = fmt.priority;
+      bestScore = evalRes.score;
     }
   }
 
@@ -634,11 +644,6 @@ function looksLikeDelimitedTable(text: string, truncated: boolean): boolean {
   return false;
 }
 
-function lookupEnabled(id: string): FileFormat | null {
-  const fmt = registry.get(id);
-  return fmt && fmt.enabled ? cloneFormat(fmt) : null;
-}
-
 function fallbackFormat(id: "text.plain" | "hex.binary"): FileFormat {
   const registered = registry.get(id);
   if (registered) return cloneFormat(registered);
@@ -646,71 +651,102 @@ function fallbackFormat(id: "text.plain" | "hex.binary"): FileFormat {
   return cloneFormat(seed);
 }
 
-/**
- * Resolve the file format for a path + optional sample + optional override.
- *
- * Precedence:
- * 1. Explicit session override (`override.formatId`).
- * 2. Enabled user-defined format by mask specificity and priority.
- * 3. Enabled built-in format by longest/most-specific non-catch-all mask and priority.
- * 4. Content sniff (BOM, NUL-byte binary, JSON/XML/HTML leading tokens, CSV consistency).
- * 5. Fallback (`text.plain` for decodable text, `hex.binary` for binary).
- */
-export function resolveFormat(ctx: ResolveContext): FileFormat {
+function resolveFormatWithReason(
+  ctx: ResolveContext,
+  formatsList: FileFormat[]
+): { format: FileFormat; reason: DetectionExplanation["winnerReason"] } {
+  const byId = new Map(formatsList.map((f) => [f.id, f]));
+
   // 1. Explicit session override
   if (ctx.override?.formatId) {
-    const explicit = registry.get(ctx.override.formatId);
-    if (explicit) return cloneFormat(explicit);
+    const explicit = byId.get(ctx.override.formatId) ?? registry.get(ctx.override.formatId);
+    if (explicit) return { format: cloneFormat(explicit), reason: "override" };
   }
 
   const normPath = normalizePath(ctx.path);
   const slashIdx = normPath.lastIndexOf("/");
   const baseName = slashIdx === -1 ? normPath : normPath.slice(slashIdx + 1);
 
-  const all = Array.from(registry.values());
-
   // 2. User-defined formats
   const userMatch = bestFormatForMasks(
-    all.filter((f) => !f.builtin),
+    formatsList.filter((f) => !f.builtin),
+    ctx,
     normPath,
     baseName,
     true
   );
-  if (userMatch) return cloneFormat(userMatch);
+  if (userMatch) return { format: cloneFormat(userMatch), reason: "user-rule" };
 
   // 3. Built-in formats (specific masks only so unknown extensions fall through to sniff)
   const builtinMatch = bestFormatForMasks(
-    all.filter((f) => f.builtin),
+    formatsList.filter((f) => f.builtin),
+    ctx,
     normPath,
     baseName,
     false
   );
-  if (builtinMatch) return cloneFormat(builtinMatch);
+  if (builtinMatch) return { format: cloneFormat(builtinMatch), reason: "builtin-rule" };
+
+  const lookupFromList = (id: string): FileFormat | null => {
+    const f = byId.get(id);
+    return f && f.enabled ? cloneFormat(f) : null;
+  };
 
   // 4. Content sniff
   if (ctx.sample && ctx.sample.byteLength > 0) {
     const decoded = decodeSampleForSniff(ctx.sample);
     if (decoded === null) {
-      return lookupEnabled("hex.binary") ?? fallbackFormat("hex.binary");
+      return {
+        format: lookupFromList("hex.binary") ?? fallbackFormat("hex.binary"),
+        reason: "content-sniff",
+      };
     }
 
     const trimmed = decoded.text.trim();
     if (trimmed.length > 0) {
       if (looksLikeXmlOrHtml(trimmed)) {
-        const xml = lookupEnabled("text.xml");
-        if (xml) return xml;
+        const xml = lookupFromList("text.xml");
+        if (xml) return { format: xml, reason: "content-sniff" };
       }
       if (looksLikeJson(trimmed, decoded.truncated)) {
-        const json = lookupEnabled("text.json");
-        if (json) return json;
+        const json = lookupFromList("text.json");
+        if (json) return { format: json, reason: "content-sniff" };
       }
       if (looksLikeDelimitedTable(decoded.text, decoded.truncated)) {
-        const csv = lookupEnabled("table.csv");
-        if (csv) return csv;
+        const csv = lookupFromList("table.csv");
+        if (csv) return { format: csv, reason: "content-sniff" };
       }
     }
   }
 
   // 5. Fallback
-  return lookupEnabled("text.plain") ?? fallbackFormat("text.plain");
+  return {
+    format: lookupFromList("text.plain") ?? fallbackFormat("text.plain"),
+    reason: "fallback",
+  };
+}
+
+/**
+ * Resolve the file format for a path + optional sample + optional override.
+ *
+ * Precedence:
+ * 1. Explicit session override (`override.formatId`).
+ * 2. Enabled user-defined format by mask/detection specificity and priority.
+ * 3. Enabled built-in format by longest/most-specific non-catch-all mask and priority.
+ * 4. Content sniff (BOM, NUL-byte binary, JSON/XML/HTML leading tokens, CSV consistency).
+ * 5. Fallback (`text.plain` for decodable text, `hex.binary` for binary).
+ */
+export function resolveFormat(ctx: ResolveContext): FileFormat {
+  return resolveFormatWithReason(ctx, Array.from(registry.values())).format;
+}
+
+/**
+ * Explain format detection against the live registry (or a custom list of formats).
+ */
+export function explainFormat(
+  ctx: ResolveContext,
+  formats: readonly FileFormat[] = listFormats()
+): DetectionExplanation {
+  const list = formats.map(cloneFormat);
+  return explainFormatDetection(ctx, list, (c) => resolveFormatWithReason(c, list));
 }

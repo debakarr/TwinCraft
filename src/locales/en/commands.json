@@ -403,5 +403,15 @@
     "message": "Reverse the most recent folder merge batch from the undo journal",
     "description": "Command description to undo last folder merge batch",
     "context": "Commands"
+  },
+  "commands.formats.manage.title": {
+    "message": "File Formats…",
+    "description": "Command title open file formats manager",
+    "context": "Commands"
+  },
+  "commands.formats.manage.description": {
+    "message": "Browse, edit, test, import, and export file format detection and comparison rules",
+    "description": "Command description file formats manager",
+    "context": "Commands"
   }
 }

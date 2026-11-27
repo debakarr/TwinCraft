@@ -241,5 +241,11 @@
   },
   "commands.folderMerge.undo.description": {
     "message": "Letzten Ordner-Merge über das Rückgängig-Journal umkehren"
+  },
+  "commands.formats.manage.title": {
+    "message": "Dateiformate…"
+  },
+  "commands.formats.manage.description": {
+    "message": "Erkennungs- und Vergleichsregeln für Dateiformate durchsuchen, bearbeiten, testen, importieren und exportieren"
   }
 }

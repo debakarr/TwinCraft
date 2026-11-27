@@ -1,0 +1,802 @@
+{
+  "formats.manager.title": {
+    "message": "File Formats & Rules Manager",
+    "description": "Title of the file format manager dialog",
+    "context": "Format Manager"
+  },
+  "formats.manager.subtitle": {
+    "message": "Browse detection masks, edit comparison rules, test matching, and share format packs.",
+    "description": "Subtitle in format manager",
+    "context": "Format Manager"
+  },
+  "formats.manager.newFormat": {
+    "message": "New Format",
+    "description": "Button to create a new custom format",
+    "context": "Format Manager"
+  },
+  "formats.manager.wizard": {
+    "message": "Wizard…",
+    "description": "Button to launch format inference wizard",
+    "context": "Format Manager"
+  },
+  "formats.manager.import": {
+    "message": "Import…",
+    "description": "Button to import a format pack",
+    "context": "Format Manager"
+  },
+  "formats.manager.export": {
+    "message": "Export…",
+    "description": "Button to export formats",
+    "context": "Format Manager"
+  },
+  "formats.manager.testDetection": {
+    "message": "Test Detection",
+    "description": "Button to open detection test panel",
+    "context": "Format Manager"
+  },
+  "formats.manager.detectionOrder": {
+    "message": "Detection Order",
+    "description": "Button to open detection precedence order modal",
+    "context": "Format Manager"
+  },
+  "formats.manager.searchPlaceholder": {
+    "message": "Search name, extension, MIME, or category…",
+    "description": "Search placeholder in format manager",
+    "context": "Format Manager"
+  },
+  "formats.manager.emptyCustom": {
+    "message": "No custom formats yet. Duplicate a built-in format to customize it.",
+    "description": "Empty state message when filtering custom formats",
+    "context": "Format Manager"
+  },
+  "formats.manager.emptySearch": {
+    "message": "No formats match the current search or filter.",
+    "description": "Empty state when search yields no formats",
+    "context": "Format Manager"
+  },
+  "formats.manager.builtinReadOnly": {
+    "message": "Built-in formats cannot be edited. Duplicate to customize.",
+    "description": "Notice shown when inspecting a built-in format in the editor",
+    "context": "Format Editor"
+  },
+  "formats.manager.duplicateToCustomize": {
+    "message": "Duplicate to Customize",
+    "description": "Button to duplicate a built-in format into an editable custom format",
+    "context": "Format Editor"
+  },
+  "formats.manager.recompareNotice": {
+    "message": "Saving changes invalidates cached comparisons and marks affected open sessions for re-compare.",
+    "description": "Warning shown in format editor when editing an active format",
+    "context": "Format Editor"
+  },
+  "formats.manager.deleteConfirm": {
+    "message": "Delete custom format \"{name}\"? Affected sessions will fall back to automatic detection.",
+    "description": "Confirmation message before deleting a custom format",
+    "context": "Format Manager"
+  },
+  "formats.manager.filter.all": {
+    "message": "All",
+    "description": "Filter chip for all formats",
+    "context": "Format Manager"
+  },
+  "formats.manager.filter.builtin": {
+    "message": "Built-in",
+    "description": "Filter chip for built-in formats",
+    "context": "Format Manager"
+  },
+  "formats.manager.filter.custom": {
+    "message": "Custom",
+    "description": "Filter chip for custom formats",
+    "context": "Format Manager"
+  },
+  "formats.manager.filter.enabled": {
+    "message": "Enabled",
+    "description": "Filter chip for enabled formats",
+    "context": "Format Manager"
+  },
+  "formats.manager.filter.disabled": {
+    "message": "Disabled",
+    "description": "Filter chip for disabled formats",
+    "context": "Format Manager"
+  },
+  "formats.manager.filter.modified": {
+    "message": "Modified",
+    "description": "Filter chip for overridden built-in formats",
+    "context": "Format Manager"
+  },
+  "formats.manager.usedBySessions": {
+    "message": "{count, plural, =0 {Unused} one {Used by # session} other {Used by # sessions}}",
+    "description": "Session usage column text in format manager",
+    "context": "Format Manager"
+  },
+  "formats.editor.tab.general": {
+    "message": "General",
+    "description": "General tab in format editor",
+    "context": "Format Editor"
+  },
+  "formats.editor.tab.detection": {
+    "message": "Detection",
+    "description": "Detection tab in format editor",
+    "context": "Format Editor"
+  },
+  "formats.editor.tab.comparison": {
+    "message": "Comparison",
+    "description": "Comparison tab in format editor",
+    "context": "Format Editor"
+  },
+  "formats.editor.tab.grammar": {
+    "message": "Grammar & Display",
+    "description": "Grammar and display tab in format editor",
+    "context": "Format Editor"
+  },
+  "formats.editor.tab.conversion": {
+    "message": "Conversion",
+    "description": "Conversion tab in format editor",
+    "context": "Format Editor"
+  },
+  "formats.editor.tab.advanced": {
+    "message": "Advanced",
+    "description": "Advanced tab in format editor",
+    "context": "Format Editor"
+  },
+  "formats.tester.title": {
+    "message": "Detection Tester",
+    "description": "Title of detection tester panel",
+    "context": "Detection Tester"
+  },
+  "formats.tester.compareFile": {
+    "message": "Compare This File",
+    "description": "Action button to launch comparison with tested file",
+    "context": "Detection Tester"
+  },
+  "formats.compareAs.title": {
+    "message": "Compare As…",
+    "description": "Title of Compare As format override picker",
+    "context": "Compare As"
+  },
+  "formats.compareAs.setDefault": {
+    "message": "Set as Global Default",
+    "description": "Button to promote session format override to global format",
+    "context": "Compare As"
+  },
+  "formats.session.updatedNotice": {
+    "message": "Format \"{name}\" was updated. Re-compare to apply the new rules.",
+    "description": "Notice when active session uses an older format version",
+    "context": "Session status"
+  },
+  "formats.ui.close": {
+    "message": "Close",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.cancel": {
+    "message": "Cancel",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.save": {
+    "message": "Save",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.back": {
+    "message": "Back to list",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.sort.label": {
+    "message": "Sort by",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.sort.name": {
+    "message": "Name",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.sort.extension": {
+    "message": "Extension",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.sort.source": {
+    "message": "Source",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.col.name": {
+    "message": "Name",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.col.masks": {
+    "message": "Extensions / masks",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.col.view": {
+    "message": "View",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.col.rules": {
+    "message": "Rules",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.col.source": {
+    "message": "Source",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.col.enabled": {
+    "message": "Enabled",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.col.actions": {
+    "message": "Actions",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.source.builtin": {
+    "message": "Built-in",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.source.custom": {
+    "message": "Custom",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.source.modified": {
+    "message": "Modified",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.action.edit": {
+    "message": "Edit",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.action.duplicate": {
+    "message": "Duplicate",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.action.enable": {
+    "message": "Enable",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.action.disable": {
+    "message": "Disable",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.action.export": {
+    "message": "Export",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.action.reset": {
+    "message": "Reset to built-in",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.action.delete": {
+    "message": "Delete",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.deleteTitle": {
+    "message": "Delete format",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.copySuffix": {
+    "message": "(copy)",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.list.aria": {
+    "message": "File formats",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.filter.aria": {
+    "message": "Filter formats",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.import.title": {
+    "message": "Import format pack",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.import.help": {
+    "message": "Paste a format pack (JSON) or load a file. Nothing changes until you confirm.",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.import.loadFile": {
+    "message": "Load file…",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.import.preview": {
+    "message": "Preview",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.import.apply": {
+    "message": "Import",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.import.textAria": {
+    "message": "Format pack JSON",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.import.resolution": {
+    "message": "Conflict",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.import.res.skip": {
+    "message": "Skip",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.import.res.replace": {
+    "message": "Replace",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.import.res.rename": {
+    "message": "Keep both",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.import.res.merge": {
+    "message": "Merge",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.import.conversionWarning": {
+    "message": "This pack includes converters. They are imported disabled.",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.import.applied": {
+    "message": "Imported {count} format(s).",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.export.done": {
+    "message": "Exported {count} format(s).",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.tester.path": {
+    "message": "File path",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.tester.pathPlaceholder": {
+    "message": "example/schema.proto",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.tester.sample": {
+    "message": "Sample text (optional, not stored)",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.tester.winner": {
+    "message": "Detected format",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.tester.view": {
+    "message": "Opens in",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.tester.reason": {
+    "message": "Reason",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.tester.candidates": {
+    "message": "Candidates",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.tester.matched": {
+    "message": "matched",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.tester.notMatched": {
+    "message": "no match",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.tester.excluded": {
+    "message": "excluded",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.tester.rules": {
+    "message": "Effective rules",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.tester.empty": {
+    "message": "Enter a file path to see which format wins and why.",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.tester.score": {
+    "message": "score {score}",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.editor.title.new": {
+    "message": "New format",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.editor.title.edit": {
+    "message": "Edit format",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.editor.issues": {
+    "message": "Validation",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.editor.noIssues": {
+    "message": "No problems found.",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.editor.conflicts": {
+    "message": "Detection conflicts",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.editor.saveError": {
+    "message": "Fix the errors before saving.",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.general.name": {
+    "message": "Name",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.general.description": {
+    "message": "Description",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.general.category": {
+    "message": "Category",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.general.view": {
+    "message": "View",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.general.priority": {
+    "message": "Priority",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.general.enabled": {
+    "message": "Enabled",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.general.id": {
+    "message": "Format ID",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.general.parent": {
+    "message": "Inherit rules from",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.general.parentNone": {
+    "message": "Global default",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.detection.masks": {
+    "message": "Masks (one per line)",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.detection.rules": {
+    "message": "Detection rules",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.detection.add": {
+    "message": "Add rule",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.detection.kind": {
+    "message": "Kind",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.detection.include": {
+    "message": "Include",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.detection.exclude": {
+    "message": "Exclude",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.detection.score": {
+    "message": "Score",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.detection.pattern": {
+    "message": "Pattern",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.detection.signature": {
+    "message": "Signature (hex)",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.detection.offset": {
+    "message": "Offset",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.detection.minBytes": {
+    "message": "Min bytes",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.detection.maxBytes": {
+    "message": "Max bytes",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.detection.comment": {
+    "message": "Comment",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.detection.moveUp": {
+    "message": "Move up",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.detection.moveDown": {
+    "message": "Move down",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.detection.remove": {
+    "message": "Remove rule",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.detection.none": {
+    "message": "No structured rules. Masks above are used.",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.comparison.preset": {
+    "message": "Preset",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.comparison.custom": {
+    "message": "Custom",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.comparison.json": {
+    "message": "Rules (JSON)",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.comparison.jsonInvalid": {
+    "message": "Not valid JSON: {message}",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.comparison.apply": {
+    "message": "Apply JSON",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.comparison.effective": {
+    "message": "Effective rules",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.grammar.grammarId": {
+    "message": "Grammar",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.grammar.tabWidth": {
+    "message": "Tab width",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.grammar.showWhitespace": {
+    "message": "Show whitespace",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.grammar.wordWrap": {
+    "message": "Word wrap",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.grammar.lineNumbers": {
+    "message": "Line numbers",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.conversion.none": {
+    "message": "This format has no conversion.",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.conversion.kind": {
+    "message": "Converter",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.conversion.failure": {
+    "message": "On failure",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.conversion.failure.compare-raw": {
+    "message": "Compare raw bytes",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.conversion.failure.show-unsupported": {
+    "message": "Show unsupported",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.conversion.failure.fail": {
+    "message": "Fail",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.conversion.timeout": {
+    "message": "Timeout (ms)",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.conversion.externalNote": {
+    "message": "External converters are not available here. They require a main-process allowlist.",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.advanced.json": {
+    "message": "Definition (JSON)",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.advanced.copy": {
+    "message": "Copy JSON",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.advanced.copied": {
+    "message": "Copied",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.advanced.editJson": {
+    "message": "Apply JSON definition",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.advanced.version": {
+    "message": "Version",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.cat.text": {
+    "message": "Text",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.cat.data": {
+    "message": "Data",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.cat.code": {
+    "message": "Code",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.cat.image": {
+    "message": "Image",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.cat.binary": {
+    "message": "Binary",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.cat.archive": {
+    "message": "Archive",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.cat.document": {
+    "message": "Document",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.cat.custom": {
+    "message": "Custom",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.kind.extension": {
+    "message": "Extension",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.kind.filename": {
+    "message": "Filename",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.kind.path": {
+    "message": "Path regex",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.kind.magic": {
+    "message": "Magic bytes",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.kind.content": {
+    "message": "Content regex",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.kind.mime": {
+    "message": "MIME type",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  },
+  "formats.ui.kind.size": {
+    "message": "Size",
+    "description": "File format manager (#38)",
+    "context": "FormatManager"
+  }
+}
