@@ -97,5 +97,386 @@
   },
   "formats.session.updatedNotice": {
     "message": "Format \"{name}\" wurde aktualisiert. Erneut vergleichen, um neue Regeln anzuwenden."
+  },
+  "formats.ui.close": {
+    "message": "Schließen"
+  },
+  "formats.ui.cancel": {
+    "message": "Abbrechen"
+  },
+  "formats.ui.save": {
+    "message": "Speichern"
+  },
+  "formats.ui.back": {
+    "message": "Zurück zur Liste"
+  },
+  "formats.ui.sort.label": {
+    "message": "Sortieren nach"
+  },
+  "formats.ui.sort.name": {
+    "message": "Name"
+  },
+  "formats.ui.sort.extension": {
+    "message": "Erweiterung"
+  },
+  "formats.ui.sort.source": {
+    "message": "Quelle"
+  },
+  "formats.ui.col.name": {
+    "message": "Name"
+  },
+  "formats.ui.col.masks": {
+    "message": "Erweiterungen / Masken"
+  },
+  "formats.ui.col.view": {
+    "message": "Ansicht"
+  },
+  "formats.ui.col.rules": {
+    "message": "Regeln"
+  },
+  "formats.ui.col.source": {
+    "message": "Quelle"
+  },
+  "formats.ui.col.enabled": {
+    "message": "Aktiviert"
+  },
+  "formats.ui.col.actions": {
+    "message": "Aktionen"
+  },
+  "formats.ui.source.builtin": {
+    "message": "Integriert"
+  },
+  "formats.ui.source.custom": {
+    "message": "Benutzerdefiniert"
+  },
+  "formats.ui.source.modified": {
+    "message": "Geändert"
+  },
+  "formats.ui.action.edit": {
+    "message": "Bearbeiten"
+  },
+  "formats.ui.action.duplicate": {
+    "message": "Duplizieren"
+  },
+  "formats.ui.action.enable": {
+    "message": "Aktivieren"
+  },
+  "formats.ui.action.disable": {
+    "message": "Deaktivieren"
+  },
+  "formats.ui.action.export": {
+    "message": "Exportieren"
+  },
+  "formats.ui.action.reset": {
+    "message": "Auf Integriert zurücksetzen"
+  },
+  "formats.ui.action.delete": {
+    "message": "Löschen"
+  },
+  "formats.ui.deleteTitle": {
+    "message": "Format löschen"
+  },
+  "formats.ui.copySuffix": {
+    "message": "(Kopie)"
+  },
+  "formats.ui.list.aria": {
+    "message": "Dateiformate"
+  },
+  "formats.ui.filter.aria": {
+    "message": "Formate filtern"
+  },
+  "formats.ui.import.title": {
+    "message": "Formatpaket importieren"
+  },
+  "formats.ui.import.help": {
+    "message": "Formatpaket (JSON) einfügen oder eine Datei laden. Bis zur Bestätigung ändert sich nichts."
+  },
+  "formats.ui.import.loadFile": {
+    "message": "Datei laden…"
+  },
+  "formats.ui.import.preview": {
+    "message": "Vorschau"
+  },
+  "formats.ui.import.apply": {
+    "message": "Importieren"
+  },
+  "formats.ui.import.textAria": {
+    "message": "Formatpaket-JSON"
+  },
+  "formats.ui.import.resolution": {
+    "message": "Konflikt"
+  },
+  "formats.ui.import.res.skip": {
+    "message": "Überspringen"
+  },
+  "formats.ui.import.res.replace": {
+    "message": "Ersetzen"
+  },
+  "formats.ui.import.res.rename": {
+    "message": "Beide behalten"
+  },
+  "formats.ui.import.res.merge": {
+    "message": "Zusammenführen"
+  },
+  "formats.ui.import.conversionWarning": {
+    "message": "Dieses Paket enthält Konverter. Sie werden deaktiviert importiert."
+  },
+  "formats.ui.import.applied": {
+    "message": "{count} Format(e) importiert."
+  },
+  "formats.ui.export.done": {
+    "message": "{count} Format(e) exportiert."
+  },
+  "formats.ui.tester.path": {
+    "message": "Dateipfad"
+  },
+  "formats.ui.tester.pathPlaceholder": {
+    "message": "example/schema.proto"
+  },
+  "formats.ui.tester.sample": {
+    "message": "Beispieltext (optional, wird nicht gespeichert)"
+  },
+  "formats.ui.tester.winner": {
+    "message": "Erkanntes Format"
+  },
+  "formats.ui.tester.view": {
+    "message": "Öffnet in"
+  },
+  "formats.ui.tester.reason": {
+    "message": "Grund"
+  },
+  "formats.ui.tester.candidates": {
+    "message": "Kandidaten"
+  },
+  "formats.ui.tester.matched": {
+    "message": "passend"
+  },
+  "formats.ui.tester.notMatched": {
+    "message": "keine Übereinstimmung"
+  },
+  "formats.ui.tester.excluded": {
+    "message": "ausgeschlossen"
+  },
+  "formats.ui.tester.rules": {
+    "message": "Wirksame Regeln"
+  },
+  "formats.ui.tester.empty": {
+    "message": "Dateipfad eingeben, um zu sehen, welches Format gewinnt und warum."
+  },
+  "formats.ui.tester.score": {
+    "message": "Wertung {score}"
+  },
+  "formats.ui.editor.title.new": {
+    "message": "Neues Format"
+  },
+  "formats.ui.editor.title.edit": {
+    "message": "Format bearbeiten"
+  },
+  "formats.ui.editor.issues": {
+    "message": "Validierung"
+  },
+  "formats.ui.editor.noIssues": {
+    "message": "Keine Probleme gefunden."
+  },
+  "formats.ui.editor.conflicts": {
+    "message": "Erkennungskonflikte"
+  },
+  "formats.ui.editor.saveError": {
+    "message": "Beheben Sie die Fehler vor dem Speichern."
+  },
+  "formats.ui.general.name": {
+    "message": "Name"
+  },
+  "formats.ui.general.description": {
+    "message": "Beschreibung"
+  },
+  "formats.ui.general.category": {
+    "message": "Kategorie"
+  },
+  "formats.ui.general.view": {
+    "message": "Ansicht"
+  },
+  "formats.ui.general.priority": {
+    "message": "Priorität"
+  },
+  "formats.ui.general.enabled": {
+    "message": "Aktiviert"
+  },
+  "formats.ui.general.id": {
+    "message": "Format-ID"
+  },
+  "formats.ui.general.parent": {
+    "message": "Regeln übernehmen von"
+  },
+  "formats.ui.general.parentNone": {
+    "message": "Globaler Standard"
+  },
+  "formats.ui.detection.masks": {
+    "message": "Masken (eine pro Zeile)"
+  },
+  "formats.ui.detection.rules": {
+    "message": "Erkennungsregeln"
+  },
+  "formats.ui.detection.add": {
+    "message": "Regel hinzufügen"
+  },
+  "formats.ui.detection.kind": {
+    "message": "Art"
+  },
+  "formats.ui.detection.include": {
+    "message": "Einschließen"
+  },
+  "formats.ui.detection.exclude": {
+    "message": "Ausschließen"
+  },
+  "formats.ui.detection.score": {
+    "message": "Wertung"
+  },
+  "formats.ui.detection.pattern": {
+    "message": "Muster"
+  },
+  "formats.ui.detection.signature": {
+    "message": "Signatur (Hex)"
+  },
+  "formats.ui.detection.offset": {
+    "message": "Offset"
+  },
+  "formats.ui.detection.minBytes": {
+    "message": "Min. Bytes"
+  },
+  "formats.ui.detection.maxBytes": {
+    "message": "Max. Bytes"
+  },
+  "formats.ui.detection.comment": {
+    "message": "Kommentar"
+  },
+  "formats.ui.detection.moveUp": {
+    "message": "Nach oben"
+  },
+  "formats.ui.detection.moveDown": {
+    "message": "Nach unten"
+  },
+  "formats.ui.detection.remove": {
+    "message": "Regel entfernen"
+  },
+  "formats.ui.detection.none": {
+    "message": "Keine strukturierten Regeln. Es werden die Masken oben verwendet."
+  },
+  "formats.ui.comparison.preset": {
+    "message": "Voreinstellung"
+  },
+  "formats.ui.comparison.custom": {
+    "message": "Benutzerdefiniert"
+  },
+  "formats.ui.comparison.json": {
+    "message": "Regeln (JSON)"
+  },
+  "formats.ui.comparison.jsonInvalid": {
+    "message": "Ungültiges JSON: {message}"
+  },
+  "formats.ui.comparison.apply": {
+    "message": "JSON anwenden"
+  },
+  "formats.ui.comparison.effective": {
+    "message": "Wirksame Regeln"
+  },
+  "formats.ui.grammar.grammarId": {
+    "message": "Grammatik"
+  },
+  "formats.ui.grammar.tabWidth": {
+    "message": "Tabulatorbreite"
+  },
+  "formats.ui.grammar.showWhitespace": {
+    "message": "Leerzeichen anzeigen"
+  },
+  "formats.ui.grammar.wordWrap": {
+    "message": "Zeilenumbruch"
+  },
+  "formats.ui.grammar.lineNumbers": {
+    "message": "Zeilennummern"
+  },
+  "formats.ui.conversion.none": {
+    "message": "Für dieses Format gibt es keine Konvertierung."
+  },
+  "formats.ui.conversion.kind": {
+    "message": "Konverter"
+  },
+  "formats.ui.conversion.failure": {
+    "message": "Bei Fehler"
+  },
+  "formats.ui.conversion.failure.compare-raw": {
+    "message": "Rohe Bytes vergleichen"
+  },
+  "formats.ui.conversion.failure.show-unsupported": {
+    "message": "Als nicht unterstützt anzeigen"
+  },
+  "formats.ui.conversion.failure.fail": {
+    "message": "Fehlschlagen"
+  },
+  "formats.ui.conversion.timeout": {
+    "message": "Timeout (ms)"
+  },
+  "formats.ui.conversion.externalNote": {
+    "message": "Externe Konverter sind hier nicht verfügbar. Sie erfordern eine Allowlist im Hauptprozess."
+  },
+  "formats.ui.advanced.json": {
+    "message": "Definition (JSON)"
+  },
+  "formats.ui.advanced.copy": {
+    "message": "JSON kopieren"
+  },
+  "formats.ui.advanced.copied": {
+    "message": "Kopiert"
+  },
+  "formats.ui.advanced.editJson": {
+    "message": "JSON-Definition anwenden"
+  },
+  "formats.ui.advanced.version": {
+    "message": "Version"
+  },
+  "formats.ui.cat.text": {
+    "message": "Text"
+  },
+  "formats.ui.cat.data": {
+    "message": "Daten"
+  },
+  "formats.ui.cat.code": {
+    "message": "Code"
+  },
+  "formats.ui.cat.image": {
+    "message": "Bild"
+  },
+  "formats.ui.cat.binary": {
+    "message": "Binär"
+  },
+  "formats.ui.cat.archive": {
+    "message": "Archiv"
+  },
+  "formats.ui.cat.document": {
+    "message": "Dokument"
+  },
+  "formats.ui.cat.custom": {
+    "message": "Benutzerdefiniert"
+  },
+  "formats.ui.kind.extension": {
+    "message": "Erweiterung"
+  },
+  "formats.ui.kind.filename": {
+    "message": "Dateiname"
+  },
+  "formats.ui.kind.path": {
+    "message": "Pfad-Regex"
+  },
+  "formats.ui.kind.magic": {
+    "message": "Magic Bytes"
+  },
+  "formats.ui.kind.content": {
+    "message": "Inhalts-Regex"
+  },
+  "formats.ui.kind.mime": {
+    "message": "MIME-Typ"
+  },
+  "formats.ui.kind.size": {
+    "message": "Größe"
   }
 }
