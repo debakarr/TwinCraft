@@ -140,11 +140,11 @@ test.describe("Internationalization & Localization (#33)", () => {
     await page.getByRole("button", { name: /^Compare$/ }).click();
     await expect(page.getByTestId("shell-settings-btn")).toBeVisible();
 
-    // Main comparison content stays LTR even though document root is RTL
-    const mainRegion = page.locator('[data-layout-region="main"]');
-    await expect(mainRegion).toHaveAttribute("dir", "ltr");
-    const mainDir = await mainRegion.evaluate((el) => getComputedStyle(el).direction);
-    expect(mainDir).toBe("ltr");
+    // Diff lines stay LTR-isolated even though document root and splitters are RTL
+    const diffLine = page.locator(".diff-equal, .diff-modified-left").first();
+    await expect(diffLine).toBeVisible();
+    const diffLineDir = await diffLine.evaluate((el) => getComputedStyle(el).direction);
+    expect(diffLineDir).toBe("ltr");
 
     // Path inputs stay LTR-isolated so Hebrew filenames don't scramble path separators
     const pathInputs = page.locator('input[type="text"][dir="ltr"]');

@@ -636,13 +636,19 @@ body {
 }
 
 /* Keep file paths, filenames, and code/diff content isolated in LTR direction
-   even when the surrounding UI shell is rendered in RTL. */
-.bidi-ltr-isolate {
-  direction: ltr;
-  unicode-bidi: isolate;
-}
-
-.diff-content-ltr {
+   even when the surrounding UI shell and splitters are rendered in RTL. */
+.bidi-ltr-isolate,
+.diff-content-ltr,
+.diff-equal,
+.diff-modified-left,
+.diff-modified-right,
+.diff-added-right,
+.diff-deleted-left,
+.diff-unimportant-left,
+.diff-unimportant-right,
+.diff-moved-left,
+.diff-moved-right,
+.cm-editor {
   direction: ltr;
   unicode-bidi: isolate;
 }

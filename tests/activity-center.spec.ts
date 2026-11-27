@@ -341,6 +341,18 @@ test.describe("Activity center: notifications, errors, and recovery (#35)", () =
         }
         return w.__origLocaleDate!.apply(this, args as []);
       };
+      // Home formats dates through Intl.DateTimeFormat (#33), so crash there too.
+      const dtf = Object.getOwnPropertyDescriptor(Intl.DateTimeFormat.prototype, "format")!;
+      (w as unknown as { __origDtfFormat?: PropertyDescriptor }).__origDtfFormat = dtf;
+      Object.defineProperty(Intl.DateTimeFormat.prototype, "format", {
+        configurable: true,
+        get() {
+          if (w.__forceRenderCrash) {
+            throw new TypeError("Simulated crash at /Users/alice/private.txt\n    at secretRenderFrame");
+          }
+          return dtf.get!.call(this);
+        },
+      });
     });
 
     // Trigger re-render on Home by typing in session filter

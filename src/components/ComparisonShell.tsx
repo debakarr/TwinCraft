@@ -645,13 +645,8 @@ export function ComparisonShell({
         )}
 
         <div className="flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden">
-          {/* Main comparison content (never unmounted when panels toggle so scroll persists;
-              diff content stays LTR-isolated even when UI chrome is RTL) */}
-          <div
-            data-layout-region="main"
-            dir="ltr"
-            className="diff-content-ltr relative flex-1 min-h-0 overflow-hidden"
-          >
+          {/* Main comparison content (never unmounted when panels toggle so scroll persists) */}
+          <div data-layout-region="main" className="relative flex-1 min-h-0 overflow-hidden">
             {children}
           </div>
 
