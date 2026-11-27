@@ -1,0 +1,452 @@
+{
+  "settings.category.startup.label": {
+    "message": "Startup",
+    "description": "Settings category label for startup preferences",
+    "context": "Settings sidebar"
+  },
+  "settings.category.startup.description": {
+    "message": "Workspace restoration, launch view, and startup checks.",
+    "description": "Settings category description for Startup",
+    "context": "Settings header"
+  },
+  "settings.category.tabs-windows.label": {
+    "message": "Tabs & Windows",
+    "description": "Settings category label for tabs and windows",
+    "context": "Settings sidebar"
+  },
+  "settings.category.tabs-windows.description": {
+    "message": "How new sessions, child views, and closing tabs behave.",
+    "description": "Settings category description for Tabs & Windows",
+    "context": "Settings header"
+  },
+  "settings.category.appearance.label": {
+    "message": "Appearance",
+    "description": "Settings category label for appearance and language",
+    "context": "Settings sidebar"
+  },
+  "settings.category.appearance.description": {
+    "message": "Language, theme, accent color, layout density, fonts, and diff colors.",
+    "description": "Settings category description for Appearance",
+    "context": "Settings header"
+  },
+  "settings.category.folder-views.label": {
+    "message": "Folder Views",
+    "description": "Settings category label for folder views",
+    "context": "Settings sidebar"
+  },
+  "settings.category.folder-views.description": {
+    "message": "Default folder comparison criteria, filters, and display options.",
+    "description": "Settings category description for Folder Views",
+    "context": "Settings header"
+  },
+  "settings.category.file-views.label": {
+    "message": "File Views",
+    "description": "Settings category label for file views",
+    "context": "Settings sidebar"
+  },
+  "settings.category.file-views.description": {
+    "message": "Text, merge, hex, and picture view rendering defaults.",
+    "description": "Settings category description for File Views",
+    "context": "Settings header"
+  },
+  "settings.category.text-editing.label": {
+    "message": "Text Editing",
+    "description": "Settings category label for text editing",
+    "context": "Settings sidebar"
+  },
+  "settings.category.text-editing.description": {
+    "message": "Indentation, tab width, context lines, and search helpers.",
+    "description": "Settings category description for Text Editing",
+    "context": "Settings header"
+  },
+  "settings.category.next-difference.label": {
+    "message": "Next Difference",
+    "description": "Settings category label for difference navigation",
+    "context": "Settings sidebar"
+  },
+  "settings.category.next-difference.description": {
+    "message": "Difference navigation wrap-around and post-copy behavior.",
+    "description": "Settings category description for Next Difference",
+    "context": "Settings header"
+  },
+  "settings.category.backups.label": {
+    "message": "Backups",
+    "description": "Settings category label for backups",
+    "context": "Settings sidebar"
+  },
+  "settings.category.backups.description": {
+    "message": "Automatic backups before saving or copying files.",
+    "description": "Settings category description for Backups",
+    "context": "Settings header"
+  },
+  "settings.category.file-operations.label": {
+    "message": "File Operations",
+    "description": "Settings category label for file operations",
+    "context": "Settings sidebar"
+  },
+  "settings.category.file-operations.description": {
+    "message": "Confirmations, metadata preservation, and delete behavior.",
+    "description": "Settings category description for File Operations",
+    "context": "Settings header"
+  },
+  "settings.category.archives.label": {
+    "message": "Archives",
+    "description": "Settings category label for archives",
+    "context": "Settings sidebar"
+  },
+  "settings.category.archives.description": {
+    "message": "Supported archive formats and temporary extraction limits.",
+    "description": "Settings category description for Archives",
+    "context": "Settings header"
+  },
+  "settings.category.commands.label": {
+    "message": "Commands & Shortcuts",
+    "description": "Settings category label for commands and keyboard shortcuts",
+    "context": "Settings sidebar"
+  },
+  "settings.category.commands.description": {
+    "message": "Toolbar presentation and keyboard shortcut bindings.",
+    "description": "Settings category description for Commands & Shortcuts",
+    "context": "Settings header"
+  },
+  "settings.category.open-with.label": {
+    "message": "Open With",
+    "description": "Settings category label for external editors",
+    "context": "Settings sidebar"
+  },
+  "settings.category.open-with.description": {
+    "message": "External editor and helper application configuration.",
+    "description": "Settings category description for Open With",
+    "context": "Settings header"
+  },
+  "settings.category.privacy-storage.label": {
+    "message": "Privacy & Storage",
+    "description": "Settings category label for privacy and storage",
+    "context": "Settings sidebar"
+  },
+  "settings.category.privacy-storage.description": {
+    "message": "Persistent browser storage, cache limits, and diagnostics.",
+    "description": "Settings category description for Privacy & Storage",
+    "context": "Settings header"
+  },
+  "settings.category.advanced.label": {
+    "message": "Advanced",
+    "description": "Settings category label for advanced preferences",
+    "context": "Settings sidebar"
+  },
+  "settings.category.advanced.description": {
+    "message": "Buffer sizes, worker priority, logging, and developer flags.",
+    "description": "Settings category description for Advanced",
+    "context": "Settings header"
+  },
+  "settings.subsection.appearance.language": {
+    "message": "Language & Region",
+    "description": "Subsection header for language settings under Appearance",
+    "context": "Settings > Appearance"
+  },
+  "settings.subsection.appearance.theme": {
+    "message": "Theme & Accent",
+    "description": "Subsection header for theme settings under Appearance",
+    "context": "Settings > Appearance"
+  },
+  "settings.subsection.appearance.layout": {
+    "message": "Layout & Motion",
+    "description": "Subsection header for layout density and motion under Appearance",
+    "context": "Settings > Appearance"
+  },
+  "settings.subsection.appearance.typography": {
+    "message": "Typography",
+    "description": "Subsection header for font settings under Appearance",
+    "context": "Settings > Appearance"
+  },
+  "settings.subsection.appearance.colors": {
+    "message": "Diff Colors & Stripes",
+    "description": "Subsection header for diff color settings under Appearance",
+    "context": "Settings > Appearance"
+  },
+  "settings.item.appearance.language.label": {
+    "message": "Language",
+    "description": "Label for the display language picker setting",
+    "context": "Settings > Appearance > Language"
+  },
+  "settings.item.appearance.language.description": {
+    "message": "Display language for menus, labels, dates, numbers, and sorting.",
+    "description": "Description for the display language setting",
+    "context": "Settings > Appearance > Language"
+  },
+  "settings.option.language.system": {
+    "message": "System default",
+    "description": "Option to follow the operating system or browser language",
+    "context": "Language picker"
+  },
+  "settings.option.language.en": {
+    "message": "English",
+    "description": "Native name of English locale",
+    "context": "Language picker"
+  },
+  "settings.option.language.de": {
+    "message": "Deutsch",
+    "description": "Native name of German locale (untranslated)",
+    "context": "Language picker"
+  },
+  "settings.option.language.enXA": {
+    "message": "Pseudo (Expanded)",
+    "description": "Label for the expanded pseudo-locale used to test text expansion",
+    "context": "Language picker"
+  },
+  "settings.option.language.arXB": {
+    "message": "العربية (RTL Pseudo)",
+    "description": "Label for the RTL pseudo-locale used to test right-to-left layouts",
+    "context": "Language picker"
+  },
+  "settings.item.appearance.theme.label": {
+    "message": "Color theme",
+    "description": "Label for the color theme setting",
+    "context": "Settings > Appearance"
+  },
+  "settings.item.appearance.theme.description": {
+    "message": "Switch between system preference, light, dark, or high-contrast themes.",
+    "description": "Description for the color theme setting",
+    "context": "Settings > Appearance"
+  },
+  "settings.item.appearance.accentColor.label": {
+    "message": "Accent color",
+    "description": "Label for the primary accent color setting",
+    "context": "Settings > Appearance"
+  },
+  "settings.item.appearance.accentColor.description": {
+    "message": "Primary highlight color for active buttons, focus rings, and selections.",
+    "description": "Description for the accent color setting",
+    "context": "Settings > Appearance"
+  },
+  "settings.item.appearance.density.label": {
+    "message": "Interface density",
+    "description": "Label for the UI density setting",
+    "context": "Settings > Appearance"
+  },
+  "settings.item.appearance.density.description": {
+    "message": "Control vertical spacing in toolbars, lists, and tree views.",
+    "description": "Description for the UI density setting",
+    "context": "Settings > Appearance"
+  },
+  "settings.item.appearance.uiScale.label": {
+    "message": "UI scale",
+    "description": "Label for the UI scale percentage setting",
+    "context": "Settings > Appearance"
+  },
+  "settings.item.appearance.uiScale.description": {
+    "message": "Scale interface typography and controls across the application.",
+    "description": "Description for the UI scale setting",
+    "context": "Settings > Appearance"
+  },
+  "settings.item.appearance.reducedMotion.label": {
+    "message": "Reduced motion",
+    "description": "Label for reduced motion preference",
+    "context": "Settings > Appearance"
+  },
+  "settings.item.appearance.reducedMotion.description": {
+    "message": "Follow the OS preference or explicitly disable UI animations and transitions.",
+    "description": "Description for reduced motion preference",
+    "context": "Settings > Appearance"
+  },
+  "settings.item.appearance.fontSize.label": {
+    "message": "Comparison font size",
+    "description": "Label for comparison pane font size",
+    "context": "Settings > Appearance"
+  },
+  "settings.item.appearance.fontSize.description": {
+    "message": "Base monospace font size used in text, merge, patch, and hex panes.",
+    "description": "Description for comparison pane font size",
+    "context": "Settings > Appearance"
+  },
+  "settings.item.appearance.editorFont.label": {
+    "message": "Editor font",
+    "description": "Label for editor font configuration",
+    "context": "Settings > Appearance"
+  },
+  "settings.item.appearance.editorFont.description": {
+    "message": "Font family, size, and weight for code and text comparison panes.",
+    "description": "Description for editor font configuration",
+    "context": "Settings > Appearance"
+  },
+  "settings.item.appearance.diffHighlightColor.label": {
+    "message": "Difference accent color",
+    "description": "Label for difference highlight color",
+    "context": "Settings > Appearance"
+  },
+  "settings.item.appearance.diffHighlightColor.description": {
+    "message": "Accent color used to mark changed lines and folder status differences.",
+    "description": "Description for difference highlight color",
+    "context": "Settings > Appearance"
+  },
+  "settings.item.appearance.zebraStripes.label": {
+    "message": "Alternating row stripes",
+    "description": "Label for alternating row stripes toggle",
+    "context": "Settings > Appearance"
+  },
+  "settings.item.appearance.zebraStripes.description": {
+    "message": "Shade alternating rows in folder, table, and hex views for easier scanning.",
+    "description": "Description for alternating row stripes toggle",
+    "context": "Settings > Appearance"
+  },
+  "settings.option.theme.system": {
+    "message": "System",
+    "description": "Theme option matching OS theme",
+    "context": "Settings > Appearance"
+  },
+  "settings.option.theme.light": {
+    "message": "Light",
+    "description": "Light color theme option",
+    "context": "Settings > Appearance"
+  },
+  "settings.option.theme.dark": {
+    "message": "Dark",
+    "description": "Dark color theme option",
+    "context": "Settings > Appearance"
+  },
+  "settings.option.theme.highContrast": {
+    "message": "High Contrast",
+    "description": "High-contrast accessible color theme option",
+    "context": "Settings > Appearance"
+  },
+  "settings.option.density.compact": {
+    "message": "Compact",
+    "description": "Compact UI density option",
+    "context": "Settings > Appearance"
+  },
+  "settings.option.density.comfortable": {
+    "message": "Comfortable",
+    "description": "Comfortable UI density option",
+    "context": "Settings > Appearance"
+  },
+  "settings.option.density.spacious": {
+    "message": "Spacious",
+    "description": "Spacious UI density option",
+    "context": "Settings > Appearance"
+  },
+  "settings.option.reducedMotion.system": {
+    "message": "System",
+    "description": "Follow OS reduced-motion setting",
+    "context": "Settings > Appearance"
+  },
+  "settings.option.reducedMotion.on": {
+    "message": "Always reduce",
+    "description": "Always reduce UI animations",
+    "context": "Settings > Appearance"
+  },
+  "settings.option.reducedMotion.off": {
+    "message": "Full motion",
+    "description": "Keep full UI animations enabled",
+    "context": "Settings > Appearance"
+  },
+  "settings.ui.title": {
+    "message": "Settings",
+    "description": "Title of the Settings dialog",
+    "context": "Settings dialog header"
+  },
+  "settings.ui.searchPlaceholder": {
+    "message": "Search all settings…",
+    "description": "Placeholder text in the Settings search input",
+    "context": "Settings dialog header"
+  },
+  "settings.ui.searchResultsCount": {
+    "message": "{count, number} matching settings",
+    "description": "Screen-reader count of matching settings",
+    "context": "Settings search"
+  },
+  "settings.ui.searchNoResults": {
+    "message": "No settings match \"{query}\".",
+    "description": "Empty state when a settings search returns zero results",
+    "context": "Settings search"
+  },
+  "settings.ui.showAdvanced": {
+    "message": "Show Advanced",
+    "description": "Toggle label to reveal advanced settings",
+    "context": "Settings dialog"
+  },
+  "settings.ui.livePreview": {
+    "message": "Live preview",
+    "description": "Toggle label to preview appearance changes live",
+    "context": "Settings dialog header"
+  },
+  "settings.ui.restoreDefaults": {
+    "message": "Restore defaults",
+    "description": "Dropdown button label for resetting settings",
+    "context": "Settings dialog header"
+  },
+  "settings.ui.resetCategory": {
+    "message": "Reset this category",
+    "description": "Menu action to reset settings in the current category",
+    "context": "Settings reset menu"
+  },
+  "settings.ui.resetView": {
+    "message": "Reset {view} defaults",
+    "description": "Menu action to reset per-view defaults",
+    "context": "Settings reset menu"
+  },
+  "settings.ui.resetAll": {
+    "message": "Reset all settings",
+    "description": "Menu action to reset every setting to defaults",
+    "context": "Settings reset menu"
+  },
+  "settings.ui.editJson": {
+    "message": "Edit as JSON",
+    "description": "Button label to switch to raw JSON settings editor",
+    "context": "Settings dialog"
+  },
+  "settings.ui.importExport": {
+    "message": "Import / Export & Storage",
+    "description": "Sidebar link to settings import/export panel",
+    "context": "Settings sidebar"
+  },
+  "settings.ui.apply": {
+    "message": "Apply",
+    "description": "Button to apply draft settings without closing",
+    "context": "Settings dialog footer"
+  },
+  "settings.ui.cancel": {
+    "message": "Cancel",
+    "description": "Button to discard draft settings and close",
+    "context": "Settings dialog footer"
+  },
+  "settings.ui.ok": {
+    "message": "OK",
+    "description": "Button to apply draft settings and close",
+    "context": "Settings dialog footer"
+  },
+  "settings.ui.changesCount": {
+    "message": "{count} setting(s) changed",
+    "description": "Footer counter showing how many settings have unsaved edits",
+    "context": "Settings dialog footer"
+  },
+  "settings.ui.noChanges": {
+    "message": "No unsaved changes",
+    "description": "Footer label when no draft settings differ from saved values",
+    "context": "Settings dialog footer"
+  },
+  "settings.ui.modified": {
+    "message": "Modified",
+    "description": "Badge marking a setting whose value differs from default",
+    "context": "Settings row"
+  },
+  "settings.ui.scopeGlobal": {
+    "message": "Global",
+    "description": "Scope selector label for global settings",
+    "context": "Settings scope bar"
+  },
+  "settings.ui.scopeView": {
+    "message": "View defaults ({view})",
+    "description": "Scope selector label for per-view defaults",
+    "context": "Settings scope bar"
+  },
+  "settings.ui.scopeSession": {
+    "message": "This session ({view})",
+    "description": "Scope selector label for current session overrides",
+    "context": "Settings scope bar"
+  },
+  "settings.ui.undoReset": {
+    "message": "Undo reset",
+    "description": "Button to undo a recent settings reset",
+    "context": "Settings dialog"
+  }
+}

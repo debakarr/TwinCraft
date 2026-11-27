@@ -1,0 +1,20 @@
+{
+  "merge.status.conflictCount": {
+    "message": "{count, plural, =0 {Keine Konflikte verbleibend} one {# Konflikt verbleibend} other {# Konflikte verbleibend}}"
+  },
+  "merge.action.takeLeft": {
+    "message": "Links übernehmen"
+  },
+  "merge.action.takeRight": {
+    "message": "Rechts übernehmen"
+  },
+  "merge.action.takeBase": {
+    "message": "Basis übernehmen"
+  },
+  "merge.action.takeBoth": {
+    "message": "Beide übernehmen"
+  },
+  "merge.status.savedBytes": {
+    "message": "{name} gespeichert ({bytes, number} Bytes)"
+  }
+}

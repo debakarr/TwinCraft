@@ -15,12 +15,16 @@
  */
 
 export class WritePermissionDeniedError extends Error {
+  readonly code = "EACCES" as const;
+  readonly target: string;
+
   constructor(target: string) {
     super(
       `Write access to "${target}" was not granted. ` +
         `Pick it again via Browse and choose "Save"/"Allow" when the browser asks for write permission.`
     );
     this.name = "WritePermissionDeniedError";
+    this.target = target;
   }
 }
 

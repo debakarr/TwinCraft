@@ -1,10 +1,12 @@
 import { TriangleAlert, X } from "lucide-react";
 import { t } from "@/lib/settings";
+import { useT } from "@/lib/i18n";
 import { useAppStore } from "@/stores/appStore";
 import { useLayoutStore } from "@/stores/layoutStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 
 export function StorageNoticeBanner() {
+  const tr = useT();
   const quotaError = useAppStore((s) => s.storageHealth.quotaError);
   const migrationNotice = useAppStore((s) => s.storageHealth.migrationNotice);
   const clearStorageNotices = useAppStore((s) => s.clearStorageNotices);
@@ -21,9 +23,13 @@ export function StorageNoticeBanner() {
   const settingsMessage =
     settingsQuotaError ??
     (settingsWarnings.length > 0
-      ? t(settingsWarnings[0].messageKey, settingsWarnings[0].detail ?? "Settings warning", {
-          settingId: settingsWarnings[0].settingId ?? "",
-        })
+      ? t(
+          settingsWarnings[0].messageKey,
+          settingsWarnings[0].detail ?? tr("storageNotice.settingsWarningFallback"),
+          {
+            settingId: settingsWarnings[0].settingId ?? "",
+          }
+        )
       : null);
 
   const layoutMessage =
@@ -49,7 +55,7 @@ export function StorageNoticeBanner() {
           onClick={() => openSettings({ section: "privacy-storage" })}
           className="rounded border border-amber-500/40 px-2 py-0.5 text-xs font-medium hover:bg-amber-200/60 dark:hover:bg-amber-900/60"
         >
-          Open Settings
+          {tr("common.action.openSettings")}
         </button>
       )}
       <button
@@ -59,7 +65,7 @@ export function StorageNoticeBanner() {
           else if (isLayoutNotice) dismissLayoutWarnings();
           else clearStorageNotices();
         }}
-        aria-label="Dismiss notice"
+        aria-label={tr("storageNotice.dismissAria")}
         className="rounded p-0.5 hover:bg-amber-200/60 dark:hover:bg-amber-900/60"
       >
         <X size={13} />

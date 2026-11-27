@@ -1,0 +1,20 @@
+{
+  "text.toolbar.nextDifference": {
+    "message": "Nächster Unterschied"
+  },
+  "text.toolbar.previousDifference": {
+    "message": "Vorheriger Unterschied"
+  },
+  "text.status.differenceCount": {
+    "message": "{current, number} von {total, plural, one {# Unterschied} other {# Unterschieden}}"
+  },
+  "text.status.noDifferences": {
+    "message": "Dateien sind identisch"
+  },
+  "text.status.lineCount": {
+    "message": "{count, plural, one {# Zeile} other {# Zeilen}}"
+  },
+  "text.status.replacedMatches": {
+    "message": "{count, plural, one {# Treffer} other {# Treffer}} in {sides} ersetzt."
+  }
+}

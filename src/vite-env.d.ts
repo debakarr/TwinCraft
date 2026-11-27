@@ -22,6 +22,13 @@ interface DesktopBridge {
     cb: (payload: { commandId: string; args?: Record<string, unknown> }) => void
   ) => () => void;
   syncMenu?: (model: import("./lib/commands/types").MenuBarModel) => void;
+  getLocale?: () => Promise<string>;
+  syncLocale?: (payload: {
+    locale: string;
+    direction: "ltr" | "rtl";
+    appName?: string;
+    aboutDescription?: string;
+  }) => void;
   getClipboardHistory?: () => Promise<string[]>;
   fs?: import("./lib/fs/types").DesktopFsBridge;
 }

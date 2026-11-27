@@ -15,6 +15,15 @@ import {
   type FontSettingValue,
   type SettingDefinition,
 } from "@/lib/settings";
+import {
+  detectSystemLocales,
+  getLocaleDefinition,
+  listLocales,
+  LOCALE_SYSTEM,
+  resolveLocale,
+  useT,
+  type LocaleStatus,
+} from "@/lib/i18n";
 
 export interface SettingControlProps {
   def: SettingDefinition;
@@ -70,6 +79,68 @@ function formatKeyEventToChord(e: KeyboardEvent<HTMLButtonElement>): string | nu
   return parts.join("+");
 }
 
+function LanguagePickerControl({
+  def,
+  value,
+  onChange,
+  disabled,
+  isInvalid,
+  labelId,
+  describedBy,
+}: {
+  def: SettingDefinition;
+  value: unknown;
+  onChange: (next: unknown) => void;
+  disabled?: boolean;
+  isInvalid: boolean;
+  labelId: string;
+  describedBy: string;
+}) {
+  const tr = useT();
+  const locales = listLocales();
+  const detectedCode = resolveLocale({ systemLocales: detectSystemLocales() });
+  const detectedDef = getLocaleDefinition(detectedCode);
+  const statusLabel = (status: LocaleStatus): string => {
+    switch (status) {
+      case "complete":
+        return tr("common.language.status.complete");
+      case "partial":
+        return tr("common.language.status.partial");
+      case "experimental":
+        return tr("common.language.status.experimental");
+      case "pseudo":
+        return tr("common.language.status.pseudo");
+    }
+  };
+  const systemOptionLabel = detectedDef
+    ? tr("common.language.systemDefaultWithDetected", { language: detectedDef.nativeName })
+    : tr("common.language.systemDefault");
+
+  return (
+    <select
+      aria-labelledby={labelId}
+      aria-describedby={describedBy}
+      aria-invalid={isInvalid || undefined}
+      disabled={disabled}
+      data-testid={`setting-control-${def.id}`}
+      value={String(value ?? LOCALE_SYSTEM)}
+      onChange={(e) => onChange(e.target.value)}
+      className="max-w-full rounded-md border border-bc-border bg-bc-bg px-2.5 py-1.5 text-xs text-bc-text outline-none focus:border-bc-blue"
+    >
+      <option value={LOCALE_SYSTEM}>{systemOptionLabel}</option>
+      {locales.map((loc) => {
+        const secondary = loc.englishName !== loc.nativeName ? ` — ${loc.englishName}` : "";
+        const badge = ` (${statusLabel(loc.status)})`;
+        return (
+          <option key={loc.code} value={loc.code} lang={loc.code} dir={loc.direction}>
+            {`${loc.nativeName}${secondary}${badge}`}
+          </option>
+        );
+      })}
+    </select>
+  );
+}
+
 export function SettingControl({
   def,
   value,
@@ -84,6 +155,20 @@ export function SettingControl({
 }: SettingControlProps) {
   const describedBy = error ? `${descriptionId} ${errorId}` : descriptionId;
   const isInvalid = Boolean(error);
+
+  if (def.id === "appearance.language") {
+    return (
+      <LanguagePickerControl
+        def={def}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+        isInvalid={isInvalid}
+        labelId={labelId}
+        describedBy={describedBy}
+      />
+    );
+  }
 
   if (def.kind === "boolean") {
     const checked = Boolean(value);

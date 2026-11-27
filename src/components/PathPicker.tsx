@@ -4,6 +4,7 @@ import { clsx } from "clsx";
 import { pickFile, pickFolder } from "@/lib/api";
 import { isStoredKey, displayName } from "@/lib/fileStore";
 import { ephemeralDisplayName, isEphemeralKey } from "@/lib/search";
+import { useT } from "@/lib/i18n";
 
 interface PathPickerProps {
   label?: string;
@@ -14,6 +15,7 @@ interface PathPickerProps {
 }
 
 export function PathPicker({ label, value, onChange, type, placeholder }: PathPickerProps) {
+  const tr = useT();
   const [focused, setFocused] = useState(false);
   const displayValue = isEphemeralKey(value)
     ? ephemeralDisplayName(value)
@@ -23,13 +25,19 @@ export function PathPicker({ label, value, onChange, type, placeholder }: PathPi
 
   const handleBrowse = useCallback(async () => {
     if (type === "folder") {
-      const path = await pickFolder(`Select ${label ?? "folder"}`);
+      const target = label ?? tr("pathPicker.defaultTarget.folder");
+      const path = await pickFolder(tr("pathPicker.selectTitle", { target }));
       if (path) onChange(path);
     } else {
-      const path = await pickFile(`Select ${label ?? "file"}`);
+      const target = label ?? tr("pathPicker.defaultTarget.file");
+      const path = await pickFile(tr("pathPicker.selectTitle", { target }));
       if (path) onChange(path);
     }
-  }, [type, label, onChange]);
+  }, [type, label, onChange, tr]);
+
+  const resolvedPlaceholder =
+    placeholder ??
+    (type === "folder" ? tr("pathPicker.placeholder.folder") : tr("pathPicker.placeholder.file"));
 
   return (
     <div className="flex items-center gap-1.5 flex-1 min-w-0">
@@ -51,18 +59,19 @@ export function PathPicker({ label, value, onChange, type, placeholder }: PathPi
         )}
         <input
           type="text"
+          dir="ltr"
           value={displayValue}
           onChange={(e) => onChange(e.target.value)}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          placeholder={placeholder ?? `Enter ${type} path...`}
-          className="flex-1 min-w-0 bg-transparent text-sm text-bc-text outline-none placeholder:text-bc-text-muted"
+          placeholder={resolvedPlaceholder}
+          className="bidi-ltr-isolate flex-1 min-w-0 bg-transparent text-sm text-bc-text outline-none placeholder:text-bc-text-muted"
           spellCheck={false}
         />
         <button
           onClick={handleBrowse}
           className="toolbar-btn shrink-0 rounded px-1.5 py-0.5 text-bc-text-muted hover:text-bc-text"
-          title="Browse..."
+          title={tr("common.action.browse")}
         >
           <FolderOpen size={14} />
         </button>

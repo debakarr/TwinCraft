@@ -10,6 +10,7 @@ import { SessionRouter } from "@/components/SessionRouter";
 import { SettingsDialog, useSettingsEntryPoints } from "@/components/settings";
 import { StorageNoticeBanner } from "@/components/StorageNoticeBanner";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { I18nProvider } from "@/lib/i18n";
 import { WorkspaceManagerModal } from "@/components/WorkspaceManagerModal";
 import { activeSessionOf, useAppStore } from "@/stores/appStore";
 import { useLayoutStore } from "@/stores/layoutStore";
@@ -36,41 +37,43 @@ export default function App() {
   };
 
   return (
-    <ThemeProvider>
-      <ErrorBoundary
-        onReset={closeSession}
-        resetLabel="Go Home"
-        sessionId={activeSession?.id}
-        sessionView={activeSession?.view}
-        sessionTitle={activeSession?.title}
-        onResetSessionState={handleResetSessionState}
-      >
-        <div className="flex h-full w-full flex-col overflow-hidden">
-          <StorageNoticeBanner />
-          <div className="min-h-0 flex-1 overflow-hidden">
-            {activeSession === null ? (
-              <Home />
-            ) : (
-              <SessionRouter
-                key={`${activeTabId ?? "nav"}:${activeSession.id}`}
-                session={activeSession}
-                onUpdateSession={updateActiveSession}
-                onOpen={openSession}
-                onClose={closeSession}
-              />
-            )}
+    <I18nProvider>
+      <ThemeProvider>
+        <ErrorBoundary
+          onReset={closeSession}
+          resetLabel="Go Home"
+          sessionId={activeSession?.id}
+          sessionView={activeSession?.view}
+          sessionTitle={activeSession?.title}
+          onResetSessionState={handleResetSessionState}
+        >
+          <div className="flex h-full w-full flex-col overflow-hidden">
+            <StorageNoticeBanner />
+            <div className="min-h-0 flex-1 overflow-hidden">
+              {activeSession === null ? (
+                <Home />
+              ) : (
+                <SessionRouter
+                  key={`${activeTabId ?? "nav"}:${activeSession.id}`}
+                  session={activeSession}
+                  onUpdateSession={updateActiveSession}
+                  onOpen={openSession}
+                  onClose={closeSession}
+                />
+              )}
+            </div>
+            <ActivityPanelHost />
+            <ToastHost />
+            <DirtyCloseDialog />
+            <SessionManagerModal />
+            <WorkspaceManagerModal />
+            <SettingsDialog />
+            <CommandRuntime />
+            <CompareDialog />
+            <FileInfoDialog />
           </div>
-          <ActivityPanelHost />
-          <ToastHost />
-          <DirtyCloseDialog />
-          <SessionManagerModal />
-          <WorkspaceManagerModal />
-          <SettingsDialog />
-          <CommandRuntime />
-          <CompareDialog />
-          <FileInfoDialog />
-        </div>
-      </ErrorBoundary>
-    </ThemeProvider>
+        </ErrorBoundary>
+      </ThemeProvider>
+    </I18nProvider>
   );
 }

@@ -45,6 +45,7 @@ import type { CommandView } from "@/lib/commands";
 import { executeAppCommand } from "@/stores/commandStore";
 import { useLauncherStore } from "@/stores/launcherStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { formatPercent, useT } from "@/lib/i18n";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -127,6 +128,7 @@ export function ComparisonShell({
   stale,
   confirmLeave,
 }: ComparisonShellProps) {
+  const tr = useT();
   const { goHome, goBack, goForward, navigation, tabs } = useAppStore();
   const workerStatus = useWorkerPoolStatus();
   const [dismissedCrashNotice, setDismissedCrashNotice] = useState(false);
@@ -344,7 +346,7 @@ export function ComparisonShell({
             <div
               className={clsx(
                 "app-drag flex flex-wrap items-center gap-2 border-b border-bc-border bg-bc-panel px-3 py-1.5 select-none",
-                mac && "pl-[76px]",
+                mac && "ps-[76px]",
                 isCompact && "px-2 gap-1.5"
               )}
             >
@@ -354,24 +356,27 @@ export function ComparisonShell({
                   <button
                     onClick={handleBack}
                     className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
-                    title="Back to previous comparison (Alt+←)"
+                    title={tr("shell.nav.backTitle", { shortcut: "Alt+←" })}
+                    aria-label={tr("shell.nav.backTitle", { shortcut: "Alt+←" })}
                   >
-                    <ArrowLeft size={16} />
+                    <ArrowLeft size={16} className="rtl-flip" />
                   </button>
                 )}
                 {canGoForward && (
                   <button
                     onClick={handleForward}
                     className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
-                    title="Forward to next comparison (Alt+→)"
+                    title={tr("shell.nav.forwardTitle", { shortcut: "Alt+→" })}
+                    aria-label={tr("shell.nav.forwardTitle", { shortcut: "Alt+→" })}
                   >
-                    <ArrowRight size={16} />
+                    <ArrowRight size={16} className="rtl-flip" />
                   </button>
                 )}
                 <button
                   onClick={handleHome}
                   className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted"
-                  title="Home"
+                  title={tr("shell.nav.home")}
+                  aria-label={tr("shell.nav.home")}
                 >
                   <HomeIcon size={16} />
                 </button>
@@ -381,10 +386,10 @@ export function ComparisonShell({
                   {readOnly && (
                     <span
                       data-testid="locked-session-badge"
-                      className="ml-0.5 inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-px text-[10px] font-medium text-amber-700 dark:text-amber-300"
+                      className="ms-0.5 inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-px text-[10px] font-medium text-amber-700 dark:text-amber-300"
                       title={LOCKED_TOOLTIP}
                     >
-                      <Lock size={10} /> Locked
+                      <Lock size={10} /> {tr("shell.badge.locked")}
                     </span>
                   )}
                 </div>
@@ -400,7 +405,7 @@ export function ComparisonShell({
               >
                 {onLeftPathChange && (
                   <PathPicker
-                    label="Left"
+                    label={tr("common.side.left")}
                     value={leftPath ?? ""}
                     onChange={onLeftPathChange}
                     type={pickerType}
@@ -408,7 +413,7 @@ export function ComparisonShell({
                 )}
                 {onBasePathChange && (
                   <PathPicker
-                    label="Base"
+                    label={tr("common.side.base")}
                     value={basePath ?? ""}
                     onChange={onBasePathChange}
                     type={pickerType}
@@ -422,8 +427,8 @@ export function ComparisonShell({
                         data-testid="shell-swap-sides-btn"
                         onClick={handleSwapSides}
                         disabled={!leftPath && !rightPath}
-                        aria-label="Swap Left and Right sides"
-                        title="Swap Left and Right sides (Alt+S)"
+                        aria-label={tr("shell.action.swapSidesAria")}
+                        title={tr("shell.action.swapSidesTitle", { shortcut: "Alt+S" })}
                         className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <ArrowLeftRight
@@ -437,7 +442,7 @@ export function ComparisonShell({
                 )}
                 {onRightPathChange && (
                   <PathPicker
-                    label="Right"
+                    label={tr("common.side.right")}
                     value={rightPath ?? ""}
                     onChange={onRightPathChange}
                     type={pickerType}
@@ -445,21 +450,21 @@ export function ComparisonShell({
                 )}
               </div>
 
-              <div className="app-no-drag ml-auto flex shrink-0 items-center gap-0.5">
+              <div className="app-no-drag ms-auto flex shrink-0 items-center gap-0.5">
                 {!statusVisible && progress && (
                   <span
                     data-testid="topbar-activity-badge"
-                    className="mr-1 rounded bg-bc-blue/10 px-1.5 py-0.5 text-[11px] font-mono text-bc-blue tabular-nums"
+                    className="me-1 rounded bg-bc-blue/10 px-1.5 py-0.5 text-[11px] font-mono text-bc-blue tabular-nums"
                   >
-                    {progressPct}%
+                    {formatPercent(progressPct / 100)}
                   </span>
                 )}
                 {!statusVisible && !progress && stale && (
                   <span
                     data-testid="topbar-stale-badge"
-                    className="mr-1 rounded border border-amber-400/50 bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-300"
+                    className="me-1 rounded border border-amber-400/50 bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-300"
                   >
-                    Stale
+                    {tr("shell.badge.stale")}
                   </span>
                 )}
                 {(leftPath || rightPath) && (
@@ -467,8 +472,8 @@ export function ComparisonShell({
                     type="button"
                     data-testid="shell-file-info-btn"
                     onClick={handleOpenFileInfo}
-                    aria-label="File Info"
-                    title="File Info (Cmd/Ctrl+I)"
+                    aria-label={tr("shell.action.fileInfo")}
+                    title={tr("shell.action.fileInfoTitle", { shortcut: "Cmd/Ctrl+I" })}
                     className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
                   >
                     <Info size={16} />
@@ -478,8 +483,8 @@ export function ComparisonShell({
                   type="button"
                   data-testid="shell-new-compare-btn"
                   onClick={() => useLauncherStore.getState().openCompareDialog()}
-                  aria-label="New Comparison"
-                  title="New Comparison (Cmd/Ctrl+N)"
+                  aria-label={tr("shell.action.newComparison")}
+                  title={tr("home.topBar.compareTitle", { shortcut: "Cmd/Ctrl+N" })}
                   className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
                 >
                   <FilePlus2 size={16} />
@@ -490,7 +495,8 @@ export function ComparisonShell({
                     onClick={onRefresh}
                     disabled={loading}
                     className="toolbar-btn rounded-md p-1.5 text-bc-text-muted disabled:opacity-50"
-                    title="Refresh comparison"
+                    title={tr("shell.action.refresh")}
+                    aria-label={tr("shell.action.refresh")}
                   >
                     <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
                   </button>
@@ -535,8 +541,10 @@ export function ComparisonShell({
                   type="button"
                   onClick={() => void executeAppCommand("palette.open")}
                   data-testid="shell-palette-btn"
-                  aria-label="Open Command Palette"
-                  title={mac ? "Command Palette (⌘⇧P)" : "Command Palette (Ctrl+Shift+P)"}
+                  aria-label={tr("home.topBar.commandPaletteAria")}
+                  title={tr("home.topBar.commandPaletteTitle", {
+                    shortcut: mac ? "⌘⇧P" : "Ctrl+Shift+P",
+                  })}
                   className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
                 >
                   <Command size={16} />
@@ -547,8 +555,8 @@ export function ComparisonShell({
                     useSettingsStore.getState().openSettings({ view: type, scope: "session" })
                   }
                   data-testid="shell-settings-btn"
-                  aria-label="Open Settings"
-                  title="Settings (Cmd/Ctrl+,)"
+                  aria-label={tr("common.action.openSettings")}
+                  title={tr("home.topBar.settingsTitle", { shortcut: "Cmd/Ctrl+," })}
                   className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
                 >
                   <Settings size={16} />
@@ -587,13 +595,12 @@ export function ComparisonShell({
         >
           <span className="flex items-center gap-2">
             <TriangleAlert size={14} className="shrink-0" />
-            {workerStatus.fallbackReason ??
-              "Comparison worker restarted after an unexpected error."}
+            {workerStatus.fallbackReason ?? tr("shell.worker.restarted")}
           </span>
           {workerStatus.fallbackReason === null && (
             <button
               onClick={() => setDismissedCrashNotice(true)}
-              aria-label="Dismiss worker notice"
+              aria-label={tr("shell.worker.dismissNotice")}
               className="rounded p-0.5 hover:bg-amber-200/50 dark:hover:bg-amber-800/40"
             >
               <X size={12} />
@@ -740,14 +747,14 @@ export function ComparisonShell({
                 className="flex items-center gap-2"
               >
                 <span className="capitalize">{progress.phase}</span>
-                <span className="font-mono tabular-nums">{progressPct}%</span>
+                <span className="font-mono tabular-nums">{formatPercent(progressPct / 100)}</span>
                 {onCancel && (
                   <button
                     onClick={onCancel}
-                    aria-label="Cancel comparison"
+                    aria-label={tr("shell.action.cancelComparison")}
                     className="toolbar-btn rounded border border-bc-border px-1.5 py-0.5 text-xs text-bc-text hover:border-bc-diff hover:text-bc-diff"
                   >
-                    Cancel
+                    {tr("common.action.cancel")}
                   </button>
                 )}
               </div>
@@ -758,7 +765,7 @@ export function ComparisonShell({
                 data-testid="stale-indicator"
                 className="rounded border border-amber-400/50 bg-amber-500/10 px-1.5 py-0.5 text-amber-700 dark:text-amber-300"
               >
-                Stale (cancelled)
+                {tr("shell.badge.staleCancelled")}
               </span>
             )}
             {(leftPath || rightPath) && (
@@ -766,11 +773,11 @@ export function ComparisonShell({
                 type="button"
                 data-testid="statusbar-file-info-btn"
                 onClick={handleOpenFileInfo}
-                title="File Info (Cmd/Ctrl+I)"
+                title={tr("shell.action.fileInfoTitle", { shortcut: "Cmd/Ctrl+I" })}
                 className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-bc-text-muted hover:bg-bc-bg hover:text-bc-text"
               >
                 <Info size={12} aria-hidden="true" />
-                <span>Info</span>
+                <span>{tr("shell.action.infoShort")}</span>
               </button>
             )}
             <ActivityBadge />

@@ -28,6 +28,13 @@ contextBridge.exposeInMainWorld("bcDesktop", {
   syncMenu(model) {
     ipcRenderer.send("menu:sync", model);
   },
+  getLocale() {
+    return ipcRenderer.invoke("i18n:getLocale");
+  },
+  /** @param {{ locale: string; direction: "ltr" | "rtl"; appName?: string; aboutDescription?: string }} payload */
+  syncLocale(payload) {
+    ipcRenderer.send("i18n:syncLocale", payload);
+  },
   getClipboardHistory() {
     return ipcRenderer.invoke("clipboard:history");
   },

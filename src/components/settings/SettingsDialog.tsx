@@ -47,6 +47,7 @@ import type { ViewKind } from "@/lib/views";
 import { SettingControl } from "./SettingControl";
 import { ImportExportPanel } from "./ImportExportPanel";
 import { KeybindingsPanel } from "@/components/commands";
+import { useLocale } from "@/lib/i18n";
 
 type ActiveTab = SettingsCategoryId | "import-export";
 type EditScope = "global" | "view" | "session";
@@ -128,6 +129,7 @@ export interface SettingsDialogProps {
 }
 
 export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
+  useLocale();
   const open = useSettingsStore((s) => s.dialogOpen);
   const dialogSection = useSettingsStore((s) => s.dialogSection);
   const dialogViewScope = useSettingsStore((s) => s.dialogViewScope);
@@ -256,6 +258,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
     }
     const preview: Record<string, unknown> = {};
     for (const id of [
+      "appearance.language",
       "appearance.theme",
       "appearance.accentColor",
       "appearance.density",

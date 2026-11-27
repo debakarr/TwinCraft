@@ -1,0 +1,38 @@
+{
+  "folder.status.leftOnly": {
+    "message": "Nur links"
+  },
+  "folder.status.rightOnly": {
+    "message": "Nur rechts"
+  },
+  "folder.status.equal": {
+    "message": "Identisch"
+  },
+  "folder.status.different": {
+    "message": "Unterschiedlich"
+  },
+  "folder.status.leftNewer": {
+    "message": "Links neuer"
+  },
+  "folder.status.rightNewer": {
+    "message": "Rechts neuer"
+  },
+  "folder.confirm.delete": {
+    "message": "{count, plural, one {# Element} other {# Elemente}} auf {side} löschen? Dies kann nicht rückgängig gemacht werden."
+  },
+  "folder.action.copyItems": {
+    "message": "{count, plural, one {# Element} other {# Elemente}} nach {side} kopieren"
+  },
+  "folder.column.name": {
+    "message": "Name"
+  },
+  "folder.column.size": {
+    "message": "Größe"
+  },
+  "folder.column.modified": {
+    "message": "Geändert"
+  },
+  "folder.column.status": {
+    "message": "Status"
+  }
+}

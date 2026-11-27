@@ -422,6 +422,36 @@ app.whenReady().then(() => {
       Menu.setApplicationMenu(Menu.buildFromTemplate(template));
     }
   });
+  ipcMain.handle("i18n:getLocale", (event) => {
+    assertAuthorizedIpcSender(event, isAppUrl);
+    return app.getLocale();
+  });
+  ipcMain.on("i18n:syncLocale", (event, payload) => {
+    try {
+      assertAuthorizedIpcSender(event, isAppUrl);
+    } catch {
+      return;
+    }
+    if (!payload || typeof payload !== "object") return;
+    const p = /** @type {{ appName?: unknown; aboutDescription?: unknown }} */ (payload);
+    const appName = typeof p.appName === "string" ? p.appName.slice(0, 64) : app.name;
+    if (mainWindow && !mainWindow.isDestroyed() && appName) {
+      mainWindow.setTitle(appName);
+    }
+    if (typeof app.setAboutPanelOptions === "function") {
+      try {
+        app.setAboutPanelOptions({
+          applicationName: appName || app.name,
+          applicationVersion: app.getVersion(),
+          ...(typeof p.aboutDescription === "string" && p.aboutDescription.length > 0
+            ? { comments: p.aboutDescription.slice(0, 256) }
+            : {}),
+        });
+      } catch {
+        // Ignore on platforms without About panel support.
+      }
+    }
+  });
   ipcMain.handle("clipboard:history", () => {
     sampleClipboardHistory();
     return [...clipboardHistory];

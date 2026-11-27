@@ -1,0 +1,272 @@
+{
+  "settings.category.startup.label": {
+    "message": "Start"
+  },
+  "settings.category.startup.description": {
+    "message": "Wiederherstellung des Arbeitsbereichs, Startansicht und Startprüfungen."
+  },
+  "settings.category.tabs-windows.label": {
+    "message": "Tabs & Fenster"
+  },
+  "settings.category.tabs-windows.description": {
+    "message": "Verhalten neuer Sitzungen, untergeordneter Ansichten und beim Schließen von Tabs."
+  },
+  "settings.category.appearance.label": {
+    "message": "Darstellung"
+  },
+  "settings.category.appearance.description": {
+    "message": "Sprache, Farbschema, Akzentfarbe, Anzeigedichte, Schriftarten und Vergleichsfarben."
+  },
+  "settings.category.folder-views.label": {
+    "message": "Ordneransichten"
+  },
+  "settings.category.folder-views.description": {
+    "message": "Standardkriterien, Filter und Anzeigeoptionen für Ordnervergleiche."
+  },
+  "settings.category.file-views.label": {
+    "message": "Dateiansichten"
+  },
+  "settings.category.file-views.description": {
+    "message": "Darstellungsstandards für Text-, Zusammenführungs-, Hex- und Bildansichten."
+  },
+  "settings.category.text-editing.label": {
+    "message": "Textbearbeitung"
+  },
+  "settings.category.text-editing.description": {
+    "message": "Einrückung, Tabulatorbreite, Kontextzeilen und Suchhilfen."
+  },
+  "settings.category.next-difference.label": {
+    "message": "Nächster Unterschied"
+  },
+  "settings.category.next-difference.description": {
+    "message": "Zeilenumbruch bei der Unterschiedsnavigation und Verhalten nach dem Kopieren."
+  },
+  "settings.category.backups.label": {
+    "message": "Sicherungen"
+  },
+  "settings.category.backups.description": {
+    "message": "Automatische Sicherungskopien vor dem Speichern oder Kopieren von Dateien."
+  },
+  "settings.category.file-operations.label": {
+    "message": "Dateioperationen"
+  },
+  "settings.category.file-operations.description": {
+    "message": "Bestätigungen, Metadatenerhaltung und Löschverhalten."
+  },
+  "settings.category.archives.label": {
+    "message": "Archive"
+  },
+  "settings.category.archives.description": {
+    "message": "Unterstützte Archivformate und temporäre Entpackungsgrenzen."
+  },
+  "settings.category.commands.label": {
+    "message": "Befehle & Tastenkürzel"
+  },
+  "settings.category.commands.description": {
+    "message": "Symbolleistendarstellung und Tastenkürzelbelegung."
+  },
+  "settings.category.open-with.label": {
+    "message": "Öffnen mit"
+  },
+  "settings.category.open-with.description": {
+    "message": "Konfiguration externer Editoren und Hilfsanwendungen."
+  },
+  "settings.category.privacy-storage.label": {
+    "message": "Datenschutz & Speicher"
+  },
+  "settings.category.privacy-storage.description": {
+    "message": "Dauerhafter Browserspeicher, Zwischenspeichergrenzen und Diagnose."
+  },
+  "settings.category.advanced.label": {
+    "message": "Erweitert"
+  },
+  "settings.category.advanced.description": {
+    "message": "Puffergrößen, Worker-Priorität, Protokollierung und Entwickleroptionen."
+  },
+  "settings.subsection.appearance.language": {
+    "message": "Sprache & Region"
+  },
+  "settings.subsection.appearance.theme": {
+    "message": "Farbschema & Akzent"
+  },
+  "settings.subsection.appearance.layout": {
+    "message": "Layout & Bewegung"
+  },
+  "settings.subsection.appearance.typography": {
+    "message": "Typografie"
+  },
+  "settings.subsection.appearance.colors": {
+    "message": "Vergleichsfarben & Zeilenstreifen"
+  },
+  "settings.item.appearance.language.label": {
+    "message": "Sprache"
+  },
+  "settings.item.appearance.language.description": {
+    "message": "Anzeigesprache für Menüs, Beschriftungen, Datumsangaben, Zahlen und Sortierung."
+  },
+  "settings.option.language.system": {
+    "message": "Systemstandard"
+  },
+  "settings.option.language.en": {
+    "message": "English"
+  },
+  "settings.option.language.de": {
+    "message": "Deutsch"
+  },
+  "settings.option.language.enXA": {
+    "message": "Pseudo (Expanded)"
+  },
+  "settings.option.language.arXB": {
+    "message": "العربية (RTL Pseudo)"
+  },
+  "settings.item.appearance.theme.label": {
+    "message": "Farbschema"
+  },
+  "settings.item.appearance.theme.description": {
+    "message": "Zwischen Systemeinstellung, hellem, dunklem oder kontrastreichem Farbschema wechseln."
+  },
+  "settings.item.appearance.accentColor.label": {
+    "message": "Akzentfarbe"
+  },
+  "settings.item.appearance.accentColor.description": {
+    "message": "Primäre Hervorhebungsfarbe für aktive Schaltflächen, Fokusrahmen und Auswahlen."
+  },
+  "settings.item.appearance.density.label": {
+    "message": "Oberflächendichte"
+  },
+  "settings.item.appearance.density.description": {
+    "message": "Vertikale Abstände in Symbolleisten, Listen und Baumansichten steuern."
+  },
+  "settings.item.appearance.uiScale.label": {
+    "message": "Oberflächenskalierung"
+  },
+  "settings.item.appearance.uiScale.description": {
+    "message": "Schriftgröße und Bedienelemente in der gesamten Anwendung skalieren."
+  },
+  "settings.item.appearance.reducedMotion.label": {
+    "message": "Reduzierte Bewegung"
+  },
+  "settings.item.appearance.reducedMotion.description": {
+    "message": "Der Betriebssystemeinstellung folgen oder Animationen ausdrücklich deaktivieren."
+  },
+  "settings.item.appearance.fontSize.label": {
+    "message": "Schriftgröße im Vergleich"
+  },
+  "settings.item.appearance.fontSize.description": {
+    "message": "Basis-Festbreitenschriftgröße für Text-, Zusammenführungs-, Patch- und Hex-Ansichten."
+  },
+  "settings.item.appearance.editorFont.label": {
+    "message": "Editor-Schriftart"
+  },
+  "settings.item.appearance.editorFont.description": {
+    "message": "Schriftfamilie, Größe und Stärke für Code- und Textvergleichsbereiche."
+  },
+  "settings.item.appearance.diffHighlightColor.label": {
+    "message": "Unterschieds-Akzentfarbe"
+  },
+  "settings.item.appearance.diffHighlightColor.description": {
+    "message": "Akzentfarbe zum Hervorheben geänderter Zeilen und Ordnerstatusunterschiede."
+  },
+  "settings.item.appearance.zebraStripes.label": {
+    "message": "Abwechselnde Zeilenstreifen"
+  },
+  "settings.item.appearance.zebraStripes.description": {
+    "message": "Abwechselnde Zeilen in Ordner-, Tabellen- und Hex-Ansichten dezent einfärben."
+  },
+  "settings.option.theme.system": {
+    "message": "System"
+  },
+  "settings.option.theme.light": {
+    "message": "Hell"
+  },
+  "settings.option.theme.dark": {
+    "message": "Dunkel"
+  },
+  "settings.option.theme.highContrast": {
+    "message": "Hoher Kontrast"
+  },
+  "settings.option.density.compact": {
+    "message": "Kompakt"
+  },
+  "settings.option.density.comfortable": {
+    "message": "Standard"
+  },
+  "settings.option.density.spacious": {
+    "message": "Großzügig"
+  },
+  "settings.option.reducedMotion.system": {
+    "message": "System"
+  },
+  "settings.option.reducedMotion.on": {
+    "message": "Immer reduzieren"
+  },
+  "settings.option.reducedMotion.off": {
+    "message": "Volle Bewegung"
+  },
+  "settings.ui.title": {
+    "message": "Einstellungen"
+  },
+  "settings.ui.searchPlaceholder": {
+    "message": "Alle Einstellungen durchsuchen…"
+  },
+  "settings.ui.searchResultsCount": {
+    "message": "{count, number} passende Einstellungen"
+  },
+  "settings.ui.searchNoResults": {
+    "message": "Keine Einstellungen entsprechen „{query}“."
+  },
+  "settings.ui.showAdvanced": {
+    "message": "Erweiterte anzeigen"
+  },
+  "settings.ui.livePreview": {
+    "message": "Live-Vorschau"
+  },
+  "settings.ui.restoreDefaults": {
+    "message": "Standardwerte wiederherstellen"
+  },
+  "settings.ui.resetCategory": {
+    "message": "Diese Kategorie zurücksetzen"
+  },
+  "settings.ui.resetView": {
+    "message": "Standards für {view} zurücksetzen"
+  },
+  "settings.ui.resetAll": {
+    "message": "Alle Einstellungen zurücksetzen"
+  },
+  "settings.ui.editJson": {
+    "message": "Als JSON bearbeiten"
+  },
+  "settings.ui.importExport": {
+    "message": "Import / Export & Speicher"
+  },
+  "settings.ui.apply": {
+    "message": "Übernehmen"
+  },
+  "settings.ui.cancel": {
+    "message": "Abbrechen"
+  },
+  "settings.ui.ok": {
+    "message": "OK"
+  },
+  "settings.ui.changesCount": {
+    "message": "{count} Einstellung(en) geändert"
+  },
+  "settings.ui.noChanges": {
+    "message": "Keine ungespeicherten Änderungen"
+  },
+  "settings.ui.modified": {
+    "message": "Geändert"
+  },
+  "settings.ui.scopeGlobal": {
+    "message": "Global"
+  },
+  "settings.ui.scopeView": {
+    "message": "Ansichtsstandards ({view})"
+  },
+  "settings.ui.scopeSession": {
+    "message": "Diese Sitzung ({view})"
+  },
+  "settings.ui.undoReset": {
+    "message": "Zurücksetzen rückgängig machen"
+  }
+}
