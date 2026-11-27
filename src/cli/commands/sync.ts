@@ -98,11 +98,13 @@ function classifySyncEntry(
 
   switch (mode) {
     case "update-right":
-      if (st === "right_only" || st === "right_newer") return "conflict";
+      if (st === "right_only") return "skip";
+      if (st === "right_newer") return "conflict";
       return "copy-lr";
 
     case "update-left":
-      if (st === "left_only" || st === "left_newer") return "conflict";
+      if (st === "left_only") return "skip";
+      if (st === "left_newer") return "conflict";
       return "copy-rl";
 
     case "update-both":
@@ -250,7 +252,7 @@ export async function runSyncCommand(
       locked: false,
       registry: runtime.registry,
       signal: runtime.signal,
-      trashMode: opts.deleteToTrash ? "local" : "local",
+      trashMode: "local",
       confirmPermanentDelete: Boolean(opts.yes && !opts.deleteToTrash),
       onProgress: (p) => {
         runtime.output.progress(

@@ -332,14 +332,15 @@ describe("CLI end-to-end command integration", () => {
     await expect(fsp.stat(path.join(right, "b.txt"))).rejects.toThrow();
     expect(await fsp.stat(path.join(right, ".diverge-trash"))).toBeTruthy();
 
-    // update-right with right_only exits CONFLICT (3)
+    // update-right leaves right-only files untouched and is not a conflict
     await fsp.writeFile(path.join(right, "only-r.txt"), "keep");
-    const ioConflict = makeMemoryStreams();
+    const ioKeep = makeMemoryStreams();
     expect(
       await runCli(["sync", left, right, "--mode", "update-right", "--yes", "--json"], {
-        streams: ioConflict.streams,
+        streams: ioKeep.streams,
       })
-    ).toBe(ExitCode.CONFLICT);
+    ).toBe(ExitCode.OK);
+    expect(await fsp.readFile(path.join(right, "only-r.txt"), "utf8")).toBe("keep");
   });
 
   it("patch applies cleanly, rejects bad hunks with exit 3, and blocks traversal outside --root", async () => {
