@@ -251,7 +251,13 @@ test.describe("Folder operations & undo journal (#20)", () => {
     await expect(showIgnoredBtn).toBeVisible();
     await showIgnoredBtn.click();
     await expect(page.locator('[data-row="keep.txt"][data-side="left"]')).toBeVisible();
-    await expect(page.getByTestId("folder-session-ignored-badge-keep.txt")).toContainText("ignored (session)");
+    await expect(page.getByTestId("folder-session-ignored-badge-keep.txt").first()).toContainText("ignored (session)");
+
+    // 4. Open Log & History bottom panel and verify History tab lists our recorded batches
+    await page.getByTestId("folder-log-button").click();
+    await page.getByRole("tab", { name: /History/ }).click();
+    await expect(page.getByTestId("folder-undo-history-panel")).toBeVisible();
+    await expect(page.getByTestId("folder-undo-history-panel")).toContainText("New folder");
   });
 
   test("requires typed DELETE confirmation for permanent folder delete", async ({ page }) => {
