@@ -35,6 +35,7 @@ const REGION_ORDER = [
 export function useF6RegionCycle(rootRef: React.RefObject<HTMLElement | null>): void {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       if (e.key !== "F6" || e.ctrlKey || e.metaKey || e.altKey) return;
       const root = rootRef.current;
       if (!root) return;

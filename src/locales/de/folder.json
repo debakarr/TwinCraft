@@ -148,5 +148,107 @@
   },
   "sync.emptyState": {
     "message": "Wählen Sie oben einen linken und rechten Ordner aus, um Synchronisationsaktionen anzuzeigen."
+  },
+  "folder.selection.count": {
+    "message": "{count, plural, one {# ausgewählt} other {# ausgewählt}}"
+  },
+  "folder.selection.cleared": {
+    "message": "Auswahl aufgehoben"
+  },
+  "folder.selection.pruned": {
+    "message": "{count, plural, one {# ausgewähltes Element ist nicht mehr vorhanden} other {# ausgewählte Elemente sind nicht mehr vorhanden}}"
+  },
+  "folder.selection.differentCount": {
+    "message": "{count} unterschiedlich"
+  },
+  "folder.selection.leftOnlyCount": {
+    "message": "{count} nur links"
+  },
+  "folder.selection.rightOnlyCount": {
+    "message": "{count} nur rechts"
+  },
+  "folder.nav.back": {
+    "message": "Vorheriger Ordner"
+  },
+  "folder.nav.forward": {
+    "message": "Nächster Ordner"
+  },
+  "folder.nav.up": {
+    "message": "Übergeordneter Ordner"
+  },
+  "folder.nav.refresh": {
+    "message": "Ordner aktualisieren"
+  },
+  "folder.nav.editPath": {
+    "message": "Pfad bearbeiten"
+  },
+  "folder.nav.syncToggle": {
+    "message": "Navigation synchronisieren"
+  },
+  "folder.nav.syncMissing": {
+    "message": "Synchronisierte Navigation: „{path}“ existiert auf der {side}-Seite nicht."
+  },
+  "folder.nav.notAFolder": {
+    "message": "Der Zielpfad ist kein Ordner."
+  },
+  "folder.nav.goToFolder": {
+    "message": "Gehe zu Ordner…"
+  },
+  "folder.nav.goToPlaceholder": {
+    "message": "Relativen Pfad, ~ oder Ordnernamen eingeben…"
+  },
+  "folder.nav.targetPane": {
+    "message": "Zielbereich"
+  },
+  "folder.nav.open": {
+    "message": "Öffnen"
+  },
+  "folder.nav.noSuggestions": {
+    "message": "Keine passenden Ordner"
+  },
+  "folder.ops.batchCopyTitle": {
+    "message": "Mehrfachkopie bestätigen"
+  },
+  "folder.ops.batchMoveTitle": {
+    "message": "Mehrfachverschiebung bestätigen"
+  },
+  "folder.ops.destination": {
+    "message": "Ziel"
+  },
+  "folder.ops.overwritePolicy": {
+    "message": "Überschreibungsrichtlinie"
+  },
+  "folder.ops.showAll": {
+    "message": "Alle anzeigen ({count})"
+  },
+  "folder.ops.showLess": {
+    "message": "Weniger anzeigen"
+  },
+  "folder.ops.skippedItems": {
+    "message": "Übersprungen ({count})"
+  },
+  "folder.compare.disabledLeftOnly": {
+    "message": "Diese Datei existiert nur links"
+  },
+  "folder.compare.disabledRightOnly": {
+    "message": "Diese Datei existiert nur rechts"
+  },
+  "folder.compare.queueTitle": {
+    "message": "Vergleichswarteschlange"
+  },
+  "folder.compare.queueProgress": {
+    "message": "{done} von {total} verglichen"
+  },
+  "folder.compare.openNext": {
+    "message": "Nächstes öffnen"
+  },
+  "folder.compare.openAllTabs": {
+    "message": "Alle in Tabs öffnen"
+  },
+  "folder.compare.clearQueue": {
+    "message": "Leeren"
+  },
+  "folder.ops.revealUnsupported": {
+    "message": "Im Dateimanager anzeigen erfordert die Desktop-App für lokale Ordner."
   }
 }

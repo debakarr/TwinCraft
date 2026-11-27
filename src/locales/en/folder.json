@@ -248,5 +248,175 @@
     "message": "Select Left and Right folders above to preview synchronization actions.",
     "description": "Empty state message before folders are compared in Sync view",
     "context": "Folder Sync empty state"
+  },
+  "folder.selection.count": {
+    "message": "{count, plural, one {# selected} other {# selected}}",
+    "description": "Status bar badge showing number of selected rows",
+    "context": "Folder Compare status bar"
+  },
+  "folder.selection.cleared": {
+    "message": "Selection cleared",
+    "description": "Screen-reader announcement when selection is cleared",
+    "context": "Folder Compare accessibility live region"
+  },
+  "folder.selection.pruned": {
+    "message": "{count, plural, one {# selected item is no longer present} other {# selected items are no longer present}}",
+    "description": "Notice shown after refresh when previously selected items were deleted or filtered out",
+    "context": "Folder Compare activity notice"
+  },
+  "folder.selection.differentCount": {
+    "message": "{count} different",
+    "description": "Count of different items in the active selection",
+    "context": "Folder Compare status bar and gutter"
+  },
+  "folder.selection.leftOnlyCount": {
+    "message": "{count} left-only",
+    "description": "Count of left-only items in the active selection",
+    "context": "Folder Compare status bar and gutter"
+  },
+  "folder.selection.rightOnlyCount": {
+    "message": "{count} right-only",
+    "description": "Count of right-only items in the active selection",
+    "context": "Folder Compare status bar and gutter"
+  },
+  "folder.nav.back": {
+    "message": "Previous folder",
+    "description": "Navigate backward in pane folder history",
+    "context": "Folder PathBar"
+  },
+  "folder.nav.forward": {
+    "message": "Next folder",
+    "description": "Navigate forward in pane folder history",
+    "context": "Folder PathBar"
+  },
+  "folder.nav.up": {
+    "message": "Up to parent folder",
+    "description": "Navigate to parent folder in pane",
+    "context": "Folder PathBar"
+  },
+  "folder.nav.refresh": {
+    "message": "Refresh folder",
+    "description": "Refresh current folder pane",
+    "context": "Folder PathBar"
+  },
+  "folder.nav.editPath": {
+    "message": "Edit path",
+    "description": "Switch breadcrumb bar into editable address input",
+    "context": "Folder PathBar"
+  },
+  "folder.nav.syncToggle": {
+    "message": "Sync navigation",
+    "description": "Toggle mirroring folder navigation across left and right panes",
+    "context": "Folder Compare toolbar"
+  },
+  "folder.nav.syncMissing": {
+    "message": "Sync navigation: \"{path}\" does not exist on the {side} side.",
+    "description": "Non-blocking notice when synced counterpart folder does not exist",
+    "context": "Folder Compare status notice"
+  },
+  "folder.nav.notAFolder": {
+    "message": "Target path is not a folder.",
+    "description": "Inline validation error when address bar points to a file",
+    "context": "Folder PathBar"
+  },
+  "folder.nav.goToFolder": {
+    "message": "Go to Folder…",
+    "description": "Dialog title for Go to Folder modal",
+    "context": "Folder navigation dialog"
+  },
+  "folder.nav.goToPlaceholder": {
+    "message": "Enter relative path, ~, or folder name…",
+    "description": "Placeholder text inside Go to Folder input",
+    "context": "Folder navigation dialog"
+  },
+  "folder.nav.targetPane": {
+    "message": "Target pane",
+    "description": "Label for selecting Left or Right pane in Go to Folder dialog",
+    "context": "Folder navigation dialog"
+  },
+  "folder.nav.open": {
+    "message": "Open",
+    "description": "Confirm button in Go to Folder dialog",
+    "context": "Folder navigation dialog"
+  },
+  "folder.nav.noSuggestions": {
+    "message": "No matching folders",
+    "description": "Empty state for autocomplete list in Go to Folder dialog",
+    "context": "Folder navigation dialog"
+  },
+  "folder.ops.batchCopyTitle": {
+    "message": "Confirm batch copy",
+    "description": "Title of multi-item copy confirmation dialog",
+    "context": "Folder Batch Confirm dialog"
+  },
+  "folder.ops.batchMoveTitle": {
+    "message": "Confirm batch move",
+    "description": "Title of multi-item move confirmation dialog",
+    "context": "Folder Batch Confirm dialog"
+  },
+  "folder.ops.destination": {
+    "message": "Destination",
+    "description": "Destination label in batch confirmation dialog",
+    "context": "Folder Batch Confirm dialog"
+  },
+  "folder.ops.overwritePolicy": {
+    "message": "Overwrite policy",
+    "description": "Label for overwrite policy selector in batch confirmation dialog",
+    "context": "Folder Batch Confirm dialog"
+  },
+  "folder.ops.showAll": {
+    "message": "Show all ({count})",
+    "description": "Button to expand full list of items in confirmation dialog",
+    "context": "Folder confirmation dialog"
+  },
+  "folder.ops.showLess": {
+    "message": "Show fewer",
+    "description": "Button to collapse expanded list of items in confirmation dialog",
+    "context": "Folder confirmation dialog"
+  },
+  "folder.ops.skippedItems": {
+    "message": "Skipped ({count})",
+    "description": "Section heading for items that cannot be operated on",
+    "context": "Folder confirmation dialog"
+  },
+  "folder.compare.disabledLeftOnly": {
+    "message": "This file exists only on the left",
+    "description": "Reason Compare is disabled for a left-only file",
+    "context": "Folder Compare context menu"
+  },
+  "folder.compare.disabledRightOnly": {
+    "message": "This file exists only on the right",
+    "description": "Reason Compare is disabled for a right-only file",
+    "context": "Folder Compare context menu"
+  },
+  "folder.compare.queueTitle": {
+    "message": "Compare queue",
+    "description": "Title of multi-file compare queue panel",
+    "context": "Folder Compare queue panel"
+  },
+  "folder.compare.queueProgress": {
+    "message": "{done} of {total} compared",
+    "description": "Progress text in Compare queue panel",
+    "context": "Folder Compare queue panel"
+  },
+  "folder.compare.openNext": {
+    "message": "Open next",
+    "description": "Button to open the next pending pair in Compare queue",
+    "context": "Folder Compare queue panel"
+  },
+  "folder.compare.openAllTabs": {
+    "message": "Open all in tabs",
+    "description": "Button to open every queued pair in its own tab",
+    "context": "Folder Compare queue panel"
+  },
+  "folder.compare.clearQueue": {
+    "message": "Clear",
+    "description": "Button to close and clear the Compare queue",
+    "context": "Folder Compare queue panel"
+  },
+  "folder.ops.revealUnsupported": {
+    "message": "Reveal in file manager requires the desktop app for local folders.",
+    "description": "Notice when Reveal is invoked in browser or virtual provider",
+    "context": "Folder Compare context menu"
   }
 }

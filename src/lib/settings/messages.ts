@@ -153,6 +153,8 @@ export const DEFAULT_SETTINGS_MESSAGES: Readonly<Record<string, string>> = {
   "settings.item.folder.statusStyle.description": "How file comparison statuses are indicated in folder rows.",
   "settings.item.folder.showLog.label": "Show operation log panel",
   "settings.item.folder.showLog.description": "Display the folder operation log at the bottom of Folder Compare.",
+  "settings.item.folder.syncNavigation.label": "Sync folder navigation",
+  "settings.item.folder.syncNavigation.description": "Mirror folder changes on the opposite pane when the counterpart subfolder exists.",
 
   "settings.item.fileViews.showWhitespace.label": "Show visible whitespace",
   "settings.item.fileViews.showWhitespace.description": "Render spaces, tabs, and line endings as visible glyphs.",

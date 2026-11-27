@@ -317,3 +317,56 @@ export {
   type FlattenResult,
   type FolderDisplayMode,
 } from "./flatten";
+
+export {
+  applyRightClickSelection,
+  applySelectionClick,
+  clearSelection,
+  collapseNestedEntries,
+  computeSelectionStats,
+  createEmptySelection,
+  invertVisibleSelection,
+  moveSelectionCursor,
+  pruneSelection,
+  resolveSelectedEntries,
+  selectAllVisible,
+  selectByPredicate,
+  toggleSelectionAtCursor,
+  type FolderSelection,
+  type SelectionInput,
+  type SelectionMode,
+  type SelectionStats,
+} from "./selection";
+
+export {
+  TYPE_AHEAD_TIMEOUT_MS,
+  TypeAheadBuffer,
+  findTypeAheadMatchIndex,
+  resolveTreeKeyAction,
+  type ResolveTreeKeyContext,
+  type TreeKeyAction,
+  type TreeKeyEventLike,
+} from "./keyboard";
+
+export {
+  DEFAULT_PANE_HISTORY_LIMIT,
+  buildBreadcrumbSegments,
+  canGoBackPane,
+  canGoForwardPane,
+  collapseBreadcrumbs,
+  computeSyncedCounterpartPath,
+  createPaneHistory,
+  formatLogicalDisplayPath,
+  getPaneRootPath,
+  getParentFolderPath,
+  getRelativeFromRoot,
+  goBackPane,
+  goForwardPane,
+  pushPaneHistory,
+  resolveAddressInput,
+  sanitizePaneHistory,
+  type AddressResolutionResult,
+  type BreadcrumbSegment,
+  type CollapsedBreadcrumbs,
+  type PaneNavHistory,
+} from "./navigation";
