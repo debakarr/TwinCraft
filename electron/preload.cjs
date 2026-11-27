@@ -41,6 +41,11 @@ contextBridge.exposeInMainWorld("bcDesktop", {
   fs: {
     pickFile: (title) => ipcRenderer.invoke("bc:fs:pickFile", { title }),
     pickFolder: (title) => ipcRenderer.invoke("bc:fs:pickFolder", { title }),
+    pickSave: (opts) => ipcRenderer.invoke("bc:fs:pickSave", opts),
     request: (req) => ipcRenderer.invoke("bc:fs:request", req),
+  },
+  report: {
+    openSaved: (payload) => ipcRenderer.invoke("bc:report:openSaved", payload),
+    printHtml: (html, title) => ipcRenderer.invoke("bc:report:printHtml", { html, title }),
   },
 });

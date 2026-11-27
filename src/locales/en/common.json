@@ -383,5 +383,215 @@
     "message": "Settings warning",
     "description": "Fallback text if a settings warning has no message",
     "context": "StorageNoticeBanner"
+  },
+  "shell.action.report": {
+    "message": "Export…",
+    "description": "Top bar button label to open the export report dialog",
+    "context": "ComparisonShell top bar"
+  },
+  "shell.action.reportTitle": {
+    "message": "Export Report ({shortcut})",
+    "description": "Tooltip for the Report button with shortcut",
+    "context": "ComparisonShell top bar"
+  },
+  "report.dialog.title": {
+    "message": "Export Comparison Report",
+    "description": "Title of the comparison report export and preview dialog",
+    "context": "ReportDialog"
+  },
+  "report.dialog.closeAria": {
+    "message": "Close report dialog",
+    "description": "Accessible label for closing the report dialog",
+    "context": "ReportDialog"
+  },
+  "report.format.label": {
+    "message": "Format",
+    "description": "Label for report output format selector",
+    "context": "ReportDialog"
+  },
+  "report.format.html": {
+    "message": "HTML (Self-contained)",
+    "description": "Self-contained HTML report format option",
+    "context": "ReportDialog"
+  },
+  "report.format.markdown": {
+    "message": "Markdown (.md)",
+    "description": "Markdown report format option",
+    "context": "ReportDialog"
+  },
+  "report.format.text": {
+    "message": "Plain Text (.txt)",
+    "description": "Plain text report format option",
+    "context": "ReportDialog"
+  },
+  "report.format.csv": {
+    "message": "CSV (.csv)",
+    "description": "CSV report format option",
+    "context": "ReportDialog"
+  },
+  "report.format.json": {
+    "message": "JSON (Schema v1)",
+    "description": "Machine-readable JSON report format option",
+    "context": "ReportDialog"
+  },
+  "report.include.label": {
+    "message": "Include",
+    "description": "Label for which comparison entries/lines to include",
+    "context": "ReportDialog"
+  },
+  "report.include.differences": {
+    "message": "Differences only",
+    "description": "Include only changed/differing entries",
+    "context": "ReportDialog"
+  },
+  "report.include.all": {
+    "message": "All items",
+    "description": "Include equal and differing entries",
+    "context": "ReportDialog"
+  },
+  "report.include.same": {
+    "message": "Matching only",
+    "description": "Include only matching/equal entries",
+    "context": "ReportDialog"
+  },
+  "report.layout.label": {
+    "message": "Layout",
+    "description": "Label for text diff layout option",
+    "context": "ReportDialog"
+  },
+  "report.layout.unified": {
+    "message": "Unified",
+    "description": "Unified diff layout",
+    "context": "ReportDialog"
+  },
+  "report.layout.sideBySide": {
+    "message": "Side-by-side",
+    "description": "Side-by-side diff layout",
+    "context": "ReportDialog"
+  },
+  "report.options.contextLines": {
+    "message": "Context lines",
+    "description": "Label for number of context lines around text diffs",
+    "context": "ReportDialog"
+  },
+  "report.options.lineNumbers": {
+    "message": "Line numbers",
+    "description": "Checkbox label to include line numbers",
+    "context": "ReportDialog"
+  },
+  "report.options.unimportant": {
+    "message": "Include unimportant",
+    "description": "Checkbox label to include unimportant differences",
+    "context": "ReportDialog"
+  },
+  "report.options.color": {
+    "message": "Color highlights",
+    "description": "Checkbox label to enable color highlights in HTML",
+    "context": "ReportDialog"
+  },
+  "report.options.csvSection": {
+    "message": "CSV section",
+    "description": "Selector for choosing which tabular section to export as CSV",
+    "context": "ReportDialog"
+  },
+  "report.preview.heading": {
+    "message": "Preview",
+    "description": "Preview pane heading in ReportDialog",
+    "context": "ReportDialog"
+  },
+  "report.preview.generating": {
+    "message": "Generating report…",
+    "description": "Status text shown while worker generates the report",
+    "context": "ReportDialog"
+  },
+  "report.preview.unavailable": {
+    "message": "No comparison results available to report.",
+    "description": "Shown when the active view has no comparison data yet",
+    "context": "ReportDialog"
+  },
+  "report.summary.equal": {
+    "message": "Equal: {count, number}",
+    "description": "Equal count pill in report summary",
+    "context": "ReportDialog"
+  },
+  "report.summary.different": {
+    "message": "Different: {count, number}",
+    "description": "Different count pill in report summary",
+    "context": "ReportDialog"
+  },
+  "report.summary.errors": {
+    "message": "Errors: {count, number}",
+    "description": "Errors count pill in report summary",
+    "context": "ReportDialog"
+  },
+  "report.summary.conflicts": {
+    "message": "Conflicts: {count, number}",
+    "description": "Conflicts count pill in report summary",
+    "context": "ReportDialog"
+  },
+  "report.action.save": {
+    "message": "Save…",
+    "description": "Button to save report through the file save dialog",
+    "context": "ReportDialog"
+  },
+  "report.action.download": {
+    "message": "Download",
+    "description": "Button to download the report file",
+    "context": "ReportDialog"
+  },
+  "report.action.copy": {
+    "message": "Copy",
+    "description": "Button to copy report to clipboard",
+    "context": "ReportDialog"
+  },
+  "report.action.copied": {
+    "message": "Copied",
+    "description": "Temporary confirmation label after copying report",
+    "context": "ReportDialog"
+  },
+  "report.action.print": {
+    "message": "Print…",
+    "description": "Button to print the report",
+    "context": "ReportDialog"
+  },
+  "report.action.open": {
+    "message": "Open",
+    "description": "Toast action to open the saved report file",
+    "context": "Report toast"
+  },
+  "report.action.copyPath": {
+    "message": "Copy path",
+    "description": "Toast action to copy the saved report path",
+    "context": "Report toast"
+  },
+  "report.toast.savedTitle": {
+    "message": "Report exported",
+    "description": "Success toast title when report is saved or downloaded",
+    "context": "Report toast"
+  },
+  "report.toast.savedMessage": {
+    "message": "Saved {name}",
+    "description": "Success toast message naming the exported report file",
+    "context": "Report toast"
+  },
+  "report.toast.copiedTitle": {
+    "message": "Report copied to clipboard",
+    "description": "Success toast title when report is copied to clipboard",
+    "context": "Report toast"
+  },
+  "report.toast.pathCopied": {
+    "message": "Copied report path to clipboard",
+    "description": "Confirmation when report path is copied",
+    "context": "Report toast"
+  },
+  "report.error.clipboard": {
+    "message": "Clipboard write failed or was denied.",
+    "description": "Error shown when copying report to clipboard fails",
+    "context": "ReportDialog"
+  },
+  "report.error.noSource": {
+    "message": "Run a comparison before exporting a report.",
+    "description": "Error shown when trying to export a report without comparison data",
+    "context": "ReportDialog"
   }
 }

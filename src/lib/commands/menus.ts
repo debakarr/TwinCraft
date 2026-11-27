@@ -234,6 +234,8 @@ export function buildMenuModel(
     ...pick(["nav.home", "file.compareClipboard"]),
     separator("file:1"),
     ...pick(["file.saveLeft", "file.saveRight", "file.saveMerged"]),
+    separator("file:report"),
+    ...pick(["file.exportReport", "file.printReport"]),
     separator("file:2"),
     recentSubmenu,
     separator("file:3"),

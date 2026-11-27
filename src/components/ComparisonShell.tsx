@@ -32,6 +32,7 @@ import {
   ArrowRight,
   ArrowLeftRight,
   Command,
+  FileOutput,
   FilePlus2,
   Info,
   Lock,
@@ -479,6 +480,18 @@ export function ComparisonShell({
                     <Info size={16} />
                   </button>
                 )}
+                <button
+                  type="button"
+                  data-testid="shell-report-btn"
+                  onClick={() => void executeAppCommand("file.exportReport")}
+                  aria-label={tr("shell.action.report")}
+                  title={tr("shell.action.reportTitle", {
+                    shortcut: mac ? "⌘⇧E" : "Ctrl+Shift+E",
+                  })}
+                  className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+                >
+                  <FileOutput size={16} />
+                </button>
                 <button
                   type="button"
                   data-testid="shell-new-compare-btn"

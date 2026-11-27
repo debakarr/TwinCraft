@@ -290,9 +290,21 @@ export interface DesktopFsPickResult {
   kind: "file" | "dir";
 }
 
+export interface DesktopFsSavePickResult {
+  rootId: string;
+  name: string;
+  kind: "dir";
+  fileName: string;
+}
+
 /** Preload bridge surface exposed on `window.bcDesktop.fs`. */
 export interface DesktopFsBridge {
   pickFile(title?: string): Promise<DesktopFsPickResult | null>;
   pickFolder(title?: string): Promise<DesktopFsPickResult | null>;
+  pickSave?(opts?: {
+    title?: string;
+    defaultPath?: string;
+    filters?: Array<{ name: string; extensions: string[] }>;
+  }): Promise<DesktopFsSavePickResult | null>;
   request<T = unknown>(req: FsIpcRequest): Promise<FsIpcResponse<T>>;
 }

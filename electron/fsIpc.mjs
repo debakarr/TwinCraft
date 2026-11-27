@@ -867,8 +867,56 @@ export function createDesktopFsHandler(options = {}) {
     activeOps.clear();
   }
 
+  /**
+   * Register the parent directory of a user-picked save destination and return
+   * opaque root metadata plus the sanitized leaf filename (never raw host paths).
+   * @param {string} absFilePath
+   * @returns {Promise<{ rootId: string; name: string; kind: "dir"; fileName: string }>}
+   */
+  async function registerSaveDirectory(absFilePath) {
+    if (typeof absFilePath !== "string" || absFilePath.length === 0 || absFilePath.includes("\0")) {
+      throw makeErrno("ENOENT", "Invalid save target path.");
+    }
+    const dirAbs = path.dirname(absFilePath);
+    const fileName = path.basename(absFilePath);
+    if (!fileName || fileName === "." || fileName === "..") {
+      throw makeErrno("EPERM", "Invalid save target filename.");
+    }
+    const root = await registerRoot(dirAbs, "dir");
+    return {
+      rootId: root.rootId,
+      name: root.name,
+      kind: /** @type {"dir"} */ ("dir"),
+      fileName,
+    };
+  }
+
+  /**
+   * Resolve an existing regular file confined inside a registered root (for safe OS open).
+   * @param {string} rootId
+   * @param {string} relPath
+   * @returns {Promise<string>}
+   */
+  async function resolveExistingFilePath(rootId, relPath) {
+    if (typeof rootId !== "string" || !roots.has(rootId)) {
+      throw makeErrno("EACCES", "Unauthorized or expired root.");
+    }
+    const root = /** @type {RegisteredRoot} */ (roots.get(rootId));
+    const { targetPath } = await resolveSafePath(root, relPath, {
+      allowMissingLeaf: false,
+      followTerminalSymlink: false,
+    });
+    const st = await fsp.lstat(targetPath);
+    if (!st.isFile()) {
+      throw makeErrno("EACCES", "Target is not a regular file.");
+    }
+    return targetPath;
+  }
+
   return {
     registerRoot,
+    registerSaveDirectory,
+    resolveExistingFilePath,
     unregisterRoot,
     handleRequest,
     dispose,

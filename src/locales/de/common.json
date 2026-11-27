@@ -229,5 +229,131 @@
   },
   "storageNotice.settingsWarningFallback": {
     "message": "Einstellungswarnung"
+  },
+  "shell.action.report": {
+    "message": "Exportieren…"
+  },
+  "shell.action.reportTitle": {
+    "message": "Bericht exportieren ({shortcut})"
+  },
+  "report.dialog.title": {
+    "message": "Vergleichsbericht exportieren"
+  },
+  "report.dialog.closeAria": {
+    "message": "Berichtsdialog schließen"
+  },
+  "report.format.label": {
+    "message": "Format"
+  },
+  "report.format.html": {
+    "message": "HTML (Eigenständig)"
+  },
+  "report.format.markdown": {
+    "message": "Markdown (.md)"
+  },
+  "report.format.text": {
+    "message": "Klartext (.txt)"
+  },
+  "report.format.csv": {
+    "message": "CSV (.csv)"
+  },
+  "report.format.json": {
+    "message": "JSON (Schema v1)"
+  },
+  "report.include.label": {
+    "message": "Inhalt"
+  },
+  "report.include.differences": {
+    "message": "Nur Unterschiede"
+  },
+  "report.include.all": {
+    "message": "Alle Einträge"
+  },
+  "report.include.same": {
+    "message": "Nur übereinstimmende"
+  },
+  "report.layout.label": {
+    "message": "Layout"
+  },
+  "report.layout.unified": {
+    "message": "Vereinheitlicht"
+  },
+  "report.layout.sideBySide": {
+    "message": "Nebeneinander"
+  },
+  "report.options.contextLines": {
+    "message": "Kontextzeilen"
+  },
+  "report.options.lineNumbers": {
+    "message": "Zeilennummern"
+  },
+  "report.options.unimportant": {
+    "message": "Unwichtige einschließen"
+  },
+  "report.options.color": {
+    "message": "Farbhervorhebungen"
+  },
+  "report.options.csvSection": {
+    "message": "CSV-Abschnitt"
+  },
+  "report.preview.heading": {
+    "message": "Vorschau"
+  },
+  "report.preview.generating": {
+    "message": "Bericht wird erstellt…"
+  },
+  "report.preview.unavailable": {
+    "message": "Keine Vergleichsergebnisse für den Bericht verfügbar."
+  },
+  "report.summary.equal": {
+    "message": "Gleich: {count, number}"
+  },
+  "report.summary.different": {
+    "message": "Unterschiedlich: {count, number}"
+  },
+  "report.summary.errors": {
+    "message": "Fehler: {count, number}"
+  },
+  "report.summary.conflicts": {
+    "message": "Konflikte: {count, number}"
+  },
+  "report.action.save": {
+    "message": "Speichern…"
+  },
+  "report.action.download": {
+    "message": "Herunterladen"
+  },
+  "report.action.copy": {
+    "message": "Kopieren"
+  },
+  "report.action.copied": {
+    "message": "Kopiert"
+  },
+  "report.action.print": {
+    "message": "Drucken…"
+  },
+  "report.action.open": {
+    "message": "Öffnen"
+  },
+  "report.action.copyPath": {
+    "message": "Pfad kopieren"
+  },
+  "report.toast.savedTitle": {
+    "message": "Bericht exportiert"
+  },
+  "report.toast.savedMessage": {
+    "message": "{name} gespeichert"
+  },
+  "report.toast.copiedTitle": {
+    "message": "Bericht in die Zwischenablage kopiert"
+  },
+  "report.toast.pathCopied": {
+    "message": "Berichtspfad in die Zwischenablage kopiert"
+  },
+  "report.error.clipboard": {
+    "message": "Kopieren in die Zwischenablage fehlgeschlagen."
+  },
+  "report.error.noSource": {
+    "message": "Führen Sie zuerst einen Vergleich durch."
   }
 }

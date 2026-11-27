@@ -49,6 +49,7 @@ import { CompareSnapshotModal } from "@/components/snapshot/CompareSnapshotModal
 import { isSnapshotPath, snapshotFsProvider, type SnapshotHeader } from "@/lib/snapshot";
 import { RestoreBanner } from "@/components/RestoreBanner";
 import { SyncConfirmDialog } from "@/components/sync";
+import { useReportSource } from "@/components/report";
 import { useSessionFeedback } from "@/components/feedback";
 import {
   pickFolder,
@@ -311,6 +312,25 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   const [result, setResult] = useState<FolderCompareResult | null>(null);
   const resultRef = useRef<FolderCompareResult | null>(null);
   resultRef.current = result;
+
+  useReportSource(session.id, () => {
+    const res = resultRef.current;
+    if (!res) return null;
+    return {
+      kind: "folder",
+      input: {
+        result: res,
+        leftPath: leftPath || undefined,
+        rightPath: rightPath || undefined,
+        leftName: leftPath ? displayName(leftPath) : undefined,
+        rightName: rightPath ? displayName(rightPath) : undefined,
+        options: effectiveOptions,
+        visibleColumns: visibleColumns.map((c) => c.def.id),
+        displayMode: displayMode === "flatten" ? "flat" : "tree",
+        sessionName: session.title,
+      },
+    };
+  });
   const [busyOp, setBusyOp] = useState(false);
   const loading = job.running || busyOp;
   const recoveryRef = useRef<{

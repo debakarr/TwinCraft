@@ -115,6 +115,7 @@ function ToastCard({ toast, event }: ToastCardProps) {
   const title = resolveEventTitle(event);
   const message = resolveEventMessage(event);
   const primaryAction = event.actions?.[0];
+  const secondaryAction = event.actions?.[1];
   const isCritical = event.severity === "critical";
 
   return (
@@ -188,6 +189,21 @@ function ToastCard({ toast, event }: ToastCardProps) {
             )}
           >
             {tf(primaryAction.labelKey)}
+          </button>
+        )}
+        {secondaryAction && (
+          <button
+            type="button"
+            data-testid="toast-secondary-action"
+            onClick={() =>
+              void executeEventAction(secondaryAction, {
+                sessionId: event.sessionId,
+                eventId: event.id,
+              })
+            }
+            className="rounded border border-bc-border px-2 py-0.5 text-[11px] font-medium text-bc-text hover:bg-bc-bg"
+          >
+            {tf(secondaryAction.labelKey)}
           </button>
         )}
         <button

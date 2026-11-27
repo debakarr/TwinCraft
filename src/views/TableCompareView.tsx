@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import { useReportSource } from "@/components/report";
 import { useSessionFeedback } from "@/components/feedback";
 import { TableDetailPanel } from "@/components/table/TableDetailPanel";
 import {
@@ -207,6 +208,22 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
       setTabDirty(activeTabId, hasPendingEdits);
     }
   }, [activeTabId, hasPendingEdits, setTabDirty]);
+
+  useReportSource(session.id, () => {
+    if (!result) return null;
+    return {
+      kind: "table",
+      input: {
+        result,
+        leftPath: leftPath || undefined,
+        rightPath: rightPath || undefined,
+        leftName: leftPath ? displayName(leftPath) : undefined,
+        rightName: rightPath ? displayName(rightPath) : undefined,
+        rules,
+        sessionName: session.title,
+      },
+    };
+  });
 
   const persistOptions = useCallback(
     (patch: Record<string, unknown>) => {

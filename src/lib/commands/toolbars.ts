@@ -44,6 +44,7 @@ export const DEFAULT_TOOLBAR_LAYOUTS: Readonly<Record<string, ToolbarLayout>> = 
       { commandId: asCommandId("compare.toggleIgnoreCase"), showLabel: "auto" },
       { commandId: asCommandId("file.saveLeft"), showLabel: "auto", separatorBefore: true },
       { commandId: asCommandId("file.saveRight"), showLabel: "auto" },
+      { commandId: asCommandId("file.exportReport"), showLabel: "auto", separatorBefore: true },
     ],
   },
   merge: {
@@ -60,6 +61,7 @@ export const DEFAULT_TOOLBAR_LAYOUTS: Readonly<Record<string, ToolbarLayout>> = 
       { commandId: asCommandId("edit.redo"), showLabel: "never" },
       { commandId: asCommandId("search.find"), showLabel: "auto", separatorBefore: true },
       { commandId: asCommandId("file.saveMerged"), showLabel: "always", separatorBefore: true },
+      { commandId: asCommandId("file.exportReport"), showLabel: "auto" },
     ],
   },
   folder: {
@@ -72,6 +74,7 @@ export const DEFAULT_TOOLBAR_LAYOUTS: Readonly<Record<string, ToolbarLayout>> = 
       { commandId: asCommandId("folder.expandAll"), showLabel: "never", separatorBefore: true },
       { commandId: asCommandId("folder.collapseAll"), showLabel: "never" },
       { commandId: asCommandId("session.refresh"), showLabel: "never", separatorBefore: true },
+      { commandId: asCommandId("file.exportReport"), showLabel: "auto", separatorBefore: true },
     ],
   },
   hex: {
@@ -84,6 +87,7 @@ export const DEFAULT_TOOLBAR_LAYOUTS: Readonly<Record<string, ToolbarLayout>> = 
       { commandId: asCommandId("search.goto"), showLabel: "auto" },
       { commandId: asCommandId("edit.undo"), showLabel: "never", separatorBefore: true },
       { commandId: asCommandId("edit.redo"), showLabel: "never" },
+      { commandId: asCommandId("file.exportReport"), showLabel: "auto", separatorBefore: true },
     ],
   },
 };

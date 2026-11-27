@@ -28,6 +28,21 @@ import { isXlsxPathOrBytes, parseXlsxWorkbook } from "@/lib/table/xlsx";
 import { diffTablesAsync } from "@/lib/table/compare";
 import type { TableDocument } from "@/lib/table/types";
 import {
+  buildFolderMergeReport,
+  buildFolderReport,
+  buildHexReport,
+  buildMergeReportAsync,
+  buildPatchReport,
+  buildPictureReportDocument,
+  buildSnapshotReport,
+  buildTableReport,
+  buildTextReport,
+  extensionForReportFormat,
+  mimeForReportFormat,
+  streamReportChunks,
+  type ReportDocument,
+} from "@/lib/report/pure";
+import {
   CancelledError,
   UnsupportedJobError,
   type ExtractTextPayload,
@@ -39,6 +54,9 @@ import {
   type JobRequest,
   type JobResultMap,
   type Merge3Payload,
+  type ReportJobPayload,
+  type ReportJobResult,
+  type ReportJobSource,
   type SearchJobPayload,
   type SerializedFolderFilterResult,
   type TableDiffPayload,
@@ -411,7 +429,59 @@ export async function executeJob<K extends JobKind>(
       checkCancelled();
       return result as JobResultMap[K];
     }
-    case "report":
+    case "report": {
+      const payload = request.payload as ReportJobPayload;
+      onProgress?.(10, 100, "building");
+      const doc = await buildReportDocumentFromSource(payload.source, payload.options);
+      checkCancelled();
+      onProgress?.(60, 100, "rendering");
+      const parts: string[] = [];
+      for await (const chunk of streamReportChunks(doc, payload.format, payload.options)) {
+        checkCancelled();
+        parts.push(chunk);
+      }
+      const rendered = parts.join("");
+      const byteLength = new TextEncoder().encode(rendered).byteLength;
+      onProgress?.(100, 100, "done");
+      const out: ReportJobResult = {
+        report: doc,
+        rendered,
+        format: payload.format,
+        mimeType: mimeForReportFormat(payload.format),
+        suggestedExtension: extensionForReportFormat(payload.format),
+        byteLength,
+      };
+      return out as JobResultMap[K];
+    }
+    default:
       throw new UnsupportedJobError(request.kind);
+  }
+}
+
+async function buildReportDocumentFromSource(
+  source: ReportJobSource,
+  options?: ReportJobPayload["options"]
+): Promise<ReportDocument> {
+  switch (source.kind) {
+    case "precomputed":
+      return source.report;
+    case "text":
+      return buildTextReport(source.input, options);
+    case "folder":
+      return buildFolderReport(source.input, options);
+    case "table":
+      return buildTableReport(source.input, options);
+    case "merge":
+      return buildMergeReportAsync(source.input, options);
+    case "hex":
+      return buildHexReport(source.input, options);
+    case "picture":
+      return buildPictureReportDocument(source.input, options);
+    case "patch":
+      return buildPatchReport(source.input, options);
+    case "snapshot":
+      return buildSnapshotReport(source.input, options);
+    case "folder-merge":
+      return buildFolderMergeReport(source.input, options);
   }
 }
