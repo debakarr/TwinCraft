@@ -37,9 +37,9 @@ describe("view registry", () => {
 
     // Disabled stubs are hidden by default.
     expect(getView("folder-merge")).toBeUndefined();
-    expect(getView("sync")).toBeUndefined();
+    expect(getView("sync")?.enabled).toBe(true);
     expect(listViews().map((v) => v.kind)).not.toContain("folder-merge");
-    expect(listViews().map((v) => v.kind)).not.toContain("sync");
+    expect(listViews().map((v) => v.kind)).toContain("sync");
 
     // Still discoverable with includeDisabled.
     expect(getView("folder-merge", { includeDisabled: true })?.label).toBe("Folder Merge");

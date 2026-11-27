@@ -36,6 +36,7 @@ import {
 import { passesFolderFilters, resolveFolderContentMode } from "./folderScanCore";
 import { WritePermissionDeniedError } from "./permissions";
 import { assertSessionUnlocked } from "./sessions/lock";
+import { buildSyncPlan, executeSyncPlan, type SyncAction as PlanSyncAction, type SyncPreset } from "./sync";
 import type {
   FolderCompareOptions,
   FolderCompareResult,
@@ -688,6 +689,10 @@ export function planSync(result: FolderCompareResult, direction: SyncDirection):
   return plan;
 }
 
+/**
+ * Compatibility wrapper migrated onto the #22 sync plan executor (which delegates
+ * all filesystem mutations to the #20 operation layer).
+ */
 export async function syncFolders(
   result: FolderCompareResult,
   leftKey: FsPath,
@@ -696,33 +701,42 @@ export async function syncFolders(
   opts?: { locked?: boolean; registry?: ProviderRegistry; signal?: AbortSignal }
 ): Promise<SyncOutcome> {
   assertSessionUnlocked(opts?.locked);
-  const registry = opts?.registry ?? fsRegistry;
-  const signal = opts?.signal;
-  const outcome: SyncOutcome = {
-    copied: 0,
-    deleted: 0,
-    skipped_conflicts: 0,
-    errors: [],
-  };
+  const preset: SyncPreset =
+    direction === "mirror"
+      ? "mirror-right"
+      : direction === "left-to-right"
+        ? "update-right"
+        : "update-left";
 
-  for (const entry of syncFiles(result)) {
-    const action = syncActionFor(entry.status, direction);
-    try {
-      if (action === "copyLR") {
-        await copyToSide("left-to-right", leftKey, rightKey, entry.relative_path, { registry, signal });
-        outcome.copied++;
-      } else if (action === "copyRL") {
-        await copyToSide("right-to-left", leftKey, rightKey, entry.relative_path, { registry, signal });
-        outcome.copied++;
-      } else if (action === "deleteR") {
-        await deleteOnSide(rightKey, entry.relative_path, registry, signal);
-        outcome.deleted++;
-      } else if (action === "conflict") {
-        outcome.skipped_conflicts++;
+  const overrides = new Map<string, PlanSyncAction>();
+  if (direction === "left-to-right" || direction === "right-to-left") {
+    const copyAction: PlanSyncAction = direction === "left-to-right" ? "copy-lr" : "copy-rl";
+    for (const entry of syncFiles(result)) {
+      if (entry.status === "different") {
+        overrides.set(entry.relative_path, copyAction);
       }
-    } catch (e) {
-      outcome.errors.push(`${entry.relative_path}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
-  return outcome;
+
+  const plan = buildSyncPlan(result, preset, overrides, { syncEmptyDirs: false });
+  const exec = await executeSyncPlan(plan, leftKey, rightKey, {
+    locked: opts?.locked,
+    registry: opts?.registry,
+    signal: opts?.signal,
+    confirmPreviewed: true,
+    verifyDiskFreshness: false,
+    verify: false,
+    toTrash: true,
+    fallbackPermanentDeleteWhenTrashUnsupported: true,
+    confirmPermanentDelete: true,
+  });
+
+  return {
+    copied: exec.executed.copied,
+    deleted: exec.executed.deleted,
+    skipped_conflicts: exec.unresolvedConflicts.length,
+    errors: exec.failedItems.map(
+      (f) => `${f.item.path}: ${f.error?.message ?? "Sync failed"}`
+    ),
+  };
 }

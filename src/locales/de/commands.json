@@ -151,5 +151,41 @@
   },
   "commands.confirm.cancel": {
     "message": "Abbrechen"
+  },
+  "commands.sync.open.title": {
+    "message": "Ordnersynchronisation öffnen…"
+  },
+  "commands.sync.open.description": {
+    "message": "Dedizierten Arbeitsbereich für Ordnersynchronisation mit Vorschau und Einzelausnahmen öffnen"
+  },
+  "commands.sync.run.title": {
+    "message": "Ordnersynchronisation ausführen…"
+  },
+  "commands.sync.run.description": {
+    "message": "Vorschau bestätigen und aktiven Synchronisationsplan ausführen"
+  },
+  "commands.sync.dryRun.title": {
+    "message": "Testlauf (Dry Run)"
+  },
+  "commands.sync.dryRun.description": {
+    "message": "Synchronisationsplan ohne Änderungen auf dem Datenträger simulieren"
+  },
+  "commands.sync.nextConflict.title": {
+    "message": "Nächster Synchronisationskonflikt"
+  },
+  "commands.sync.nextConflict.description": {
+    "message": "Zum nächsten ungelösten Synchronisationskonflikt springen"
+  },
+  "commands.sync.prevConflict.title": {
+    "message": "Vorheriger Synchronisationskonflikt"
+  },
+  "commands.sync.prevConflict.description": {
+    "message": "Zum vorherigen ungelösten Synchronisationskonflikt springen"
+  },
+  "commands.sync.undo.title": {
+    "message": "Letzte Synchronisation rückgängig"
+  },
+  "commands.sync.undo.description": {
+    "message": "Letzten Synchronisationsvorgang über das Rückgängig-Journal umkehren"
   }
 }

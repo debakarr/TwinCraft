@@ -222,6 +222,8 @@ export const DEFAULT_SETTINGS_MESSAGES: Readonly<Record<string, string>> = {
   "settings.item.fileOps.preservePermissions.description": "Preserve POSIX mode bits when copying files on desktop.",
   "settings.item.fileOps.deleteMode.label": "Delete method",
   "settings.item.fileOps.deleteMode.description": "Send deleted items to system Trash when available or remove immediately.",
+  "settings.item.fileOps.syncEmptyDirs.label": "Sync empty folders",
+  "settings.item.fileOps.syncEmptyDirs.description": "Create or delete empty folders during folder synchronization (many sync tools skip empty folders).",
 
   "settings.item.archives.enabledTypes.label": "Enabled archive extensions",
   "settings.item.archives.enabledTypes.description": "Archive formats treated as browsable folders.",
