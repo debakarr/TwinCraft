@@ -8,6 +8,7 @@ import type {
   Session,
 } from "@/types";
 import { defaultFolderOptions } from "@/lib/folderOps";
+import type { FolderSelection } from "@/lib/folder";
 import {
   APP_STORE_VERSION,
   createDebouncedStorage,
@@ -52,6 +53,8 @@ interface FolderUiSlice {
   setFolderExcluded: (s: Set<string>) => void;
   folderCache: FolderCache | null;
   setFolderCache: (c: FolderCache | null) => void;
+  folderSelections: Record<string, FolderSelection>;
+  setFolderSelection: (sessionId: string, sel: FolderSelection) => void;
 }
 
 export type AppState = SettingsSlice &
@@ -186,6 +189,11 @@ export const useAppStore = create<AppState>()(
       setFolderExcluded: (s) => set({ folderExcluded: s }),
       folderCache: null,
       setFolderCache: (c) => set({ folderCache: c }),
+      folderSelections: {},
+      setFolderSelection: (sessionId, sel) =>
+        set((s) => ({
+          folderSelections: { ...s.folderSelections, [sessionId]: sel },
+        })),
     }),
     {
       name: STORAGE_KEY,

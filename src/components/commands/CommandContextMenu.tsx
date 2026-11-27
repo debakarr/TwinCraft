@@ -116,7 +116,12 @@ export function CommandContextMenu({
 
   useEffect(() => {
     requestAnimationFrame(() => {
-      itemRefs.current[0]?.focus();
+      const firstEnabled = itemRefs.current.find((el) => el && !el.disabled);
+      if (firstEnabled) {
+        firstEnabled.focus();
+      } else {
+        menuRef.current?.focus();
+      }
     });
   }, []);
 
@@ -157,6 +162,7 @@ export function CommandContextMenu({
     <div
       ref={menuRef}
       role="menu"
+      tabIndex={-1}
       aria-label={`${surface} context menu`}
       data-testid="command-context-menu"
       style={{ left: pos.left, top: pos.top }}

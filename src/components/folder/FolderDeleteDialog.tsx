@@ -11,6 +11,7 @@ export interface DeleteTargetSummary {
   bytes: number;
   canTrash: boolean;
   defaultToTrash: boolean;
+  skipped?: readonly { relativePath: string; reason: string }[];
 }
 
 export interface FolderDeleteDialogProps {
@@ -26,10 +27,13 @@ export function FolderDeleteDialog({
 }: FolderDeleteDialogProps) {
   const [toTrash, setToTrash] = useState(target.canTrash && target.defaultToTrash);
   const [typedConfirm, setTypedConfirm] = useState("");
+  const [showAll, setShowAll] = useState(false);
 
   const requiresTypedConfirm =
     !toTrash && (target.dirs > 0 || target.files > PERMANENT_DELETE_TYPED_THRESHOLD);
   const canSubmit = !requiresTypedConfirm || typedConfirm.trim().toUpperCase() === "DELETE";
+  const compactLimit = target.paths.length > 20 ? 20 : 6;
+  const visiblePaths = showAll ? target.paths : target.paths.slice(0, compactLimit);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -78,17 +82,30 @@ export function FolderDeleteDialog({
             {" · "}Total size:{" "}
             <span className="text-bc-text font-semibold">{formatBytes(target.bytes)}</span>
           </div>
-          <ul className="mt-1.5 max-h-24 list-disc overflow-auto pl-4 text-bc-text-muted">
-            {target.paths.slice(0, 6).map((p) => (
+          <ul className="mt-1.5 max-h-28 list-disc overflow-auto pl-4 text-bc-text-muted">
+            {visiblePaths.map((p) => (
               <li key={p} className="truncate">
                 {p}
               </li>
             ))}
-            {target.paths.length > 6 && (
-              <li className="italic">…and {target.paths.length - 6} more</li>
-            )}
           </ul>
+          {target.paths.length > compactLimit && (
+            <button
+              type="button"
+              data-testid="delete-show-all"
+              onClick={() => setShowAll((v) => !v)}
+              className="mt-1 text-[11px] font-sans text-bc-blue hover:underline"
+            >
+              {showAll ? "Show fewer" : `Show all (${target.paths.length})`}
+            </button>
+          )}
         </div>
+
+        {target.skipped && target.skipped.length > 0 && (
+          <div className="mb-3 rounded border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-800 dark:text-amber-200">
+            Skipped {target.skipped.length} item(s) not present on {target.side}
+          </div>
+        )}
 
         {target.canTrash && (
           <div className="mb-3 space-y-1.5 text-xs">

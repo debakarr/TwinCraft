@@ -27,8 +27,20 @@ import { FolderLogPanel } from "@/components/folder/FolderLogPanel";
 import { FolderProgressPanel } from "@/components/folder/FolderProgressPanel";
 import { FolderPropertiesDialog } from "@/components/folder/FolderPropertiesDialog";
 import { FolderUndoHistoryPanel } from "@/components/folder/FolderUndoHistoryPanel";
+import { PathBar } from "@/components/folder/PathBar";
+import { GoToFolderDialog } from "@/components/folder/GoToFolderDialog";
+import {
+  FolderBatchConfirmDialog,
+  type BatchConfirmSummary,
+} from "@/components/folder/FolderBatchConfirmDialog";
+import {
+  CompareQueuePanel,
+  type CompareQueueItem,
+} from "@/components/folder/CompareQueuePanel";
 import {
   FolderVirtualTree,
+  type FolderDropPayload,
+  type FolderFocusedPane,
   type FolderVirtualTreeHandle,
   type InlineTreeEdit,
 } from "@/components/folder/FolderVirtualTree";
@@ -67,6 +79,7 @@ import {
   isFsError,
   joinFsPath,
   readPathSample,
+  statPath,
   type ExtractConflictPolicy,
   type FsPath,
   type SupportedArchiveFormat,
@@ -114,8 +127,30 @@ import {
   summarizeFolderChanges,
   undoJournalBatch,
   validateEntryName,
+  canGoBackPane,
+  canGoForwardPane,
+  clearSelection,
+  collapseNestedEntries,
+  computeSelectionStats,
+  computeSyncedCounterpartPath,
+  createEmptySelection,
+  createPaneHistory,
+  formatLogicalDisplayPath,
+  getPaneRootPath,
+  getParentFolderPath,
+  goBackPane,
+  goForwardPane,
+  invertVisibleSelection,
+  pruneSelection,
+  pushPaneHistory,
+  resolveSelectedEntries,
+  sanitizePaneHistory,
+  selectAllVisible,
+  selectByPredicate,
   type BatchExecutionResult,
   type BatchProgress,
+  type FolderSelection,
+  type PaneNavHistory,
   toLegacyDisplayFilter,
   type AlignmentOverride,
   type ColumnId,
@@ -134,6 +169,7 @@ import {
 import { useAppStore } from "@/stores/appStore";
 import { useLauncherStore } from "@/stores/launcherStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { useLocale, useT } from "@/lib/i18n";
 import { assertSessionUnlocked } from "@/lib/sessions";
 import { DEFAULT_RULES, mergeRules, pathToInputRef, resolveImportanceRules, resultCacheKey } from "@/lib/compare";
 import { resolveFolderContentMode } from "@/lib/folderScanCore";
@@ -192,6 +228,9 @@ import {
   Clock,
   ClipboardCopy,
   Ban,
+  FolderSearch,
+  CheckSquare,
+  FileDiff,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -228,7 +267,38 @@ function counterpartRel(entry: FolderEntry, dir: "left-to-right" | "right-to-lef
   return (dst === "left" ? entry.left_path : entry.right_path) ?? sideRel(entry, src);
 }
 
+/** Take up to `limit` items from a Set without allocating a full array for 100k-item selections. */
+function takeUpToFromSet(set: ReadonlySet<string>, limit: number): string[] {
+  const out: string[] = [];
+  for (const v of set) {
+    out.push(v);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+function hydrateInitialSelection(
+  sessionId: string,
+  options: Record<string, unknown> | undefined
+): FolderSelection {
+  const runtime = useAppStore.getState().folderSelections[sessionId];
+  if (runtime) return runtime;
+  const rawSelected = Array.isArray(options?.selectedPaths)
+    ? options.selectedPaths.filter((p): p is string => typeof p === "string")
+    : [];
+  const cursor = typeof options?.selectionCursor === "string" ? options.selectionCursor : null;
+  const anchor = typeof options?.selectionAnchor === "string" ? options.selectionAnchor : null;
+  return {
+    anchor: anchor ?? rawSelected[0] ?? null,
+    cursor: cursor ?? rawSelected[0] ?? null,
+    selected: new Set(rawSelected),
+    mode: "replace",
+  };
+}
+
 export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProps) {
+  const tr = useT();
+  const { locale } = useLocale();
   const initialLeft = session.inputs.left?.path;
   const initialRight = session.inputs.right?.path;
   // See TextCompareView: dead keys from a previous session reset to "" with
@@ -259,7 +329,24 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       onRepick: () => recoveryRef.current.repick?.(),
       onResetView: () => recoveryRef.current.resetView?.(),
     });
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selection, setSelectionState] = useState<FolderSelection>(() =>
+    hydrateInitialSelection(session.id, session.options)
+  );
+  const selectionRef = useRef<FolderSelection>(selection);
+  selectionRef.current = selection;
+  const [focusedPane, setFocusedPane] = useState<FolderFocusedPane>("left");
+  const [selectionLiveMsg, setSelectionLiveMsg] = useState("");
+  const [addressEditTrigger, setAddressEditTrigger] = useState<{ left: number; right: number }>({
+    left: 0,
+    right: 0,
+  });
+  const [showGoToFolder, setShowGoToFolder] = useState(false);
+  const [pendingBatchConfirm, setPendingBatchConfirm] = useState<{
+    summary: BatchConfirmSummary;
+    ops: FolderOperation[];
+    label: string;
+  } | null>(null);
+  const [compareQueue, setCompareQueue] = useState<CompareQueueItem[]>([]);
   const [confirmSync, setConfirmSync] = useState<{ plan: SyncPlan } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{
     summary: DeleteTargetSummary;
@@ -276,9 +363,10 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   const [propertiesEntry, setPropertiesEntry] = useState<FolderEntry | null>(null);
   const [inlineEdit, setInlineEdit] = useState<InlineTreeEdit | null>(null);
   const [showIgnored, setShowIgnored] = useState(false);
-  const [copiedEntry, setCopiedEntry] = useState<{
+  const [clipboardBuffer, setClipboardBuffer] = useState<{
+    mode: "copy" | "cut";
     side: "left" | "right";
-    entry: FolderEntry;
+    paths: string[];
   } | null>(null);
 
   // Bounded in-memory undo journal (max 20 batches, never stores file contents).
@@ -348,9 +436,11 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     setLogVersion((v) => v + 1);
   }, []);
 
-  // Latest session.options ref so rapid option patches never clobber sibling keys.
+  // Latest session.options / session.inputs refs so rapid patches never clobber sibling keys.
   const sessionOptionsRef = useRef<Record<string, unknown> | undefined>(session.options);
   sessionOptionsRef.current = session.options;
+  const sessionInputsRef = useRef(session.inputs);
+  sessionInputsRef.current = session.inputs;
   const patchSessionOptions = useCallback(
     (patch: Record<string, unknown>) => {
       const merged = { ...(sessionOptionsRef.current ?? {}), ...patch };
@@ -358,6 +448,41 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       onUpdateSession({ options: merged });
     },
     [onUpdateSession]
+  );
+
+  const updateSelection = useCallback(
+    (next: FolderSelection) => {
+      selectionRef.current = next;
+      setSelectionState(next);
+      useAppStore.getState().setFolderSelection(session.id, next);
+      patchSessionOptions({
+        selectedPaths: takeUpToFromSet(next.selected, 200),
+        selectionCursor: next.cursor,
+        selectionAnchor: next.anchor,
+      });
+      setSelectionLiveMsg(
+        next.selected.size === 0
+          ? tr("folder.selection.cleared")
+          : tr("folder.selection.count", { count: next.selected.size })
+      );
+    },
+    [session.id, patchSessionOptions, tr]
+  );
+
+  const setSingleSelectedPath = useCallback(
+    (path: string | null) => {
+      if (!path) {
+        updateSelection(clearSelection(selectionRef.current));
+      } else {
+        updateSelection({
+          anchor: path,
+          cursor: path,
+          selected: new Set([path]),
+          mode: "replace",
+        });
+      }
+    },
+    [updateSelection]
   );
 
   // App-level defaults + per-session overrides for columns, sorting, and status labels.
@@ -432,30 +557,225 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     [patchSessionOptions]
   );
 
+  const [leftBaseRoot, setLeftBaseRoot] = useState<string>(() =>
+    typeof session.options?.leftBaseRoot === "string"
+      ? session.options.leftBaseRoot
+      : getPaneRootPath(aliveOrEmpty(initialLeft))
+  );
+  const [rightBaseRoot, setRightBaseRoot] = useState<string>(() =>
+    typeof session.options?.rightBaseRoot === "string"
+      ? session.options.rightBaseRoot
+      : getPaneRootPath(aliveOrEmpty(initialRight))
+  );
+
+  const [navHistory, setNavHistory] = useState<{ left: PaneNavHistory; right: PaneNavHistory }>(() => {
+    const raw = session.options?.folderNavHistory as
+      | { left?: unknown; right?: unknown }
+      | undefined;
+    const lHist = raw?.left ? sanitizePaneHistory(raw.left) : createPaneHistory(aliveOrEmpty(initialLeft));
+    const rHist = raw?.right ? sanitizePaneHistory(raw.right) : createPaneHistory(aliveOrEmpty(initialRight));
+    return {
+      left: lHist.entries.length > 0 ? lHist : createPaneHistory(aliveOrEmpty(initialLeft)),
+      right: rHist.entries.length > 0 ? rHist : createPaneHistory(aliveOrEmpty(initialRight)),
+    };
+  });
+  const navHistoryRef = useRef(navHistory);
+  navHistoryRef.current = navHistory;
+
+  const [syncNavigation, setSyncNavigation] = useState<boolean>(() => {
+    if (typeof session.options?.syncNavigation === "boolean") {
+      return session.options.syncNavigation;
+    }
+    const sessionSettings =
+      session.options &&
+      typeof session.options.settings === "object" &&
+      session.options.settings !== null
+        ? (session.options.settings as Record<string, unknown>)
+        : undefined;
+    return useSettingsStore.getState().get<boolean>("folder.syncNavigation", "folder", sessionSettings);
+  });
+
+  const toggleSyncNavigation = useCallback(() => {
+    setSyncNavigation((prev) => {
+      const next = !prev;
+      patchSessionOptions({ syncNavigation: next });
+      return next;
+    });
+  }, [patchSessionOptions]);
+
   const updateLeftPath = useCallback(
     (p: string) => {
+      const nextRoot = getPaneRootPath(p);
+      const nextHist = {
+        ...navHistoryRef.current,
+        left: createPaneHistory(p),
+      };
+      navHistoryRef.current = nextHist;
+      setNavHistory(nextHist);
       setLeftPath(p);
-      onUpdateSession({
-        inputs: {
-          ...session.inputs,
-          ...(p ? { left: makeSessionInput("left", p, undefined, "folder") } : { left: undefined }),
-        },
-      });
+      setLeftBaseRoot(nextRoot);
+      const mergedInputs = {
+        ...sessionInputsRef.current,
+        ...(p ? { left: makeSessionInput("left", p, undefined, "folder") } : { left: undefined }),
+      };
+      sessionInputsRef.current = mergedInputs;
+      const mergedOptions = {
+        ...(sessionOptionsRef.current ?? {}),
+        leftBaseRoot: nextRoot,
+        folderNavHistory: nextHist,
+      };
+      sessionOptionsRef.current = mergedOptions;
+      onUpdateSession({ inputs: mergedInputs, options: mergedOptions });
     },
-    [onUpdateSession, session.inputs]
+    [onUpdateSession]
   );
 
   const updateRightPath = useCallback(
     (p: string) => {
+      const nextRoot = getPaneRootPath(p);
+      const nextHist = {
+        ...navHistoryRef.current,
+        right: createPaneHistory(p),
+      };
+      navHistoryRef.current = nextHist;
+      setNavHistory(nextHist);
       setRightPath(p);
-      onUpdateSession({
-        inputs: {
-          ...session.inputs,
-          ...(p ? { right: makeSessionInput("right", p, undefined, "folder") } : { right: undefined }),
-        },
-      });
+      setRightBaseRoot(nextRoot);
+      const mergedInputs = {
+        ...sessionInputsRef.current,
+        ...(p ? { right: makeSessionInput("right", p, undefined, "folder") } : { right: undefined }),
+      };
+      sessionInputsRef.current = mergedInputs;
+      const mergedOptions = {
+        ...(sessionOptionsRef.current ?? {}),
+        rightBaseRoot: nextRoot,
+        folderNavHistory: nextHist,
+      };
+      sessionOptionsRef.current = mergedOptions;
+      onUpdateSession({ inputs: mergedInputs, options: mergedOptions });
     },
-    [onUpdateSession, session.inputs]
+    [onUpdateSession]
+  );
+
+  const navigatePane = useCallback(
+    async (
+      side: "left" | "right",
+      nextPath: FsPath,
+      opts?: { recordHistory?: boolean; skipSync?: boolean }
+    ): Promise<boolean> => {
+      if (!nextPath) return false;
+      const curPath = side === "left" ? leftPath : rightPath;
+      const otherSide: "left" | "right" = side === "left" ? "right" : "left";
+      const sideBase = side === "left" ? leftBaseRoot : rightBaseRoot;
+      const otherBase = side === "left" ? rightBaseRoot : leftBaseRoot;
+
+      let nextHist = navHistoryRef.current;
+      if (opts?.recordHistory !== false && nextPath !== curPath) {
+        nextHist = {
+          ...nextHist,
+          [side]: pushPaneHistory(nextHist[side], nextPath),
+        };
+      }
+
+      let syncedPath: FsPath | null = null;
+      let syncNotice: string | null = null;
+
+      if (syncNavigation && !opts?.skipSync && sideBase && otherBase) {
+        const candidate = computeSyncedCounterpartPath(nextPath, sideBase, otherBase);
+        if (candidate) {
+          try {
+            const st = await statPath(candidate);
+            if (st.kind === "dir") {
+              syncedPath = candidate;
+            } else {
+              syncNotice = tr("folder.nav.syncMissing", {
+                path: formatLogicalDisplayPath(nextPath),
+                side: otherSide,
+              });
+            }
+          } catch {
+            syncNotice = tr("folder.nav.syncMissing", {
+              path: formatLogicalDisplayPath(nextPath),
+              side: otherSide,
+            });
+          }
+        }
+      }
+
+      if (syncedPath && opts?.recordHistory !== false) {
+        const otherCur = otherSide === "left" ? leftPath : rightPath;
+        if (syncedPath !== otherCur) {
+          nextHist = {
+            ...nextHist,
+            [otherSide]: pushPaneHistory(nextHist[otherSide], syncedPath),
+          };
+        }
+      }
+
+      navHistoryRef.current = nextHist;
+      setNavHistory(nextHist);
+
+      const nextInputs = { ...sessionInputsRef.current };
+      nextInputs[side] = makeSessionInput(side, nextPath, undefined, "folder");
+      if (side === "left") setLeftPath(nextPath);
+      else setRightPath(nextPath);
+
+      if (syncedPath) {
+        nextInputs[otherSide] = makeSessionInput(otherSide, syncedPath, undefined, "folder");
+        if (otherSide === "left") setLeftPath(syncedPath);
+        else setRightPath(syncedPath);
+      }
+
+      sessionInputsRef.current = nextInputs;
+      const mergedOptions = {
+        ...(sessionOptionsRef.current ?? {}),
+        folderNavHistory: nextHist,
+      };
+      sessionOptionsRef.current = mergedOptions;
+      onUpdateSession({ inputs: nextInputs, options: mergedOptions });
+
+      if (syncNotice) {
+        setStatusMsg(syncNotice);
+      }
+      return true;
+    },
+    [leftPath, rightPath, leftBaseRoot, rightBaseRoot, syncNavigation, onUpdateSession, tr, setStatusMsg]
+  );
+
+  const handlePaneBack = useCallback(
+    (side: "left" | "right") => {
+      const res = goBackPane(navHistoryRef.current[side]);
+      if (!res.path) return;
+      const nextHist = { ...navHistoryRef.current, [side]: res.history };
+      navHistoryRef.current = nextHist;
+      setNavHistory(nextHist);
+      void navigatePane(side, res.path, { recordHistory: false });
+    },
+    [navigatePane]
+  );
+
+  const handlePaneForward = useCallback(
+    (side: "left" | "right") => {
+      const res = goForwardPane(navHistoryRef.current[side]);
+      if (!res.path) return;
+      const nextHist = { ...navHistoryRef.current, [side]: res.history };
+      navHistoryRef.current = nextHist;
+      setNavHistory(nextHist);
+      void navigatePane(side, res.path, { recordHistory: false });
+    },
+    [navigatePane]
+  );
+
+  const handlePaneUp = useCallback(
+    (side: "left" | "right") => {
+      const cur = side === "left" ? leftPath : rightPath;
+      const minRoot = side === "left" ? leftBaseRoot : rightBaseRoot;
+      const parent = getParentFolderPath(cur, minRoot);
+      if (parent) {
+        void navigatePane(side, parent);
+      }
+    },
+    [leftPath, rightPath, leftBaseRoot, rightBaseRoot, navigatePane]
   );
 
   // Per-session persisted filter state, display mode, and alignment overrides (issue #21).
@@ -522,7 +842,26 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
 
   // Persistent folder UI state — survives navigating into a file and Back.
   const expanded = useAppStore((s) => s.folderExpanded);
-  const setExpanded = useAppStore((s) => s.setFolderExpanded);
+  const setStoreExpanded = useAppStore((s) => s.setFolderExpanded);
+  const setExpanded = useCallback(
+    (next: Set<string>) => {
+      setStoreExpanded(next);
+      patchSessionOptions({ expandedPaths: takeUpToFromSet(next, 200) });
+    },
+    [setStoreExpanded, patchSessionOptions]
+  );
+
+  // Restore expanded folders from session.options on cold reload if runtime store is empty.
+  const hydratedExpandedRef = useRef(false);
+  useEffect(() => {
+    if (hydratedExpandedRef.current) return;
+    hydratedExpandedRef.current = true;
+    const cur = useAppStore.getState().folderExpanded;
+    if (cur.size === 0 && Array.isArray(session.options?.expandedPaths)) {
+      const saved = session.options.expandedPaths.filter((p): p is string => typeof p === "string");
+      if (saved.length > 0) setStoreExpanded(new Set(saved));
+    }
+  }, [session.options?.expandedPaths, setStoreExpanded]);
   const options = useAppStore((s) => s.folderOptions);
   const sessionCriteria = useMemo(
     () => sanitizeFolderCriteria(session.options?.criteria),
@@ -700,6 +1039,22 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         }
         setResult(r);
         useAppStore.getState().setFolderCache({ key, result: r });
+        if (selectionRef.current.selected.size > 0 || selectionRef.current.cursor) {
+          const rMap = new Map<string, FolderEntry>();
+          const stack = [...r.entries];
+          while (stack.length > 0) {
+            const e = stack.pop()!;
+            rMap.set(e.relative_path, e);
+            for (let i = 0; i < e.children.length; i++) stack.push(e.children[i]);
+          }
+          const prunedSel = pruneSelection(selectionRef.current, rMap);
+          if (prunedSel.selection !== selectionRef.current) {
+            updateSelection(prunedSel.selection);
+            if (prunedSel.removedCount > 0) {
+              setStatusMsg(tr("folder.selection.pruned", { count: prunedSel.removedCount }));
+            }
+          }
+        }
         pushLog(
           buildScanLogEntries(r, {
             durationMs: Math.max(0, Date.now() - startedAt),
@@ -767,8 +1122,13 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   }, [contextMenu]);
 
   const openContextMenuFor = useCallback(
-    (x: number, y: number, entry: FolderEntry) => {
-      setSelected(entry.relative_path);
+    (x: number, y: number, entry: FolderEntry, side?: "left" | "right") => {
+      if (!selectionRef.current.selected.has(entry.relative_path)) {
+        setSingleSelectedPath(entry.relative_path);
+      } else if (selectionRef.current.cursor !== entry.relative_path) {
+        updateSelection({ ...selectionRef.current, cursor: entry.relative_path });
+      }
+      if (side) setFocusedPane(side);
       if (entry.is_directory) {
         setContextMenu({ x, y, entry });
         return;
@@ -797,7 +1157,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           .catch(() => {});
       }
     },
-    [leftPath, rightPath]
+    [leftPath, rightPath, setSingleSelectedPath, updateSelection]
   );
 
   const handleOpenInDiff = useCallback(
@@ -944,28 +1304,6 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     setExpanded(next);
   };
 
-  const handleExclude = useCallback(
-    (entry: FolderEntry) => {
-      const path = entry.relative_path;
-      // View-level exclusion (immediate) — hides folder and all descendants
-      const next = new Set(useAppStore.getState().folderExcluded);
-      next.add(path);
-      useAppStore.getState().setFolderExcluded(next);
-      // Also persist into the engine's exclude filter so the next re-compare keeps it
-      updateOptions((o) => {
-        const parts = o.exclude_filter
-          .split(/[;|]/)
-          .map((s) => s.trim())
-          .filter(Boolean);
-        const toAdd = [path, `${path}/**`];
-        for (const p of toAdd) if (!parts.includes(p)) parts.push(p);
-        return { ...o, exclude_filter: parts.join("; ") };
-      });
-      setContextMenu(null);
-    },
-    [updateOptions]
-  );
-
   const clearExcluded = useCallback(() => {
     useAppStore.getState().setFolderExcluded(new Set());
     updateOptions((o) => ({ ...o, exclude_filter: "" }));
@@ -1032,8 +1370,19 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         extra: [leftPath, rightPath, effectiveOptions],
       });
       useAppStore.getState().setFolderCache({ key: cacheKey, result: patched });
+      const pMap = new Map<string, FolderEntry>();
+      const stack = [...patched.entries];
+      while (stack.length > 0) {
+        const e = stack.pop()!;
+        pMap.set(e.relative_path, e);
+        for (let i = 0; i < e.children.length; i++) stack.push(e.children[i]);
+      }
+      const prunedSel = pruneSelection(selectionRef.current, pMap);
+      if (prunedSel.selection !== selectionRef.current) {
+        updateSelection(prunedSel.selection);
+      }
     },
-    [leftPath, rightPath, effectiveCriteria.quick.caseSensitiveNames, effectiveOptions]
+    [leftPath, rightPath, effectiveCriteria.quick.caseSensitiveNames, effectiveOptions, updateSelection]
   );
 
   const executePlannedBatch = useCallback(
@@ -1125,6 +1474,27 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
 
         if (batchRes.summary.failed > 0) {
           const failed = batchRes.results.filter((r) => r.status === "failed");
+          const failedPaths: FsPath[] = [];
+          for (const r of failed) {
+            if ("from" in r.operation) failedPaths.push(r.operation.from);
+            else if ("path" in r.operation) failedPaths.push(r.operation.path);
+          }
+          if (leftPath && rightPath && failedPaths.length > 0) {
+            const failedRels = collectAffectedRelativePaths(
+              failedPaths,
+              leftPath,
+              rightPath,
+              caseSensitive
+            );
+            if (failedRels.length > 0) {
+              updateSelection({
+                anchor: failedRels[0],
+                cursor: failedRels[0],
+                selected: new Set(failedRels),
+                mode: "replace",
+              });
+            }
+          }
           const firstErr = failed[0]?.error;
           if (firstErr) {
             const failedOps = failed.map((r) => r.operation);
@@ -1260,22 +1630,18 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     [leftPath, rightPath, getFileOpsSetting, runOperationBatch]
   );
 
-  const handleMove = useCallback(
-    async (entry: FolderEntry, dir: "left-to-right" | "right-to-left") => {
-      if (!leftPath || !rightPath) return;
-      const from = joinFsPath(
-        dir === "left-to-right" ? leftPath : rightPath,
-        sideRel(entry, dir === "left-to-right" ? "left" : "right")
-      );
-      const to = joinFsPath(dir === "left-to-right" ? rightPath : leftPath, counterpartRel(entry, dir));
-      const confirmOverwrite = getFileOpsSetting<boolean>("fileOps.confirmOverwrite");
-      await runOperationBatch(
-        [{ kind: "move", from, to, overwrite: confirmOverwrite ? "ask" : "replace" }],
-        { label: `Move "${entry.name}" ${dir === "left-to-right" ? "to Right" : "to Left"}` }
-      );
-    },
-    [leftPath, rightPath, getFileOpsSetting, runOperationBatch]
-  );
+  const fullEntryByPathRef = useRef<Map<string, FolderEntry>>(new Map());
+  const visibleKeysRef = useRef<string[]>([]);
+  const pathToIndexRef = useRef<Map<string, number>>(new Map());
+
+  const getSelectedEntries = useCallback((): FolderEntry[] => {
+    return resolveSelectedEntries(
+      selectionRef.current,
+      fullEntryByPathRef.current,
+      visibleKeysRef.current,
+      pathToIndexRef.current
+    );
+  }, []);
 
   const handleCopyOrMoveToFolder = useCallback(
     async (entry: FolderEntry, mode: "copy" | "move", side: "left" | "right") => {
@@ -1302,65 +1668,6 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       );
     },
     [session.readOnly, leftPath, rightPath, runOperationBatch]
-  );
-
-  const handleRequestDelete = useCallback(
-    async (side: "left" | "right", entry: FolderEntry) => {
-      try {
-        assertSessionUnlocked(session.readOnly);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
-        return;
-      }
-      const root = side === "left" ? leftPath : rightPath;
-      if (!root) return;
-      const targetPath = joinFsPath(root, sideRel(entry, side));
-      const deleteModeSetting = getFileOpsSetting<string>("fileOps.deleteMode");
-      const defaultToTrash = deleteModeSetting !== "permanent";
-      const op: FolderOperation = {
-        kind: "delete",
-        path: targetPath,
-        recursive: entry.is_directory,
-        toTrash: defaultToTrash,
-      };
-      const plan = await planOperations([op], {
-        roots: activeRoots(),
-        caseSensitive: effectiveCriteria.quick.caseSensitiveNames,
-        locked: Boolean(session.readOnly),
-      });
-      if (plan.errors.length > 0) {
-        setError(plan.errors[0]);
-        return;
-      }
-      let canTrash = false;
-      try {
-        const { provider } = fsRegistry.resolve(targetPath);
-        canTrash =
-          Boolean(provider.move && provider.capabilities.has("move")) ||
-          Boolean(provider.trash && provider.capabilities.has("trash"));
-      } catch {
-        canTrash = false;
-      }
-      const totals = plan.deleteTotals ?? {
-        files: entry.is_directory ? 0 : 1,
-        dirs: entry.is_directory ? 1 : 0,
-        bytes: (side === "left" ? entry.left_size : entry.right_size) ?? 0,
-      };
-      setPendingDelete({
-        summary: {
-          side,
-          paths: [sideRel(entry, side)],
-          files: totals.files,
-          dirs: totals.dirs,
-          bytes: totals.bytes,
-          canTrash,
-          defaultToTrash,
-        },
-        ops: [op],
-        label: `Delete "${entry.name}" (${side})`,
-      });
-    },
-    [session.readOnly, leftPath, rightPath, getFileOpsSetting, activeRoots, effectiveCriteria.quick.caseSensitiveNames]
   );
 
   const handleDeleteConfirmed = useCallback(
@@ -1477,7 +1784,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                 for (const a of collectAncestorPaths(newRel)) nextExp.add(a);
                 setExpanded(nextExp);
               }
-              setSelected(newRel);
+              setSingleSelectedPath(newRel);
               requestAnimationFrame(() => {
                 treeRef.current?.scrollToPath(newRel, "center");
               });
@@ -1514,7 +1821,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         label: `Rename "${inlineEdit.initialName}" to "${trimmed}"`,
         onAfter: (res) => {
           if (res.summary.done > 0) {
-            setSelected(newRel);
+            setSingleSelectedPath(newRel);
             requestAnimationFrame(() => {
               treeRef.current?.scrollToPath(newRel, "nearest");
             });
@@ -1531,19 +1838,8 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       session.readOnly,
       executePlannedBatch,
       setExpanded,
+      setSingleSelectedPath,
     ]
-  );
-
-  const handleDuplicate = useCallback(
-    async (entry: FolderEntry, side: "left" | "right") => {
-      const root = side === "left" ? leftPath : rightPath;
-      if (!root) return;
-      const targetPath = joinFsPath(root, sideRel(entry, side));
-      await runOperationBatch([{ kind: "duplicate", path: targetPath }], {
-        label: `Duplicate "${entry.name}"`,
-      });
-    },
-    [leftPath, rightPath, runOperationBatch]
   );
 
   const handleTouchEntry = useCallback(
@@ -1593,6 +1889,101 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         scope: "ops",
         message: isNowIgnored ? "Marked ignored (session)" : "Removed session ignored marker",
         path: entry.relative_path,
+      });
+    },
+    [sessionIgnoredPaths, patchSessionOptions, pushLog]
+  );
+
+  const handleDuplicateSelection = useCallback(
+    async (side: "left" | "right", explicitEntry?: FolderEntry) => {
+      const root = side === "left" ? leftPath : rightPath;
+      if (!root) return;
+      const entries =
+        explicitEntry && !selectionRef.current.selected.has(explicitEntry.relative_path)
+          ? [explicitEntry]
+          : collapseNestedEntries(getSelectedEntries());
+      const ops: FolderOperation[] = [];
+      for (const entry of entries) {
+        const present =
+          side === "left"
+            ? entry.status !== "right_only" && entry.status !== "folder_right_only"
+            : entry.status !== "left_only" && entry.status !== "folder_left_only";
+        if (present) {
+          ops.push({ kind: "duplicate", path: joinFsPath(root, sideRel(entry, side)) });
+        }
+      }
+      if (ops.length === 0) return;
+      await runOperationBatch(ops, {
+        label: ops.length === 1 ? `Duplicate "${entries[0].name}"` : `Duplicate ${ops.length} item(s)`,
+      });
+    },
+    [leftPath, rightPath, getSelectedEntries, runOperationBatch]
+  );
+
+  const handleTouchSelection = useCallback(
+    async (side: "left" | "right", mtimeMs: number, explicitEntry?: FolderEntry) => {
+      const root = side === "left" ? leftPath : rightPath;
+      if (!root) return;
+      const entries =
+        explicitEntry && !selectionRef.current.selected.has(explicitEntry.relative_path)
+          ? [explicitEntry]
+          : getSelectedEntries();
+      const ops: FolderOperation[] = [];
+      for (const entry of entries) {
+        const present =
+          side === "left"
+            ? entry.status !== "right_only" && entry.status !== "folder_right_only"
+            : entry.status !== "left_only" && entry.status !== "folder_left_only";
+        if (present) {
+          ops.push({ kind: "touch", path: joinFsPath(root, sideRel(entry, side)), mtimeMs });
+        }
+      }
+      if (ops.length === 0) return;
+      await runOperationBatch(ops, {
+        label: ops.length === 1 ? `Touch "${entries[0].name}" (${side})` : `Touch ${ops.length} item(s) (${side})`,
+      });
+    },
+    [leftPath, rightPath, getSelectedEntries, runOperationBatch]
+  );
+
+  const handleExcludeSelection = useCallback(
+    (entries: readonly FolderEntry[]) => {
+      const collapsed = collapseNestedEntries(entries);
+      if (collapsed.length === 0) return;
+      const next = new Set(useAppStore.getState().folderExcluded);
+      for (const e of collapsed) next.add(e.relative_path);
+      useAppStore.getState().setFolderExcluded(next);
+      updateOptions((o) => {
+        const parts = o.exclude_filter
+          .split(/[;|]/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        for (const e of collapsed) {
+          for (const p of [e.relative_path, `${e.relative_path}/**`]) {
+            if (!parts.includes(p)) parts.push(p);
+          }
+        }
+        return { ...o, exclude_filter: parts.join("; ") };
+      });
+      setContextMenu(null);
+    },
+    [updateOptions]
+  );
+
+  const handleToggleIgnoredSelection = useCallback(
+    (entries: readonly FolderEntry[], markIgnored: boolean) => {
+      const next = new Set(sessionIgnoredPaths);
+      for (const e of entries) {
+        if (markIgnored) next.add(e.relative_path);
+        else next.delete(e.relative_path);
+      }
+      patchSessionOptions({ ignoredPaths: [...next] });
+      pushLog({
+        level: "info",
+        scope: "ops",
+        message: markIgnored
+          ? `Marked ${entries.length} item(s) ignored (session)`
+          : `Removed session ignored marker from ${entries.length} item(s)`,
       });
     },
     [sessionIgnoredPaths, patchSessionOptions, pushLog]
@@ -1659,23 +2050,386 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     [session.readOnly, activeRoots, effectiveCriteria.quick.caseSensitiveNames, patchTreeInPlace, pushLog]
   );
 
-  const handleDropEntry = useCallback(
-    (payload: { fromSide: "left" | "right"; toSide: "left" | "right"; relPath: string; move: boolean }) => {
+  const handleBatchCopyOrMove = useCallback(
+    async (
+      action: "copy" | "move",
+      dir: "left-to-right" | "right-to-left",
+      explicitEntries?: FolderEntry[],
+      targetDirRel?: string
+    ) => {
       if (!leftPath || !rightPath) return;
-      const fromRoot = payload.fromSide === "left" ? leftPath : rightPath;
-      const toRoot = payload.toSide === "left" ? leftPath : rightPath;
-      const from = joinFsPath(fromRoot, payload.relPath);
-      const to = joinFsPath(toRoot, payload.relPath);
-      const kind = payload.move ? "move" : "copy";
-      void runOperationBatch(
-        [{ kind, from, to, overwrite: "ask" }],
-        {
-          label: `${payload.move ? "Move" : "Copy"} "${payload.relPath}" to ${payload.toSide === "left" ? "Left" : "Right"}`,
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      const rawEntries = explicitEntries ?? getSelectedEntries();
+      const collapsed = collapseNestedEntries(rawEntries);
+      if (collapsed.length === 0) return;
+
+      const srcSide: "left" | "right" = dir === "left-to-right" ? "left" : "right";
+      const dstSide: "left" | "right" = dir === "left-to-right" ? "right" : "left";
+      const srcBase = srcSide === "left" ? leftPath : rightPath;
+      const dstBase = dstSide === "left" ? leftPath : rightPath;
+      const confirmOverwrite = getFileOpsSetting<boolean>("fileOps.confirmOverwrite");
+      const defaultPolicy: OverwritePolicy = confirmOverwrite ? "ask" : "replace";
+
+      const ops: FolderOperation[] = [];
+      const items: BatchConfirmSummary["items"][number][] = [];
+      const skipped: BatchConfirmSummary["skipped"][number][] = [];
+      let totalBytes = 0;
+
+      for (const entry of collapsed) {
+        const presentOnSrc =
+          srcSide === "left"
+            ? entry.status !== "right_only" && entry.status !== "folder_right_only"
+            : entry.status !== "left_only" && entry.status !== "folder_left_only";
+        if (!presentOnSrc) {
+          skipped.push({
+            relativePath: entry.relative_path,
+            reason: `Not present on ${srcSide} side`,
+          });
+          continue;
         }
+        const from = joinFsPath(srcBase, sideRel(entry, srcSide));
+        const destRel =
+          targetDirRel !== undefined
+            ? targetDirRel
+              ? `${targetDirRel}/${entry.name}`
+              : entry.name
+            : counterpartRel(entry, dir);
+        const to = joinFsPath(dstBase, destRel);
+        ops.push({ kind: action, from, to, overwrite: defaultPolicy });
+        const bytes = entry.is_directory
+          ? 0
+          : ((srcSide === "left" ? entry.left_size : entry.right_size) ?? 0);
+        totalBytes += bytes;
+        items.push({
+          relativePath: entry.relative_path,
+          name: entry.name,
+          isDir: entry.is_directory,
+          bytes,
+        });
+      }
+
+      if (ops.length === 0) {
+        setStatusMsg(`No selected items exist on the ${srcSide} side.`);
+        return;
+      }
+
+      const verb = action === "move" ? "Move" : "Copy";
+      const label =
+        ops.length === 1
+          ? `${verb} "${items[0].name}" ${dir === "left-to-right" ? "to Right" : "to Left"}`
+          : `${verb} ${ops.length} item(s) ${dir === "left-to-right" ? "to Right" : "to Left"}`;
+
+      if (ops.length === 1 && skipped.length === 0) {
+        await runOperationBatch(ops, { label });
+        return;
+      }
+
+      setPendingBatchConfirm({
+        summary: {
+          action,
+          directionLabel: `${verb} ${dir === "left-to-right" ? "Left → Right" : "Right → Left"}`,
+          destinationLabel: formatLogicalDisplayPath(
+            targetDirRel ? joinFsPath(dstBase, targetDirRel) : dstBase
+          ),
+          items,
+          skipped,
+          totalBytes,
+          defaultPolicy,
+        },
+        ops,
+        label,
+      });
+    },
+    [leftPath, rightPath, session.readOnly, getSelectedEntries, getFileOpsSetting, runOperationBatch, setError]
+  );
+
+  const handleBatchConfirmSubmit = useCallback(
+    async (policy: OverwritePolicy) => {
+      if (!pendingBatchConfirm) return;
+      const pending = pendingBatchConfirm;
+      setPendingBatchConfirm(null);
+      const updatedOps = pending.ops.map((op) =>
+        op.kind === "copy" || op.kind === "move" ? { ...op, overwrite: policy } : op
+      );
+      await runOperationBatch(updatedOps, { label: pending.label });
+    },
+    [pendingBatchConfirm, runOperationBatch]
+  );
+
+  const handleRequestDeleteSelection = useCallback(
+    async (side: "left" | "right", explicitEntry?: FolderEntry) => {
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      const root = side === "left" ? leftPath : rightPath;
+      if (!root) return;
+
+      const selectedEntries = getSelectedEntries();
+      const targets =
+        explicitEntry && !selectionRef.current.selected.has(explicitEntry.relative_path)
+          ? [explicitEntry]
+          : selectedEntries.length > 0
+            ? collapseNestedEntries(selectedEntries)
+            : explicitEntry
+              ? [explicitEntry]
+              : [];
+      if (targets.length === 0) return;
+
+      const deleteModeSetting = getFileOpsSetting<string>("fileOps.deleteMode");
+      const defaultToTrash = deleteModeSetting !== "permanent";
+      const ops: FolderOperation[] = [];
+      const rels: string[] = [];
+      const skipped: { relativePath: string; reason: string }[] = [];
+      let fallbackBytes = 0;
+
+      for (const entry of targets) {
+        const present =
+          side === "left"
+            ? entry.status !== "right_only" && entry.status !== "folder_right_only"
+            : entry.status !== "left_only" && entry.status !== "folder_left_only";
+        if (!present) {
+          skipped.push({
+            relativePath: entry.relative_path,
+            reason: `Not present on ${side} side`,
+          });
+          continue;
+        }
+        const rel = sideRel(entry, side);
+        rels.push(rel);
+        fallbackBytes += (side === "left" ? entry.left_size : entry.right_size) ?? 0;
+        ops.push({
+          kind: "delete",
+          path: joinFsPath(root, rel),
+          recursive: entry.is_directory,
+          toTrash: defaultToTrash,
+        });
+      }
+
+      if (ops.length === 0) {
+        setStatusMsg(`No selected items exist on the ${side} side.`);
+        return;
+      }
+
+      const plan = await planOperations(ops, {
+        roots: activeRoots(),
+        caseSensitive: effectiveCriteria.quick.caseSensitiveNames,
+        locked: Boolean(session.readOnly),
+      });
+      if (plan.errors.length > 0) {
+        setError(plan.errors[0]);
+        return;
+      }
+      let canTrash = false;
+      try {
+        const firstPath = "path" in ops[0] ? ops[0].path : root;
+        const { provider } = fsRegistry.resolve(firstPath);
+        canTrash =
+          Boolean(provider.move && provider.capabilities.has("move")) ||
+          Boolean(provider.trash && provider.capabilities.has("trash"));
+      } catch {
+        canTrash = false;
+      }
+      const totals = plan.deleteTotals ?? {
+        files: targets.filter((t) => !t.is_directory).length,
+        dirs: targets.filter((t) => t.is_directory).length,
+        bytes: fallbackBytes,
+      };
+      setPendingDelete({
+        summary: {
+          side,
+          paths: rels,
+          files: totals.files,
+          dirs: totals.dirs,
+          bytes: totals.bytes,
+          canTrash,
+          defaultToTrash,
+          ...(skipped.length > 0 ? { skipped } : {}),
+        },
+        ops,
+        label:
+          ops.length === 1
+            ? `Delete "${targets[0].name}" (${side})`
+            : `Delete ${ops.length} item(s) (${side})`,
+      });
+    },
+    [
+      session.readOnly,
+      leftPath,
+      rightPath,
+      getSelectedEntries,
+      getFileOpsSetting,
+      activeRoots,
+      effectiveCriteria.quick.caseSensitiveNames,
+      setError,
+    ]
+  );
+
+  const handleDropEntries = useCallback(
+    (payload: FolderDropPayload) => {
+      if (!leftPath || !rightPath) return;
+      if (payload.fromSide === payload.toSide) return;
+      if (payload.createLink) {
+        setStatusMsg("Creating shortcuts/links is not supported by this filesystem provider.");
+        return;
+      }
+      const entries: FolderEntry[] = [];
+      for (const p of payload.relPaths) {
+        const e = fullEntryByPathRef.current.get(p);
+        if (e) entries.push(e);
+      }
+      if (entries.length === 0) return;
+      const dir = payload.fromSide === "left" ? "left-to-right" : "right-to-left";
+      void handleBatchCopyOrMove(
+        payload.move ? "move" : "copy",
+        dir,
+        entries,
+        payload.targetDir
       );
     },
-    [leftPath, rightPath, runOperationBatch]
+    [leftPath, rightPath, handleBatchCopyOrMove]
   );
+
+  const handleCopyOrCutBuffer = useCallback(
+    (mode: "copy" | "cut", side: "left" | "right") => {
+      const entries = collapseNestedEntries(getSelectedEntries()).filter((e) =>
+        side === "left"
+          ? e.status !== "right_only" && e.status !== "folder_right_only"
+          : e.status !== "left_only" && e.status !== "folder_left_only"
+      );
+      if (entries.length === 0) return;
+      setClipboardBuffer({
+        mode,
+        side,
+        paths: entries.map((e) => e.relative_path),
+      });
+      setStatusMsg(
+        `${mode === "cut" ? "Cut" : "Copied"} ${entries.length} item(s) from ${side} to paste buffer`
+      );
+    },
+    [getSelectedEntries]
+  );
+
+  const handlePasteBuffer = useCallback(
+    (targetSide: "left" | "right") => {
+      if (!clipboardBuffer || !writable || session.readOnly) return;
+      const entries: FolderEntry[] = [];
+      for (const p of clipboardBuffer.paths) {
+        const e = fullEntryByPathRef.current.get(p);
+        if (e) entries.push(e);
+      }
+      if (entries.length === 0) return;
+
+      const cursorEntry = selectionRef.current.cursor
+        ? fullEntryByPathRef.current.get(selectionRef.current.cursor)
+        : undefined;
+      const targetDir =
+        clipboardBuffer.side !== targetSide && cursorEntry?.is_directory
+          ? cursorEntry.relative_path
+          : undefined;
+      const dir = clipboardBuffer.side === "left" ? "left-to-right" : "right-to-left";
+      void handleBatchCopyOrMove(
+        clipboardBuffer.mode === "cut" ? "move" : "copy",
+        dir,
+        entries,
+        targetDir
+      );
+      if (clipboardBuffer.mode === "cut") {
+        setClipboardBuffer(null);
+      }
+    },
+    [clipboardBuffer, writable, session.readOnly, handleBatchCopyOrMove]
+  );
+
+  const handleCompareSelected = useCallback(
+    (explicitEntries?: FolderEntry[]) => {
+      const entries = explicitEntries ?? getSelectedEntries();
+      if (entries.length === 0) return;
+      if (entries.length === 1) {
+        const entry = entries[0];
+        const hasLeft = entry.status !== "right_only" && entry.status !== "folder_right_only";
+        const hasRight = entry.status !== "left_only" && entry.status !== "folder_left_only";
+        if (!hasLeft || !hasRight) {
+          setStatusMsg(
+            tr(hasLeft ? "folder.compare.disabledLeftOnly" : "folder.compare.disabledRightOnly")
+          );
+          return;
+        }
+        if (entry.is_directory) {
+          handleCompareSubfolder(entry);
+        } else {
+          void handleOpenInDiff(entry);
+        }
+        return;
+      }
+
+      const comparableFiles = entries.filter((e) => {
+        if (e.is_directory) return false;
+        const hasLeft = e.status !== "right_only" && e.status !== "folder_right_only";
+        const hasRight = e.status !== "left_only" && e.status !== "folder_left_only";
+        return hasLeft && hasRight;
+      });
+      if (comparableFiles.length === 0) {
+        setStatusMsg("No selected file pairs exist on both sides to compare.");
+        return;
+      }
+      setCompareQueue(comparableFiles.map((entry) => ({ entry, opened: false })));
+    },
+    [getSelectedEntries, handleCompareSubfolder, handleOpenInDiff, tr]
+  );
+
+  const handleOpenQueuedItem = useCallback(
+    (entry: FolderEntry) => {
+      setCompareQueue((prev) =>
+        prev.map((item) =>
+          item.entry.relative_path === entry.relative_path ? { ...item, opened: true } : item
+        )
+      );
+      void handleOpenInDiff(entry);
+    },
+    [handleOpenInDiff]
+  );
+
+  const handleOpenNextQueued = useCallback(() => {
+    const next = compareQueue.find((item) => !item.opened);
+    if (next) handleOpenQueuedItem(next.entry);
+  }, [compareQueue, handleOpenQueuedItem]);
+
+  const handleOpenAllQueuedInTabs = useCallback(async () => {
+    if (!leftPath || !rightPath) return;
+    const { openTab } = useAppStore.getState();
+    for (const item of compareQueue) {
+      const entry = item.entry;
+      const leftRel = entry.left_path ?? entry.relative_path;
+      const rightRel = entry.right_path ?? entry.relative_path;
+      const leftFilePath = joinFsPath(leftPath, leftRel);
+      const rightFilePath = joinFsPath(rightPath, rightRel);
+      let sample: Uint8Array = new Uint8Array(0);
+      try {
+        if (!isSnapshotPath(leftFilePath)) sample = await readEntrySample(leftFilePath);
+      } catch {
+        sample = new Uint8Array(0);
+      }
+      const format = resolveFormat({ path: entry.name, sample });
+      openTab(
+        createSession(
+          {
+            left: makeSessionInput("left", leftFilePath, entry.name, "file"),
+            right: makeSessionInput("right", rightFilePath, entry.name, "file"),
+          },
+          { formatId: format.id, sample }
+        )
+      );
+    }
+    setCompareQueue((prev) => prev.map((item) => ({ ...item, opened: true })));
+  }, [compareQueue, leftPath, rightPath]);
 
   const runExtractFromArchive = useCallback(
     async (
@@ -1732,8 +2486,14 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     }
     const dest = await pickFolder("Select destination folder for extraction");
     if (!dest) return;
-    await runExtractFromArchive(archiveSide, dest, selected ? [selected] : undefined, "fail");
-  }, [leftPath, rightPath, selected, session.readOnly, runExtractFromArchive]);
+    const selectedArr = takeUpToFromSet(selectionRef.current.selected, 500);
+    await runExtractFromArchive(
+      archiveSide,
+      dest,
+      selectedArr.length > 0 ? selectedArr : undefined,
+      "fail"
+    );
+  }, [leftPath, rightPath, session.readOnly, runExtractFromArchive]);
 
   const runCompressEntryToZip = useCallback(
     async (entry: FolderEntry, srcPath: FsPath, destZip: FsPath, overwrite: boolean) => {
@@ -1931,7 +2691,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     repick: handleRepickMissing,
     resetView: () => {
       setExpanded(new Set());
-      setSelected(null);
+      updateSelection(createEmptySelection());
       setDisplayFilter("all");
       setStatusFilter(null);
     },
@@ -1982,9 +2742,36 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   }, [result]);
 
   const selectedPathSet = useMemo(
-    () => (selected ? new Set<string>([selected]) : undefined),
-    [selected]
+    () => (selection.selected.size > 0 ? selection.selected : undefined),
+    [selection.selected]
   );
+
+  const fullEntryByPath = useMemo(() => {
+    const map = new Map<string, FolderEntry>();
+    const dirs: { relativePath: string; name: string }[] = [];
+    const entries = displayProjection.entries;
+    const stack: FolderEntry[] = [];
+    for (let i = entries.length - 1; i >= 0; i--) stack.push(entries[i]);
+    while (stack.length > 0) {
+      const e = stack.pop()!;
+      map.set(e.relative_path, e);
+      if (e.is_directory) {
+        dirs.push({ relativePath: e.relative_path, name: e.name });
+        for (let i = e.children.length - 1; i >= 0; i--) {
+          stack.push(e.children[i]);
+        }
+      }
+    }
+    fullEntryByPathRef.current = map;
+    return { map, dirs };
+  }, [displayProjection.entries]);
+
+  const recentFolders = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of navHistory.left.entries) set.add(p);
+    for (const p of navHistory.right.entries) set.add(p);
+    return [...set];
+  }, [navHistory]);
 
   const shouldUseWorkerFilter =
     totalEntryCount >= LARGE_FILTER_TREE_THRESHOLD || hasPotentiallyBacktrackingFilter(filterState);
@@ -2190,6 +2977,24 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     setFlatRows(flattenVisibleRows(treeIndex, expanded));
   }, [treeIndex, expanded]);
 
+  const { visibleKeys, pathToIndex } = useMemo(() => {
+    const keys = new Array<string>(flatRows.length);
+    const idxMap = new Map<string, number>();
+    for (let i = 0; i < flatRows.length; i++) {
+      const k = flatRows[i].key;
+      keys[i] = k;
+      idxMap.set(k, i);
+    }
+    visibleKeysRef.current = keys;
+    pathToIndexRef.current = idxMap;
+    return { visibleKeys: keys, pathToIndex: idxMap };
+  }, [flatRows]);
+
+  const selectionStats = useMemo(
+    () => computeSelectionStats(selection.selected, fullEntryByPath.map),
+    [selection.selected, fullEntryByPath.map]
+  );
+
   const statusCounts = useMemo(
     () => countEntryStatuses(result?.entries ?? []),
     [result]
@@ -2245,27 +3050,20 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         }
         if (changed) setExpanded(next);
       }
-      setSelected(relPath);
+      setSingleSelectedPath(relPath);
       requestAnimationFrame(() => {
         treeRef.current?.scrollToPath(relPath, "center");
       });
     },
-    [setExpanded]
+    [setExpanded, setSingleSelectedPath]
   );
 
   const findSelectedEntry = useCallback((): FolderEntry | null => {
-    if (!result || !selected) return null;
-    if (treeIndex?.entryByPath.has(selected)) {
-      return treeIndex.entryByPath.get(selected) ?? null;
-    }
-    const stack = [...result.entries];
-    while (stack.length) {
-      const e = stack.pop()!;
-      if (e.relative_path === selected) return e;
-      stack.push(...e.children);
-    }
-    return null;
-  }, [result, selected, treeIndex]);
+    if (!result) return null;
+    const primaryPath = selection.cursor ?? takeUpToFromSet(selection.selected, 1)[0] ?? null;
+    if (!primaryPath) return null;
+    return fullEntryByPath.map.get(primaryPath) ?? treeIndex?.entryByPath.get(primaryPath) ?? null;
+  }, [result, selection.cursor, selection.selected, fullEntryByPath.map, treeIndex]);
 
   const stats = result?.stats;
   const unsupportedMetadataFields = useMemo(() => {
@@ -2282,16 +3080,21 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     walk(result.entries);
     return [...fields];
   }, [result]);
-  // Copying a whole directory isn't supported by copyToSide (it looks up a
-  // single file), so directories are excluded here — row buttons already
-  // hide copy actions for them. Without this the toolbar buttons were
-  // enabled for folders and failed with "not found on source side".
   const selectedEntry = findSelectedEntry();
-  const hasSelectionWithBothSides =
-    !!selectedEntry &&
-    !selectedEntry.is_directory &&
-    selectedEntry.status !== "left_only" &&
-    selectedEntry.status !== "right_only";
+  const canCopyLeftToRight = useMemo(() => {
+    for (const p of selection.selected) {
+      const e = fullEntryByPath.map.get(p);
+      if (e && e.status !== "right_only" && e.status !== "folder_right_only") return true;
+    }
+    return false;
+  }, [selection.selected, fullEntryByPath.map]);
+  const canCopyRightToLeft = useMemo(() => {
+    for (const p of selection.selected) {
+      const e = fullEntryByPath.map.get(p);
+      if (e && e.status !== "left_only" && e.status !== "folder_left_only") return true;
+    }
+    return false;
+  }, [selection.selected, fullEntryByPath.map]);
 
   const gitToggleTitle = options.respect_gitignore
     ? "Respect .gitignore (grey out ignored, collapsed by default)"
@@ -2410,33 +3213,124 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       },
       "folder.excludeEntry": {
         run: (ctx) => {
-          const entry = (ctx.args?.entry as FolderEntry | undefined) ?? findSelectedEntry();
-          if (entry) handleExclude(entry);
+          const explicit = ctx.args?.entry as FolderEntry | undefined;
+          const entries =
+            explicit && !selectionRef.current.selected.has(explicit.relative_path)
+              ? [explicit]
+              : getSelectedEntries();
+          if (entries.length > 0) handleExcludeSelection(entries);
         },
       },
       "folder.copyLeftToRight": {
         enabled: () => {
           if (session.readOnly) return "commands.reason.readOnly";
           if (!writable) return "commands.reason.notWritable";
-          if (!selected) return "commands.reason.noSelection";
+          if (!canCopyLeftToRight) return "commands.reason.noSelection";
           return true;
         },
-        run: () => {
-          const e = findSelectedEntry();
-          if (e && e.status !== "left_only") void handleCopy(e, "left-to-right");
-        },
+        run: () => void handleBatchCopyOrMove("copy", "left-to-right"),
       },
       "folder.copyRightToLeft": {
         enabled: () => {
           if (session.readOnly) return "commands.reason.readOnly";
           if (!writable) return "commands.reason.notWritable";
-          if (!selected) return "commands.reason.noSelection";
+          if (!canCopyRightToLeft) return "commands.reason.noSelection";
+          return true;
+        },
+        run: () => void handleBatchCopyOrMove("copy", "right-to-left"),
+      },
+      "folder.moveLeftToRight": {
+        enabled: () => {
+          if (session.readOnly) return "commands.reason.readOnly";
+          if (!writable) return "commands.reason.notWritable";
+          if (!canCopyLeftToRight) return "commands.reason.noSelection";
+          return true;
+        },
+        run: () => void handleBatchCopyOrMove("move", "left-to-right"),
+      },
+      "folder.moveRightToLeft": {
+        enabled: () => {
+          if (session.readOnly) return "commands.reason.readOnly";
+          if (!writable) return "commands.reason.notWritable";
+          if (!canCopyRightToLeft) return "commands.reason.noSelection";
+          return true;
+        },
+        run: () => void handleBatchCopyOrMove("move", "right-to-left"),
+      },
+      "folder.deleteSelected": {
+        enabled: () => {
+          if (session.readOnly) return "commands.reason.readOnly";
+          if (!writable) return "commands.reason.notWritable";
+          if (selection.selected.size === 0) return "commands.reason.noSelection";
           return true;
         },
         run: () => {
-          const e = findSelectedEntry();
-          if (e && e.status !== "right_only") void handleCopy(e, "right-to-left");
+          const side: "left" | "right" = focusedPane === "right" ? "right" : "left";
+          void handleRequestDeleteSelection(side);
         },
+      },
+      "folder.compareSelected": {
+        enabled: () => (selection.selected.size === 0 ? "commands.reason.noSelection" : true),
+        run: () => handleCompareSelected(),
+      },
+      "folder.selectAll": {
+        run: () =>
+          updateSelection(
+            selectAllVisible(selectionRef.current, visibleKeysRef.current, (p) => {
+              if (allowSelectSuppressed) return true;
+              const idx = pathToIndexRef.current.get(p);
+              return idx === undefined ? true : !flatRows[idx]?.suppressed;
+            })
+          ),
+      },
+      "folder.invertSelection": {
+        run: () =>
+          updateSelection(
+            invertVisibleSelection(selectionRef.current, visibleKeysRef.current, (p) => {
+              if (allowSelectSuppressed) return true;
+              const idx = pathToIndexRef.current.get(p);
+              return idx === undefined ? true : !flatRows[idx]?.suppressed;
+            })
+          ),
+      },
+      "folder.selectDiffs": {
+        run: () =>
+          updateSelection(
+            selectByPredicate(
+              flatRows.map((r) => r.entry),
+              (e) =>
+                e.status === "different" ||
+                e.status === "left_newer" ||
+                e.status === "right_newer" ||
+                e.status === "left_only" ||
+                e.status === "right_only"
+            )
+          ),
+      },
+      "folder.selectUnreviewedDiffs": {
+        run: () =>
+          updateSelection(
+            selectByPredicate(
+              flatRows.map((r) => r.entry),
+              (e) =>
+                !reviewed.has(e.relative_path) &&
+                (e.status === "different" ||
+                  e.status === "left_newer" ||
+                  e.status === "right_newer" ||
+                  e.status === "left_only" ||
+                  e.status === "right_only")
+            )
+          ),
+      },
+      "folder.goToFolder": {
+        run: () => setShowGoToFolder(true),
+      },
+      "folder.navUp": {
+        run: () => handlePaneUp(focusedPane === "right" ? "right" : "left"),
+      },
+      "folder.toggleSyncNav": {
+        checked: () => syncNavigation,
+        run: () => toggleSyncNavigation(),
       },
       "folder.mirrorLeftToRight": {
         enabled: () => {
@@ -2473,9 +3367,11 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     { view: "folder" }
   );
 
-  // Keyboard shortcuts: ContextMenu/Shift+F10, Cmd/Ctrl+Z (undo), Cmd/Ctrl+C/V (copy/paste)
+  // Global Folder Compare shortcuts: Cmd/Ctrl+Z (undo), Mod+Shift+G (Go to Folder),
+  // Mod+L (Address bar), Mod+Up / Mod+[ / Mod+] (when not handled inside tree)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       const target = e.target as HTMLElement | null;
       const inEditable =
         target &&
@@ -2488,11 +3384,12 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         const entry = findSelectedEntry();
         if (!entry) return;
         e.preventDefault();
+        const side: "left" | "right" = focusedPane === "right" ? "right" : "left";
         const rowEl = document.querySelector<HTMLElement>(
-          `[data-row="${CSS.escape(entry.relative_path)}"]`
+          `[data-side="${side}"][data-row="${CSS.escape(entry.relative_path)}"]`
         );
         const rect = rowEl?.getBoundingClientRect();
-        openContextMenuFor(rect ? rect.left + 40 : 120, rect ? rect.bottom : 120, entry);
+        openContextMenuFor(rect ? rect.left + 40 : 120, rect ? rect.bottom : 120, entry, side);
         return;
       }
 
@@ -2501,6 +3398,17 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       if (!mod || e.altKey) return;
 
       const lower = e.key.toLowerCase();
+      if (lower === "g" && e.shiftKey) {
+        e.preventDefault();
+        setShowGoToFolder(true);
+        return;
+      }
+      if (lower === "l" && !e.shiftKey) {
+        e.preventDefault();
+        const side: "left" | "right" = focusedPane === "right" ? "right" : "left";
+        setAddressEditTrigger((prev) => ({ ...prev, [side]: prev[side] + 1 }));
+        return;
+      }
       if (lower === "z" && !e.shiftKey) {
         if (undoJournalRef.current.canUndo() && !session.readOnly) {
           e.preventDefault();
@@ -2509,30 +3417,33 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         return;
       }
       if (lower === "c" && !e.shiftKey) {
-        const entry = findSelectedEntry();
-        if (!entry) return;
-        const side = resolveEntrySide(entry);
-        setCopiedEntry({ side, entry });
-        setStatusMsg(`Copied "${entry.name}" to paste buffer`);
+        const side: "left" | "right" = focusedPane === "right" ? "right" : "left";
+        handleCopyOrCutBuffer("copy", side);
         return;
       }
-      if (lower === "v" && !e.shiftKey && copiedEntry && writable && !session.readOnly) {
+      if (lower === "x" && !e.shiftKey) {
+        const side: "left" | "right" = focusedPane === "right" ? "right" : "left";
+        handleCopyOrCutBuffer("cut", side);
+        return;
+      }
+      if (lower === "v" && !e.shiftKey && clipboardBuffer && writable && !session.readOnly) {
         e.preventDefault();
-        const dir = copiedEntry.side === "left" ? "left-to-right" : "right-to-left";
-        void handleCopy(copiedEntry.entry, dir);
+        const side: "left" | "right" = focusedPane === "right" ? "right" : "left";
+        handlePasteBuffer(side);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [
     findSelectedEntry,
+    focusedPane,
     openContextMenuFor,
     handleUndo,
-    resolveEntrySide,
-    copiedEntry,
+    handleCopyOrCutBuffer,
+    handlePasteBuffer,
+    clipboardBuffer,
     writable,
     session.readOnly,
-    handleCopy,
   ]);
 
   return (
@@ -2753,27 +3664,66 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           <ToolSeparator />
           <ToolButton
             title="Copy selected to right"
-            onClick={() => {
-              const e = findSelectedEntry();
-              if (e && e.status !== "right_only" && e.status !== "folder_right_only") {
-                void handleCopy(e, "left-to-right");
-              }
-            }}
-            disabled={!selected || !hasSelectionWithBothSides || !writable || Boolean(session.readOnly)}
+            onClick={() => void handleBatchCopyOrMove("copy", "left-to-right")}
+            disabled={!canCopyLeftToRight || !writable || Boolean(session.readOnly)}
           >
             <ArrowRight size={16} />
           </ToolButton>
           <ToolButton
             title="Copy selected to left"
-            onClick={() => {
-              const e = findSelectedEntry();
-              if (e && e.status !== "left_only" && e.status !== "folder_left_only") {
-                void handleCopy(e, "right-to-left");
-              }
-            }}
-            disabled={!selected || !hasSelectionWithBothSides || !writable || Boolean(session.readOnly)}
+            onClick={() => void handleBatchCopyOrMove("copy", "right-to-left")}
+            disabled={!canCopyRightToLeft || !writable || Boolean(session.readOnly)}
           >
             <ArrowLeft size={16} />
+          </ToolButton>
+          <ToolButton
+            title="Compare selected"
+            onClick={() => handleCompareSelected()}
+            disabled={selection.selected.size === 0}
+          >
+            <FileDiff size={15} />
+          </ToolButton>
+          <ToolButton
+            title="Select all differences"
+            onClick={() =>
+              updateSelection(
+                selectByPredicate(
+                  flatRows.map((r) => r.entry),
+                  (e) =>
+                    e.status === "different" ||
+                    e.status === "left_newer" ||
+                    e.status === "right_newer" ||
+                    e.status === "left_only" ||
+                    e.status === "right_only"
+                )
+              )
+            }
+            disabled={!result || flatRows.length === 0}
+          >
+            <CheckSquare size={15} />
+          </ToolButton>
+          <ToolSeparator />
+          <button
+            type="button"
+            data-testid="folder-sync-nav-toggle"
+            aria-pressed={syncNavigation}
+            title={tr("folder.nav.syncToggle")}
+            onClick={toggleSyncNavigation}
+            className={clsx(
+              "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
+              syncNavigation
+                ? "bg-bc-blue/10 text-bc-blue ring-1 ring-bc-blue/20"
+                : "text-bc-text-muted hover:text-bc-text"
+            )}
+          >
+            <Link2 size={13} /> Sync nav
+          </button>
+          <ToolButton
+            title={`${tr("folder.nav.goToFolder")} (Mod+Shift+G)`}
+            onClick={() => setShowGoToFolder(true)}
+            disabled={!leftPath && !rightPath}
+          >
+            <FolderSearch size={15} />
           </ToolButton>
           <ToolSeparator />
           <span className="text-xs text-bc-text-muted px-1">Sync:</span>
@@ -2941,7 +3891,11 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                 <Lock size={12} /> Archive (read-only)
               </span>
               <ToolButton
-                title={selected ? `Extract "${selected}"…` : "Extract archive…"}
+                title={
+                  selection.selected.size > 0
+                    ? `Extract ${selection.selected.size} selected…`
+                    : "Extract archive…"
+                }
                 onClick={() => void handleExtractFromArchive()}
                 disabled={loading || Boolean(session.readOnly)}
               >
@@ -2971,6 +3925,29 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
               {excludedPaths.size > 0 && <span className="text-bc-text-muted">Excluded: {excludedPaths.size}</span>}
             </>
           )}
+          {selectionStats.count > 0 && (
+            <span
+              data-testid="folder-selection-status"
+              className="text-xs font-medium text-bc-blue tabular-nums"
+            >
+              {[
+                tr("folder.selection.count", { count: selectionStats.count }),
+                ...(selectionStats.different > 0
+                  ? [tr("folder.selection.differentCount", { count: selectionStats.different })]
+                  : []),
+                ...(selectionStats.leftOnly > 0
+                  ? [tr("folder.selection.leftOnlyCount", { count: selectionStats.leftOnly })]
+                  : []),
+                ...(selectionStats.rightOnly > 0
+                  ? [tr("folder.selection.rightOnlyCount", { count: selectionStats.rightOnly })]
+                  : []),
+                ...(selectionStats.totalBytes > 0 ? [formatBytes(selectionStats.totalBytes)] : []),
+              ].join(" · ")}
+            </span>
+          )}
+          <span className="sr-only" aria-live="polite" data-testid="folder-selection-live">
+            {selectionLiveMsg}
+          </span>
           {selectedEntry?.detail && (
             <span
               data-testid="folder-selected-detail"
@@ -3178,10 +4155,15 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         <FolderVirtualTree
           ref={treeRef}
           rows={flatRows}
+          visibleKeys={visibleKeys}
+          pathToIndex={pathToIndex}
+          entryByPath={fullEntryByPath.map}
           columns={visibleColumns}
           sortState={sortState}
           expanded={expanded}
-          selected={selected}
+          selection={selection}
+          selectionStats={selectionStats}
+          focusedPane={focusedPane}
           reviewed={reviewed}
           sessionIgnored={sessionIgnoredPaths}
           inlineEdit={inlineEdit}
@@ -3191,6 +4173,45 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           splitRatio={folderSplitRatio}
           layoutPreset={folderEffectivePreset.preset}
           allowSelectSuppressed={allowSelectSuppressed}
+          locale={locale}
+          pathBarLeft={
+            <PathBar
+              side="left"
+              path={leftPath}
+              baseRoot={leftBaseRoot}
+              canGoBack={canGoBackPane(navHistory.left)}
+              canGoForward={canGoForwardPane(navHistory.left)}
+              canGoUp={getParentFolderPath(leftPath, leftBaseRoot) !== null}
+              focused={focusedPane === "left"}
+              loading={loading}
+              editTrigger={addressEditTrigger.left}
+              onBack={() => handlePaneBack("left")}
+              onForward={() => handlePaneForward("left")}
+              onUp={() => handlePaneUp("left")}
+              onRefresh={() => void handleRefresh()}
+              onNavigate={(p) => navigatePane("left", p)}
+              onFocusPane={() => setFocusedPane("left")}
+            />
+          }
+          pathBarRight={
+            <PathBar
+              side="right"
+              path={rightPath}
+              baseRoot={rightBaseRoot}
+              canGoBack={canGoBackPane(navHistory.right)}
+              canGoForward={canGoForwardPane(navHistory.right)}
+              canGoUp={getParentFolderPath(rightPath, rightBaseRoot) !== null}
+              focused={focusedPane === "right"}
+              loading={loading}
+              editTrigger={addressEditTrigger.right}
+              onBack={() => handlePaneBack("right")}
+              onForward={() => handlePaneForward("right")}
+              onUp={() => handlePaneUp("right")}
+              onRefresh={() => void handleRefresh()}
+              onNavigate={(p) => navigatePane("right", p)}
+              onFocusPane={() => setFocusedPane("right")}
+            />
+          }
           snapshotCaptureTime={
             hasSnapshotSide
               ? {
@@ -3203,18 +4224,44 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                 }
               : undefined
           }
-          onSelect={setSelected}
+          onSelectionChange={updateSelection}
+          onFocusPane={setFocusedPane}
           onToggleExpand={toggleExpand}
-          onOpen={(entry) => void handleOpenInDiff(entry)}
+          onOpen={(entry, opts) => {
+            if (opts?.compareSubfolder && entry.is_directory) {
+              handleCompareSubfolder(entry);
+            } else {
+              void handleOpenInDiff(entry);
+            }
+          }}
           onCopy={(entry, dir) => void handleCopy(entry, dir)}
-          onDelete={(side, entry) => void handleRequestDelete(side, entry)}
+          onDelete={(side, entry) => void handleRequestDeleteSelection(side, entry)}
           onContextMenu={openContextMenuFor}
           onToggleReviewed={handleToggleReviewed}
-          onRenameKey={(entry) => handleStartRename(entry)}
-          onDeleteKey={(entry) => void handleRequestDelete(resolveEntrySide(entry), entry)}
+          onRenameKey={(entry, side) => {
+            if (selection.selected.size <= 1) {
+              handleStartRename(entry, side);
+            } else {
+              setStatusMsg("Select a single item to rename.");
+            }
+          }}
+          onDeleteKey={(side) => void handleRequestDeleteSelection(side)}
+          onCopyBuffer={(side) => handleCopyOrCutBuffer("copy", side)}
+          onCutBuffer={(side) => handleCopyOrCutBuffer("cut", side)}
+          onPasteBuffer={(side) => handlePasteBuffer(side)}
+          onFocusAddressBar={(side) =>
+            setAddressEditTrigger((prev) => ({ ...prev, [side]: prev[side] + 1 }))
+          }
+          onNavigateUp={(side) => handlePaneUp(side)}
+          onPaneBack={(side) => handlePaneBack(side)}
+          onPaneForward={(side) => handlePaneForward(side)}
+          onGoToFolder={(side) => {
+            setFocusedPane(side);
+            setShowGoToFolder(true);
+          }}
           onCommitInlineEdit={(name) => void handleCommitInlineEdit(name)}
           onCancelInlineEdit={() => setInlineEdit(null)}
-          onDropEntry={handleDropEntry}
+          onDropEntries={handleDropEntries}
           onSortClick={handleSortClick}
           onResizeColumn={handleResizeColumn}
           onAutoFitColumn={handleAutoFitColumn}
@@ -3238,16 +4285,58 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         />
       )}
         </div>
+        <CompareQueuePanel
+          items={compareQueue}
+          onOpenItem={handleOpenQueuedItem}
+          onOpenNext={handleOpenNextQueued}
+          onOpenAllTabs={() => void handleOpenAllQueuedInTabs()}
+          onRemoveItem={(relPath) =>
+            setCompareQueue((prev) => prev.filter((item) => item.entry.relative_path !== relPath))
+          }
+          onClear={() => setCompareQueue([])}
+        />
       </div>
       {contextMenu && (() => {
         const entry = contextMenu.entry;
+        const selectedEntries = getSelectedEntries();
+        const isMulti = selectedEntries.length > 1;
+        const activeEntries = isMulti ? selectedEntries : [entry];
         const extraItems: ContextMenuExtraItem[] = [];
-        if (!entry.is_directory) {
+
+        if (isMulti) {
+          const comparablePairs = activeEntries.filter((e) => {
+            if (e.is_directory) return false;
+            const hl = e.status !== "right_only" && e.status !== "folder_right_only";
+            const hr = e.status !== "left_only" && e.status !== "folder_left_only";
+            return hl && hr;
+          });
+          extraItems.push({
+            id: "folder:compare-selected-multi",
+            label: `Compare Selected (${comparablePairs.length})`,
+            iconNode: <FileDiff size={14} />,
+            disabled: comparablePairs.length === 0,
+            disabledReason:
+              comparablePairs.length === 0 ? "No selected file pairs exist on both sides" : undefined,
+            onSelect: () => handleCompareSelected(activeEntries),
+          });
+        } else if (!entry.is_directory) {
           const ctxInputs: Partial<Record<InputSlot, SessionInput>> = {};
           const hasLeft =
             entry.status !== "right_only" && entry.status !== "folder_right_only";
           const hasRight =
             entry.status !== "left_only" && entry.status !== "folder_left_only";
+          if (!hasLeft || !hasRight) {
+            extraItems.push({
+              id: "folder:compare-selected-disabled",
+              label: "Compare",
+              iconNode: <FileDiff size={14} />,
+              disabled: true,
+              disabledReason: tr(
+                hasLeft ? "folder.compare.disabledLeftOnly" : "folder.compare.disabledRightOnly"
+              ),
+              onSelect: () => {},
+            });
+          }
           if (hasLeft) {
             ctxInputs.left = makeSessionInput("left", entry.name, entry.name, "file");
           }
@@ -3280,7 +4369,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             });
           }
         }
-        if (entry.left?.kind === "symlink" || entry.right?.kind === "symlink") {
+        if (!isMulti && (entry.left?.kind === "symlink" || entry.right?.kind === "symlink")) {
           extraItems.push({
             id: "folder:compare-link-targets",
             label: "Compare targets",
@@ -3290,177 +4379,214 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             },
           });
         }
-        const hasLeft =
-          entry.status !== "right_only" && entry.status !== "folder_right_only";
-        const hasRight =
-          entry.status !== "left_only" && entry.status !== "folder_left_only";
-        const primarySide: "left" | "right" = hasLeft ? "left" : "right";
+        const hasLeft = activeEntries.some(
+          (e) => e.status !== "right_only" && e.status !== "folder_right_only"
+        );
+        const hasRight = activeEntries.some(
+          (e) => e.status !== "left_only" && e.status !== "folder_left_only"
+        );
+        const primarySide: "left" | "right" =
+          focusedPane === "right" && hasRight ? "right" : hasLeft ? "left" : "right";
         const canMutate = writable && !session.readOnly;
         const isEntryIgnored = sessionIgnoredPaths.has(entry.relative_path);
+        const countSuffix = isMulti ? ` (${activeEntries.length})` : "";
 
         if (canMutate) {
           if (hasLeft) {
             extraItems.push({
               id: "folder:ops-copy-right",
-              label: "Copy to Right",
+              label: `Copy to Right${countSuffix}`,
               sectionTitle: "File Operations",
               iconNode: <ArrowRight size={14} />,
-              onSelect: () => void handleCopy(entry, "left-to-right"),
+              onSelect: () => void handleBatchCopyOrMove("copy", "left-to-right", activeEntries),
             });
             extraItems.push({
               id: "folder:ops-move-right",
-              label: "Move to Right",
+              label: `Move to Right${countSuffix}`,
               sectionTitle: "File Operations",
               iconNode: <Scissors size={14} />,
-              onSelect: () => void handleMove(entry, "left-to-right"),
+              onSelect: () => void handleBatchCopyOrMove("move", "left-to-right", activeEntries),
             });
           }
           if (hasRight) {
             extraItems.push({
               id: "folder:ops-copy-left",
-              label: "Copy to Left",
+              label: `Copy to Left${countSuffix}`,
               sectionTitle: "File Operations",
               iconNode: <ArrowLeft size={14} />,
-              onSelect: () => void handleCopy(entry, "right-to-left"),
+              onSelect: () => void handleBatchCopyOrMove("copy", "right-to-left", activeEntries),
             });
             extraItems.push({
               id: "folder:ops-move-left",
-              label: "Move to Left",
+              label: `Move to Left${countSuffix}`,
               sectionTitle: "File Operations",
               iconNode: <Scissors size={14} />,
-              onSelect: () => void handleMove(entry, "right-to-left"),
+              onSelect: () => void handleBatchCopyOrMove("move", "right-to-left", activeEntries),
+            });
+          }
+          if (!isMulti) {
+            extraItems.push({
+              id: "folder:ops-copy-to-folder",
+              label: "Copy to Folder…",
+              sectionTitle: "File Operations",
+              iconNode: <Copy size={14} />,
+              onSelect: () => void handleCopyOrMoveToFolder(entry, "copy", primarySide),
+            });
+            extraItems.push({
+              id: "folder:ops-move-to-folder",
+              label: "Move to Folder…",
+              sectionTitle: "File Operations",
+              iconNode: <Scissors size={14} />,
+              onSelect: () => void handleCopyOrMoveToFolder(entry, "move", primarySide),
+            });
+            extraItems.push({
+              id: "folder:ops-rename",
+              label: "Rename (F2)",
+              sectionTitle: "File Operations",
+              iconNode: <Pencil size={14} />,
+              onSelect: () => handleStartRename(entry, primarySide),
             });
           }
           extraItems.push({
-            id: "folder:ops-copy-to-folder",
-            label: "Copy to Folder…",
-            sectionTitle: "File Operations",
-            iconNode: <Copy size={14} />,
-            onSelect: () => void handleCopyOrMoveToFolder(entry, "copy", primarySide),
-          });
-          extraItems.push({
-            id: "folder:ops-move-to-folder",
-            label: "Move to Folder…",
-            sectionTitle: "File Operations",
-            iconNode: <Scissors size={14} />,
-            onSelect: () => void handleCopyOrMoveToFolder(entry, "move", primarySide),
-          });
-          extraItems.push({
-            id: "folder:ops-rename",
-            label: "Rename (F2)",
-            sectionTitle: "File Operations",
-            iconNode: <Pencil size={14} />,
-            onSelect: () => handleStartRename(entry, primarySide),
-          });
-          extraItems.push({
             id: "folder:ops-duplicate",
-            label: "Duplicate",
+            label: `Duplicate${countSuffix}`,
             sectionTitle: "File Operations",
             iconNode: <Files size={14} />,
-            onSelect: () => void handleDuplicate(entry, primarySide),
+            onSelect: () => void handleDuplicateSelection(primarySide, entry),
           });
-          extraItems.push({
-            id: "folder:ops-new-folder",
-            label: "New Folder…",
-            sectionTitle: "File Operations",
-            iconNode: <FolderPlus size={14} />,
-            onSelect: () => handleStartNewFolder(entry, primarySide),
-          });
+          if (!isMulti) {
+            extraItems.push({
+              id: "folder:ops-new-folder",
+              label: "New Folder…",
+              sectionTitle: "File Operations",
+              iconNode: <FolderPlus size={14} />,
+              onSelect: () => handleStartNewFolder(entry, primarySide),
+            });
+          }
           extraItems.push({
             id: "folder:ops-touch",
-            label: "Touch (Set Timestamp to Now)",
+            label: `Touch (Set Timestamp to Now)${countSuffix}`,
             sectionTitle: "File Operations",
             iconNode: <Clock size={14} />,
-            onSelect: () => void handleTouchEntry(entry, primarySide, Date.now()),
+            onSelect: () => void handleTouchSelection(primarySide, Date.now(), entry),
           });
           extraItems.push({
             id: "folder:ops-delete",
-            label: `Delete (${primarySide})…`,
+            label: `Delete (${primarySide})${countSuffix}…`,
             sectionTitle: "File Operations",
             iconNode: <Trash2 size={14} />,
-            onSelect: () => void handleRequestDelete(primarySide, entry),
+            onSelect: () => void handleRequestDeleteSelection(primarySide, entry),
           });
         }
 
-        extraItems.push({
-          id: "folder:ops-properties",
-          label: "Properties / Attributes…",
-          iconNode: <SlidersHorizontal size={14} />,
-          onSelect: () => setPropertiesEntry(entry),
-        });
+        if (!isMulti) {
+          extraItems.push({
+            id: "folder:ops-properties",
+            label: "Properties / Attributes…",
+            iconNode: <SlidersHorizontal size={14} />,
+            onSelect: () => setPropertiesEntry(entry),
+          });
+        }
         extraItems.push({
           id: "folder:ops-copy-name",
-          label: "Copy Name",
+          label: isMulti ? `Copy Names (${activeEntries.length})` : "Copy Name",
           iconNode: <ClipboardCopy size={14} />,
-          onSelect: () => handleCopyTextToClipboard(entry.name, "name"),
+          onSelect: () =>
+            handleCopyTextToClipboard(
+              activeEntries.map((e) => e.name).join("\n"),
+              isMulti ? "names" : "name"
+            ),
         });
         extraItems.push({
           id: "folder:ops-copy-path",
-          label: "Copy Path",
+          label: isMulti ? `Copy Paths (${activeEntries.length})` : "Copy Path",
           iconNode: <ClipboardCopy size={14} />,
-          onSelect: () => handleCopyTextToClipboard(entry.relative_path, "path"),
+          onSelect: () =>
+            handleCopyTextToClipboard(
+              activeEntries.map((e) => e.relative_path).join("\n"),
+              isMulti ? "paths" : "path"
+            ),
+        });
+        extraItems.push({
+          id: "folder:ops-reveal",
+          label: "Reveal in File Manager",
+          iconNode: <FolderSearch size={14} />,
+          onSelect: () => setStatusMsg(tr("folder.ops.revealUnsupported")),
         });
         extraItems.push({
           id: "folder:ops-mark-ignored",
-          label: isEntryIgnored ? "Unmark Ignored (Session)" : "Mark Ignored (Session)",
+          label: isMulti
+            ? `Mark Ignored (Session) (${activeEntries.length})`
+            : isEntryIgnored
+              ? "Unmark Ignored (Session)"
+              : "Mark Ignored (Session)",
           iconNode: <Ban size={14} />,
-          onSelect: () => handleToggleIgnored(entry),
+          onSelect: () =>
+            isMulti
+              ? handleToggleIgnoredSelection(activeEntries, true)
+              : handleToggleIgnored(entry),
         });
 
-        if (entry.alignment) {
+        if (!isMulti && entry.alignment) {
           extraItems.push({
             id: "folder:unalign",
             label: `Unalign (${entry.alignment.ruleLabel})`,
             iconNode: <Link2 size={14} />,
             onSelect: () => handleUnalignEntry(entry),
           });
-        } else if (!entry.is_directory) {
+        } else if (!isMulti && !entry.is_directory) {
           extraItems.push({
             id: "folder:align-with",
             label: "Align with…",
             iconNode: <Link2 size={14} />,
             onSelect: () => {
-              const hasLeft = entry.status !== "right_only";
-              const hasRight = entry.status !== "left_only";
+              const hl = entry.status !== "right_only";
+              const hr = entry.status !== "left_only";
               setAlignmentModal({
-                leftPath: hasLeft ? (entry.left_path ?? entry.relative_path) : "",
-                rightPath: hasRight ? (entry.right_path ?? entry.relative_path) : "",
+                leftPath: hl ? (entry.left_path ?? entry.relative_path) : "",
+                rightPath: hr ? (entry.right_path ?? entry.relative_path) : "",
               });
             },
           });
         }
-        extraItems.push({
-          id: "folder:compare-with",
-          label: "Compare with…",
-          iconNode: <ArrowLeftRight size={14} />,
-          onSelect: () => {
-            const targetPath = hasLeft
-              ? joinFsPath(leftPath, entry.left_path ?? entry.relative_path)
-              : joinFsPath(rightPath, entry.right_path ?? entry.relative_path);
-            useLauncherStore.getState().openCompareDialog({
-              mode: entry.is_directory ? "folders" : "files",
-              left: pathToInputRef(targetPath, entry.name),
-              right: null,
-            });
-          },
-        });
-        extraItems.push({
-          id: "folder:file-info",
-          label: "File Info…",
-          iconNode: <Info size={14} />,
-          onSelect: () => {
-            const l =
-              hasLeft && leftPath
+        if (!isMulti) {
+          extraItems.push({
+            id: "folder:compare-with",
+            label: "Compare with…",
+            iconNode: <ArrowLeftRight size={14} />,
+            onSelect: () => {
+              const hl = entry.status !== "right_only" && entry.status !== "folder_right_only";
+              const targetPath = hl
                 ? joinFsPath(leftPath, entry.left_path ?? entry.relative_path)
-                : null;
-            const r =
-              hasRight && rightPath
-                ? joinFsPath(rightPath, entry.right_path ?? entry.relative_path)
-                : null;
-            useLauncherStore.getState().openFileInfo(l, r);
-          },
-        });
+                : joinFsPath(rightPath, entry.right_path ?? entry.relative_path);
+              useLauncherStore.getState().openCompareDialog({
+                mode: entry.is_directory ? "folders" : "files",
+                left: pathToInputRef(targetPath, entry.name),
+                right: null,
+              });
+            },
+          });
+          extraItems.push({
+            id: "folder:file-info",
+            label: "File Info…",
+            iconNode: <Info size={14} />,
+            onSelect: () => {
+              const hl = entry.status !== "right_only" && entry.status !== "folder_right_only";
+              const hr = entry.status !== "left_only" && entry.status !== "folder_left_only";
+              const l =
+                hl && leftPath
+                  ? joinFsPath(leftPath, entry.left_path ?? entry.relative_path)
+                  : null;
+              const r =
+                hr && rightPath
+                  ? joinFsPath(rightPath, entry.right_path ?? entry.relative_path)
+                  : null;
+              useLauncherStore.getState().openFileInfo(l, r);
+            },
+          });
+        }
         const canCompareSubfolder =
+          !isMulti &&
           entry.is_directory &&
           entry.status !== "folder_left_only" &&
           entry.status !== "folder_right_only";
@@ -3470,10 +4596,15 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             surface="folder"
             x={contextMenu.x}
             y={contextMenu.y}
-            header={`${entry.is_directory ? "Folder" : "File"}: ${entry.name}`}
+            header={
+              isMulti
+                ? `Selected: ${activeEntries.length} items`
+                : `${entry.is_directory ? "Folder" : "File"}: ${entry.name}`
+            }
             contextPatch={{
               hasTargetEntry: true,
               targetEntryIsDirectory: canCompareSubfolder,
+              selectionCount: activeEntries.length,
               readOnly: !writable || Boolean(session.readOnly),
             }}
             commandArgs={{ entry }}
@@ -3754,6 +4885,26 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           target={pendingDelete.summary}
           onConfirm={(opts) => void handleDeleteConfirmed(opts)}
           onCancel={() => setPendingDelete(null)}
+        />
+      )}
+      {pendingBatchConfirm && (
+        <FolderBatchConfirmDialog
+          summary={pendingBatchConfirm.summary}
+          onConfirm={(policy) => void handleBatchConfirmSubmit(policy)}
+          onCancel={() => setPendingBatchConfirm(null)}
+        />
+      )}
+      {showGoToFolder && (
+        <GoToFolderDialog
+          leftPath={leftPath}
+          rightPath={rightPath}
+          leftBaseRoot={leftBaseRoot}
+          rightBaseRoot={rightBaseRoot}
+          initialSide={focusedPane === "right" ? "right" : "left"}
+          recentFolders={recentFolders}
+          treeDirectories={fullEntryByPath.dirs}
+          onNavigate={(side, targetPath) => navigatePane(side, targetPath)}
+          onClose={() => setShowGoToFolder(false)}
         />
       )}
       {pendingConflict && (

@@ -497,6 +497,18 @@ export const BUILTIN_SETTINGS: readonly SettingDefinition[] = [
     defaultValue: false,
     exportGroup: "behavior",
   },
+  {
+    id: "folder.syncNavigation",
+    category: "folder-views",
+    subsectionKey: "settings.subsection.folder.display",
+    labelKey: "settings.item.folder.syncNavigation.label",
+    descriptionKey: "settings.item.folder.syncNavigation.description",
+    kind: "boolean",
+    scope: "session",
+    views: ["folder", "folder-merge", "sync"],
+    defaultValue: true,
+    exportGroup: "behavior",
+  },
 
   // ---- File Views ----
   {

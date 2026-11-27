@@ -1,4 +1,5 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useImperativeHandle,
@@ -6,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
 import { clsx } from "clsx";
 import {
@@ -34,6 +36,23 @@ import {
   type ResolvedColumn,
 } from "@/lib/folder/columns";
 import {
+  findTypeAheadMatchIndex,
+  resolveTreeKeyAction,
+  TypeAheadBuffer,
+} from "@/lib/folder/keyboard";
+import {
+  applyRightClickSelection,
+  applySelectionClick,
+  clearSelection,
+  collapseNestedEntries,
+  invertVisibleSelection,
+  moveSelectionCursor,
+  selectAllVisible,
+  toggleSelectionAtCursor,
+  type FolderSelection,
+  type SelectionStats,
+} from "@/lib/folder/selection";
+import {
   formatStatusTooltip,
   getContentMethodBadge,
   getStatusDefinition,
@@ -49,6 +68,9 @@ export const FOLDER_ROW_HEIGHT = 28;
 const OVERSCAN = 10;
 const ACTIONS_COL_WIDTH = 44;
 const CAPTURE_TIME_COL_WIDTH = 132;
+const AUTO_EXPAND_HOVER_MS = 600;
+
+export type FolderFocusedPane = "left" | "right" | "gutter" | null;
 
 export interface FolderVirtualTreeHandle {
   scrollToIndex(index: number, align?: "start" | "center" | "nearest"): void;
@@ -56,6 +78,7 @@ export interface FolderVirtualTreeHandle {
   scrollToOffset(offset: number): void;
   getScrollTop(): number;
   getVisibleRange(): { start: number; end: number };
+  focusPane(side: "left" | "right"): void;
 }
 
 export interface InlineTreeEdit {
@@ -67,13 +90,27 @@ export interface InlineTreeEdit {
   error?: string | null;
 }
 
+export interface FolderDropPayload {
+  fromSide: "left" | "right";
+  toSide: "left" | "right";
+  relPaths: string[];
+  targetDir: string;
+  move: boolean;
+  createLink?: boolean;
+}
+
 export interface FolderVirtualTreeProps {
   ref?: React.Ref<FolderVirtualTreeHandle>;
   rows: readonly FolderFlatRow[];
+  visibleKeys: readonly string[];
+  pathToIndex: ReadonlyMap<string, number>;
+  entryByPath: ReadonlyMap<string, FolderEntry>;
   columns: readonly ResolvedColumn[];
   sortState: FolderSortState;
   expanded: ReadonlySet<string>;
-  selected: string | null;
+  selection: FolderSelection;
+  selectionStats?: SelectionStats;
+  focusedPane: FolderFocusedPane;
   reviewed: ReadonlySet<string>;
   /** Session-level "Mark Ignored" paths (distinct from .gitignore). */
   sessionIgnored?: ReadonlySet<string>;
@@ -88,23 +125,30 @@ export interface FolderVirtualTreeProps {
   snapshotCaptureTime?: { left?: number | null; right?: number | null };
   /** Whether suppressed (filtered-out) rows can be selected for operations (default false). */
   allowSelectSuppressed?: boolean;
-  onSelect: (path: string) => void;
+  pathBarLeft?: ReactNode;
+  pathBarRight?: ReactNode;
+  locale?: string;
+  onSelectionChange: (next: FolderSelection) => void;
+  onFocusPane: (pane: Exclude<FolderFocusedPane, null>) => void;
   onToggleExpand: (path: string) => void;
-  onOpen: (entry: FolderEntry) => void;
+  onOpen: (entry: FolderEntry, opts?: { compareSubfolder?: boolean }) => void;
   onCopy: (entry: FolderEntry, dir: "left-to-right" | "right-to-left") => void;
   onDelete: (side: "left" | "right", entry: FolderEntry) => void;
-  onContextMenu: (x: number, y: number, entry: FolderEntry) => void;
+  onContextMenu: (x: number, y: number, entry: FolderEntry, side: "left" | "right") => void;
   onToggleReviewed: (path: string) => void;
-  onRenameKey?: (entry: FolderEntry) => void;
-  onDeleteKey?: (entry: FolderEntry) => void;
+  onRenameKey?: (entry: FolderEntry, side: "left" | "right") => void;
+  onDeleteKey?: (side: "left" | "right") => void;
+  onCopyBuffer?: (side: "left" | "right") => void;
+  onCutBuffer?: (side: "left" | "right") => void;
+  onPasteBuffer?: (side: "left" | "right") => void;
+  onFocusAddressBar?: (side: "left" | "right") => void;
+  onNavigateUp?: (side: "left" | "right") => void;
+  onPaneBack?: (side: "left" | "right") => void;
+  onPaneForward?: (side: "left" | "right") => void;
+  onGoToFolder?: (side: "left" | "right") => void;
   onCommitInlineEdit?: (name: string) => void;
   onCancelInlineEdit?: () => void;
-  onDropEntry?: (payload: {
-    fromSide: "left" | "right";
-    toSide: "left" | "right";
-    relPath: string;
-    move: boolean;
-  }) => void;
+  onDropEntries?: (payload: FolderDropPayload) => void;
   onSortClick: (columnId: ColumnId, side: "left" | "right", shiftKey: boolean) => void;
   onResizeColumn: (columnId: ColumnId, width: number) => void;
   onAutoFitColumn: (columnId: ColumnId, side: "left" | "right", visibleRows: readonly FolderFlatRow[]) => void;
@@ -114,13 +158,563 @@ export interface FolderVirtualTreeProps {
   onSplitReset: () => void;
 }
 
+interface ActiveInternalDrag {
+  fromSide: "left" | "right";
+  relPaths: string[];
+}
+
+interface DropIndicatorState {
+  side: "left" | "right";
+  targetDir: string;
+  valid: boolean;
+}
+
+interface FolderSideRowProps {
+  flatRow: FolderFlatRow;
+  rowIdx: number;
+  domY: number;
+  side: "left" | "right";
+  columns: readonly ResolvedColumn[];
+  isSelected: boolean;
+  isCursor: boolean;
+  isHovered: boolean;
+  isExpanded: boolean;
+  isReviewed: boolean;
+  isSessionIgnored: boolean;
+  isRenamingThisRow: boolean;
+  isDropTarget: boolean;
+  isInvalidDropTarget: boolean;
+  rovingTabIndex: number;
+  inlineDraft: string;
+  inlineError: string | null | undefined;
+  writable: boolean;
+  allowSelectSuppressed: boolean;
+  showCaptureTime: boolean;
+  sideCaptureTimeMs: number | null | undefined;
+  onInlineDraftChange: (v: string) => void;
+  onCommitInlineEdit?: (name: string) => void;
+  onCancelInlineEdit?: () => void;
+  onRowClick: (rowIdx: number, flatRow: FolderFlatRow, side: "left" | "right", mod: boolean, shift: boolean) => void;
+  onRowDoubleClick: (flatRow: FolderFlatRow) => void;
+  onRowContextMenu: (x: number, y: number, flatRow: FolderFlatRow, side: "left" | "right") => void;
+  onRowHover: (relPath: string | null) => void;
+  onToggleExpand: (path: string) => void;
+  onToggleReviewed: (path: string) => void;
+  onCopy: (entry: FolderEntry, dir: "left-to-right" | "right-to-left") => void;
+  onDelete: (side: "left" | "right", entry: FolderEntry) => void;
+  onRowDragStart: (e: React.DragEvent<HTMLDivElement>, entry: FolderEntry, side: "left" | "right") => void;
+  onRowDragOver: (e: React.DragEvent<HTMLDivElement>, entry: FolderEntry, side: "left" | "right") => void;
+  onRowDrop: (e: React.DragEvent<HTMLDivElement>, entry: FolderEntry, side: "left" | "right") => void;
+  onRowDragEnd: () => void;
+}
+
+const FolderSideRow = memo(function FolderSideRow({
+  flatRow,
+  rowIdx,
+  domY,
+  side,
+  columns,
+  isSelected,
+  isCursor,
+  isHovered,
+  isExpanded,
+  isReviewed,
+  isSessionIgnored,
+  isRenamingThisRow,
+  isDropTarget,
+  isInvalidDropTarget,
+  rovingTabIndex,
+  inlineDraft,
+  inlineError,
+  writable,
+  allowSelectSuppressed,
+  showCaptureTime,
+  sideCaptureTimeMs,
+  onInlineDraftChange,
+  onCommitInlineEdit,
+  onCancelInlineEdit,
+  onRowClick,
+  onRowDoubleClick,
+  onRowContextMenu,
+  onRowHover,
+  onToggleExpand,
+  onToggleReviewed,
+  onCopy,
+  onDelete,
+  onRowDragStart,
+  onRowDragOver,
+  onRowDrop,
+  onRowDragEnd,
+}: FolderSideRowProps) {
+  const { entry, depth, posInSet, setSize, childCount, suppressed, suppressedReason } = flatRow;
+  const present = isEntryPresentOnSide(entry, side);
+  const ignored = Boolean(entry.is_ignored);
+  const statusDef = getStatusDefinition(entry.status);
+  const copyDir = side === "left" ? "left-to-right" : "right-to-left";
+  const sideInfo = side === "left" ? entry.left : entry.right;
+  const baseTooltip = formatStatusTooltip(entry);
+  const tooltip = suppressedReason
+    ? `${baseTooltip} • Suppressed (${suppressedReason})`
+    : baseTooltip;
+  const canSelectRow = !suppressed || allowSelectSuppressed;
+  const sideRealPath = side === "left" ? entry.left_path : entry.right_path;
+  const sideDisplayName = sideRealPath
+    ? (sideRealPath.split("/").pop() ?? entry.name)
+    : entry.name;
+
+  return (
+    <div
+      id={side === "left" ? `folder-tree-row-${rowIdx}` : undefined}
+      role={side === "left" ? "treeitem" : undefined}
+      tabIndex={side === "left" ? rovingTabIndex : undefined}
+      aria-expanded={side === "left" && entry.is_directory ? isExpanded : undefined}
+      aria-level={side === "left" ? depth + 1 : undefined}
+      aria-selected={side === "left" ? isSelected : undefined}
+      aria-disabled={suppressed && !allowSelectSuppressed ? true : undefined}
+      aria-posinset={side === "left" ? posInSet : undefined}
+      aria-setsize={side === "left" ? setSize : undefined}
+      data-row={entry.relative_path}
+      data-side={side}
+      data-status={entry.status}
+      data-selected={isSelected ? "true" : undefined}
+      data-cursor={isCursor ? "true" : undefined}
+      data-reviewed={isReviewed ? "true" : undefined}
+      data-session-ignored={isSessionIgnored ? "true" : undefined}
+      data-drop-folder={entry.is_directory ? entry.relative_path : undefined}
+      data-drop-target={isDropTarget ? "true" : undefined}
+      data-drop-invalid={isInvalidDropTarget ? "true" : undefined}
+      draggable={writable && present && !isRenamingThisRow}
+      onDragStart={(e) => onRowDragStart(e, entry, side)}
+      onDragOver={(e) => onRowDragOver(e, entry, side)}
+      onDrop={(e) => onRowDrop(e, entry, side)}
+      onDragEnd={onRowDragEnd}
+      data-suppressed={suppressed ? "true" : undefined}
+      data-ambiguous={entry.ambiguous ? "true" : undefined}
+      data-aligned={entry.alignment ? "true" : undefined}
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        width: "100%",
+        height: FOLDER_ROW_HEIGHT,
+        transform: `translate3d(0, ${domY}px, 0)`,
+      }}
+      className={clsx(
+        "tree-row flex items-center border-b border-bc-border/30 outline-none",
+        canSelectRow ? "cursor-pointer" : "cursor-default",
+        isDropTarget && "bg-bc-blue/15 ring-2 ring-inset ring-bc-blue",
+        isInvalidDropTarget && "bg-bc-diff/10 ring-2 ring-inset ring-bc-diff",
+        !isDropTarget &&
+          !isInvalidDropTarget &&
+          (isSelected
+            ? "bg-bc-selected-bg border-l-2 border-l-bc-blue ring-1 ring-inset ring-bc-blue/40"
+            : isCursor
+              ? "ring-1 ring-inset ring-bc-text/45"
+              : suppressed
+                ? "bg-teal-500/[0.06] text-teal-700 dark:text-teal-300 opacity-60"
+                : isHovered
+                  ? "bg-bc-text/[0.05]"
+                  : statusDef.rowTintClass),
+        isSelected && isCursor && "ring-2 ring-inset ring-bc-blue/70",
+        !suppressed && (ignored || isSessionIgnored) && present && "opacity-60"
+      )}
+      onMouseDown={(e) => {
+        if (e.shiftKey) e.preventDefault();
+      }}
+      onClick={(e) => {
+        if (canSelectRow) {
+          onRowClick(rowIdx, flatRow, side, e.metaKey || e.ctrlKey, e.shiftKey);
+        }
+      }}
+      onDoubleClick={() => onRowDoubleClick(flatRow)}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onRowContextMenu(e.clientX, e.clientY, flatRow, side);
+      }}
+      onMouseEnter={() => onRowHover(entry.relative_path)}
+      onMouseLeave={() => onRowHover(null)}
+      title={tooltip}
+    >
+      {columns.map((col) => {
+        const isName = col.def.id === "name";
+        const isFlexGrow = isName && columns.length <= 4;
+
+        if (isName) {
+          return (
+            <div
+              key="name"
+              data-col="name"
+              style={{
+                width: col.state.width,
+                minWidth: col.def.minWidth,
+                paddingLeft: 8 + depth * 18,
+                ...(isFlexGrow ? { flex: "1 0 auto" } : { flex: "0 0 auto" }),
+              }}
+              className={clsx(
+                "sticky left-0 z-10 flex h-full items-center gap-1.5 overflow-hidden border-r border-bc-border/40 pr-2",
+                isSelected ? "bg-bc-selected-bg" : "bg-bc-bg"
+              )}
+            >
+              {entry.is_directory ? (
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleExpand(entry.relative_path);
+                  }}
+                  className="shrink-0 rounded p-0.5 text-bc-text-muted hover:bg-bc-border/50 hover:text-bc-text"
+                  title={isExpanded ? "Collapse" : "Expand"}
+                  aria-label={isExpanded ? `Collapse ${entry.name}` : `Expand ${entry.name}`}
+                >
+                  {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                </button>
+              ) : (
+                <span className="w-[18px] shrink-0" />
+              )}
+              {isRenamingThisRow ? (
+                <span
+                  className="inline-flex min-w-0 flex-1 items-center gap-1"
+                  onClick={(e) => e.stopPropagation()}
+                  onDoubleClick={(e) => e.stopPropagation()}
+                >
+                  <input
+                    type="text"
+                    autoFocus
+                    value={inlineDraft}
+                    onChange={(e) => onInlineDraftChange(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onCommitInlineEdit?.(inlineDraft);
+                      } else if (e.key === "Escape") {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onCancelInlineEdit?.();
+                      }
+                    }}
+                    onBlur={() => {
+                      if (!inlineError) onCancelInlineEdit?.();
+                    }}
+                    data-testid="folder-inline-rename-input"
+                    aria-label={`Rename ${entry.name}`}
+                    className="min-w-0 flex-1 rounded border border-bc-blue bg-bc-bg px-1.5 py-0 font-mono text-xs text-bc-text outline-none"
+                  />
+                  {inlineError && (
+                    <span
+                      data-testid="folder-inline-error"
+                      className="shrink-0 text-[10px] text-bc-diff"
+                      title={inlineError}
+                    >
+                      {inlineError}
+                    </span>
+                  )}
+                </span>
+              ) : (
+                present && (
+                  <span
+                    className={clsx(
+                      "inline-flex min-w-0 items-center gap-1 truncate",
+                      entry.is_directory && "font-medium",
+                      (ignored || isSessionIgnored) && "italic text-bc-text-muted",
+                      isSessionIgnored && "line-through"
+                    )}
+                  >
+                    {sideInfo?.kind === "symlink" && (
+                      <Link2 size={12} className="shrink-0 text-bc-link" aria-label="Symbolic link" />
+                    )}
+                    <span className="truncate">{sideDisplayName}</span>
+                    {entry.is_directory && childCount > 0 && (
+                      <span
+                        className="shrink-0 rounded bg-bc-border/60 px-1 py-px font-mono text-[10px] leading-tight text-bc-text-muted tabular-nums"
+                        title={`${childCount} direct item${childCount === 1 ? "" : "s"}`}
+                      >
+                        {childCount}
+                      </span>
+                    )}
+                  </span>
+                )
+              )}
+              {present && entry.alignment && (
+                <span
+                  data-testid="folder-aligned-badge"
+                  className="inline-flex shrink-0 items-center gap-0.5 rounded border border-bc-blue/30 bg-bc-blue/10 px-1 py-0 text-[10px] leading-3 text-bc-blue"
+                  title={`${entry.alignment.explicit ? "Manually aligned" : "Aligned by rule"}: ${entry.alignment.ruleLabel}`}
+                >
+                  <Link2 size={9} />
+                  aligned
+                </span>
+              )}
+              {present && entry.ambiguous && (
+                <span
+                  data-testid="folder-ambiguous-badge"
+                  className="shrink-0 rounded border border-amber-500/40 bg-amber-500/15 px-1 py-0 text-[10px] leading-3 font-medium text-amber-800 dark:text-amber-200"
+                  title={`Ambiguous basename "${entry.collision_group ?? entry.name}" — align manually or pair by path suffix`}
+                >
+                  ambiguous
+                </span>
+              )}
+              {present && suppressed && suppressedReason && side === "left" && (
+                <span
+                  data-testid="folder-suppressed-reason"
+                  className="shrink-0 rounded border border-teal-500/40 bg-teal-500/10 px-1 py-0 text-[10px] leading-3 text-teal-700 dark:text-teal-300"
+                  title={suppressedReason}
+                >
+                  {suppressedReason}
+                </span>
+              )}
+              {present && ignored && (
+                <span
+                  className="flex shrink-0 items-center gap-0.5 rounded border border-bc-border bg-bc-panel px-1 py-0 text-[10px] leading-3 text-bc-text-muted"
+                  title="Matched .gitignore"
+                >
+                  <GitBranch size={10} />
+                  gitignored
+                </span>
+              )}
+              {present && isSessionIgnored && (
+                <span
+                  data-testid={`folder-session-ignored-badge-${entry.relative_path}`}
+                  className="flex shrink-0 items-center gap-0.5 rounded border border-amber-500/40 bg-amber-500/10 px-1 py-0 text-[10px] leading-3 text-amber-700 dark:text-amber-300"
+                  title="Marked ignored in this session (not .gitignore)"
+                >
+                  ignored (session)
+                </span>
+              )}
+            </div>
+          );
+        }
+
+        if (!present) {
+          return (
+            <div
+              key={col.def.id}
+              data-col={col.def.id}
+              style={{ width: col.state.width, flex: "0 0 auto" }}
+              className="h-full px-2"
+            />
+          );
+        }
+
+        if (col.def.id === "status") {
+          const badge = getContentMethodBadge(entry);
+          return (
+            <div
+              key="status"
+              data-col="status"
+              style={{ width: col.state.width, flex: "0 0 auto" }}
+              className="flex h-full items-center justify-center overflow-hidden px-1.5"
+            >
+              <StatusIcon
+                status={entry.status}
+                size={13}
+                showLabel
+                methodBadge={badge}
+                title={tooltip}
+              />
+            </div>
+          );
+        }
+
+        const rawVal = col.def.accessor(entry, side);
+        const formatted = col.def.format(rawVal, entry, side);
+
+        return (
+          <div
+            key={col.def.id}
+            data-col={col.def.id}
+            style={{ width: col.state.width, flex: "0 0 auto" }}
+            className={clsx(
+              "flex h-full items-center overflow-hidden px-2 text-xs text-bc-text-muted",
+              col.def.align === "right" && "justify-end text-right",
+              col.def.align === "center" && "justify-center text-center",
+              col.def.numeric && "font-mono tabular-nums",
+              entry.is_directory && col.def.id === "size" && formatted === "empty" && "italic"
+            )}
+            title={formatted || undefined}
+          >
+            <span className="truncate">{formatted}</span>
+          </div>
+        );
+      })}
+
+      {showCaptureTime && (
+        <div
+          style={{ width: CAPTURE_TIME_COL_WIDTH, flex: "0 0 auto" }}
+          className="flex h-full items-center justify-end overflow-hidden border-r border-bc-border/20 px-2 text-xs text-bc-text-muted tabular-nums"
+        >
+          <span className="truncate">
+            {present && sideCaptureTimeMs !== null && sideCaptureTimeMs !== undefined
+              ? formatTimestamp(sideCaptureTimeMs)
+              : ""}
+          </span>
+        </div>
+      )}
+
+      <div
+        style={{ width: ACTIONS_COL_WIDTH }}
+        className="flex h-full shrink-0 items-center justify-center gap-0.5 pr-1"
+      >
+        {present && (isHovered || isReviewed) && side === "left" && (
+          <button
+            type="button"
+            tabIndex={-1}
+            data-testid={`folder-review-toggle-${entry.relative_path}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleReviewed(entry.relative_path);
+            }}
+            title={isReviewed ? "Mark unreviewed" : "Mark reviewed"}
+            aria-label={isReviewed ? `Unmark ${entry.name} reviewed` : `Mark ${entry.name} reviewed`}
+            className={clsx(
+              "toolbar-btn rounded p-0.5",
+              isReviewed ? "text-bc-equal" : "text-bc-text-muted hover:text-bc-text"
+            )}
+          >
+            <Check size={12} />
+          </button>
+        )}
+        {isHovered && writable && present && canSelectRow && (
+          <>
+            {!entry.is_directory && (
+              <button
+                type="button"
+                tabIndex={-1}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onCopy(entry, copyDir);
+                }}
+                className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-text"
+                title={side === "left" ? "Copy to right" : "Copy to left"}
+              >
+                {side === "left" ? <ArrowRight size={12} /> : <ArrowLeft size={12} />}
+              </button>
+            )}
+            <button
+              type="button"
+              tabIndex={-1}
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(side, entry);
+              }}
+              className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-diff"
+              title={side === "left" ? "Delete left" : "Delete right"}
+            >
+              <Trash2 size={12} />
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+});
+
+interface FolderGutterRowProps {
+  flatRow: FolderFlatRow;
+  rowIdx: number;
+  domY: number;
+  isSelected: boolean;
+  isCursor: boolean;
+  isHovered: boolean;
+  allowSelectSuppressed: boolean;
+  statusLabelMode: StatusLabelMode;
+  onRowClick: (rowIdx: number, flatRow: FolderFlatRow, side: "left" | "right", mod: boolean, shift: boolean) => void;
+  onRowDoubleClick: (flatRow: FolderFlatRow) => void;
+  onRowContextMenu: (x: number, y: number, flatRow: FolderFlatRow, side: "left" | "right") => void;
+  onRowHover: (relPath: string | null) => void;
+}
+
+const FolderGutterRow = memo(function FolderGutterRow({
+  flatRow,
+  rowIdx,
+  domY,
+  isSelected,
+  isCursor,
+  isHovered,
+  allowSelectSuppressed,
+  statusLabelMode,
+  onRowClick,
+  onRowDoubleClick,
+  onRowContextMenu,
+  onRowHover,
+}: FolderGutterRowProps) {
+  const { entry, suppressed, suppressedReason } = flatRow;
+  const canSelectRow = !suppressed || allowSelectSuppressed;
+  const baseTooltip = formatStatusTooltip(entry);
+  const tooltip = suppressedReason
+    ? `${baseTooltip} • Suppressed (${suppressedReason})`
+    : baseTooltip;
+  const badge = getContentMethodBadge(entry);
+  const statusDef = getStatusDefinition(entry.status);
+
+  return (
+    <div
+      data-gutter-row={entry.relative_path}
+      data-selected={isSelected ? "true" : undefined}
+      data-cursor={isCursor ? "true" : undefined}
+      data-suppressed={suppressed ? "true" : undefined}
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        height: FOLDER_ROW_HEIGHT,
+        transform: `translate3d(0, ${domY}px, 0)`,
+      }}
+      className={clsx(
+        "flex items-center justify-center border-b border-bc-border/30 px-1",
+        canSelectRow ? "cursor-pointer" : "cursor-default",
+        isSelected
+          ? "bg-bc-selected-bg ring-1 ring-inset ring-bc-blue/50"
+          : isCursor
+            ? "ring-1 ring-inset ring-bc-text/45"
+            : suppressed
+              ? "bg-teal-500/[0.06] opacity-60"
+              : isHovered
+                ? "bg-bc-text/[0.05]"
+                : statusDef.rowTintClass,
+        isSelected && isCursor && "ring-2 ring-inset ring-bc-blue/75"
+      )}
+      onMouseDown={(e) => {
+        if (e.shiftKey) e.preventDefault();
+      }}
+      onClick={(e) => {
+        if (canSelectRow) {
+          onRowClick(rowIdx, flatRow, "left", e.metaKey || e.ctrlKey, e.shiftKey);
+        }
+      }}
+      onDoubleClick={() => onRowDoubleClick(flatRow)}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onRowContextMenu(e.clientX, e.clientY, flatRow, "left");
+      }}
+      onMouseEnter={() => onRowHover(entry.relative_path)}
+      onMouseLeave={() => onRowHover(null)}
+    >
+      <StatusIcon
+        status={entry.status}
+        size={14}
+        showLabel={statusLabelMode === "icon-text"}
+        methodBadge={badge}
+        title={tooltip}
+      />
+    </div>
+  );
+});
+
 export function FolderVirtualTree({
   ref,
   rows,
+  visibleKeys,
+  pathToIndex,
+  entryByPath,
   columns,
   sortState,
   expanded,
-  selected,
+  selection,
+  selectionStats,
+  focusedPane,
   reviewed,
   sessionIgnored,
   inlineEdit,
@@ -131,7 +725,11 @@ export function FolderVirtualTree({
   layoutPreset,
   snapshotCaptureTime,
   allowSelectSuppressed = false,
-  onSelect,
+  pathBarLeft,
+  pathBarRight,
+  locale,
+  onSelectionChange,
+  onFocusPane,
   onToggleExpand,
   onOpen,
   onCopy,
@@ -140,9 +738,17 @@ export function FolderVirtualTree({
   onToggleReviewed,
   onRenameKey,
   onDeleteKey,
+  onCopyBuffer,
+  onCutBuffer,
+  onPasteBuffer,
+  onFocusAddressBar,
+  onNavigateUp,
+  onPaneBack,
+  onPaneForward,
+  onGoToFolder,
   onCommitInlineEdit,
   onCancelInlineEdit,
-  onDropEntry,
+  onDropEntries,
   onSortClick,
   onResizeColumn,
   onAutoFitColumn,
@@ -160,19 +766,39 @@ export function FolderVirtualTree({
 
   const [hovered, setHovered] = useState<string | null>(null);
   const [inlineDraft, setInlineDraft] = useState("");
-  const [dragOverSide, setDragOverSide] = useState<"left" | "right" | null>(null);
+  const [dropIndicator, setDropIndicator] = useState<DropIndicatorState | null>(null);
   const [viewportHeight, setViewportHeight] = useState(540);
+  const [typeAheadQuery, setTypeAheadQuery] = useState("");
+
+  const activeDragRef = useRef<ActiveInternalDrag | null>(null);
+  const autoExpandTimerRef = useRef<{ folder: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const typeAheadRef = useRef(new TypeAheadBuffer());
+  const typeAheadClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearAutoExpandTimer = useCallback(() => {
+    if (autoExpandTimerRef.current) {
+      clearTimeout(autoExpandTimerRef.current.timer);
+      autoExpandTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      clearAutoExpandTimer();
+      if (typeAheadClearTimerRef.current) clearTimeout(typeAheadClearTimerRef.current);
+    };
+  }, [clearAutoExpandTimer]);
 
   useEffect(() => {
     if (inlineEdit) {
       setInlineDraft(inlineEdit.initialName);
     }
   }, [inlineEdit?.mode, inlineEdit?.targetPath, inlineEdit?.side, inlineEdit?.initialName]);
+
   const virtualScrollTopRef = useRef(0);
   const [, setScrollTick] = useState(0);
   const syncingRef = useRef(false);
 
-  // Measure vertical viewport height of left scroll body.
   useLayoutEffect(() => {
     const el = leftBodyRef.current;
     if (!el) return;
@@ -244,7 +870,7 @@ export function FolderVirtualTree({
     () => ({
       scrollToIndex,
       scrollToPath(path: string, align: "start" | "center" | "nearest" = "center") {
-        const idx = rows.findIndex((r) => r.key === path);
+        const idx = pathToIndex.get(path) ?? rows.findIndex((r) => r.key === path);
         if (idx >= 0) scrollToIndex(idx, align);
       },
       scrollToOffset(offset: number) {
@@ -259,13 +885,16 @@ export function FolderVirtualTree({
           end: lastRangeRef.current.visibleEnd,
         };
       },
+      focusPane(side: "left" | "right") {
+        const target = side === "left" ? leftBodyRef.current : rightBodyRef.current;
+        target?.focus();
+      },
     }),
-    [rows, scrollToIndex, applyVirtualTop]
+    [rows, pathToIndex, scrollToIndex, applyVirtualTop]
   );
 
   const handlePaneScroll = useCallback(
     (side: "left" | "right" | "gutter", el: HTMLDivElement) => {
-      // Sync horizontal scroll with pane's own header
       if (side === "left" && leftHeaderRef.current) {
         leftHeaderRef.current.scrollLeft = el.scrollLeft;
       } else if (side === "right" && rightHeaderRef.current) {
@@ -302,7 +931,6 @@ export function FolderVirtualTree({
     [model, viewportHeight, onScrollTopChange]
   );
 
-  // Column drag-resize handling
   const resizeDragRef = useRef<{
     colId: ColumnId;
     startX: number;
@@ -326,15 +954,89 @@ export function FolderVirtualTree({
     };
   }, [onResizeColumn]);
 
-  const activeIndex = useMemo(
-    () => (selected ? rows.findIndex((r) => r.key === selected) : -1),
-    [rows, selected]
+  const cursorIndex = useMemo(() => {
+    if (!selection.cursor) return -1;
+    return pathToIndex.get(selection.cursor) ?? -1;
+  }, [selection.cursor, pathToIndex]);
+
+  const rovingIdx = cursorIndex >= 0 ? cursorIndex : rows.length > 0 ? 0 : -1;
+  const rovingRowMounted = rovingIdx >= range.start && rovingIdx < range.end;
+
+  const isRowSelectable = useCallback(
+    (path: string): boolean => {
+      if (allowSelectSuppressed) return true;
+      const idx = pathToIndex.get(path);
+      if (idx === undefined) return true;
+      return !rows[idx]?.suppressed;
+    },
+    [allowSelectSuppressed, pathToIndex, rows]
   );
 
-  // Keyboard navigation on the folder tree (Up/Down/Right/Left/Space/Enter/Home/End/PageUp/PageDown)
+  // Keep roving focus synced when a treeitem already holds DOM focus and moves via keyboard.
+  useEffect(() => {
+    const activeEl = document.activeElement as HTMLElement | null;
+    if (!activeEl || !leftBodyRef.current) return;
+    if (
+      activeEl !== leftBodyRef.current &&
+      leftBodyRef.current.contains(activeEl) &&
+      activeEl.getAttribute("role") === "treeitem" &&
+      rovingIdx >= 0
+    ) {
+      const nextEl = document.getElementById(`folder-tree-row-${rovingIdx}`);
+      if (nextEl && nextEl !== activeEl) {
+        nextEl.focus({ preventScroll: true });
+      }
+    }
+  }, [rovingIdx, range.start, range.end]);
+
+  // F6 / Shift+F6 pane focus cycle: left pane <-> gutter <-> right pane <-> status bar.
+  const handleF6Cycle = useCallback(
+    (e: React.KeyboardEvent<HTMLElement>) => {
+      if (e.key !== "F6" || e.ctrlKey || e.metaKey || e.altKey) return false;
+      const shellRoot = wrapRef.current?.closest('[data-layout-preset]') as HTMLElement | null;
+      const statusEl = shellRoot?.querySelector<HTMLElement>('[data-layout-region="statusBar"]') ?? null;
+      const targets: Array<{ el: HTMLElement | null; pane?: Exclude<FolderFocusedPane, null> }> = [
+        { el: leftBodyRef.current, pane: "left" as const },
+        ...(!isOverUnder ? [{ el: gutterBodyRef.current, pane: "gutter" as const }] : []),
+        { el: rightBodyRef.current, pane: "right" as const },
+        ...(statusEl && statusEl.offsetParent !== null ? [{ el: statusEl }] : []),
+      ].filter((t) => Boolean(t.el));
+
+      if (targets.length === 0) return false;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const active = document.activeElement as HTMLElement | null;
+      const curIdx = targets.findIndex(
+        (t) => t.el && active && (t.el === active || t.el.contains(active))
+      );
+      const dir = e.shiftKey ? -1 : 1;
+      const nextIdx =
+        curIdx < 0
+          ? dir === 1
+            ? 0
+            : targets.length - 1
+          : (curIdx + dir + targets.length) % targets.length;
+      const target = targets[nextIdx];
+      if (!target.el) return true;
+
+      if (target.pane === "left" && rovingRowMounted && rovingIdx >= 0) {
+        const rowEl = document.getElementById(`folder-tree-row-${rovingIdx}`);
+        (rowEl ?? target.el).focus();
+      } else {
+        if (!target.el.hasAttribute("tabindex")) target.el.setAttribute("tabindex", "-1");
+        target.el.focus();
+      }
+      if (target.pane) onFocusPane(target.pane);
+      return true;
+    },
+    [isOverUnder, onFocusPane, rovingIdx, rovingRowMounted]
+  );
+
   const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (rows.length === 0) return;
+    (e: React.KeyboardEvent<HTMLDivElement>, side: "left" | "right") => {
+      if (handleF6Cycle(e)) return;
+
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -345,133 +1047,399 @@ export function FolderVirtualTree({
       ) {
         return;
       }
-      if (e.altKey || e.ctrlKey || e.metaKey) return;
 
-      const cur = activeIndex >= 0 ? activeIndex : 0;
-      const row = rows[cur];
       const pageStep = Math.max(1, Math.floor(viewportHeight / FOLDER_ROW_HEIGHT) - 1);
+      const activeTypeAhead = typeAheadRef.current.current();
+      const action = resolveTreeKeyAction(e, {
+        rows,
+        cursorIndex,
+        expanded,
+        pageStep,
+        hasTypeAhead: activeTypeAhead.length > 0,
+        targetIsButton: target?.tagName === "BUTTON",
+        pathToIndex,
+      });
 
-      switch (e.key) {
-        case "ArrowDown": {
-          e.preventDefault();
-          const next = activeIndex < 0 ? 0 : Math.min(rows.length - 1, cur + 1);
-          onSelect(rows[next].key);
-          scrollToIndex(next, "nearest");
+      if (!action) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (action.type !== "type-ahead" && action.type !== "clear-typeahead" && typeAheadRef.current.current().length > 0) {
+        typeAheadRef.current.clear();
+        setTypeAheadQuery("");
+      }
+
+      switch (action.type) {
+        case "focus-address":
+          onFocusAddressBar?.(side);
+          return;
+        case "nav-up":
+          onNavigateUp?.(side);
+          return;
+        case "nav-back":
+          onPaneBack?.(side);
+          return;
+        case "nav-forward":
+          onPaneForward?.(side);
+          return;
+        case "goto-folder":
+          onGoToFolder?.(side);
+          return;
+        case "move": {
+          const nextRow = rows[action.index];
+          if (!nextRow) return;
+          onSelectionChange(
+            moveSelectionCursor(selection, nextRow.key, action.index, visibleKeys, {
+              shift: action.shift,
+              pathToIndex,
+            })
+          );
+          scrollToIndex(action.index, action.align);
           return;
         }
-        case "ArrowUp": {
-          e.preventDefault();
-          const next = activeIndex < 0 ? 0 : Math.max(0, cur - 1);
-          onSelect(rows[next].key);
-          scrollToIndex(next, "nearest");
+        case "expand":
+          onToggleExpand(action.path);
           return;
-        }
-        case "Home": {
-          e.preventDefault();
-          onSelect(rows[0].key);
-          scrollToIndex(0, "start");
+        case "collapse":
+          onToggleExpand(action.path);
           return;
-        }
-        case "End": {
-          e.preventDefault();
-          const last = rows.length - 1;
-          onSelect(rows[last].key);
-          scrollToIndex(last, "nearest");
-          return;
-        }
-        case "PageDown": {
-          e.preventDefault();
-          const next = Math.min(rows.length - 1, cur + pageStep);
-          onSelect(rows[next].key);
-          scrollToIndex(next, "nearest");
-          return;
-        }
-        case "PageUp": {
-          e.preventDefault();
-          const next = Math.max(0, cur - pageStep);
-          onSelect(rows[next].key);
-          scrollToIndex(next, "nearest");
-          return;
-        }
-        case "ArrowRight": {
+        case "open": {
+          const row = rows[action.index];
           if (!row) return;
-          if (row.entry.is_directory) {
-            e.preventDefault();
-            if (!expanded.has(row.key)) {
-              onToggleExpand(row.key);
-            } else if (cur + 1 < rows.length && rows[cur + 1].depth > row.depth) {
-              onSelect(rows[cur + 1].key);
-              scrollToIndex(cur + 1, "nearest");
-            }
-          }
-          return;
-        }
-        case "ArrowLeft": {
-          if (!row) return;
-          e.preventDefault();
-          if (row.entry.is_directory && expanded.has(row.key)) {
+          if (row.entry.is_directory && !action.compareSubfolder) {
             onToggleExpand(row.key);
-          } else if (row.parentPath) {
-            const parentIdx = rows.findIndex((r) => r.key === row.parentPath);
-            if (parentIdx >= 0) {
-              onSelect(rows[parentIdx].key);
-              scrollToIndex(parentIdx, "nearest");
-            }
+          } else {
+            onOpen(row.entry, { compareSubfolder: action.compareSubfolder });
           }
           return;
         }
-        case " ": {
-          e.preventDefault();
-          if (row) onSelect(row.key);
-          return;
-        }
-        case "Enter": {
+        case "toggle-space": {
+          const row = rows[action.index];
           if (!row) return;
-          const tag = target?.tagName;
-          if (tag === "BUTTON") return;
-          e.preventDefault();
-          if (row.entry.is_directory) onToggleExpand(row.key);
-          else onOpen(row.entry);
+          if (row.suppressed && !allowSelectSuppressed) return;
+          onSelectionChange(
+            toggleSelectionAtCursor(selection, row.key, action.index, visibleKeys, {
+              shift: action.shift,
+              pathToIndex,
+            })
+          );
           return;
         }
-        case "r":
-        case "R": {
-          if (row) {
-            e.preventDefault();
-            onToggleReviewed(row.key);
-          }
+        case "select-all":
+          onSelectionChange(selectAllVisible(selection, visibleKeys, isRowSelectable));
+          return;
+        case "invert-selection":
+          onSelectionChange(invertVisibleSelection(selection, visibleKeys, isRowSelectable));
+          return;
+        case "clear-typeahead":
+          typeAheadRef.current.clear();
+          setTypeAheadQuery("");
+          return;
+        case "clear-selection":
+          onSelectionChange(clearSelection(selection));
+          return;
+        case "rename": {
+          const row = rows[action.index];
+          if (row && onRenameKey) onRenameKey(row.entry, side);
           return;
         }
-        case "F2": {
-          if (row && onRenameKey) {
-            e.preventDefault();
-            onRenameKey(row.entry);
-          }
+        case "delete":
+          onDeleteKey?.(side);
+          return;
+        case "copy-buffer":
+          onCopyBuffer?.(side);
+          return;
+        case "cut-buffer":
+          onCutBuffer?.(side);
+          return;
+        case "paste-buffer":
+          onPasteBuffer?.(side);
+          return;
+        case "context-menu": {
+          const row = rows[action.index];
+          if (!row) return;
+          const rowEl = document.querySelector<HTMLElement>(
+            `[data-side="${side}"][data-row="${CSS.escape(row.key)}"]`
+          );
+          const rect = rowEl?.getBoundingClientRect();
+          onContextMenu(rect ? rect.left + 40 : 120, rect ? rect.bottom : 120, row.entry, side);
           return;
         }
-        case "Delete": {
-          if (row && onDeleteKey) {
-            e.preventDefault();
-            onDeleteKey(row.entry);
+        case "type-ahead": {
+          const query = typeAheadRef.current.feed(action.char);
+          setTypeAheadQuery(query);
+          if (typeAheadClearTimerRef.current) clearTimeout(typeAheadClearTimerRef.current);
+          typeAheadClearTimerRef.current = setTimeout(() => {
+            typeAheadRef.current.clear();
+            setTypeAheadQuery("");
+          }, 550);
+
+          const matchIdx = findTypeAheadMatchIndex(rows, query, cursorIndex, locale);
+          if (matchIdx >= 0) {
+            const matchRow = rows[matchIdx];
+            onSelectionChange(
+              moveSelectionCursor(selection, matchRow.key, matchIdx, visibleKeys, {
+                shift: false,
+                pathToIndex,
+              })
+            );
+            scrollToIndex(matchIdx, "nearest");
           }
           return;
         }
       }
     },
     [
-      rows,
-      activeIndex,
+      handleF6Cycle,
       viewportHeight,
+      rows,
+      cursorIndex,
       expanded,
-      onSelect,
+      pathToIndex,
+      onFocusAddressBar,
+      onNavigateUp,
+      onPaneBack,
+      onPaneForward,
+      onGoToFolder,
+      onSelectionChange,
+      selection,
+      visibleKeys,
+      scrollToIndex,
       onToggleExpand,
       onOpen,
-      onToggleReviewed,
+      allowSelectSuppressed,
+      isRowSelectable,
       onRenameKey,
       onDeleteKey,
-      scrollToIndex,
+      onCopyBuffer,
+      onCutBuffer,
+      onPasteBuffer,
+      onContextMenu,
+      locale,
     ]
   );
+
+  const handleRowClick = useCallback(
+    (
+      rowIdx: number,
+      flatRow: FolderFlatRow,
+      side: "left" | "right",
+      mod: boolean,
+      shift: boolean
+    ) => {
+      onFocusPane(side);
+      onSelectionChange(
+        applySelectionClick(selection, {
+          path: flatRow.key,
+          index: rowIdx,
+          visible: visibleKeys,
+          pathToIndex,
+          mod,
+          shift,
+        })
+      );
+    },
+    [onFocusPane, onSelectionChange, selection, visibleKeys, pathToIndex]
+  );
+
+  const handleRowDoubleClick = useCallback(
+    (flatRow: FolderFlatRow) => {
+      if (flatRow.entry.is_directory) {
+        onToggleExpand(flatRow.key);
+      } else if (!flatRow.suppressed || allowSelectSuppressed) {
+        onOpen(flatRow.entry);
+      }
+    },
+    [onToggleExpand, allowSelectSuppressed, onOpen]
+  );
+
+  const handleRowContextMenu = useCallback(
+    (x: number, y: number, flatRow: FolderFlatRow, side: "left" | "right") => {
+      onFocusPane(side);
+      const nextSel = applyRightClickSelection(selection, flatRow.key);
+      if (nextSel !== selection) {
+        onSelectionChange(nextSel);
+      }
+      onContextMenu(x, y, flatRow.entry, side);
+    },
+    [onFocusPane, selection, onSelectionChange, onContextMenu]
+  );
+
+  const handleRowDragStart = useCallback(
+    (e: React.DragEvent<HTMLDivElement>, entry: FolderEntry, side: "left" | "right") => {
+      if (!writable || !isEntryPresentOnSide(entry, side)) return;
+      let relPaths: string[];
+      if (selection.selected.has(entry.relative_path)) {
+        const selectedEntries: FolderEntry[] = [];
+        for (const p of selection.selected) {
+          const found = entryByPath.get(p);
+          if (found && isEntryPresentOnSide(found, side)) {
+            selectedEntries.push(found);
+          }
+        }
+        relPaths = collapseNestedEntries(selectedEntries).map((en) => en.relative_path);
+      } else {
+        onSelectionChange(
+          applySelectionClick(selection, {
+            path: entry.relative_path,
+            index: pathToIndex.get(entry.relative_path) ?? -1,
+            visible: visibleKeys,
+            pathToIndex,
+            mod: false,
+            shift: false,
+          })
+        );
+        relPaths = [entry.relative_path];
+      }
+      if (relPaths.length === 0) return;
+
+      activeDragRef.current = { fromSide: side, relPaths };
+      const payload = JSON.stringify({ fromSide: side, relPaths });
+      e.dataTransfer.setData("application/x-diverge-entries", payload);
+      e.dataTransfer.setData(
+        "application/x-diverge-entry",
+        JSON.stringify({ fromSide: side, relPath: relPaths[0] })
+      );
+      e.dataTransfer.effectAllowed = "copyMove";
+    },
+    [writable, selection, entryByPath, onSelectionChange, pathToIndex, visibleKeys]
+  );
+
+  const isDragTargetValid = useCallback(
+    (drag: ActiveInternalDrag | null, toSide: "left" | "right", targetDir: string): boolean => {
+      if (!writable || !drag) return false;
+      if (drag.fromSide === toSide) return false;
+      void targetDir;
+      return drag.relPaths.length > 0;
+    },
+    [writable]
+  );
+
+  const handleRowDragOver = useCallback(
+    (e: React.DragEvent<HTMLDivElement>, entry: FolderEntry, side: "left" | "right") => {
+      if (
+        !activeDragRef.current &&
+        !e.dataTransfer.types.includes("application/x-diverge-entries") &&
+        !e.dataTransfer.types.includes("application/x-diverge-entry")
+      ) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+
+      const drag = activeDragRef.current;
+      const targetDir = entry.is_directory
+        ? entry.relative_path
+        : entry.relative_path.includes("/")
+          ? entry.relative_path.slice(0, entry.relative_path.lastIndexOf("/"))
+          : "";
+      const valid = isDragTargetValid(drag, side, targetDir);
+      e.dataTransfer.dropEffect = !valid
+        ? "none"
+        : e.metaKey || e.ctrlKey
+          ? "move"
+          : e.altKey
+            ? "link"
+            : "copy";
+
+      setDropIndicator((prev) =>
+        prev && prev.side === side && prev.targetDir === targetDir && prev.valid === valid
+          ? prev
+          : { side, targetDir, valid }
+      );
+
+      if (valid && entry.is_directory && !expanded.has(entry.relative_path)) {
+        if (autoExpandTimerRef.current?.folder !== entry.relative_path) {
+          clearAutoExpandTimer();
+          const folderKey = entry.relative_path;
+          autoExpandTimerRef.current = {
+            folder: folderKey,
+            timer: setTimeout(() => {
+              autoExpandTimerRef.current = null;
+              onToggleExpand(folderKey);
+            }, AUTO_EXPAND_HOVER_MS),
+          };
+        }
+      } else {
+        clearAutoExpandTimer();
+      }
+    },
+    [isDragTargetValid, expanded, clearAutoExpandTimer, onToggleExpand]
+  );
+
+  const handleDropCommon = useCallback(
+    (e: React.DragEvent<HTMLDivElement>, toSide: "left" | "right", targetDir: string) => {
+      clearAutoExpandTimer();
+      setDropIndicator(null);
+      const dragSnapshot = activeDragRef.current;
+      activeDragRef.current = null;
+      if (!writable || !onDropEntries) return;
+
+      let fromSide = dragSnapshot?.fromSide;
+      let relPaths = dragSnapshot?.relPaths;
+
+      const multiRaw = e.dataTransfer.getData("application/x-diverge-entries");
+      if (multiRaw) {
+        try {
+          const parsed = JSON.parse(multiRaw) as { fromSide?: "left" | "right"; relPaths?: string[] };
+          if (parsed.fromSide && Array.isArray(parsed.relPaths)) {
+            fromSide = parsed.fromSide;
+            relPaths = parsed.relPaths;
+          }
+        } catch {
+          // ignore
+        }
+      } else {
+        const legacyRaw = e.dataTransfer.getData("application/x-diverge-entry");
+        if (legacyRaw) {
+          try {
+            const parsed = JSON.parse(legacyRaw) as { fromSide?: "left" | "right"; relPath?: string };
+            if (parsed.fromSide && parsed.relPath) {
+              fromSide = parsed.fromSide;
+              relPaths = [parsed.relPath];
+            }
+          } catch {
+            // ignore
+          }
+        }
+      }
+
+      if (!fromSide || !relPaths || relPaths.length === 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (fromSide === toSide) return;
+
+      onDropEntries({
+        fromSide,
+        toSide,
+        relPaths,
+        targetDir,
+        move: e.metaKey || e.ctrlKey,
+        createLink: e.altKey && !(e.metaKey || e.ctrlKey),
+      });
+    },
+    [clearAutoExpandTimer, writable, onDropEntries]
+  );
+
+  const handleRowDrop = useCallback(
+    (e: React.DragEvent<HTMLDivElement>, entry: FolderEntry, side: "left" | "right") => {
+      const targetDir = entry.is_directory
+        ? entry.relative_path
+        : entry.relative_path.includes("/")
+          ? entry.relative_path.slice(0, entry.relative_path.lastIndexOf("/"))
+          : "";
+      handleDropCommon(e, side, targetDir);
+    },
+    [handleDropCommon]
+  );
+
+  const handleRowDragEnd = useCallback(() => {
+    clearAutoExpandTimer();
+    setDropIndicator(null);
+    activeDragRef.current = null;
+  }, [clearAutoExpandTimer]);
 
   const totalColumnsWidth = useMemo(
     () => columns.reduce((sum, c) => sum + c.state.width, 0) + ACTIONS_COL_WIDTH,
@@ -497,22 +1465,41 @@ export function FolderVirtualTree({
     };
   };
 
+  const multiSelectionTooltip = useMemo(() => {
+    if (!selectionStats || selectionStats.count <= 1) return undefined;
+    const parts: string[] = [];
+    if (selectionStats.different > 0) parts.push(`${selectionStats.different} different`);
+    if (selectionStats.leftOnly > 0) parts.push(`${selectionStats.leftOnly} left-only`);
+    if (selectionStats.rightOnly > 0) parts.push(`${selectionStats.rightOnly} right-only`);
+    if (selectionStats.equal > 0) parts.push(`${selectionStats.equal} same`);
+    return parts.join(", ") || `${selectionStats.count} selected`;
+  }, [selectionStats]);
+
   const renderPane = (side: "left" | "right") => {
     const bodyRef = side === "left" ? leftBodyRef : rightBodyRef;
     const headerRef = side === "left" ? leftHeaderRef : rightHeaderRef;
+    const pathBar = side === "left" ? pathBarLeft : pathBarRight;
     const showCaptureTime =
       snapshotCaptureTime !== undefined && snapshotCaptureTime[side] !== undefined;
     const sideCaptureTimeMs = showCaptureTime ? snapshotCaptureTime[side] : null;
     const paneTotalWidth = totalColumnsWidth + (showCaptureTime ? CAPTURE_TIME_COL_WIDTH : 0);
+    const isPaneFocused = focusedPane === side;
+    const paneRootDrop =
+      dropIndicator?.side === side && dropIndicator.targetDir === "";
 
     return (
       <div
         data-testid={`folder-pane-${side}`}
+        data-focused={isPaneFocused ? "true" : undefined}
+        onMouseDown={() => onFocusPane(side)}
         className={clsx(
-          "flex min-w-0 min-h-0 flex-col",
-          side === "left" ? "diff-pane-left" : "diff-pane-right"
+          "relative flex min-w-0 min-h-0 flex-col",
+          side === "left" ? "diff-pane-left" : "diff-pane-right",
+          isPaneFocused && "ring-1 ring-inset ring-bc-blue"
         )}
       >
+        {pathBar}
+
         {/* Synchronized horizontal header */}
         <div
           ref={headerRef}
@@ -572,7 +1559,6 @@ export function FolderVirtualTree({
                       </span>
                     )}
                   </button>
-                  {/* Column resize handle (drag to resize, double-click to auto-fit) */}
                   <div
                     role="separator"
                     aria-orientation="vertical"
@@ -666,45 +1652,57 @@ export function FolderVirtualTree({
         <div
           ref={bodyRef}
           role={side === "left" ? "tree" : "presentation"}
-          aria-label={side === "left" ? "Folder comparison tree" : undefined}
-          tabIndex={side === "left" ? 0 : -1}
-          onKeyDown={handleKeyDown}
+          aria-label={side === "left" ? "Folder comparison tree" : "Right folder comparison pane"}
+          aria-multiselectable={side === "left" ? "true" : undefined}
+          aria-activedescendant={
+            side === "left" && rovingRowMounted && rovingIdx >= 0
+              ? `folder-tree-row-${rovingIdx}`
+              : undefined
+          }
+          tabIndex={side === "left" ? (rovingRowMounted ? -1 : 0) : 0}
+          onFocus={() => onFocusPane(side)}
+          onKeyDown={(e) => handleKeyDown(e, side)}
           onScroll={(e) => handlePaneScroll(side, e.currentTarget)}
           onDragOver={(e) => {
-            if (!writable || !onDropEntry) return;
-            if (e.dataTransfer.types.includes("application/x-diverge-entry")) {
-              e.preventDefault();
-              e.dataTransfer.dropEffect = e.shiftKey ? "move" : "copy";
-              if (dragOverSide !== side) setDragOverSide(side);
+            if (
+              !activeDragRef.current &&
+              !e.dataTransfer.types.includes("application/x-diverge-entries") &&
+              !e.dataTransfer.types.includes("application/x-diverge-entry")
+            ) {
+              return;
             }
-          }}
-          onDragLeave={() => {
-            if (dragOverSide === side) setDragOverSide(null);
-          }}
-          onDrop={(e) => {
-            setDragOverSide(null);
-            if (!writable || !onDropEntry) return;
-            const raw = e.dataTransfer.getData("application/x-diverge-entry");
-            if (!raw) return;
             e.preventDefault();
-            try {
-              const parsed = JSON.parse(raw) as { fromSide: "left" | "right"; relPath: string };
-              if (parsed.fromSide && parsed.relPath && parsed.fromSide !== side) {
-                onDropEntry({
-                  fromSide: parsed.fromSide,
-                  toSide: side,
-                  relPath: parsed.relPath,
-                  move: e.shiftKey,
-                });
-              }
-            } catch {
-              // Malformed drag payload: ignore.
+            const valid = isDragTargetValid(activeDragRef.current, side, "");
+            e.dataTransfer.dropEffect = !valid
+              ? "none"
+              : e.metaKey || e.ctrlKey
+                ? "move"
+                : e.altKey
+                  ? "link"
+                  : "copy";
+            clearAutoExpandTimer();
+            setDropIndicator((prev) =>
+              prev && prev.side === side && prev.targetDir === "" && prev.valid === valid
+                ? prev
+                : { side, targetDir: "", valid }
+            );
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              clearAutoExpandTimer();
+              if (dropIndicator?.side === side) setDropIndicator(null);
             }
           }}
+          onDrop={(e) => handleDropCommon(e, side, "")}
           data-testid={`folder-scroll-${side}`}
+          data-drop-root={paneRootDrop ? "true" : undefined}
+          data-drop-valid={paneRootDrop ? String(dropIndicator.valid) : undefined}
           className={clsx(
             "relative flex-1 overflow-auto outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-bc-blue",
-            dragOverSide === side && "ring-2 ring-inset ring-bc-blue/60 bg-bc-blue/5"
+            paneRootDrop &&
+              (dropIndicator.valid
+                ? "ring-2 ring-inset ring-bc-blue/60 bg-bc-blue/5"
+                : "ring-2 ring-inset ring-bc-diff/60 bg-bc-diff/5")
           )}
         >
           {rows.length === 0 ? (
@@ -720,18 +1718,17 @@ export function FolderVirtualTree({
             >
               {visibleSlice.map((flatRow, offset) => {
                 const rowIdx = range.start + offset;
-                const { entry, depth, posInSet, setSize, childCount, suppressed, suppressedReason } = flatRow;
+                const { entry } = flatRow;
                 const rowOffset = model.offsetForIndex(rowIdx);
                 const domY = scrollMetrics.compressed
                   ? domScrollTop + (rowOffset - clampedTop)
                   : rowOffset;
 
-                const present = isEntryPresentOnSide(entry, side);
-                const isSelected = selected === entry.relative_path;
+                const isSelected = selection.selected.has(entry.relative_path);
+                const isCursor = selection.cursor === entry.relative_path;
                 const isHovered = hovered === entry.relative_path;
                 const isExpanded = entry.is_directory && expanded.has(entry.relative_path);
                 const isReviewed = reviewed.has(entry.relative_path);
-                const ignored = Boolean(entry.is_ignored);
                 const isSessionIgnored = Boolean(
                   sessionIgnored &&
                     (sessionIgnored.has(entry.relative_path) ||
@@ -741,374 +1738,77 @@ export function FolderVirtualTree({
                   inlineEdit?.mode === "rename" &&
                   inlineEdit.targetPath === entry.relative_path &&
                   inlineEdit.side === side;
-                const statusDef = getStatusDefinition(entry.status);
-                const copyDir = side === "left" ? "left-to-right" : "right-to-left";
-                const sideInfo = side === "left" ? entry.left : entry.right;
-                const baseTooltip = formatStatusTooltip(entry);
-                const tooltip = suppressedReason
-                  ? `${baseTooltip} • Suppressed (${suppressedReason})`
-                  : baseTooltip;
-                const canSelectRow = !suppressed || allowSelectSuppressed;
-                const sideRealPath = side === "left" ? entry.left_path : entry.right_path;
-                const sideDisplayName = sideRealPath
-                  ? (sideRealPath.split("/").pop() ?? entry.name)
-                  : entry.name;
+                const isDropTarget =
+                  Boolean(
+                    dropIndicator &&
+                      dropIndicator.side === side &&
+                      dropIndicator.valid &&
+                      entry.is_directory &&
+                      dropIndicator.targetDir === entry.relative_path
+                  );
+                const isInvalidDropTarget =
+                  Boolean(
+                    dropIndicator &&
+                      dropIndicator.side === side &&
+                      !dropIndicator.valid &&
+                      entry.is_directory &&
+                      dropIndicator.targetDir === entry.relative_path
+                  );
 
                 return (
-                  <div
+                  <FolderSideRow
                     key={entry.relative_path}
-                    role={side === "left" ? "treeitem" : undefined}
-                    aria-expanded={
-                      side === "left" && entry.is_directory ? isExpanded : undefined
-                    }
-                    aria-level={side === "left" ? depth + 1 : undefined}
-                    aria-selected={side === "left" ? isSelected : undefined}
-                    aria-disabled={suppressed && !allowSelectSuppressed ? true : undefined}
-                    aria-posinset={side === "left" ? posInSet : undefined}
-                    aria-setsize={side === "left" ? setSize : undefined}
-                    data-row={entry.relative_path}
-                    data-side={side}
-                    data-status={entry.status}
-                    data-reviewed={isReviewed ? "true" : undefined}
-                    data-session-ignored={isSessionIgnored ? "true" : undefined}
-                    draggable={writable && present && !isRenamingThisRow}
-                    onDragStart={(e) => {
-                      if (!writable || !present || isRenamingThisRow) return;
-                      e.dataTransfer.setData(
-                        "application/x-diverge-entry",
-                        JSON.stringify({ fromSide: side, relPath: entry.relative_path })
-                      );
-                      e.dataTransfer.effectAllowed = "copyMove";
-                    }}
-                    data-suppressed={suppressed ? "true" : undefined}
-                    data-ambiguous={entry.ambiguous ? "true" : undefined}
-                    data-aligned={entry.alignment ? "true" : undefined}
-                    style={{
-                      position: "absolute",
-                      top: 0,
-                      left: 0,
-                      width: "100%",
-                      height: FOLDER_ROW_HEIGHT,
-                      transform: `translate3d(0, ${domY}px, 0)`,
-                    }}
-                    className={clsx(
-                      "tree-row flex items-center border-b border-bc-border/30",
-                      canSelectRow ? "cursor-pointer" : "cursor-default",
-                      isSelected
-                        ? "bg-bc-selected-bg ring-1 ring-inset ring-bc-blue/40"
-                        : suppressed
-                          ? "bg-teal-500/[0.06] text-teal-700 dark:text-teal-300 opacity-60"
-                          : isHovered
-                            ? "bg-bc-text/[0.05]"
-                            : statusDef.rowTintClass,
-                      !suppressed && (ignored || isSessionIgnored) && present && "opacity-60"
-                    )}
-                    onClick={() => {
-                      if (canSelectRow) onSelect(entry.relative_path);
-                    }}
-                    onDoubleClick={() => {
-                      if (entry.is_directory) {
-                        onToggleExpand(entry.relative_path);
-                      } else if (canSelectRow) {
-                        onOpen(entry);
-                      }
-                    }}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      onContextMenu(e.clientX, e.clientY, entry);
-                    }}
-                    onMouseEnter={() => setHovered(entry.relative_path)}
-                    onMouseLeave={() => setHovered(null)}
-                    title={tooltip}
-                  >
-                    {columns.map((col) => {
-                      const isName = col.def.id === "name";
-                      const isFlexGrow = isName && columns.length <= 4;
-
-                      if (isName) {
-                        return (
-                          <div
-                            key="name"
-                            data-col="name"
-                            style={{
-                              width: col.state.width,
-                              minWidth: col.def.minWidth,
-                              paddingLeft: 8 + depth * 18,
-                              ...(isFlexGrow ? { flex: "1 0 auto" } : { flex: "0 0 auto" }),
-                            }}
-                            className={clsx(
-                              "sticky left-0 z-10 flex h-full items-center gap-1.5 overflow-hidden border-r border-bc-border/40 pr-2",
-                              isSelected
-                                ? "bg-bc-selected-bg"
-                                : "bg-bc-bg"
-                            )}
-                          >
-                            {entry.is_directory ? (
-                              <button
-                                type="button"
-                                tabIndex={-1}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onToggleExpand(entry.relative_path);
-                                }}
-                                className="shrink-0 rounded p-0.5 text-bc-text-muted hover:bg-bc-border/50 hover:text-bc-text"
-                                title={isExpanded ? "Collapse" : "Expand"}
-                                aria-label={
-                                  isExpanded ? `Collapse ${entry.name}` : `Expand ${entry.name}`
-                                }
-                              >
-                                {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                              </button>
-                            ) : (
-                              <span className="w-[18px] shrink-0" />
-                            )}
-                            {isRenamingThisRow ? (
-                              <span
-                                className="inline-flex min-w-0 flex-1 items-center gap-1"
-                                onClick={(e) => e.stopPropagation()}
-                                onDoubleClick={(e) => e.stopPropagation()}
-                              >
-                                <input
-                                  type="text"
-                                  autoFocus
-                                  value={inlineDraft}
-                                  onChange={(e) => setInlineDraft(e.target.value)}
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter") {
-                                      e.preventDefault();
-                                      e.stopPropagation();
-                                      onCommitInlineEdit?.(inlineDraft);
-                                    } else if (e.key === "Escape") {
-                                      e.preventDefault();
-                                      e.stopPropagation();
-                                      onCancelInlineEdit?.();
-                                    }
-                                  }}
-                                  onBlur={() => {
-                                    // Keep input open if an inline validation error is visible.
-                                    if (!inlineEdit?.error) onCancelInlineEdit?.();
-                                  }}
-                                  data-testid="folder-inline-rename-input"
-                                  aria-label={`Rename ${entry.name}`}
-                                  className="min-w-0 flex-1 rounded border border-bc-blue bg-bc-bg px-1.5 py-0 font-mono text-xs text-bc-text outline-none"
-                                />
-                                {inlineEdit?.error && (
-                                  <span
-                                    data-testid="folder-inline-error"
-                                    className="shrink-0 text-[10px] text-bc-diff"
-                                    title={inlineEdit.error}
-                                  >
-                                    {inlineEdit.error}
-                                  </span>
-                                )}
-                              </span>
-                            ) : (
-                              present && (
-                                <span
-                                  className={clsx(
-                                    "inline-flex min-w-0 items-center gap-1 truncate",
-                                    entry.is_directory && "font-medium",
-                                    (ignored || isSessionIgnored) && "italic text-bc-text-muted",
-                                    isSessionIgnored && "line-through"
-                                  )}
-                                >
-                                  {sideInfo?.kind === "symlink" && (
-                                    <Link2
-                                      size={12}
-                                      className="shrink-0 text-bc-link"
-                                      aria-label="Symbolic link"
-                                    />
-                                  )}
-                                  <span className="truncate">{sideDisplayName}</span>
-                                  {entry.is_directory && childCount > 0 && (
-                                    <span
-                                      className="shrink-0 rounded bg-bc-border/60 px-1 py-px font-mono text-[10px] leading-tight text-bc-text-muted tabular-nums"
-                                      title={`${childCount} direct item${childCount === 1 ? "" : "s"}`}
-                                    >
-                                      {childCount}
-                                    </span>
-                                  )}
-                                </span>
-                              )
-                            )}
-                            {present && entry.alignment && (
-                              <span
-                                data-testid="folder-aligned-badge"
-                                className="inline-flex shrink-0 items-center gap-0.5 rounded border border-bc-blue/30 bg-bc-blue/10 px-1 py-0 text-[10px] leading-3 text-bc-blue"
-                                title={`${entry.alignment.explicit ? "Manually aligned" : "Aligned by rule"}: ${entry.alignment.ruleLabel}`}
-                              >
-                                <Link2 size={9} />
-                                aligned
-                              </span>
-                            )}
-                            {present && entry.ambiguous && (
-                              <span
-                                data-testid="folder-ambiguous-badge"
-                                className="shrink-0 rounded border border-amber-500/40 bg-amber-500/15 px-1 py-0 text-[10px] leading-3 font-medium text-amber-800 dark:text-amber-200"
-                                title={`Ambiguous basename "${entry.collision_group ?? entry.name}" — align manually or pair by path suffix`}
-                              >
-                                ambiguous
-                              </span>
-                            )}
-                            {present && suppressed && suppressedReason && side === "left" && (
-                              <span
-                                data-testid="folder-suppressed-reason"
-                                className="shrink-0 rounded border border-teal-500/40 bg-teal-500/10 px-1 py-0 text-[10px] leading-3 text-teal-700 dark:text-teal-300"
-                                title={suppressedReason}
-                              >
-                                {suppressedReason}
-                              </span>
-                            )}
-                            {present && ignored && (
-                              <span
-                                className="flex shrink-0 items-center gap-0.5 rounded border border-bc-border bg-bc-panel px-1 py-0 text-[10px] leading-3 text-bc-text-muted"
-                                title="Matched .gitignore"
-                              >
-                                <GitBranch size={10} />
-                                gitignored
-                              </span>
-                            )}
-                            {present && isSessionIgnored && (
-                              <span
-                                data-testid={`folder-session-ignored-badge-${entry.relative_path}`}
-                                className="flex shrink-0 items-center gap-0.5 rounded border border-amber-500/40 bg-amber-500/10 px-1 py-0 text-[10px] leading-3 text-amber-700 dark:text-amber-300"
-                                title="Marked ignored in this session (not .gitignore)"
-                              >
-                                ignored (session)
-                              </span>
-                            )}
-                          </div>
-                        );
-                      }
-
-                      // Absent orphan side renders completely blank cells (no "—" noise, preserves E2E invariant).
-                      if (!present) {
-                        return (
-                          <div
-                            key={col.def.id}
-                            data-col={col.def.id}
-                            style={{ width: col.state.width, flex: "0 0 auto" }}
-                            className="h-full px-2"
-                          />
-                        );
-                      }
-
-                      if (col.def.id === "status") {
-                        const badge = getContentMethodBadge(entry);
-                        return (
-                          <div
-                            key="status"
-                            data-col="status"
-                            style={{ width: col.state.width, flex: "0 0 auto" }}
-                            className="flex h-full items-center justify-center overflow-hidden px-1.5"
-                          >
-                            <StatusIcon
-                              status={entry.status}
-                              size={13}
-                              showLabel
-                              methodBadge={badge}
-                              title={tooltip}
-                            />
-                          </div>
-                        );
-                      }
-
-                      const rawVal = col.def.accessor(entry, side);
-                      const formatted = col.def.format(rawVal, entry, side);
-
-                      return (
-                        <div
-                          key={col.def.id}
-                          data-col={col.def.id}
-                          style={{ width: col.state.width, flex: "0 0 auto" }}
-                          className={clsx(
-                            "flex h-full items-center overflow-hidden px-2 text-xs text-bc-text-muted",
-                            col.def.align === "right" && "justify-end text-right",
-                            col.def.align === "center" && "justify-center text-center",
-                            col.def.numeric && "font-mono tabular-nums",
-                            entry.is_directory && col.def.id === "size" && formatted === "empty" && "italic"
-                          )}
-                          title={formatted || undefined}
-                        >
-                          <span className="truncate">{formatted}</span>
-                        </div>
-                      );
-                    })}
-
-                    {showCaptureTime && (
-                      <div
-                        style={{ width: CAPTURE_TIME_COL_WIDTH, flex: "0 0 auto" }}
-                        className="flex h-full items-center justify-end overflow-hidden border-r border-bc-border/20 px-2 text-xs text-bc-text-muted tabular-nums"
-                      >
-                        <span className="truncate">
-                          {present && sideCaptureTimeMs !== null && sideCaptureTimeMs !== undefined
-                            ? formatTimestamp(sideCaptureTimeMs)
-                            : ""}
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Row inline action buttons (copy / delete / reviewed) */}
-                    <div
-                      style={{ width: ACTIONS_COL_WIDTH }}
-                      className="flex h-full shrink-0 items-center justify-center gap-0.5 pr-1"
-                    >
-                      {present && (isHovered || isReviewed) && side === "left" && (
-                        <button
-                          type="button"
-                          tabIndex={-1}
-                          data-testid={`folder-review-toggle-${entry.relative_path}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onToggleReviewed(entry.relative_path);
-                          }}
-                          title={isReviewed ? "Mark unreviewed (R)" : "Mark reviewed (R)"}
-                          aria-label={isReviewed ? `Unmark ${entry.name} reviewed` : `Mark ${entry.name} reviewed`}
-                          className={clsx(
-                            "toolbar-btn rounded p-0.5",
-                            isReviewed ? "text-bc-equal" : "text-bc-text-muted hover:text-bc-text"
-                          )}
-                        >
-                          <Check size={12} />
-                        </button>
-                      )}
-                      {isHovered && writable && present && canSelectRow && (
-                        <>
-                          {!entry.is_directory && (
-                            <button
-                              type="button"
-                              tabIndex={-1}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onCopy(entry, copyDir);
-                              }}
-                              className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-text"
-                              title={side === "left" ? "Copy to right" : "Copy to left"}
-                            >
-                              {side === "left" ? <ArrowRight size={12} /> : <ArrowLeft size={12} />}
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            tabIndex={-1}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onDelete(side, entry);
-                            }}
-                            className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-diff"
-                            title={side === "left" ? "Delete left" : "Delete right"}
-                          >
-                            <Trash2 size={12} />
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
+                    flatRow={flatRow}
+                    rowIdx={rowIdx}
+                    domY={domY}
+                    side={side}
+                    columns={columns}
+                    isSelected={isSelected}
+                    isCursor={isCursor}
+                    isHovered={isHovered}
+                    isExpanded={isExpanded}
+                    isReviewed={isReviewed}
+                    isSessionIgnored={isSessionIgnored}
+                    isRenamingThisRow={isRenamingThisRow}
+                    isDropTarget={isDropTarget}
+                    isInvalidDropTarget={isInvalidDropTarget}
+                    rovingTabIndex={rowIdx === rovingIdx ? 0 : -1}
+                    inlineDraft={isRenamingThisRow ? inlineDraft : ""}
+                    inlineError={isRenamingThisRow ? inlineEdit?.error : undefined}
+                    writable={writable}
+                    allowSelectSuppressed={allowSelectSuppressed}
+                    showCaptureTime={showCaptureTime}
+                    sideCaptureTimeMs={sideCaptureTimeMs}
+                    onInlineDraftChange={setInlineDraft}
+                    onCommitInlineEdit={onCommitInlineEdit}
+                    onCancelInlineEdit={onCancelInlineEdit}
+                    onRowClick={handleRowClick}
+                    onRowDoubleClick={handleRowDoubleClick}
+                    onRowContextMenu={handleRowContextMenu}
+                    onRowHover={setHovered}
+                    onToggleExpand={onToggleExpand}
+                    onToggleReviewed={onToggleReviewed}
+                    onCopy={onCopy}
+                    onDelete={onDelete}
+                    onRowDragStart={handleRowDragStart}
+                    onRowDragOver={handleRowDragOver}
+                    onRowDrop={handleRowDrop}
+                    onRowDragEnd={handleRowDragEnd}
+                  />
                 );
               })}
             </div>
           )}
         </div>
+
+        {isPaneFocused && typeAheadQuery && (
+          <div
+            data-testid="folder-typeahead-pill"
+            className="pointer-events-none absolute right-3 bottom-2 z-30 rounded border border-bc-blue/40 bg-bc-panel/95 px-2 py-0.5 font-mono text-[11px] text-bc-text shadow"
+          >
+            Jump: {typeAheadQuery}
+          </div>
+        )}
       </div>
     );
   };
@@ -1154,13 +1854,21 @@ export function FolderVirtualTree({
           <div
             style={{ width: gutterWidthPx }}
             data-testid="folder-status-gutter"
-            className="flex shrink-0 flex-col border-l border-r border-bc-border/60"
+            data-focused={focusedPane === "gutter" ? "true" : undefined}
+            className={clsx(
+              "flex shrink-0 flex-col border-l border-r border-bc-border/60",
+              focusedPane === "gutter" && "ring-1 ring-inset ring-bc-blue"
+            )}
           >
             <button
               type="button"
               onClick={(e) => onSortClick("status", "left", e.shiftKey)}
               className="flex h-8 shrink-0 items-center justify-center gap-0.5 border-b border-bc-border bg-bc-panel/95 text-xs text-bc-text-muted hover:text-bc-text"
-              title="Sort by comparison status (Shift+click for multi-key sort)"
+              title={
+                multiSelectionTooltip
+                  ? `${multiSelectionTooltip} · Sort by comparison status`
+                  : "Sort by comparison status (Shift+click for multi-key sort)"
+              }
               aria-label="Sort by comparison status"
             >
               <ArrowLeftRight size={13} />
@@ -1174,75 +1882,54 @@ export function FolderVirtualTree({
                 );
               })()}
             </button>
+            {selectionStats && selectionStats.count > 1 && (
+              <div
+                data-testid="folder-gutter-multi-summary"
+                title={multiSelectionTooltip}
+                className="flex shrink-0 flex-col items-center justify-center border-b border-bc-border/60 bg-bc-selected-bg/70 px-1 py-0.5 text-[10px] font-mono font-semibold text-bc-blue tabular-nums"
+              >
+                <span>{selectionStats.count}×</span>
+                {statusLabelMode === "icon-text" && multiSelectionTooltip && (
+                  <span className="truncate max-w-full text-[9px] font-normal">
+                    {multiSelectionTooltip}
+                  </span>
+                )}
+              </div>
+            )}
             <div
               ref={gutterBodyRef}
+              tabIndex={0}
+              aria-label="Folder comparison status gutter"
+              onFocus={() => onFocusPane("gutter")}
+              onKeyDown={(e) => handleKeyDown(e, "left")}
               onScroll={(e) => handlePaneScroll("gutter", e.currentTarget)}
-              className="relative flex-1 overflow-hidden"
+              className="relative flex-1 overflow-hidden outline-none"
             >
               <div style={{ position: "relative", height: scrollMetrics.domHeight, width: "100%" }}>
                 {visibleSlice.map((flatRow, offset) => {
                   const rowIdx = range.start + offset;
-                  const { entry, suppressed, suppressedReason } = flatRow;
+                  const { entry } = flatRow;
                   const rowOffset = model.offsetForIndex(rowIdx);
                   const domY = scrollMetrics.compressed
                     ? domScrollTop + (rowOffset - clampedTop)
                     : rowOffset;
-                  const isSelected = selected === entry.relative_path;
-                  const isHovered = hovered === entry.relative_path;
-                  const canSelectRow = !suppressed || allowSelectSuppressed;
-                  const baseTooltip = formatStatusTooltip(entry);
-                  const tooltip = suppressedReason
-                    ? `${baseTooltip} • Suppressed (${suppressedReason})`
-                    : baseTooltip;
-                  const badge = getContentMethodBadge(entry);
-                  const statusDef = getStatusDefinition(entry.status);
 
                   return (
-                    <div
+                    <FolderGutterRow
                       key={entry.relative_path}
-                      data-gutter-row={entry.relative_path}
-                      data-suppressed={suppressed ? "true" : undefined}
-                      style={{
-                        position: "absolute",
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        height: FOLDER_ROW_HEIGHT,
-                        transform: `translate3d(0, ${domY}px, 0)`,
-                      }}
-                      className={clsx(
-                        "flex items-center justify-center border-b border-bc-border/30 px-1",
-                        canSelectRow ? "cursor-pointer" : "cursor-default",
-                        isSelected
-                          ? "bg-bc-selected-bg ring-1 ring-inset ring-bc-blue/40"
-                          : suppressed
-                            ? "bg-teal-500/[0.06] opacity-60"
-                            : isHovered
-                              ? "bg-bc-text/[0.05]"
-                              : statusDef.rowTintClass
-                      )}
-                      onClick={() => {
-                        if (canSelectRow) onSelect(entry.relative_path);
-                      }}
-                      onDoubleClick={() => {
-                        if (entry.is_directory) onToggleExpand(entry.relative_path);
-                        else if (canSelectRow) onOpen(entry);
-                      }}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        onContextMenu(e.clientX, e.clientY, entry);
-                      }}
-                      onMouseEnter={() => setHovered(entry.relative_path)}
-                      onMouseLeave={() => setHovered(null)}
-                    >
-                      <StatusIcon
-                        status={entry.status}
-                        size={14}
-                        showLabel={statusLabelMode === "icon-text"}
-                        methodBadge={badge}
-                        title={tooltip}
-                      />
-                    </div>
+                      flatRow={flatRow}
+                      rowIdx={rowIdx}
+                      domY={domY}
+                      isSelected={selection.selected.has(entry.relative_path)}
+                      isCursor={selection.cursor === entry.relative_path}
+                      isHovered={hovered === entry.relative_path}
+                      allowSelectSuppressed={allowSelectSuppressed}
+                      statusLabelMode={statusLabelMode}
+                      onRowClick={handleRowClick}
+                      onRowDoubleClick={handleRowDoubleClick}
+                      onRowContextMenu={handleRowContextMenu}
+                      onRowHover={setHovered}
+                    />
                   );
                 })}
               </div>
