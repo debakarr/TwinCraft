@@ -57,8 +57,10 @@ test.describe("Folder Columns, Status Taxonomy, Legend, and Log (#19)", () => {
     await page.getByTestId("folder-sort-btn-left-size").click();
     await expect(page.getByTestId("folder-sort-indicator-left-size")).toContainText("↓");
 
-    const firstRowName = await page.locator('[data-side="left"][data-row]').first().getAttribute("data-row");
-    expect(firstRowName).toBe("big.txt");
+    await expect(page.locator('[data-side="left"][data-row]').first()).toHaveAttribute(
+      "data-row",
+      "big.txt"
+    );
 
     // Shift-click Name to add secondary sort key with priority badges
     await page.getByTestId("folder-sort-btn-left-name").click({ modifiers: ["Shift"] });

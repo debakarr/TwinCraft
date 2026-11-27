@@ -107,9 +107,13 @@ export function entryMatchesTreeFilter(
   }
 }
 
+function hidesSessionIgnored(filter: FolderTreeFilter): boolean {
+  return !filter.showIgnored && Boolean(filter.ignoredPaths && filter.ignoredPaths.size > 0);
+}
+
 function hasActiveFilter(filter: FolderTreeFilter): boolean {
   if (filter.evaluation) {
-    return !filter.showSuppressed;
+    return !filter.showSuppressed || hidesSessionIgnored(filter);
   }
   return (
     filter.statusFilter !== null ||
@@ -124,6 +128,12 @@ function hasActiveFilter(filter: FolderTreeFilter): boolean {
  */
 function entryShouldBeVisible(index: FolderTreeIndex, entry: FolderEntry): boolean {
   if (index.filter.evaluation) {
+    if (
+      hidesSessionIgnored(index.filter) &&
+      isExcludedPath(entry.relative_path, index.filter.ignoredPaths!)
+    ) {
+      return false;
+    }
     if (index.filter.showSuppressed) return true;
     return (
       index.filter.evaluation.matchedPaths.has(entry.relative_path) ||
