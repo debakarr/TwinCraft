@@ -20,6 +20,10 @@ export interface FolderTreeFilter {
   displayFilter: FolderDisplayFilter;
   statusFilter: EntryStatus | null;
   excludedPaths: ReadonlySet<string>;
+  /** Session-level "Mark Ignored" paths (distinct from .gitignore and exclude filters). */
+  ignoredPaths?: ReadonlySet<string>;
+  /** When false (default), session-ignored rows are hidden; when true, shown with distinct styling. */
+  showIgnored?: boolean;
 }
 
 export interface FolderFlatRow {
@@ -69,6 +73,14 @@ export function entryMatchesTreeFilter(
   filter: FolderTreeFilter
 ): boolean {
   if (isExcludedPath(entry.relative_path, filter.excludedPaths)) return false;
+  if (
+    !filter.showIgnored &&
+    filter.ignoredPaths &&
+    filter.ignoredPaths.size > 0 &&
+    isExcludedPath(entry.relative_path, filter.ignoredPaths)
+  ) {
+    return false;
+  }
 
   if (filter.statusFilter !== null) {
     return entry.status === filter.statusFilter;
@@ -90,7 +102,8 @@ function hasActiveFilter(filter: FolderTreeFilter): boolean {
   return (
     filter.statusFilter !== null ||
     filter.displayFilter !== "all" ||
-    filter.excludedPaths.size > 0
+    filter.excludedPaths.size > 0 ||
+    (!filter.showIgnored && Boolean(filter.ignoredPaths && filter.ignoredPaths.size > 0))
   );
 }
 
@@ -103,6 +116,15 @@ function entryShouldBeVisible(index: FolderTreeIndex, entry: FolderEntry): boole
   if (cached !== undefined) return cached;
 
   if (isExcludedPath(entry.relative_path, index.filter.excludedPaths)) {
+    index.visibleMatchCache.set(entry.relative_path, false);
+    return false;
+  }
+  if (
+    !index.filter.showIgnored &&
+    index.filter.ignoredPaths &&
+    index.filter.ignoredPaths.size > 0 &&
+    isExcludedPath(entry.relative_path, index.filter.ignoredPaths)
+  ) {
     index.visibleMatchCache.set(entry.relative_path, false);
     return false;
   }

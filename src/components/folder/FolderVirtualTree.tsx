@@ -58,6 +58,15 @@ export interface FolderVirtualTreeHandle {
   getVisibleRange(): { start: number; end: number };
 }
 
+export interface InlineTreeEdit {
+  mode: "rename" | "mkdir";
+  /** Relative path of the row being renamed, or parent directory path ("" for root) when creating a folder. */
+  targetPath: string;
+  side: "left" | "right";
+  initialName: string;
+  error?: string | null;
+}
+
 export interface FolderVirtualTreeProps {
   ref?: React.Ref<FolderVirtualTreeHandle>;
   rows: readonly FolderFlatRow[];
@@ -66,6 +75,10 @@ export interface FolderVirtualTreeProps {
   expanded: ReadonlySet<string>;
   selected: string | null;
   reviewed: ReadonlySet<string>;
+  /** Session-level "Mark Ignored" paths (distinct from .gitignore). */
+  sessionIgnored?: ReadonlySet<string>;
+  /** Active inline rename or inline new-folder editor. */
+  inlineEdit?: InlineTreeEdit | null;
   writable: boolean;
   statusLabelMode: StatusLabelMode;
   isOverUnder: boolean;
@@ -80,6 +93,16 @@ export interface FolderVirtualTreeProps {
   onDelete: (side: "left" | "right", entry: FolderEntry) => void;
   onContextMenu: (x: number, y: number, entry: FolderEntry) => void;
   onToggleReviewed: (path: string) => void;
+  onRenameKey?: (entry: FolderEntry) => void;
+  onDeleteKey?: (entry: FolderEntry) => void;
+  onCommitInlineEdit?: (name: string) => void;
+  onCancelInlineEdit?: () => void;
+  onDropEntry?: (payload: {
+    fromSide: "left" | "right";
+    toSide: "left" | "right";
+    relPath: string;
+    move: boolean;
+  }) => void;
   onSortClick: (columnId: ColumnId, side: "left" | "right", shiftKey: boolean) => void;
   onResizeColumn: (columnId: ColumnId, width: number) => void;
   onAutoFitColumn: (columnId: ColumnId, side: "left" | "right", visibleRows: readonly FolderFlatRow[]) => void;
@@ -97,6 +120,8 @@ export function FolderVirtualTree({
   expanded,
   selected,
   reviewed,
+  sessionIgnored,
+  inlineEdit,
   writable,
   statusLabelMode,
   isOverUnder,
@@ -110,6 +135,11 @@ export function FolderVirtualTree({
   onDelete,
   onContextMenu,
   onToggleReviewed,
+  onRenameKey,
+  onDeleteKey,
+  onCommitInlineEdit,
+  onCancelInlineEdit,
+  onDropEntry,
   onSortClick,
   onResizeColumn,
   onAutoFitColumn,
@@ -126,7 +156,15 @@ export function FolderVirtualTree({
   const rightHeaderRef = useRef<HTMLDivElement>(null);
 
   const [hovered, setHovered] = useState<string | null>(null);
+  const [inlineDraft, setInlineDraft] = useState("");
+  const [dragOverSide, setDragOverSide] = useState<"left" | "right" | null>(null);
   const [viewportHeight, setViewportHeight] = useState(540);
+
+  useEffect(() => {
+    if (inlineEdit) {
+      setInlineDraft(inlineEdit.initialName);
+    }
+  }, [inlineEdit?.mode, inlineEdit?.targetPath, inlineEdit?.side, inlineEdit?.initialName]);
   const virtualScrollTopRef = useRef(0);
   const [, setScrollTick] = useState(0);
   const syncingRef = useRef(false);
@@ -401,6 +439,20 @@ export function FolderVirtualTree({
           }
           return;
         }
+        case "F2": {
+          if (row && onRenameKey) {
+            e.preventDefault();
+            onRenameKey(row.entry);
+          }
+          return;
+        }
+        case "Delete": {
+          if (row && onDeleteKey) {
+            e.preventDefault();
+            onDeleteKey(row.entry);
+          }
+          return;
+        }
       }
     },
     [
@@ -412,6 +464,8 @@ export function FolderVirtualTree({
       onToggleExpand,
       onOpen,
       onToggleReviewed,
+      onRenameKey,
+      onDeleteKey,
       scrollToIndex,
     ]
   );
@@ -555,6 +609,56 @@ export function FolderVirtualTree({
           </div>
         </div>
 
+        {/* Inline New Folder input bar when creating a directory on this side */}
+        {inlineEdit?.mode === "mkdir" && inlineEdit.side === side && (
+          <div
+            data-testid="folder-inline-mkdir"
+            className="flex items-center gap-2 border-b border-bc-blue/40 bg-bc-blue/10 px-3 py-1.5 text-xs"
+          >
+            <span className="shrink-0 font-medium text-bc-text">
+              New folder{inlineEdit.targetPath ? ` in ${inlineEdit.targetPath}` : ""}:
+            </span>
+            <input
+              type="text"
+              autoFocus
+              value={inlineDraft}
+              onChange={(e) => setInlineDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  onCommitInlineEdit?.(inlineDraft);
+                } else if (e.key === "Escape") {
+                  e.preventDefault();
+                  onCancelInlineEdit?.();
+                }
+              }}
+              placeholder="Folder name"
+              data-testid="folder-inline-mkdir-input"
+              className="min-w-0 flex-1 rounded border border-bc-blue bg-bc-bg px-2 py-0.5 font-mono text-xs text-bc-text outline-none"
+            />
+            <button
+              type="button"
+              data-testid="folder-inline-mkdir-confirm"
+              onClick={() => onCommitInlineEdit?.(inlineDraft)}
+              className="btn-primary rounded px-2 py-0.5 text-xs font-medium text-white"
+            >
+              Create
+            </button>
+            <button
+              type="button"
+              onClick={() => onCancelInlineEdit?.()}
+              className="toolbar-btn rounded border border-bc-border px-2 py-0.5 text-xs"
+            >
+              Cancel
+            </button>
+            {inlineEdit.error && (
+              <span data-testid="folder-inline-error" className="text-bc-diff">
+                {inlineEdit.error}
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Virtualized scroll viewport */}
         <div
           ref={bodyRef}
@@ -563,8 +667,42 @@ export function FolderVirtualTree({
           tabIndex={side === "left" ? 0 : -1}
           onKeyDown={handleKeyDown}
           onScroll={(e) => handlePaneScroll(side, e.currentTarget)}
+          onDragOver={(e) => {
+            if (!writable || !onDropEntry) return;
+            if (e.dataTransfer.types.includes("application/x-diverge-entry")) {
+              e.preventDefault();
+              e.dataTransfer.dropEffect = e.shiftKey ? "move" : "copy";
+              if (dragOverSide !== side) setDragOverSide(side);
+            }
+          }}
+          onDragLeave={() => {
+            if (dragOverSide === side) setDragOverSide(null);
+          }}
+          onDrop={(e) => {
+            setDragOverSide(null);
+            if (!writable || !onDropEntry) return;
+            const raw = e.dataTransfer.getData("application/x-diverge-entry");
+            if (!raw) return;
+            e.preventDefault();
+            try {
+              const parsed = JSON.parse(raw) as { fromSide: "left" | "right"; relPath: string };
+              if (parsed.fromSide && parsed.relPath && parsed.fromSide !== side) {
+                onDropEntry({
+                  fromSide: parsed.fromSide,
+                  toSide: side,
+                  relPath: parsed.relPath,
+                  move: e.shiftKey,
+                });
+              }
+            } catch {
+              // Malformed drag payload: ignore.
+            }
+          }}
           data-testid={`folder-scroll-${side}`}
-          className="relative flex-1 overflow-auto outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-bc-blue"
+          className={clsx(
+            "relative flex-1 overflow-auto outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-bc-blue",
+            dragOverSide === side && "ring-2 ring-inset ring-bc-blue/60 bg-bc-blue/5"
+          )}
         >
           {rows.length === 0 ? (
             <div className="px-3 py-8 text-center text-bc-text-muted">No items to display</div>
@@ -591,6 +729,15 @@ export function FolderVirtualTree({
                 const isExpanded = entry.is_directory && expanded.has(entry.relative_path);
                 const isReviewed = reviewed.has(entry.relative_path);
                 const ignored = Boolean(entry.is_ignored);
+                const isSessionIgnored = Boolean(
+                  sessionIgnored &&
+                    (sessionIgnored.has(entry.relative_path) ||
+                      [...sessionIgnored].some((p) => entry.relative_path.startsWith(p + "/")))
+                );
+                const isRenamingThisRow =
+                  inlineEdit?.mode === "rename" &&
+                  inlineEdit.targetPath === entry.relative_path &&
+                  inlineEdit.side === side;
                 const statusDef = getStatusDefinition(entry.status);
                 const copyDir = side === "left" ? "left-to-right" : "right-to-left";
                 const sideInfo = side === "left" ? entry.left : entry.right;
@@ -611,6 +758,16 @@ export function FolderVirtualTree({
                     data-side={side}
                     data-status={entry.status}
                     data-reviewed={isReviewed ? "true" : undefined}
+                    data-session-ignored={isSessionIgnored ? "true" : undefined}
+                    draggable={writable && present && !isRenamingThisRow}
+                    onDragStart={(e) => {
+                      if (!writable || !present || isRenamingThisRow) return;
+                      e.dataTransfer.setData(
+                        "application/x-diverge-entry",
+                        JSON.stringify({ fromSide: side, relPath: entry.relative_path })
+                      );
+                      e.dataTransfer.effectAllowed = "copyMove";
+                    }}
                     style={{
                       position: "absolute",
                       top: 0,
@@ -626,7 +783,7 @@ export function FolderVirtualTree({
                         : isHovered
                           ? "bg-bc-text/[0.05]"
                           : statusDef.rowTintClass,
-                      ignored && present && "opacity-60"
+                      (ignored || isSessionIgnored) && present && "opacity-60"
                     )}
                     onClick={() => onSelect(entry.relative_path)}
                     onDoubleClick={() =>
@@ -681,31 +838,74 @@ export function FolderVirtualTree({
                             ) : (
                               <span className="w-[18px] shrink-0" />
                             )}
-                            {present && (
+                            {isRenamingThisRow ? (
                               <span
-                                className={clsx(
-                                  "inline-flex min-w-0 items-center gap-1 truncate",
-                                  entry.is_directory && "font-medium",
-                                  ignored && "italic text-bc-text-muted"
-                                )}
+                                className="inline-flex min-w-0 flex-1 items-center gap-1"
+                                onClick={(e) => e.stopPropagation()}
+                                onDoubleClick={(e) => e.stopPropagation()}
                               >
-                                {sideInfo?.kind === "symlink" && (
-                                  <Link2
-                                    size={12}
-                                    className="shrink-0 text-bc-link"
-                                    aria-label="Symbolic link"
-                                  />
-                                )}
-                                <span className="truncate">{entry.name}</span>
-                                {entry.is_directory && childCount > 0 && (
+                                <input
+                                  type="text"
+                                  autoFocus
+                                  value={inlineDraft}
+                                  onChange={(e) => setInlineDraft(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      onCommitInlineEdit?.(inlineDraft);
+                                    } else if (e.key === "Escape") {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      onCancelInlineEdit?.();
+                                    }
+                                  }}
+                                  onBlur={() => {
+                                    // Keep input open if an inline validation error is visible.
+                                    if (!inlineEdit?.error) onCancelInlineEdit?.();
+                                  }}
+                                  data-testid="folder-inline-rename-input"
+                                  aria-label={`Rename ${entry.name}`}
+                                  className="min-w-0 flex-1 rounded border border-bc-blue bg-bc-bg px-1.5 py-0 font-mono text-xs text-bc-text outline-none"
+                                />
+                                {inlineEdit?.error && (
                                   <span
-                                    className="shrink-0 rounded bg-bc-border/60 px-1 py-px font-mono text-[10px] leading-tight text-bc-text-muted tabular-nums"
-                                    title={`${childCount} direct item${childCount === 1 ? "" : "s"}`}
+                                    data-testid="folder-inline-error"
+                                    className="shrink-0 text-[10px] text-bc-diff"
+                                    title={inlineEdit.error}
                                   >
-                                    {childCount}
+                                    {inlineEdit.error}
                                   </span>
                                 )}
                               </span>
+                            ) : (
+                              present && (
+                                <span
+                                  className={clsx(
+                                    "inline-flex min-w-0 items-center gap-1 truncate",
+                                    entry.is_directory && "font-medium",
+                                    (ignored || isSessionIgnored) && "italic text-bc-text-muted",
+                                    isSessionIgnored && "line-through"
+                                  )}
+                                >
+                                  {sideInfo?.kind === "symlink" && (
+                                    <Link2
+                                      size={12}
+                                      className="shrink-0 text-bc-link"
+                                      aria-label="Symbolic link"
+                                    />
+                                  )}
+                                  <span className="truncate">{entry.name}</span>
+                                  {entry.is_directory && childCount > 0 && (
+                                    <span
+                                      className="shrink-0 rounded bg-bc-border/60 px-1 py-px font-mono text-[10px] leading-tight text-bc-text-muted tabular-nums"
+                                      title={`${childCount} direct item${childCount === 1 ? "" : "s"}`}
+                                    >
+                                      {childCount}
+                                    </span>
+                                  )}
+                                </span>
+                              )
                             )}
                             {present && ignored && (
                               <span
@@ -714,6 +914,15 @@ export function FolderVirtualTree({
                               >
                                 <GitBranch size={10} />
                                 gitignored
+                              </span>
+                            )}
+                            {present && isSessionIgnored && (
+                              <span
+                                data-testid={`folder-session-ignored-badge-${entry.relative_path}`}
+                                className="flex shrink-0 items-center gap-0.5 rounded border border-amber-500/40 bg-amber-500/10 px-1 py-0 text-[10px] leading-3 text-amber-700 dark:text-amber-300"
+                                title="Marked ignored in this session (not .gitignore)"
+                              >
+                                ignored (session)
                               </span>
                             )}
                           </div>

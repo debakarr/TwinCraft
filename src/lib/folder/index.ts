@@ -179,3 +179,46 @@ export {
   type LogLevel,
   type LogScope,
 } from "./log";
+
+export {
+  DIVERGE_TEMP_PREFIX,
+  DIVERGE_TRASH_DIR,
+  PERMANENT_DELETE_TYPED_THRESHOLD,
+  assertWithinRoots,
+  computeDuplicatePath,
+  executeOperations,
+  findContainingRoot,
+  isSelfOrDescendant,
+  planOperations,
+  resolveActualPath,
+  undoJournalBatch,
+  validateEntryName,
+  type BatchExecutionResult,
+  type BatchProgress,
+  type ConflictResolution,
+  type ExecuteOperationsOptions,
+  type FolderOperation,
+  type OperationConflict,
+  type OperationPlan,
+  type OperationResult,
+  type OverwritePolicy,
+  type PlanOperationsContext,
+} from "./operations";
+
+export {
+  DEFAULT_MAX_ENTRIES_PER_BATCH,
+  DEFAULT_MAX_JOURNAL_BATCHES,
+  UndoJournal,
+  type JournalBatch,
+  type JournalEntry,
+  type SerializedUndoJournal,
+  type UndoBatchOutcome,
+  type UndoContext,
+} from "./undoJournal";
+
+export {
+  collectAffectedRelativePaths,
+  findFolderEntry,
+  patchFolderTree,
+  refreshRelativePathInResult,
+} from "./treePatch";
