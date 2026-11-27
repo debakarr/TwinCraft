@@ -107,6 +107,10 @@ export const DEFAULT_COMMAND_MESSAGES: Readonly<Record<string, string>> = {
   "commands.file.saveRight.description": "Save unsaved edits in the right pane",
   "commands.file.saveMerged.title": "Save Merged Output",
   "commands.file.saveMerged.description": "Save merged output to the destination file",
+  "commands.file.exportReport.title": "Export Report…",
+  "commands.file.exportReport.description": "Generate, preview, and export a comparison report as HTML, Markdown, Text, CSV, or JSON",
+  "commands.file.printReport.title": "Print Report…",
+  "commands.file.printReport.description": "Print a formatted comparison report for the active session",
 
   "commands.nav.home.title": "Go to Home",
   "commands.nav.home.description": "Return to the Home screen to start or pick a comparison",

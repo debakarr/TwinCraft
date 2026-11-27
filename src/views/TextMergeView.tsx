@@ -4,6 +4,7 @@ import type { LayoutPreset } from "@/lib/layout";
 import { useLayoutStore, useViewLayout } from "@/stores/layoutStore";
 import { useCommandHandlers } from "@/components/commands";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import { useReportSource } from "@/components/report";
 import { useSessionFeedback } from "@/components/feedback";
 import { type EditorPaneHandle } from "@/components/editor";
 import {
@@ -1600,6 +1601,23 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
     if (!activeTabId) return;
     return registerTabSaveHandler(activeTabId, handleSave);
   }, [activeTabId, handleSave]);
+
+  useReportSource(session.id, async () => {
+    if (!baseResultRef.current || !reviewStateRef.current) return null;
+    const data = await handleGenerateReport({
+      includeUnchanged: true,
+      includePreviews: true,
+      maxPreviewLines: 4,
+      includeHashes: true,
+    });
+    return {
+      kind: "merge",
+      input: {
+        data,
+        sessionName: session.title,
+      },
+    };
+  });
 
   // Modal second-key capture only while the bookmark chord (Mod+K) is awaiting its follow-up key.
   useEffect(() => {

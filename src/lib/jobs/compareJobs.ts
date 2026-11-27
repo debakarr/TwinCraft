@@ -78,6 +78,8 @@ import type {
   TableDocument,
   TableRules,
 } from "@/lib/table/types";
+import type { ReportFormat, ReportOptions } from "@/lib/report/pure";
+import type { ReportJobResult, ReportJobSource } from "./protocol";
 import { ByteLruCache, buildRulesCacheKey, defaultJobCache } from "./cache";
 import { hashBytes, hashString } from "./hash";
 import {
@@ -1611,6 +1613,37 @@ export function startTableDiffJob(input: TableDiffJobInput): JobHandle<TableDiff
       };
     },
   };
+}
+
+export interface ReportJobInput {
+  source: ReportJobSource;
+  format: ReportFormat;
+  options?: Partial<ReportOptions>;
+  sessionKey?: string;
+  manager?: JobManager;
+  inline?: boolean;
+}
+
+/**
+ * Generate and render a report inside the worker-backed job system (#25).
+ */
+export function startReportJob(input: ReportJobInput): JobHandle<ReportJobResult> {
+  const manager = input.manager ?? getJobManager();
+  return manager.runJob(
+    {
+      kind: "report",
+      rulesVersion: RULES_VERSION,
+      payload: {
+        source: input.source,
+        format: input.format,
+        options: input.options,
+      },
+    },
+    {
+      sessionKey: input.sessionKey,
+      inline: input.inline,
+    }
+  );
 }
 
 export { isCancelledError, makeResolvedHandle };

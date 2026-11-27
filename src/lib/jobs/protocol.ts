@@ -25,6 +25,21 @@ import type {
   TableDocument,
   TableRules,
 } from "@/lib/table/types";
+import type {
+  FolderMergeReportInput,
+  FolderReportInput,
+  HexReportInput,
+  MergeDataReportInput,
+  MergeRawReportInput,
+  PatchReportInput,
+  PictureReportInput,
+  ReportDocument,
+  ReportFormat,
+  ReportOptions,
+  SnapshotReportInput,
+  TableReportInput,
+  TextReportInput,
+} from "@/lib/report/pure";
 
 /**
  * Memory warning threshold for single-file transfer to workers.
@@ -221,8 +236,31 @@ export interface TableDiffPayload {
   timeoutMs?: number;
 }
 
-export interface PlaceholderPayload {
-  [key: string]: unknown;
+export type ReportJobSource =
+  | { kind: "text"; input: TextReportInput }
+  | { kind: "folder"; input: FolderReportInput }
+  | { kind: "table"; input: TableReportInput }
+  | { kind: "merge"; input: MergeRawReportInput | MergeDataReportInput }
+  | { kind: "hex"; input: HexReportInput }
+  | { kind: "picture"; input: PictureReportInput }
+  | { kind: "patch"; input: PatchReportInput }
+  | { kind: "snapshot"; input: SnapshotReportInput }
+  | { kind: "folder-merge"; input: FolderMergeReportInput }
+  | { kind: "precomputed"; report: ReportDocument };
+
+export interface ReportJobPayload {
+  source: ReportJobSource;
+  format: ReportFormat;
+  options?: Partial<ReportOptions>;
+}
+
+export interface ReportJobResult {
+  report: ReportDocument;
+  rendered: string;
+  format: ReportFormat;
+  mimeType: string;
+  suggestedExtension: string;
+  byteLength: number;
 }
 
 export interface JobPayloadMap {
@@ -235,7 +273,7 @@ export interface JobPayloadMap {
   "picture-diff": PictureDiffPayload;
   "extract-text": ExtractTextPayload;
   "table-diff": TableDiffPayload;
-  report: PlaceholderPayload;
+  report: ReportJobPayload;
 }
 
 export interface JobResultMap {
@@ -248,7 +286,7 @@ export interface JobResultMap {
   "picture-diff": PictureDiffResult;
   "extract-text": ExtractTextResult;
   "table-diff": TableDiffResult;
-  report: unknown;
+  report: ReportJobResult;
 }
 
 export interface JobRequest<K extends JobKind = JobKind> {

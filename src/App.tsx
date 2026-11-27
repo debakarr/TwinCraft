@@ -8,6 +8,7 @@ import { useLayoutEntryPoints } from "@/components/layout";
 import { SessionManagerModal } from "@/components/SessionManagerModal";
 import { SessionRouter } from "@/components/SessionRouter";
 import { SettingsDialog, useSettingsEntryPoints } from "@/components/settings";
+import { ReportDialogHost } from "@/components/report";
 import { StorageNoticeBanner } from "@/components/StorageNoticeBanner";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { I18nProvider } from "@/lib/i18n";
@@ -71,6 +72,7 @@ export default function App() {
             <CommandRuntime />
             <CompareDialog />
             <FileInfoDialog />
+            <ReportDialogHost />
           </div>
         </ErrorBoundary>
       </ThemeProvider>

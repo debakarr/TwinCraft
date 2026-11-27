@@ -97,6 +97,9 @@ function openExternalSafely(url) {
   }
 }
 
+/** File extensions the report exporter writes; the only ones `bc:report:openSaved` may open. */
+const REPORT_OPEN_EXTENSIONS = new Set([".html", ".htm", ".txt", ".md", ".csv", ".json"]);
+
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
 const desktopFs = createDesktopFsHandler({
@@ -124,9 +127,87 @@ function registerFsIpc() {
     return desktopFs.registerRoot(res.filePaths[0], "dir");
   });
 
+  ipcMain.handle("bc:fs:pickSave", async (event, opts) => {
+    assertAuthorizedIpcSender(event, isAppUrl);
+    const title = typeof opts?.title === "string" ? opts.title : "Save file";
+    const defaultPath =
+      typeof opts?.defaultPath === "string" ? path.basename(opts.defaultPath) : undefined;
+    const filters = Array.isArray(opts?.filters)
+      ? /** @type {Array<{ name: string; extensions: string[] }>} */ (
+          opts.filters.filter(
+            (/** @type {unknown} */ f) =>
+              Boolean(f) &&
+              typeof f === "object" &&
+              typeof (/** @type {{ name?: unknown }} */ (f)).name === "string" &&
+              Array.isArray((/** @type {{ extensions?: unknown }} */ (f)).extensions) &&
+              /** @type {unknown[]} */ ((/** @type {{ extensions: unknown[] }} */ (f)).extensions).every(
+                (ext) => typeof ext === "string"
+              )
+          )
+        ).slice(0, 8)
+      : undefined;
+    const dialogOpts = {
+      title,
+      ...(defaultPath ? { defaultPath } : {}),
+      ...(filters && filters.length > 0 ? { filters } : {}),
+    };
+    const res = mainWindow
+      ? await dialog.showSaveDialog(mainWindow, dialogOpts)
+      : await dialog.showSaveDialog(dialogOpts);
+    if (res.canceled || !res.filePath) return null;
+    return desktopFs.registerSaveDirectory(res.filePath);
+  });
+
   ipcMain.handle("bc:fs:request", async (event, req) => {
     assertAuthorizedIpcSender(event, isAppUrl);
     return desktopFs.handleRequest(req);
+  });
+
+  ipcMain.handle("bc:report:openSaved", async (event, payload) => {
+    assertAuthorizedIpcSender(event, isAppUrl);
+    const rootId = typeof payload?.rootId === "string" ? payload.rootId : "";
+    const fileName = typeof payload?.fileName === "string" ? payload.fileName : "";
+    if (!rootId || !fileName) return { ok: false, error: "Invalid file reference" };
+    // Never hand arbitrary files (scripts, apps, executables) to the OS opener: report formats only.
+    if (!REPORT_OPEN_EXTENSIONS.has(path.extname(fileName).toLowerCase())) {
+      return { ok: false, error: "Only report files can be opened" };
+    }
+    const absPath = await desktopFs.resolveExistingFilePath(rootId, fileName);
+    const errMsg = await shell.openPath(absPath);
+    return errMsg ? { ok: false, error: errMsg } : { ok: true };
+  });
+
+  ipcMain.handle("bc:report:printHtml", async (event, payload) => {
+    assertAuthorizedIpcSender(event, isAppUrl);
+    const html = typeof payload?.html === "string" ? payload.html : "";
+    if (!html || html.length > 10 * 1024 * 1024) {
+      return { ok: false, error: "Invalid report HTML payload" };
+    }
+    const printWin = new BrowserWindow({
+      show: false,
+      webPreferences: {
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+        javascript: false,
+      },
+    });
+    printWin.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    printWin.webContents.on("will-navigate", (navEvent, url) => {
+      if (!url.startsWith("data:text/html")) navEvent.preventDefault();
+    });
+    try {
+      await printWin.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+      return await new Promise((resolve) => {
+        printWin.webContents.print({}, (success, failureReason) => {
+          if (!printWin.isDestroyed()) printWin.close();
+          resolve(success ? { ok: true } : { ok: false, error: failureReason || "Print cancelled" });
+        });
+      });
+    } catch (err) {
+      if (!printWin.isDestroyed()) printWin.close();
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
   });
 }
 

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import { useReportSource } from "@/components/report";
 import { useSessionFeedback } from "@/components/feedback";
 import { PictureViewport, type PictureViewportHandle } from "@/components/picture/PictureViewport";
 import { aliveOrEmpty, deadDisplayNames, displayName } from "@/lib/fileStore";
@@ -420,6 +421,48 @@ export function PictureCompareView({ session, onUpdateSession }: ViewProps) {
     download(new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }), "picture-report.json");
     setStatusMsg("Report exported");
   };
+
+  useReportSource(session.id, () => {
+    if (!diff) return null;
+    const side = (s: Side, path: string) =>
+      s.image ? { name: s.name, path, image: s.image } : null;
+    let diffImageDataUrl: string | undefined;
+    try {
+      const fullCanvas = rgbaToCanvas(
+        buildDiffRgba(diff, style, [255, 255, 255, 255]),
+        diff.width,
+        diff.height
+      );
+      const maxDim = 640;
+      const scale = Math.min(1, maxDim / Math.max(1, diff.width, diff.height));
+      if (scale < 1) {
+        const scaled = document.createElement("canvas");
+        scaled.width = Math.max(1, Math.round(diff.width * scale));
+        scaled.height = Math.max(1, Math.round(diff.height * scale));
+        scaled.getContext("2d")?.drawImage(fullCanvas, 0, 0, scaled.width, scaled.height);
+        diffImageDataUrl = scaled.toDataURL("image/png");
+        scaled.width = 0;
+        scaled.height = 0;
+      } else {
+        diffImageDataUrl = fullCanvas.toDataURL("image/png");
+      }
+      fullCanvas.width = 0;
+      fullCanvas.height = 0;
+    } catch {
+      diffImageDataUrl = undefined;
+    }
+    return {
+      kind: "picture",
+      input: {
+        diff,
+        options: diffOptions,
+        left: side(left, leftPath),
+        right: side(right, rightPath),
+        diffImageDataUrl,
+        sessionName: session.title,
+      },
+    };
+  });
 
   const handleLeftChange = (p: string) => {
     setLeftPath(p);

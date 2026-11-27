@@ -187,5 +187,17 @@
   },
   "commands.sync.undo.description": {
     "message": "Letzten Synchronisationsvorgang über das Rückgängig-Journal umkehren"
+  },
+  "commands.file.exportReport.title": {
+    "message": "Bericht exportieren…"
+  },
+  "commands.file.exportReport.description": {
+    "message": "Vergleichsbericht als HTML, Markdown, Text, CSV oder JSON erstellen, ansehen und exportieren"
+  },
+  "commands.file.printReport.title": {
+    "message": "Bericht drucken…"
+  },
+  "commands.file.printReport.description": {
+    "message": "Formatierten Vergleichsbericht für die aktive Sitzung drucken"
   }
 }

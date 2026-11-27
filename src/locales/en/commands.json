@@ -313,5 +313,25 @@
     "message": "Reverse the most recent sync batch from the undo journal",
     "description": "Command description to undo last sync batch",
     "context": "Commands"
+  },
+  "commands.file.exportReport.title": {
+    "message": "Export Report…",
+    "description": "Command title to open the comparison report export dialog",
+    "context": "Commands"
+  },
+  "commands.file.exportReport.description": {
+    "message": "Generate, preview, and export a comparison report as HTML, Markdown, Text, CSV, or JSON",
+    "description": "Command description for Export Report",
+    "context": "Commands"
+  },
+  "commands.file.printReport.title": {
+    "message": "Print Report…",
+    "description": "Command title to print the active comparison report",
+    "context": "Commands"
+  },
+  "commands.file.printReport.description": {
+    "message": "Print a formatted comparison report for the active session",
+    "description": "Command description for Print Report",
+    "context": "Commands"
   }
 }

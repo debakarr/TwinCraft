@@ -31,6 +31,10 @@ interface DesktopBridge {
   }) => void;
   getClipboardHistory?: () => Promise<string[]>;
   fs?: import("./lib/fs/types").DesktopFsBridge;
+  report?: {
+    openSaved?: (payload: { rootId: string; fileName: string }) => Promise<{ ok: boolean; error?: string }>;
+    printHtml?: (html: string, title?: string) => Promise<{ ok: boolean; error?: string }>;
+  };
 }
 
 interface Window {

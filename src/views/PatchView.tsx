@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import { useReportSource } from "@/components/report";
 import { useSessionFeedback } from "@/components/feedback";
 import { PatchHunkView, renderInlineSegments } from "@/components/patch/PatchHunkView";
 import { PatchConfirmDialog, PatchRejectsModal } from "@/components/patch/PatchModals";
@@ -235,6 +236,22 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
 
   const hunkRefs = useRef<Map<string, HTMLElement>>(new Map());
   const primaryPatchPath = leftPath || rightPath;
+
+  useReportSource(session.id, () => {
+    if (patchSet.files.length === 0 && patchSet.errors.length === 0) return null;
+    return {
+      kind: "patch",
+      input: {
+        patchSet,
+        plan,
+        commitSummary: lastSummary,
+        leftPath: targetRoot || undefined,
+        rightPath: primaryPatchPath || undefined,
+        strip,
+        sessionName: session.title,
+      },
+    };
+  });
 
   // Load patch text from provider.
   useEffect(() => {

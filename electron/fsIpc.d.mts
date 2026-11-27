@@ -21,6 +21,10 @@ export interface DesktopFsHandler {
     absPath: string,
     expectedKind?: "file" | "dir"
   ): Promise<{ rootId: string; name: string; kind: "file" | "dir" }>;
+  registerSaveDirectory(
+    absFilePath: string
+  ): Promise<{ rootId: string; name: string; kind: "dir"; fileName: string }>;
+  resolveExistingFilePath(rootId: string, relPath: string): Promise<string>;
   unregisterRoot(rootId: string): boolean;
   handleRequest(
     req: Record<string, unknown>

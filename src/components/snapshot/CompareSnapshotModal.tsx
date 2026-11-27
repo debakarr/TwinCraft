@@ -3,6 +3,7 @@ import { PathPicker } from "@/components/PathPicker";
 import { formatBytes, formatTimestamp } from "@/lib/format";
 import { formatFsError, type FsPath } from "@/lib/fs";
 import { useJobRunner } from "@/lib/jobs";
+import { requestOpenReportDialog } from "@/lib/report/optionsStore";
 import {
   buildSnapshotRootPath,
   isSnapshotPath,
@@ -356,6 +357,26 @@ export function CompareSnapshotModal({
                 <span>
                   {verifyResult.summary.durationMs} ms ({verifyResult.summary.strategy})
                 </span>
+                <button
+                  type="button"
+                  data-testid="snapshot-report-btn"
+                  onClick={() =>
+                    requestOpenReportDialog({
+                      source: {
+                        kind: "snapshot",
+                        input: {
+                          result: verifyResult,
+                          header: header ?? undefined,
+                          snapshotPath: snapshotInput.trim(),
+                          livePath: livePath.trim(),
+                        },
+                      },
+                    })
+                  }
+                  className="rounded border border-bc-border bg-bc-panel px-2 py-0.5 text-[11px] font-medium text-bc-text hover:border-bc-blue hover:text-bc-blue"
+                >
+                  Report…
+                </button>
               </div>
 
               {verifyResult.diffs.length > 0 && (

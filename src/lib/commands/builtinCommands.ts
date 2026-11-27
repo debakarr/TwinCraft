@@ -114,6 +114,36 @@ export function createBuiltinCommandDefinitions(
       },
       run: noop,
     },
+    {
+      id: asCommandId("file.exportReport"),
+      titleKey: "commands.file.exportReport.title",
+      descriptionKey: "commands.file.exportReport.description",
+      category: "file",
+      icon: "FileOutput",
+      keywords: ["report", "export", "html", "markdown", "csv", "json", "summary"],
+      defaultKeybindings: { default: ["Mod+Shift+E"] },
+      allowInTextInput: true,
+      allowRepeat: false,
+      mutates: "none",
+      visible: (ctx) =>
+        ctx.view !== "home" && ctx.view !== "settings" && ctx.view !== "palette",
+      run: noop,
+    },
+    {
+      id: asCommandId("file.printReport"),
+      titleKey: "commands.file.printReport.title",
+      descriptionKey: "commands.file.printReport.description",
+      category: "file",
+      icon: "Printer",
+      keywords: ["print", "report", "pdf"],
+      defaultKeybindings: { default: ["Mod+P"] },
+      allowInTextInput: true,
+      allowRepeat: false,
+      mutates: "none",
+      visible: (ctx) =>
+        ctx.view !== "home" && ctx.view !== "settings" && ctx.view !== "palette",
+      run: noop,
+    },
 
     // ---- Navigation & Session ----
     {

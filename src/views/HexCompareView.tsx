@@ -16,6 +16,7 @@ import {
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { useCommandHandlers } from "@/components/commands";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import { useReportSource } from "@/components/report";
 import { useSessionFeedback } from "@/components/feedback";
 import { HexInspectorPanel, type HexFileMeta } from "@/components/hex/HexInspectorPanel";
 import { HexPatchReviewModal } from "@/components/hex/HexPatchReviewModal";
@@ -769,6 +770,34 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
     },
     { view: "hex" }
   );
+
+  useReportSource(session.id, async () => {
+    if (!leftFile && !rightFile) return null;
+    const previews: Record<number, { offset: number; leftBytes?: Uint8Array; rightBytes?: Uint8Array }> = {};
+    const sampleCount = Math.min(diffResult.differences.length, 50);
+    for (let i = 0; i < sampleCount; i++) {
+      const range = diffResult.differences[i];
+      const len = Math.min(16, Math.max(1, range.length));
+      const [lb, rb] = await Promise.all([
+        leftSource ? leftSource.read(range.offset, len).catch(() => undefined) : Promise.resolve(undefined),
+        rightSource ? rightSource.read(range.offset, len).catch(() => undefined) : Promise.resolve(undefined),
+      ]);
+      previews[range.offset] = { offset: range.offset, leftBytes: lb, rightBytes: rb };
+    }
+    return {
+      kind: "hex",
+      input: {
+        result: diffResult,
+        leftPath: leftPath || undefined,
+        rightPath: rightPath || undefined,
+        leftName: leftFile?.name ?? (leftPath ? displayName(leftPath) : undefined),
+        rightName: rightFile?.name ?? (rightPath ? displayName(rightPath) : undefined),
+        options: { bytesPerRow, alignment, endian },
+        previews,
+        sessionName: session.title,
+      },
+    };
+  });
 
   const format = session.formatId ? getFormat(session.formatId) : undefined;
   const leftMeta: HexFileMeta | null = leftFile

@@ -39,6 +39,7 @@ import {
   type TextTransformAction,
 } from "@/components/text";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import { useReportSource } from "@/components/report";
 import { useSessionFeedback } from "@/components/feedback";
 import { InlinePaneOverlay, type ActivePaneCell } from "@/components/editor";
 import {
@@ -2578,6 +2579,30 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       return true;
     });
   }, [activeTabId, dirty.left, dirty.right, handleSave]);
+
+  useReportSource(session.id, () => {
+    const res = resultRef.current;
+    if (!res) return null;
+    return {
+      kind: "text",
+      input: {
+        result: res,
+        leftPath: leftPath || undefined,
+        rightPath: rightPath || undefined,
+        leftName: leftPath ? displayName(leftPath) : undefined,
+        rightName: rightPath ? displayName(rightPath) : undefined,
+        rules: {
+          whitespace: options.ignore_whitespace ? "ignore-all" : "exact",
+          case: options.ignore_case ? "insensitive" : "sensitive",
+          blankLines: options.ignore_blank_lines ? "ignore" : "compare",
+          lineEndings: compareLineEndings ? "compare" : "ignore",
+          importance: importanceRules,
+        },
+        formatLabel: activeFormat?.label,
+        sessionName: session.title,
+      },
+    };
+  });
 
   // Wire Text Compare shortcuts & actions through the shared CommandRegistry
   useCommandHandlers(
