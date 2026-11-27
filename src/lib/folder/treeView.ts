@@ -10,6 +10,7 @@
  * - Preserves `unknown` and `error` rows when `displayFilter === "diffs"`.
  */
 import type { EntryStatus, FolderDisplayFilter, FolderEntry } from "@/types";
+import type { FilterEvaluationResult } from "./filters";
 import {
   createFolderCollator,
   sortFolderEntriesImmutable,
@@ -24,6 +25,10 @@ export interface FolderTreeFilter {
   ignoredPaths?: ReadonlySet<string>;
   /** When false (default), session-ignored rows are hidden; when true, shown with distinct styling. */
   showIgnored?: boolean;
+  /** Optional rich filter evaluation result (issue #21). Overrides legacy displayFilter when set. */
+  evaluation?: FilterEvaluationResult;
+  /** When true, entries excluded by `evaluation` are still rendered marked `suppressed: true`. */
+  showSuppressed?: boolean;
 }
 
 export interface FolderFlatRow {
@@ -38,6 +43,10 @@ export interface FolderFlatRow {
   setSize: number;
   /** Total visible direct children count (for directory indicator). */
   childCount: number;
+  /** True when the row is excluded by active filters and shown only because `showSuppressed` is on. */
+  suppressed?: boolean;
+  /** Human-readable reason explaining why the row is suppressed. */
+  suppressedReason?: string;
 }
 
 export interface FolderTreeIndex {
@@ -99,6 +108,9 @@ export function entryMatchesTreeFilter(
 }
 
 function hasActiveFilter(filter: FolderTreeFilter): boolean {
+  if (filter.evaluation) {
+    return !filter.showSuppressed;
+  }
   return (
     filter.statusFilter !== null ||
     filter.displayFilter !== "all" ||
@@ -111,6 +123,13 @@ function hasActiveFilter(filter: FolderTreeFilter): boolean {
  * Determine whether `entry` (or any descendant if directory) passes `filter`, memoized per path.
  */
 function entryShouldBeVisible(index: FolderTreeIndex, entry: FolderEntry): boolean {
+  if (index.filter.evaluation) {
+    if (index.filter.showSuppressed) return true;
+    return (
+      index.filter.evaluation.matchedPaths.has(entry.relative_path) ||
+      index.filter.evaluation.ancestorPaths.has(entry.relative_path)
+    );
+  }
   if (!hasActiveFilter(index.filter)) return true;
   const cached = index.visibleMatchCache.get(entry.relative_path);
   if (cached !== undefined) return cached;
@@ -234,9 +253,13 @@ export function flattenVisibleRows(
     const children = getVisibleSortedChildren(index, dirPath);
     const parentPath = dirPath === "" ? null : dirPath;
     const setSize = children.length;
+    const evalRes = index.filter.evaluation;
+    const showSup = Boolean(index.filter.showSuppressed);
 
     for (let i = 0; i < setSize; i++) {
       const entry = children[i];
+      const supReason =
+        evalRes && showSup ? evalRes.suppressedReasons.get(entry.relative_path) : undefined;
       out.push({
         key: entry.relative_path,
         entry,
@@ -245,6 +268,7 @@ export function flattenVisibleRows(
         posInSet: i + 1,
         setSize,
         childCount: entry.is_directory ? entry.children.length : 0,
+        ...(supReason !== undefined ? { suppressed: true, suppressedReason: supReason } : {}),
       });
       if (entry.is_directory && expanded.has(entry.relative_path)) {
         appendChildren(entry.relative_path, depth + 1);
@@ -297,8 +321,12 @@ export function applyExpansionDelta(
   const appendSubtree = (dirPath: string, depth: number) => {
     const children = getVisibleSortedChildren(index, dirPath);
     const setSize = children.length;
+    const evalRes = index.filter.evaluation;
+    const showSup = Boolean(index.filter.showSuppressed);
     for (let i = 0; i < setSize; i++) {
       const entry = children[i];
+      const supReason =
+        evalRes && showSup ? evalRes.suppressedReasons.get(entry.relative_path) : undefined;
       inserted.push({
         key: entry.relative_path,
         entry,
@@ -307,6 +335,7 @@ export function applyExpansionDelta(
         posInSet: i + 1,
         setSize,
         childCount: entry.is_directory ? entry.children.length : 0,
+        ...(supReason !== undefined ? { suppressed: true, suppressedReason: supReason } : {}),
       });
       if (entry.is_directory && expandedAfterToggle.has(entry.relative_path)) {
         appendSubtree(entry.relative_path, depth + 1);

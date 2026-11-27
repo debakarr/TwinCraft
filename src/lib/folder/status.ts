@@ -400,13 +400,20 @@ export function computeFolderRollup(entry: FolderEntry): FolderRollupCounts {
 /** Format a rich, truthful human-readable tooltip explaining status, method, reason, or folder rollup. */
 export function formatStatusTooltip(entry: FolderEntry): string {
   const def = getStatusDefinition(entry.status);
+  const alignSuffix = entry.alignment
+    ? ` • ${entry.alignment.explicit ? "Manually aligned" : "Aligned by rule"}: ${entry.alignment.ruleLabel}`
+    : "";
+  const ambigSuffix = entry.ambiguous
+    ? ` • Ambiguous basename "${entry.collision_group ?? entry.name}" — align manually or pair by path suffix`
+    : "";
+  const suffix = `${alignSuffix}${ambigSuffix}`;
 
   // One-sided items (files or folders)
   if (entry.status === "left_only" || entry.status === "folder_left_only") {
-    return `${def.label} — not present on right`;
+    return `${def.label} — not present on right${suffix}`;
   }
   if (entry.status === "right_only" || entry.status === "folder_right_only") {
-    return `${def.label} — not present on left`;
+    return `${def.label} — not present on left${suffix}`;
   }
 
   // Symlink entries
@@ -447,7 +454,7 @@ export function formatStatusTooltip(entry: FolderEntry): string {
   }
 
   if (!detail) {
-    return def.label;
+    return `${def.label}${suffix}`;
   }
 
   // Content test ran
@@ -467,16 +474,16 @@ export function formatStatusTooltip(entry: FolderEntry): string {
     if (entry.status === "equal") {
       if (detail.overridden) {
         const quickNote = detail.verdictSummary ?? detail.quick.reasons.join("; ");
-        return `${def.label} — ${methodLabel} content matches (overrode quick test: ${quickNote || "metadata differs"})`;
+        return `${def.label} — ${methodLabel} content matches (overrode quick test: ${quickNote || "metadata differs"})${suffix}`;
       }
       if (content.method === "crc32" && entry.left?.crc32 !== undefined) {
-        return `${def.label} — CRC-32 matches (${formatCrc32(entry.left.crc32)})`;
+        return `${def.label} — CRC-32 matches (${formatCrc32(entry.left.crc32)})${suffix}`;
       }
-      return `${def.label} — ${methodLabel} content matches`;
+      return `${def.label} — ${methodLabel} content matches${suffix}`;
     }
 
     if (entry.status === "unknown") {
-      return `${def.label} — ${content.reason ?? `${methodLabel} test indeterminate`}`;
+      return `${def.label} — ${content.reason ?? `${methodLabel} test indeterminate`}${suffix}`;
     }
 
     const sameSizeNote =
@@ -484,24 +491,24 @@ export function formatStatusTooltip(entry: FolderEntry): string {
         ? " (sizes equal)"
         : "";
     if (detail.verdictSummary) {
-      return `${def.label} — ${detail.verdictSummary}`;
+      return `${def.label} — ${detail.verdictSummary}${suffix}`;
     }
     if (content.reason) {
-      return `${def.label} — ${content.reason}${sameSizeNote}`;
+      return `${def.label} — ${content.reason}${sameSizeNote}${suffix}`;
     }
-    return `${def.label} — ${methodLabel} content differs${sameSizeNote}`;
+    return `${def.label} — ${methodLabel} content differs${sameSizeNote}${suffix}`;
   }
 
   // Quick test only (no content test ran)
   if (entry.status === "equal") {
-    return `${def.label} — quick test only (content not compared)`;
+    return `${def.label} — quick test only (content not compared)${suffix}`;
   }
 
   if (detail.quick.reasons.length > 0) {
-    return `${def.label} — ${detail.quick.reasons.join("; ")}`;
+    return `${def.label} — ${detail.quick.reasons.join("; ")}${suffix}`;
   }
 
-  return `${def.label} — ${detail.method}`;
+  return `${def.label} — ${detail.method}${suffix}`;
 }
 
 /** Count entries by exact `EntryStatus` across the entire tree (files and folders). */

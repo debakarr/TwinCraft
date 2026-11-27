@@ -3,6 +3,7 @@ import type {
   EntryStatus,
   FolderCompareOptions,
   FolderCompareResult,
+  FolderEntry,
   MergeResult,
 } from "@/types";
 import type { ComparisonRules } from "@/lib/compare";
@@ -17,6 +18,7 @@ import type { HexDiffOptions, HexDiffResult } from "@/lib/hex/types";
 import type { PictureDiffPayload, PictureDiffResult } from "@/lib/picture/types";
 import type { ExtractedBlock } from "@/lib/convert/types";
 import type { ComparisonDetail, EntrySideInfo, VersionInfo } from "@/lib/folder/criteria";
+import type { FilterState, StatusGroup } from "@/lib/folder/filters";
 import type {
   CsvParseOptions,
   TableDiffResult,
@@ -35,6 +37,7 @@ export type JobKind =
   | "text-diff"
   | "merge3"
   | "folder-scan"
+  | "folder-filter"
   | "search"
   | "hex-diff"
   | "picture-diff"
@@ -150,6 +153,29 @@ export interface FolderScanPayload {
   options: FolderCompareOptions;
 }
 
+export interface FolderFilterPayload {
+  entries: FolderEntry[];
+  filterState: FilterState;
+  selectedPaths?: string[];
+  excludedPaths?: string[];
+  statusFilter?: EntryStatus | null;
+  nowMs?: number;
+  timeoutMs?: number;
+}
+
+export interface SerializedFolderFilterResult {
+  matchedPaths: string[];
+  ancestorPaths: string[];
+  suppressedReasons: Array<[string, string]>;
+  filterCounts: Record<string, number>;
+  groupCounts: Record<StatusGroup, number>;
+  hiddenCount: number;
+  hiddenErrorCount: number;
+  visibleFileCount: number;
+  totalFileCount: number;
+  expressionError?: string;
+}
+
 export interface SearchJobPayload {
   docs: SearchDocuments;
   query: SearchQuery;
@@ -203,6 +229,7 @@ export interface JobPayloadMap {
   "text-diff": TextDiffPayload;
   merge3: Merge3Payload;
   "folder-scan": FolderScanPayload;
+  "folder-filter": FolderFilterPayload;
   search: SearchJobPayload;
   "hex-diff": HexDiffPayload;
   "picture-diff": PictureDiffPayload;
@@ -215,6 +242,7 @@ export interface JobResultMap {
   "text-diff": CompareResult;
   merge3: MergeResult;
   "folder-scan": FolderCompareResult;
+  "folder-filter": SerializedFolderFilterResult;
   search: SearchResult;
   "hex-diff": HexDiffResult;
   "picture-diff": PictureDiffResult;

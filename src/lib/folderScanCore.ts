@@ -13,6 +13,7 @@ import {
   folderStatusFrom,
   makeErrorOutcome,
   recordLeafStat,
+  resolveAlignedPairs,
   resolveFolderCriteria,
   shouldRunContentTest,
   type ComparisonDetail,
@@ -247,21 +248,16 @@ export async function compareFolderScanAsync(
   const caseSensitive = criteria.quick.caseSensitiveNames;
   const norm = (p: string) => (caseSensitive ? p : p.toLowerCase());
 
-  const leftByNorm = new Map<string, FolderFileInput>();
-  const rightByNorm = new Map<string, FolderFileInput>();
-  const displayByNorm = new Map<string, string>();
+  const filteredLeft: FolderFileInput[] = [];
+  const filteredRight: FolderFileInput[] = [];
 
   for (const f of payload.leftFiles) {
     if (!passesFolderFilters(f.relPath, options)) continue;
-    const k = norm(f.relPath);
-    leftByNorm.set(k, f);
-    displayByNorm.set(k, f.relPath);
+    filteredLeft.push(f);
   }
   for (const f of payload.rightFiles) {
     if (!passesFolderFilters(f.relPath, options)) continue;
-    const k = norm(f.relPath);
-    rightByNorm.set(k, f);
-    if (!displayByNorm.has(k)) displayByNorm.set(k, f.relPath);
+    filteredRight.push(f);
   }
 
   const respectGitIgnore = options.respect_gitignore !== false;
@@ -272,11 +268,12 @@ export async function compareFolderScanAsync(
     isIgnored(displayPath, isDir, leftMatchers) ||
     isIgnored(displayPath, isDir, rightMatchers);
 
-  const pairs: Array<[string, FolderFileInput | undefined, FolderFileInput | undefined]> = [];
-  for (const [key, l] of leftByNorm) pairs.push([key, l, rightByNorm.get(key)]);
-  for (const [key, r] of rightByNorm) {
-    if (!leftByNorm.has(key)) pairs.push([key, undefined, r]);
-  }
+  const pairs = resolveAlignedPairs(
+    filteredLeft,
+    filteredRight,
+    options.alignmentOverrides,
+    caseSensitive
+  );
 
   type Node = {
     name: string;
@@ -343,8 +340,7 @@ export async function compareFolderScanAsync(
       hooks?.checkCancelled?.();
     }
 
-    const [key, l, r] = pairs[i];
-    const displayPath = displayByNorm.get(key) ?? key;
+    const { key, displayPath, left: l, right: r, alignment } = pairs[i];
     const preDetail = precomputedDetails?.[key] ?? precomputedDetails?.[displayPath];
     const preStatus = preDetail?.status ?? precomputed?.[key] ?? precomputed?.[displayPath];
 
@@ -430,6 +426,13 @@ export async function compareFolderScanAsync(
       children: [],
       is_ignored: isPathIgnored(displayPath, false),
       ...(conversionFallback ? { conversion_fallback: conversionFallback } : {}),
+      ...(alignment
+        ? {
+            left_path: l?.relPath,
+            right_path: r?.relPath,
+            alignment,
+          }
+        : {}),
     };
 
     hooks?.onProgress?.(i + 1, totalPairs, "comparing");

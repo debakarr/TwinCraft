@@ -10,6 +10,7 @@ import {
 import { useLayoutStore, useViewLayout } from "@/stores/layoutStore";
 import { FolderCriteriaModal } from "@/components/folder/FolderCriteriaModal";
 import { CommandContextMenu, useCommandHandlers, type ContextMenuExtraItem } from "@/components/commands";
+import { FolderAlignmentModal } from "@/components/folder/FolderAlignmentModal";
 import { FolderColumnChooser, type StatusLabelMode } from "@/components/folder/FolderColumnChooser";
 import {
   FolderConflictDialog,
@@ -19,6 +20,8 @@ import {
   FolderDeleteDialog,
   type DeleteTargetSummary,
 } from "@/components/folder/FolderDeleteDialog";
+import { FolderFilterBar } from "@/components/folder/FolderFilterBar";
+import { FolderFilterDialog, type FilterDialogTab } from "@/components/folder/FolderFilterDialog";
 import { FolderLegendModal } from "@/components/folder/FolderLegendModal";
 import { FolderLogPanel } from "@/components/folder/FolderLogPanel";
 import { FolderProgressPanel } from "@/components/folder/FolderProgressPanel";
@@ -70,7 +73,10 @@ import {
   FolderLogBuffer,
   FolderWatchTracker,
   UndoJournal,
+  LARGE_FILTER_TREE_THRESHOLD,
   applyExpansionDelta,
+  buildFilesOnlyEntries,
+  buildFlattenedEntries,
   buildFolderTreeIndex,
   buildScanLogEntries,
   collectAffectedRelativePaths,
@@ -78,30 +84,45 @@ import {
   computeAutoFitColumnWidth,
   countEntryStatuses,
   createDefaultColumnStates,
+  createDefaultFilterState,
   cycleSortState,
   defaultFolderCriteriaCache,
   detectSupportedColumnRequirements,
   executeOperations,
+  evaluateFolderFilters,
   flattenVisibleRows,
   formatCrc32,
+  fromLegacyDisplayFilter,
   getStatusDefinition,
   planOperations,
+  hasPotentiallyBacktrackingFilter,
+  pairByPathSuffix,
   pruneExpandedPaths,
   refreshRelativePathInResult,
   resizeColumn,
   resolveFolderCriteria,
   resolveVisibleColumns,
+  sanitizeAlignmentOverrides,
   sanitizeColumnStates,
+  sanitizeFilterPresets,
+  sanitizeFilterState,
   sanitizeFolderCriteria,
+  sanitizeFolderDisplayMode,
   sanitizeFolderSortState,
   summarizeFolderChanges,
   undoJournalBatch,
   validateEntryName,
   type BatchExecutionResult,
   type BatchProgress,
+  toLegacyDisplayFilter,
+  type AlignmentOverride,
   type ColumnId,
   type ColumnState,
+  type FilterEvaluationResult,
+  type FilterPreset,
+  type FilterState,
   type FolderCriteria,
+  type FolderDisplayMode,
   type FolderFlatRow,
   type FolderOperation,
   type FolderSortState,
@@ -125,7 +146,7 @@ import {
   type ViewProps,
 } from "@/lib/views";
 import { ViewIcon } from "@/components/ViewIcon";
-import { isWorkerCrashedError, startFolderScanJob, useJobRunner } from "@/lib/jobs";
+import { isWorkerCrashedError, startFolderFilterJob, startFolderScanJob, useJobRunner } from "@/lib/jobs";
 import type {
   EntryStatus,
   FolderCompareResult,
@@ -191,6 +212,18 @@ interface ContextMenuState {
   entry: FolderEntry;
   format?: FileFormat;
   sample?: Uint8Array;
+}
+
+/** Entry path relative to one side's root (aligned/flattened rows may differ per side). */
+function sideRel(entry: FolderEntry, side: "left" | "right"): string {
+  return (side === "left" ? entry.left_path : entry.right_path) ?? entry.relative_path;
+}
+
+/** Destination path on the opposite side: its aligned counterpart, else the source-relative path. */
+function counterpartRel(entry: FolderEntry, dir: "left-to-right" | "right-to-left"): string {
+  const src = dir === "left-to-right" ? "left" : "right";
+  const dst = dir === "left-to-right" ? "right" : "left";
+  return (dst === "left" ? entry.left_path : entry.right_path) ?? sideRel(entry, src);
 }
 
 export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProps) {
@@ -272,6 +305,12 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     destZip: FsPath;
   } | null>(null);
   const [showFilters, setShowFilters] = useState(false);
+  const [filterDialogTab, setFilterDialogTab] = useState<FilterDialogTab | null>(null);
+  const [alignmentModal, setAlignmentModal] = useState<{
+    leftPath?: string;
+    rightPath?: string;
+  } | null>(null);
+  const [allowSelectSuppressed, setAllowSelectSuppressed] = useState(false);
   const [showCriteriaModal, setShowCriteriaModal] = useState(false);
   const [showColumnsModal, setShowColumnsModal] = useState(false);
   const [showLegendModal, setShowLegendModal] = useState(false);
@@ -417,6 +456,68 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     [onUpdateSession, session.inputs]
   );
 
+  // Per-session persisted filter state, display mode, and alignment overrides (issue #21).
+  const activeWorkspaceId = useAppStore((s) => s.activeWorkspaceId) ?? "__default__";
+  const workspaceFilterPresetsMap = useAppStore((s) => s.workspaceFilterPresets);
+  const saveWorkspaceFilterPreset = useAppStore((s) => s.saveWorkspaceFilterPreset);
+  const deleteWorkspaceFilterPreset = useAppStore((s) => s.deleteWorkspaceFilterPreset);
+  const workspacePresets = useMemo(
+    () => sanitizeFilterPresets(workspaceFilterPresetsMap?.[activeWorkspaceId]),
+    [workspaceFilterPresetsMap, activeWorkspaceId]
+  );
+
+  const [filterState, setFilterState] = useState<FilterState>(() => {
+    if (session.options?.folderFilterState) {
+      return sanitizeFilterState(session.options.folderFilterState);
+    }
+    const legacy = useAppStore.getState().folderDisplayFilter;
+    return {
+      ...createDefaultFilterState(),
+      activeId: fromLegacyDisplayFilter(legacy),
+    };
+  });
+  const [displayMode, setDisplayMode] = useState<FolderDisplayMode>(() =>
+    sanitizeFolderDisplayMode(session.options?.folderDisplayMode)
+  );
+  const [alignmentOverrides, setAlignmentOverrides] = useState<AlignmentOverride[]>(() =>
+    sanitizeAlignmentOverrides(session.options?.alignmentOverrides)
+  );
+  const enabledAlignmentOverrides = useMemo(
+    () => alignmentOverrides.filter((o) => o.enabled),
+    [alignmentOverrides]
+  );
+
+  const updateFilterState = useCallback(
+    (next: FilterState) => {
+      setFilterState(next);
+      useAppStore.getState().setFolderDisplayFilter(toLegacyDisplayFilter(next.activeId));
+      patchSessionOptions({ folderFilterState: next });
+    },
+    [patchSessionOptions]
+  );
+
+  const updateDisplayMode = useCallback(
+    (mode: FolderDisplayMode) => {
+      setDisplayMode(mode);
+      patchSessionOptions({ folderDisplayMode: mode });
+    },
+    [patchSessionOptions]
+  );
+
+  const updateAlignmentOverrides = useCallback(
+    (next: AlignmentOverride[]) => {
+      const clean = sanitizeAlignmentOverrides(next);
+      setAlignmentOverrides(clean);
+      patchSessionOptions({ alignmentOverrides: clean });
+      pushLog({
+        level: "info",
+        scope: "settings",
+        message: `Updated alignment overrides (${clean.filter((o) => o.enabled).length} enabled)`,
+      });
+    },
+    [patchSessionOptions, pushLog]
+  );
+
   // Persistent folder UI state — survives navigating into a file and Back.
   const expanded = useAppStore((s) => s.folderExpanded);
   const setExpanded = useAppStore((s) => s.setFolderExpanded);
@@ -425,25 +526,36 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     () => sanitizeFolderCriteria(session.options?.criteria),
     [session.options?.criteria]
   );
-  const effectiveOptions = useMemo<FolderCompareOptions>(
-    () =>
-      sessionCriteria
-        ? {
-            ...options,
-            criteria: sessionCriteria,
-            compare_contents: sessionCriteria.content !== "none",
-            content: sessionCriteria.content,
-            respect_case: sessionCriteria.quick.caseSensitiveNames,
-          }
-        : options,
-    [options, sessionCriteria]
-  );
+  const effectiveOptions = useMemo<FolderCompareOptions>(() => {
+    const base = sessionCriteria
+      ? {
+          ...options,
+          criteria: sessionCriteria,
+          compare_contents: sessionCriteria.content !== "none",
+          content: sessionCriteria.content,
+          respect_case: sessionCriteria.quick.caseSensitiveNames,
+        }
+      : options;
+    return enabledAlignmentOverrides.length > 0
+      ? { ...base, alignmentOverrides: enabledAlignmentOverrides }
+      : base;
+  }, [options, sessionCriteria, enabledAlignmentOverrides]);
   const effectiveCriteria = useMemo(
     () => resolveFolderCriteria(effectiveOptions),
     [effectiveOptions]
   );
-  const displayFilter = useAppStore((s) => s.folderDisplayFilter);
-  const setDisplayFilter = useAppStore((s) => s.setFolderDisplayFilter);
+  const displayFilter = toLegacyDisplayFilter(filterState.activeId);
+  const setDisplayFilter = useCallback(
+    (legacy: "all" | "diffs" | "left" | "right") => {
+      updateFilterState({
+        ...filterState,
+        activeId: fromLegacyDisplayFilter(legacy),
+        activePresetId: null,
+        activePresetName: null,
+      });
+    },
+    [filterState, updateFilterState]
+  );
   const excludedPaths = useAppStore((s) => s.folderExcluded);
   const archiveOpenSettings = useAppStore(
     (s) => s.archiveOpenSettings ?? DEFAULT_ARCHIVE_OPEN_SETTINGS
@@ -663,10 +775,12 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       setContextMenu({ x, y, entry, format: initialFormat });
       const hasLeft = entry.status !== "right_only" && entry.status !== "folder_right_only";
       const hasRight = entry.status !== "left_only" && entry.status !== "folder_left_only";
+      const leftRel = entry.left_path ?? entry.relative_path;
+      const rightRel = entry.right_path ?? entry.relative_path;
       const sampleTarget = hasLeft && leftPath
-        ? joinFsPath(leftPath, entry.relative_path)
+        ? joinFsPath(leftPath, leftRel)
         : hasRight && rightPath
-          ? joinFsPath(rightPath, entry.relative_path)
+          ? joinFsPath(rightPath, rightRel)
           : null;
       if (sampleTarget) {
         void readEntrySample(sampleTarget)
@@ -689,8 +803,10 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       if (entry.is_directory) return;
       const hasLeft = entry.status !== "right_only" && entry.status !== "folder_right_only";
       const hasRight = entry.status !== "left_only" && entry.status !== "folder_left_only";
-      const leftFilePath = hasLeft && leftPath ? joinFsPath(leftPath, entry.relative_path) : undefined;
-      const rightFilePath = hasRight && rightPath ? joinFsPath(rightPath, entry.relative_path) : undefined;
+      const leftRel = entry.left_path ?? entry.relative_path;
+      const rightRel = entry.right_path ?? entry.relative_path;
+      const leftFilePath = hasLeft && leftPath ? joinFsPath(leftPath, leftRel) : undefined;
+      const rightFilePath = hasRight && rightPath ? joinFsPath(rightPath, rightRel) : undefined;
       if (!leftFilePath && !rightFilePath) return;
 
       const curScroll = treeRef.current?.getScrollTop();
@@ -1128,8 +1244,11 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   const handleCopy = useCallback(
     async (entry: FolderEntry, dir: "left-to-right" | "right-to-left") => {
       if (!leftPath || !rightPath) return;
-      const from = joinFsPath(dir === "left-to-right" ? leftPath : rightPath, entry.relative_path);
-      const to = joinFsPath(dir === "left-to-right" ? rightPath : leftPath, entry.relative_path);
+      const from = joinFsPath(
+        dir === "left-to-right" ? leftPath : rightPath,
+        sideRel(entry, dir === "left-to-right" ? "left" : "right")
+      );
+      const to = joinFsPath(dir === "left-to-right" ? rightPath : leftPath, counterpartRel(entry, dir));
       const confirmOverwrite = getFileOpsSetting<boolean>("fileOps.confirmOverwrite");
       await runOperationBatch(
         [{ kind: "copy", from, to, overwrite: confirmOverwrite ? "ask" : "replace" }],
@@ -1142,8 +1261,11 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   const handleMove = useCallback(
     async (entry: FolderEntry, dir: "left-to-right" | "right-to-left") => {
       if (!leftPath || !rightPath) return;
-      const from = joinFsPath(dir === "left-to-right" ? leftPath : rightPath, entry.relative_path);
-      const to = joinFsPath(dir === "left-to-right" ? rightPath : leftPath, entry.relative_path);
+      const from = joinFsPath(
+        dir === "left-to-right" ? leftPath : rightPath,
+        sideRel(entry, dir === "left-to-right" ? "left" : "right")
+      );
+      const to = joinFsPath(dir === "left-to-right" ? rightPath : leftPath, counterpartRel(entry, dir));
       const confirmOverwrite = getFileOpsSetting<boolean>("fileOps.confirmOverwrite");
       await runOperationBatch(
         [{ kind: "move", from, to, overwrite: confirmOverwrite ? "ask" : "replace" }],
@@ -1167,7 +1289,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         mode === "copy" ? `Copy "${entry.name}" to folder…` : `Move "${entry.name}" to folder…`
       );
       if (!destDir) return;
-      const from = joinFsPath(srcBase, entry.relative_path);
+      const from = joinFsPath(srcBase, sideRel(entry, side));
       const to = joinFsPath(destDir, entry.name);
       await runOperationBatch(
         [{ kind: mode, from, to, overwrite: "ask" }],
@@ -1190,7 +1312,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       }
       const root = side === "left" ? leftPath : rightPath;
       if (!root) return;
-      const targetPath = joinFsPath(root, entry.relative_path);
+      const targetPath = joinFsPath(root, sideRel(entry, side));
       const deleteModeSetting = getFileOpsSetting<string>("fileOps.deleteMode");
       const defaultToTrash = deleteModeSetting !== "permanent";
       const op: FolderOperation = {
@@ -1225,7 +1347,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       setPendingDelete({
         summary: {
           side,
-          paths: [entry.relative_path],
+          paths: [sideRel(entry, side)],
           files: totals.files,
           dirs: totals.dirs,
           bytes: totals.bytes,
@@ -1275,7 +1397,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       const side = resolveEntrySide(entry, preferredSide);
       setInlineEdit({
         mode: "rename",
-        targetPath: entry.relative_path,
+        targetPath: sideRel(entry, side),
         side,
         initialName: entry.name,
         error: null,
@@ -1414,7 +1536,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     async (entry: FolderEntry, side: "left" | "right") => {
       const root = side === "left" ? leftPath : rightPath;
       if (!root) return;
-      const targetPath = joinFsPath(root, entry.relative_path);
+      const targetPath = joinFsPath(root, sideRel(entry, side));
       await runOperationBatch([{ kind: "duplicate", path: targetPath }], {
         label: `Duplicate "${entry.name}"`,
       });
@@ -1426,7 +1548,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     async (entry: FolderEntry, side: "left" | "right", mtimeMs: number) => {
       const root = side === "left" ? leftPath : rightPath;
       if (!root) return;
-      const targetPath = joinFsPath(root, entry.relative_path);
+      const targetPath = joinFsPath(root, sideRel(entry, side));
       await runOperationBatch([{ kind: "touch", path: targetPath, mtimeMs }], {
         label: `Touch "${entry.name}" (${side})`,
       });
@@ -1438,7 +1560,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     async (entry: FolderEntry, side: "left" | "right", mode: number) => {
       const root = side === "left" ? leftPath : rightPath;
       if (!root) return;
-      const targetPath = joinFsPath(root, entry.relative_path);
+      const targetPath = joinFsPath(root, sideRel(entry, side));
       await runOperationBatch([{ kind: "chmod", path: targetPath, mode }], {
         label: `Chmod "${entry.name}" (${side})`,
       });
@@ -1643,7 +1765,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       const hasLeft = entry.status !== "right_only" && entry.status !== "folder_right_only";
       const srcBase = hasLeft && leftPath ? leftPath : rightPath;
       if (!srcBase) return;
-      const srcPath = joinFsPath(srcBase, entry.relative_path);
+      const srcPath = joinFsPath(srcBase, sideRel(entry, hasLeft && leftPath ? "left" : "right"));
       const destZip = joinFsPath(srcBase, `${entry.name}.zip`);
       await runCompressEntryToZip(entry, srcPath, destZip, false);
     },
@@ -1760,33 +1882,209 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     },
   };
 
+  // Display mode projection (files-and-folders | files-only | flatten)
+  const displayProjection = useMemo(() => {
+    if (!result) return { entries: [] as FolderEntry[], collisionGroupCount: 0 };
+    if (displayMode === "files-only") {
+      return { entries: buildFilesOnlyEntries(result.entries), collisionGroupCount: 0 };
+    }
+    if (displayMode === "flatten") {
+      const flat = buildFlattenedEntries(result.entries, {
+        caseSensitive: effectiveCriteria.quick.caseSensitiveNames,
+        criteria: effectiveCriteria,
+      });
+      return { entries: flat.entries, collisionGroupCount: flat.collisionGroupCount };
+    }
+    return { entries: result.entries, collisionGroupCount: 0 };
+  }, [result, displayMode, effectiveCriteria]);
+
   // Detect which optional columns (CRC-32, version, attrs, mode, owner, group) actually have data.
   const supportedColumnReqs = useMemo(
     () => (result ? detectSupportedColumnRequirements(result.entries) : new Set<never>()),
     [result]
   );
-  const visibleColumns = useMemo(
-    () => resolveVisibleColumns(columnStates, supportedColumnReqs),
-    [columnStates, supportedColumnReqs]
+  const visibleColumns = useMemo(() => {
+    const baseStates =
+      displayMode === "files-only" || displayMode === "flatten"
+        ? columnStates.map((c) => (c.id === "path" ? { ...c, visible: true } : c))
+        : columnStates;
+    return resolveVisibleColumns(baseStates, supportedColumnReqs);
+  }, [columnStates, supportedColumnReqs, displayMode]);
+
+  const totalEntryCount = useMemo(() => {
+    if (!result) return 0;
+    const s = result.stats;
+    return (
+      s.equal +
+      s.different +
+      s.left_only +
+      s.right_only +
+      s.folders_compared +
+      (s.errors ?? 0) +
+      (s.unknown ?? 0) +
+      (s.links ?? 0)
+    );
+  }, [result]);
+
+  const selectedPathSet = useMemo(
+    () => (selected ? new Set<string>([selected]) : undefined),
+    [selected]
   );
+
+  const shouldUseWorkerFilter =
+    totalEntryCount >= LARGE_FILTER_TREE_THRESHOLD || hasPotentiallyBacktrackingFilter(filterState);
+
+  const syncFilterEvaluation = useMemo<FilterEvaluationResult | null>(() => {
+    if (!result || shouldUseWorkerFilter) return null;
+    return evaluateFolderFilters(displayProjection.entries, filterState, {
+      selectedPaths: selectedPathSet,
+      excludedPaths,
+      statusFilter,
+    });
+  }, [
+    result,
+    shouldUseWorkerFilter,
+    displayProjection.entries,
+    filterState,
+    selectedPathSet,
+    excludedPaths,
+    statusFilter,
+  ]);
+
+  const [workerFilterEvaluation, setWorkerFilterEvaluation] =
+    useState<FilterEvaluationResult | null>(null);
+  const [filterWorkerError, setFilterWorkerError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!result || !shouldUseWorkerFilter) {
+      setWorkerFilterEvaluation(null);
+      setFilterWorkerError(null);
+      return;
+    }
+    let active = true;
+    const handle = startFolderFilterJob({
+      entries: displayProjection.entries,
+      filterState,
+      selectedPaths: selectedPathSet,
+      excludedPaths,
+      statusFilter,
+      sessionKey: `folder-filter:${sessionKey}`,
+    });
+    void handle.promise.then(
+      (res) => {
+        if (active) {
+          setWorkerFilterEvaluation(res);
+          setFilterWorkerError(null);
+        }
+      },
+      (err) => {
+        if (!active) return;
+        const msg = err instanceof Error ? err.message : String(err);
+        if (!/cancelled/i.test(msg)) {
+          setFilterWorkerError(msg);
+        }
+      }
+    );
+    return () => {
+      active = false;
+      handle.cancel();
+    };
+  }, [
+    result,
+    shouldUseWorkerFilter,
+    displayProjection.entries,
+    filterState,
+    selectedPathSet,
+    excludedPaths,
+    statusFilter,
+    sessionKey,
+  ]);
+
+  const filterEvaluation = shouldUseWorkerFilter
+    ? (filterWorkerError
+        ? {
+            ...(workerFilterEvaluation ??
+              evaluateFolderFilters([], createDefaultFilterState())),
+            expressionError: filterWorkerError,
+          }
+        : workerFilterEvaluation)
+    : syncFilterEvaluation;
 
   // Build lazy tree index + O(children) incremental expansion delta.
   const treeIndex = useMemo(
     () =>
       result
         ? buildFolderTreeIndex(
-            result.entries,
+            displayProjection.entries,
             {
               displayFilter,
               statusFilter,
               excludedPaths,
               ignoredPaths: sessionIgnoredPaths,
               showIgnored,
+              evaluation: filterEvaluation ?? undefined,
+              showSuppressed: filterState.showSuppressed,
             },
             sortState
           )
         : null,
-    [result, displayFilter, statusFilter, excludedPaths, sessionIgnoredPaths, showIgnored, sortState]
+    [
+      result,
+      displayProjection.entries,
+      displayFilter,
+      statusFilter,
+      excludedPaths,
+      sessionIgnoredPaths,
+      showIgnored,
+      filterEvaluation,
+      filterState.showSuppressed,
+      sortState,
+    ]
+  );
+
+  const handleClearAllFilters = useCallback(() => {
+    updateFilterState(createDefaultFilterState());
+    setStatusFilter(null);
+    if (useAppStore.getState().folderExcluded.size > 0) {
+      clearExcluded();
+    }
+  }, [updateFilterState, clearExcluded]);
+
+  const handlePairByPathSuffix = useCallback(() => {
+    if (displayMode !== "flatten") return;
+    const suggested = pairByPathSuffix(displayProjection.entries, {
+      caseSensitive: effectiveCriteria.quick.caseSensitiveNames,
+    });
+    if (suggested.length === 0) {
+      setStatusMsg("No unambiguous path-suffix pairs found; align remaining files manually.");
+      return;
+    }
+    const existingKeys = new Set(
+      alignmentOverrides.map((o) => `${o.leftPath ?? ""}\0${o.rightPath ?? ""}`)
+    );
+    const added = suggested.filter(
+      (s) => !existingKeys.has(`${s.leftPath ?? ""}\0${s.rightPath ?? ""}`)
+    );
+    if (added.length > 0) {
+      updateAlignmentOverrides([...alignmentOverrides, ...added]);
+      setStatusMsg(`Added ${added.length} path-suffix alignment pair(s).`);
+    }
+  }, [
+    displayMode,
+    displayProjection.entries,
+    effectiveCriteria.quick.caseSensitiveNames,
+    alignmentOverrides,
+    updateAlignmentOverrides,
+  ]);
+
+  const handleUnalignEntry = useCallback(
+    (entry: FolderEntry) => {
+      if (!entry.alignment) return;
+      const targetId = entry.alignment.overrideId;
+      updateAlignmentOverrides(alignmentOverrides.filter((o) => o.id !== targetId));
+      setContextMenu(null);
+    },
+    [alignmentOverrides, updateAlignmentOverrides]
   );
 
   const [flatRows, setFlatRows] = useState<FolderFlatRow[]>([]);
@@ -2597,6 +2895,11 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
               {(stats.errors ?? 0) > 0 && <span className="text-bc-error">Errors: {stats.errors}</span>}
               {(stats.unknown ?? 0) > 0 && <span className="text-bc-unknown">Unknown: {stats.unknown}</span>}
               {(stats.links ?? 0) > 0 && <span className="text-bc-link">Links: {stats.links}</span>}
+              {(filterEvaluation?.hiddenCount ?? 0) > 0 && (
+                <span data-testid="folder-hidden-count" className="text-bc-text-muted">
+                  {filterEvaluation!.hiddenCount} item{filterEvaluation!.hiddenCount === 1 ? "" : "s"} hidden by filters
+                </span>
+              )}
               {excludedPaths.size > 0 && <span className="text-bc-text-muted">Excluded: {excludedPaths.size}</span>}
             </>
           )}
@@ -2768,6 +3071,34 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             )}
           </div>
         )}
+        {result && (
+          <FolderFilterBar
+            filterState={filterState}
+            displayMode={displayMode}
+            evaluation={filterEvaluation}
+            statusFilter={statusFilter}
+            excludedCount={excludedPaths.size}
+            alignmentRuleCount={enabledAlignmentOverrides.length}
+            collisionGroupCount={displayProjection.collisionGroupCount}
+            allowSelectSuppressed={allowSelectSuppressed}
+            onChangeFilterState={updateFilterState}
+            onChangeDisplayMode={updateDisplayMode}
+            onClearAllFilters={handleClearAllFilters}
+            onOpenFilterDialog={(tab) => setFilterDialogTab(tab ?? "display")}
+            onOpenAlignmentModal={() => setAlignmentModal({})}
+            onPairByPathSuffix={handlePairByPathSuffix}
+            onToggleAllowSelectSuppressed={() => setAllowSelectSuppressed((v) => !v)}
+            onRevealHiddenErrors={() =>
+              updateFilterState({
+                ...filterState,
+                includeGroups: filterState.includeGroups.includes("error")
+                  ? filterState.includeGroups
+                  : [...filterState.includeGroups, "error"],
+                excludeGroups: filterState.excludeGroups.filter((g) => g !== "error"),
+              })
+            }
+          />
+        )}
         <div ref={folderWrapRef} className="flex-1 overflow-hidden">
       {error && !result ? (
         <div className="flex items-center justify-center h-full text-bc-diff p-4 text-center">{error}</div>
@@ -2791,6 +3122,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           isOverUnder={isFolderOverUnder}
           splitRatio={folderSplitRatio}
           layoutPreset={folderEffectivePreset.preset}
+          allowSelectSuppressed={allowSelectSuppressed}
           snapshotCaptureTime={
             hasSnapshotSide
               ? {
@@ -3007,14 +3339,36 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           onSelect: () => handleToggleIgnored(entry),
         });
 
+        if (entry.alignment) {
+          extraItems.push({
+            id: "folder:unalign",
+            label: `Unalign (${entry.alignment.ruleLabel})`,
+            iconNode: <Link2 size={14} />,
+            onSelect: () => handleUnalignEntry(entry),
+          });
+        } else if (!entry.is_directory) {
+          extraItems.push({
+            id: "folder:align-with",
+            label: "Align with…",
+            iconNode: <Link2 size={14} />,
+            onSelect: () => {
+              const hasLeft = entry.status !== "right_only";
+              const hasRight = entry.status !== "left_only";
+              setAlignmentModal({
+                leftPath: hasLeft ? (entry.left_path ?? entry.relative_path) : "",
+                rightPath: hasRight ? (entry.right_path ?? entry.relative_path) : "",
+              });
+            },
+          });
+        }
         extraItems.push({
           id: "folder:compare-with",
           label: "Compare with…",
           iconNode: <ArrowLeftRight size={14} />,
           onSelect: () => {
             const targetPath = hasLeft
-              ? joinFsPath(leftPath, entry.relative_path)
-              : joinFsPath(rightPath, entry.relative_path);
+              ? joinFsPath(leftPath, entry.left_path ?? entry.relative_path)
+              : joinFsPath(rightPath, entry.right_path ?? entry.relative_path);
             useLauncherStore.getState().openCompareDialog({
               mode: entry.is_directory ? "folders" : "files",
               left: pathToInputRef(targetPath, entry.name),
@@ -3027,8 +3381,14 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           label: "File Info…",
           iconNode: <Info size={14} />,
           onSelect: () => {
-            const l = hasLeft && leftPath ? joinFsPath(leftPath, entry.relative_path) : null;
-            const r = hasRight && rightPath ? joinFsPath(rightPath, entry.relative_path) : null;
+            const l =
+              hasLeft && leftPath
+                ? joinFsPath(leftPath, entry.left_path ?? entry.relative_path)
+                : null;
+            const r =
+              hasRight && rightPath
+                ? joinFsPath(rightPath, entry.right_path ?? entry.relative_path)
+                : null;
             useLauncherStore.getState().openFileInfo(l, r);
           },
         });
@@ -3242,6 +3602,28 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             </div>
           </div>
         </div>
+      )}
+      {filterDialogTab && (
+        <FolderFilterDialog
+          initialTab={filterDialogTab}
+          filterState={filterState}
+          workspacePresets={workspacePresets}
+          onApply={updateFilterState}
+          onSavePreset={(preset: FilterPreset) =>
+            saveWorkspaceFilterPreset(activeWorkspaceId, preset)
+          }
+          onDeletePreset={(id: string) => deleteWorkspaceFilterPreset(activeWorkspaceId, id)}
+          onClose={() => setFilterDialogTab(null)}
+        />
+      )}
+      {alignmentModal && (
+        <FolderAlignmentModal
+          overrides={alignmentOverrides}
+          initialLeftPath={alignmentModal.leftPath}
+          initialRightPath={alignmentModal.rightPath}
+          onApply={updateAlignmentOverrides}
+          onClose={() => setAlignmentModal(null)}
+        />
       )}
       {showCriteriaModal && (
         <FolderCriteriaModal

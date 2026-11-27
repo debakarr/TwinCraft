@@ -7,6 +7,7 @@ import type {
   EntrySideInfo,
   FolderCriteria,
 } from "@/lib/folder/criteria";
+import type { AlignmentMatchMeta, AlignmentOverride } from "@/lib/folder/alignment";
 import type { ViewKind } from "@/lib/formats/registry";
 
 export type ChangeType = "equal" | "inserted" | "deleted" | "modified";
@@ -125,6 +126,16 @@ export interface FolderEntry {
   is_ignored?: boolean;
   /** Recorded when rules-based document text extraction failed and fell back to binary comparison. */
   conversion_fallback?: string;
+  /** Actual relative path on the left side when paired across different paths (alignment override or flatten). */
+  left_path?: string;
+  /** Actual relative path on the right side when paired across different paths (alignment override or flatten). */
+  right_path?: string;
+  /** Winning alignment override metadata when this pair was formed by an alignment rule. */
+  alignment?: AlignmentMatchMeta;
+  /** True in flatten mode when multiple files share this basename and require manual alignment. */
+  ambiguous?: boolean;
+  /** Collision group key in flatten mode for ambiguous basenames. */
+  collision_group?: string;
 }
 
 export type FolderContentMode = ContentTest;
@@ -137,6 +148,8 @@ export interface FolderCompareOptions {
   criteria?: FolderCriteria;
   /** Optional comparison rules override used when `content === "rules"`. */
   rules?: Partial<ComparisonRules>;
+  /** Optional manual/mask alignment overrides applied before default name matching (issue #21). */
+  alignmentOverrides?: AlignmentOverride[];
   include_hidden: boolean;
   include_subfolders: boolean;
   file_filter: string;

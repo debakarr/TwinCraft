@@ -115,7 +115,14 @@ export const COLUMN_DEFINITIONS: readonly ColumnDefinition[] = [
     align: "left",
     sortable: true,
     defaultVisible: true,
-    accessor: (entry) => entry.name,
+    accessor: (entry, side) => {
+      const sidePath = side === "left" ? entry.left_path : entry.right_path;
+      if (sidePath) {
+        const slash = sidePath.lastIndexOf("/");
+        return slash >= 0 ? sidePath.slice(slash + 1) : sidePath;
+      }
+      return entry.name;
+    },
     format: (v) => (v === null ? "" : String(v)),
   },
   {
@@ -306,9 +313,11 @@ export const COLUMN_DEFINITIONS: readonly ColumnDefinition[] = [
     sortable: true,
     defaultVisible: false,
     accessor: (entry, side) => {
+      const sidePath =
+        (side === "left" ? entry.left_path : entry.right_path) ?? entry.relative_path;
       const linkTarget = getSideInfo(entry, side)?.linkTarget;
-      if (linkTarget) return `${entry.relative_path} -> ${linkTarget}`;
-      return entry.relative_path;
+      if (linkTarget) return `${sidePath} -> ${linkTarget}`;
+      return sidePath;
     },
     format: (v) => (v === null ? "" : String(v)),
   },
