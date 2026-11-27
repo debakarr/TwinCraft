@@ -35,13 +35,12 @@ describe("view registry", () => {
     const home = listViews({ showOnHome: true });
     expect(home.map((v) => v.kind)).toEqual(["folder", "text", "merge"]);
 
-    // Disabled stubs are hidden by default.
-    expect(getView("folder-merge")).toBeUndefined();
+    // Enabled folder workflows are discoverable.
+    expect(getView("folder-merge")?.enabled).toBe(true);
     expect(getView("sync")?.enabled).toBe(true);
-    expect(listViews().map((v) => v.kind)).not.toContain("folder-merge");
+    expect(listViews().map((v) => v.kind)).toContain("folder-merge");
     expect(listViews().map((v) => v.kind)).toContain("sync");
 
-    // Still discoverable with includeDisabled.
     expect(getView("folder-merge", { includeDisabled: true })?.label).toBe("Folder Merge");
     expect(listViews({ includeDisabled: true }).length).toBe(BUILTIN_VIEWS.length);
   });

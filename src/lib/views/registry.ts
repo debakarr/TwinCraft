@@ -191,6 +191,7 @@ const loadPatchView = () => import("@/views/PatchView");
 const loadArchiveView = () => import("@/views/ArchiveCompareView");
 const loadFormatPreviewView = () => import("@/views/FormatPreviewView");
 const loadSyncView = () => import("@/views/SyncView");
+const loadFolderMergeView = () => import("@/views/FolderMergeView");
 
 export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
   {
@@ -342,7 +343,7 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
     icon: "FolderGit2",
     color: "text-bc-diff",
     showOnHome: false,
-    enabled: false,
+    enabled: true,
     inputs: [
       { slot: "left", label: "Left", kind: "folder", required: true },
       { slot: "base", label: "Base", kind: "folder", required: true },
@@ -350,7 +351,7 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
     ],
     validate: validateFolderOnly,
     accepts: (ctx) => validateFolderOnly(ctx).ok,
-    load: loadFolderView,
+    load: loadFolderMergeView,
   },
   {
     kind: "sync",

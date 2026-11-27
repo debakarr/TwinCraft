@@ -56,6 +56,17 @@ describe("Home view tiles from registry", () => {
 
 describe("SessionRouter", () => {
   it("renders an actionable unavailable-view alert for disabled/unknown views", () => {
+    registerView({
+      kind: "folder-merge",
+      label: "Disabled Folder Merge",
+      description: "Temporarily disabled",
+      icon: "FolderGit2",
+      showOnHome: false,
+      enabled: false,
+      inputs: [],
+      accepts: () => true,
+      load: () => import("@/views/FolderMergeView"),
+    });
     const disabledSession = createSession(
       {
         left: makeSessionInput("left", "mem://d1/L", "L", "folder"),

@@ -128,6 +128,21 @@ function sanitizeOperation(raw: unknown): FolderOperation | null {
         path: o.path,
         ...(typeof o.suffix === "string" ? { suffix: o.suffix } : {}),
       };
+    case "write":
+      if (typeof o.path !== "string") return null;
+      // Intentionally omit raw byte buffers from journal entries so the undo journal stays content-free.
+      return {
+        kind: "write",
+        path: o.path,
+        overwrite:
+          o.overwrite === "ask" ||
+          o.overwrite === "replace" ||
+          o.overwrite === "skip" ||
+          o.overwrite === "if-newer" ||
+          o.overwrite === "if-different"
+            ? o.overwrite
+            : "replace",
+      };
     default:
       return null;
   }

@@ -807,11 +807,20 @@ interface ToolButtonProps {
   active?: boolean;
   title: string;
   children: React.ReactNode;
+  "data-testid"?: string;
 }
 
-export function ToolButton({ onClick, disabled, active, title, children }: ToolButtonProps) {
+export function ToolButton({
+  onClick,
+  disabled,
+  active,
+  title,
+  children,
+  "data-testid": testId,
+}: ToolButtonProps) {
   return (
     <button
+      data-testid={testId}
       onClick={onClick}
       disabled={disabled}
       title={title}

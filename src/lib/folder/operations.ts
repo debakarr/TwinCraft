@@ -52,7 +52,15 @@ export type FolderOperation =
   | { kind: "rename"; from: FsPath; to: FsPath; caseOnly?: boolean }
   | { kind: "touch"; path: FsPath; mtimeMs: number }
   | { kind: "chmod"; path: FsPath; mode: number }
-  | { kind: "duplicate"; path: FsPath; suffix?: string };
+  | { kind: "duplicate"; path: FsPath; suffix?: string }
+  | {
+      kind: "write";
+      path: FsPath;
+      data?: Uint8Array;
+      overwrite: OverwritePolicy;
+      mode?: number;
+      mtimeMs?: number;
+    };
 
 export interface OperationResult {
   operation: FolderOperation;
@@ -93,6 +101,7 @@ export interface OperationPlan {
     touch?: number;
     chmod?: number;
     duplicate?: number;
+    write?: number;
     bytes?: number;
   };
   deleteTotals?: {
@@ -486,7 +495,12 @@ async function measureSubtree(
       continue;
     }
     for (const child of children) {
-      if (child.name === DIVERGE_TRASH_DIR || child.name.startsWith(DIVERGE_TEMP_PREFIX)) continue;
+      if (
+        child.name === DIVERGE_TRASH_DIR ||
+        child.name.startsWith(DIVERGE_TEMP_PREFIX) ||
+        child.name.startsWith(".diverge-merge-")
+      )
+        continue;
       if (child.kind === "dir") {
         dirs += 1;
         stack.push(child.path);
@@ -529,6 +543,7 @@ export async function planOperations(
     touch: 0,
     chmod: 0,
     duplicate: 0,
+    write: 0,
     bytes: 0,
   };
   let deleteFiles = 0;
@@ -963,6 +978,81 @@ export async function planOperations(
           bytesByDestRoot.set(root, (bytesByDestRoot.get(root) ?? 0) + measured.bytes);
           break;
         }
+
+        case "write": {
+          summary.write = (summary.write ?? 0) + 1;
+          const dstRoot = findContainingRoot(op.path, ctx.roots, ctx.caseSensitive);
+          if (!dstRoot) {
+            errors.push(`Destination "${op.path}" is outside the authorized folder roots.`);
+            continue;
+          }
+          if (isTargetRoot(op.path, dstRoot, ctx.caseSensitive)) {
+            errors.push(`Cannot write file over authorized root "${op.path}".`);
+            continue;
+          }
+          const destName = basenameFsPath(op.path);
+          const nameErr = validateEntryName(destName, platform);
+          if (nameErr) {
+            errors.push(`Invalid destination name for "${op.path}": ${nameErr}`);
+            continue;
+          }
+          recordDestination(op.path);
+          const dstResolved = registry.resolve(op.path);
+          if (!dstResolved.provider.write || !dstResolved.provider.capabilities.has("write")) {
+            errors.push(`Destination provider "${dstResolved.provider.label}" is read-only.`);
+            continue;
+          }
+          await assertNoEscapingSymlinks(
+            dstResolved.provider,
+            dstRoot,
+            dstResolved.path,
+            ctx.roots,
+            ctx.caseSensitive,
+            ctx.signal
+          );
+          const dstParent = parentFsPath(dstResolved.path);
+          if (dstParent !== dstResolved.path) {
+            const parentStat = await safeLstat(dstResolved.provider, dstParent, ctx.signal);
+            if (parentStat && parentStat.kind !== "dir") {
+              errors.push(`Destination parent is not a directory: "${dstParent}".`);
+              continue;
+            }
+          }
+          const actualTo = await resolveActualPath(
+            dstResolved.provider,
+            dstRoot,
+            dstResolved.path,
+            ctx.caseSensitive,
+            ctx.signal
+          );
+          const dstStat = await safeLstat(dstResolved.provider, actualTo, ctx.signal);
+          if (dstStat) {
+            const byteLen = op.data?.byteLength ?? 0;
+            const syntheticStat: FsStat = {
+              path: actualTo,
+              name: destName,
+              kind: "file",
+              size: byteLen,
+              mtimeMs: op.mtimeMs ?? Date.now(),
+              readable: true,
+              writable: true,
+            };
+            conflicts.push({
+              opIndex: i,
+              operation: op,
+              from: actualTo,
+              to: actualTo,
+              sourceStat: syntheticStat,
+              destStat: dstStat,
+              isDestNewer: dstStat.mtimeMs > syntheticStat.mtimeMs,
+              comparisonStatus: "different",
+            });
+          }
+          const byteLen = op.data?.byteLength ?? 0;
+          summary.bytes = (summary.bytes ?? 0) + byteLen;
+          bytesByDestRoot.set(dstRoot, (bytesByDestRoot.get(dstRoot) ?? 0) + byteLen);
+          break;
+        }
       }
     } catch (err) {
       errors.push(err instanceof Error ? err.message : String(err));
@@ -1215,6 +1305,118 @@ async function streamCopySingleFile(opts: {
   }
 }
 
+/**
+ * Write raw bytes to `dstPath` using temp-sibling staging whenever the
+ * destination provider supports `move`, with `.diverge-trash` backup for overwrites.
+ */
+async function stageAndWriteBytes(opts: {
+  data: Uint8Array;
+  mode?: number;
+  mtimeMs?: number;
+  dstProvider: FileSystemProvider;
+  dstPath: FsPath;
+  dstRoot: FsPath;
+  dstExists: boolean;
+  batchId: string;
+  backupSeq: number;
+  preserveTimestamps: boolean;
+  preservePermissions: boolean;
+  signal?: AbortSignal;
+}): Promise<{
+  bytes: number;
+  backupPath?: FsPath;
+  trashBatchDir?: FsPath;
+  createdDirs: FsPath[];
+}> {
+  const {
+    data,
+    mode,
+    mtimeMs,
+    dstProvider,
+    dstPath,
+    dstRoot,
+    dstExists,
+    batchId,
+    backupSeq,
+    preserveTimestamps,
+    preservePermissions,
+    signal,
+  } = opts;
+
+  if (!dstProvider.write || !dstProvider.capabilities.has("write")) {
+    throw new FsError("EPERM", `Destination provider "${dstProvider.label}" does not support writing.`, {
+      path: dstPath,
+    });
+  }
+
+  const createdDirs: FsPath[] = [];
+  const tempFiles: FsPath[] = [];
+  const parent = parentFsPath(dstPath);
+  const canMove = Boolean(dstProvider.move && dstProvider.capabilities.has("move"));
+  let backupPath: FsPath | undefined;
+  let trashBatchDir: FsPath | undefined;
+
+  try {
+    await ensureDirTracked(dstProvider, parent, dstRoot, createdDirs, signal);
+    checkAborted(signal, dstPath);
+
+    const writeMode = preservePermissions && mode !== undefined ? mode : undefined;
+    if (canMove) {
+      const tempPath = makeTempSiblingPath(dstPath, "write");
+      tempFiles.push(tempPath);
+      await dstProvider.write(tempPath, data, { signal, mode: writeMode });
+      checkAborted(signal, dstPath);
+
+      if (preservePermissions && mode !== undefined && dstProvider.chmod && dstProvider.capabilities.has("chmod")) {
+        await dstProvider.chmod(tempPath, mode).catch(() => {});
+      }
+      if (preserveTimestamps && mtimeMs && mtimeMs > 0 && dstProvider.utimes && dstProvider.capabilities.has("utimes")) {
+        await dstProvider.utimes(tempPath, mtimeMs, { signal }).catch(() => {});
+      }
+
+      if (dstExists) {
+        const slot = await createTrashBatchSlot(
+          dstProvider,
+          dstRoot,
+          batchId,
+          `overwrite-${basenameFsPath(dstPath)}`,
+          backupSeq,
+          signal
+        );
+        trashBatchDir = slot.trashBatchDir;
+        backupPath = slot.trashPath;
+        await dstProvider.move!(dstPath, backupPath, { overwrite: true, signal });
+        try {
+          await dstProvider.move!(tempPath, dstPath, { overwrite: true, signal });
+        } catch (commitErr) {
+          await dstProvider.move!(backupPath, dstPath, { overwrite: true }).catch(() => {});
+          throw commitErr;
+        }
+      } else {
+        await dstProvider.move!(tempPath, dstPath, { overwrite: false, signal });
+      }
+      tempFiles.length = 0;
+    } else {
+      await dstProvider.write(dstPath, data, { signal, mode: writeMode });
+      if (preservePermissions && mode !== undefined && dstProvider.chmod && dstProvider.capabilities.has("chmod")) {
+        await dstProvider.chmod(dstPath, mode).catch(() => {});
+      }
+      if (preserveTimestamps && mtimeMs && mtimeMs > 0 && dstProvider.utimes && dstProvider.capabilities.has("utimes")) {
+        await dstProvider.utimes(dstPath, mtimeMs, { signal }).catch(() => {});
+      }
+    }
+
+    return {
+      bytes: data.byteLength,
+      ...(backupPath ? { backupPath, trashBatchDir } : {}),
+      createdDirs,
+    };
+  } catch (err) {
+    await cleanupCreatedPaths(dstProvider, tempFiles, [], createdDirs);
+    throw err;
+  }
+}
+
 /** Decide whether an existing destination should be overwritten, skipped, or cancelled. */
 async function evaluateOverwriteDecision(opts: {
   opIndex: number;
@@ -1340,6 +1542,7 @@ function destinationKey(op: FolderOperation, caseSensitive: boolean): string {
     case "touch":
     case "chmod":
     case "duplicate":
+    case "write":
       return normalizeForCompare(op.path, caseSensitive);
   }
 }
@@ -2232,6 +2435,127 @@ export async function executeOperations(
           });
           break;
         }
+
+        case "write": {
+          const dstRoot = assertWithinRoots(op.path, opts.roots, opts.caseSensitive);
+          if (isTargetRoot(op.path, dstRoot, opts.caseSensitive)) {
+            throw new FsError("EPERM", `Cannot write file over authorized root "${op.path}".`, {
+              path: op.path,
+            });
+          }
+          const destNameErr = validateEntryName(basenameFsPath(op.path), platform);
+          if (destNameErr) throw new FsError("EPERM", destNameErr, { path: op.path });
+
+          const { provider: dstProvider, path: dstCanonical } = registry.resolve(op.path);
+          if (!dstProvider.write || !dstProvider.capabilities.has("write")) {
+            throw new FsError("EPERM", `Destination provider "${dstProvider.label}" does not support writing.`, {
+              path: op.path,
+            });
+          }
+          await assertNoEscapingSymlinks(
+            dstProvider,
+            dstRoot,
+            dstCanonical,
+            opts.roots,
+            opts.caseSensitive,
+            opts.signal
+          );
+          const actualTo = await resolveActualPath(
+            dstProvider,
+            dstRoot,
+            dstCanonical,
+            opts.caseSensitive,
+            opts.signal
+          );
+          const dstStat = await safeLstat(dstProvider, actualTo, opts.signal);
+          const payload = op.data ?? new Uint8Array(0);
+          const syntheticStat: FsStat = {
+            path: actualTo,
+            name: basenameFsPath(actualTo),
+            kind: "file",
+            size: payload.byteLength,
+            mtimeMs: op.mtimeMs ?? Date.now(),
+            readable: true,
+            writable: true,
+          };
+
+          if (dstStat) {
+            if (dstStat.kind === "dir") {
+              throw new FsError("EISDIR", `Cannot overwrite directory "${actualTo}" with a file.`, {
+                path: actualTo,
+              });
+            }
+            const decision = await evaluateOverwriteDecision({
+              opIndex,
+              operation: op,
+              policy: op.overwrite,
+              from: actualTo,
+              to: actualTo,
+              srcProvider: dstProvider,
+              dstProvider,
+              srcStat: syntheticStat,
+              dstStat,
+              criteria,
+              applyAllState,
+              resolveConflict: opts.resolveConflict,
+              signal: opts.signal,
+            });
+            if (decision === "cancel") {
+              recordResult({
+                operation: op,
+                status: "cancelled",
+                error: new FsError("ECANCELED", "Write was cancelled by user.", { path: actualTo }),
+                stats: { elapsedMs: Date.now() - opStart },
+              });
+              return;
+            }
+            if (decision === "skip") {
+              recordResult({
+                operation: op,
+                status: "skipped",
+                actualDestination: actualTo,
+                stats: { bytes: 0, elapsedMs: Date.now() - opStart },
+              });
+              return;
+            }
+          }
+
+          totalBytes += payload.byteLength;
+          const written = await stageAndWriteBytes({
+            data: payload,
+            mode: op.mode,
+            mtimeMs: op.mtimeMs,
+            dstProvider,
+            dstPath: actualTo,
+            dstRoot,
+            dstExists: Boolean(dstStat),
+            batchId,
+            backupSeq: ++backupSeq,
+            preserveTimestamps,
+            preservePermissions,
+            signal: opts.signal,
+          });
+          completedFiles += 1;
+          bytesTransferred += written.bytes;
+
+          const inverse: FolderOperation | null = dstStat
+            ? written.backupPath
+              ? { kind: "move", from: written.backupPath, to: actualTo, overwrite: "replace" }
+              : null
+            : { kind: "delete", path: actualTo, recursive: false, toTrash: false };
+
+          recordResult(
+            {
+              operation: op,
+              status: "done",
+              actualDestination: actualTo,
+              inverse,
+              stats: { bytes: written.bytes, elapsedMs: Date.now() - opStart },
+            },
+            written.trashBatchDir ? { trashBatchDir: written.trashBatchDir } : undefined
+          );
+          break;
+        }
       }
     } catch (err) {
       const fsErr = toFsError(err, "to" in op ? op.to : op.path);
@@ -2374,7 +2698,12 @@ async function copyDirectoryTree(params: {
     const children = await srcProvider.list(curSrc, { signal: opts.signal });
     for (const child of children) {
       checkAborted(opts.signal, child.path);
-      if (child.name === DIVERGE_TRASH_DIR || child.name.startsWith(DIVERGE_TEMP_PREFIX)) continue;
+      if (
+        child.name === DIVERGE_TRASH_DIR ||
+        child.name.startsWith(DIVERGE_TEMP_PREFIX) ||
+        child.name.startsWith(".diverge-merge-")
+      )
+        continue;
       const rel = relPrefix ? `${relPrefix}/${child.name}` : child.name;
       const st = await safeLstat(srcProvider, child.path, opts.signal);
       if (!st) continue;
@@ -2600,6 +2929,8 @@ function summarizeBatchLabel(ops: readonly FolderOperation[]): string {
         return `Chmod "${basenameFsPath(op.path)}"`;
       case "duplicate":
         return `Duplicate "${basenameFsPath(op.path)}"`;
+      case "write":
+        return `Write "${basenameFsPath(op.path)}"`;
     }
   }
   const counts = new Map<FolderOperation["kind"], number>();

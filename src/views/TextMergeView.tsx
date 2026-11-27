@@ -88,6 +88,7 @@ import {
 } from "@/lib/merge";
 import { useUnsavedGuard } from "@/lib/useUnsavedGuard";
 import { aliveOrEmpty, deadDisplayNames, displayName } from "@/lib/fileStore";
+import { commitChildMergeResult, type ParentFolderMergeRef } from "@/lib/folder";
 import {
   makeSessionInput,
   readPersistedMergeVisibility,
@@ -1456,6 +1457,36 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
           : outputDocRef.current;
 
       const suggestedName = rightPath ? displayName(rightPath) : "merged.txt";
+      const parentFolderMerge = session.options?.parentFolderMerge as
+        | ParentFolderMergeRef
+        | undefined;
+      if (parentFolderMerge && params.mode === "save") {
+        assertSessionUnlocked(session.readOnly);
+        if (curCounters.unresolvedCount > 0 && !params.saveWithMarkers) {
+          throw new Error(
+            `Resolve ${curCounters.unresolvedCount} remaining conflict(s) before saving back to Folder Merge.`
+          );
+        }
+        commitChildMergeResult(parentFolderMerge, {
+          mergedText: content,
+          encoding: params.encoding === "utf-8-bom" ? "utf-8" : params.encoding,
+          bom: params.encoding === "utf-8-bom" || params.encoding === "utf-16le" || params.encoding === "utf-16be",
+          lineEnding: params.lineEnding === "crlf" ? "\r\n" : params.lineEnding === "cr" ? "\r" : "\n",
+          finalNewline: content.endsWith("\n") || content.endsWith("\r"),
+          hasConflictMarkers: curCounters.unresolvedCount > 0,
+          resolved: curCounters.unresolvedCount === 0,
+        });
+        setError(null);
+        savedOutputDigestRef.current = digestDoc(outputDocRef.current);
+        setDirty(false);
+        setHasSavedCurrentOutput(true);
+        setStatusMsg(`Saved merge resolution back to Folder Merge (${parentFolderMerge.relPath}).`);
+        setLiveActionAnnouncement(
+          `Saved resolution back to Folder Merge for ${parentFolderMerge.relPath}.`
+        );
+        return true;
+      }
+
       const targetHadContent = (fingerprintsRef.current.right?.size ?? 1) > 0;
 
       const res = await saveMergeOutput({
@@ -1504,7 +1535,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
       setLiveActionAnnouncement(`Write complete for ${res.displayName}, ${res.bytesWritten} bytes.`);
       return true;
     },
-    [basePath, leftPath, rightPath, rightMergeDoc, session.readOnly]
+    [basePath, leftPath, rightPath, rightMergeDoc, session.options?.parentFolderMerge, session.readOnly]
   );
 
   // Quick Save Output (toolbar button & Ctrl+S).
@@ -1897,7 +1928,8 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
   const canRedo = mergeUndoRef.current.canRedo();
   const outputLineCount = useMemo(() => countDocLines(outputDoc), [outputDoc]);
   const activeReview = reviewState && cursor >= 0 ? (reviewState.segments[cursor] ?? null) : null;
-  const targetWritable = !rightPath || isPathWritable(rightPath);
+  const parentFolderMerge = session.options?.parentFolderMerge as ParentFolderMergeRef | undefined;
+  const targetWritable = Boolean(parentFolderMerge) || !rightPath || isPathWritable(rightPath);
 
   const pendingBulkPlan = useMemo(() => {
     if (!pendingBulk || !baseResult || !reviewState) return null;

@@ -343,5 +343,65 @@
     "message": "Validate and run declarative comparison, sync, snapshot, and report recipes",
     "description": "Command description for Automation Recipes",
     "context": "Commands"
+  },
+  "commands.folderMerge.open.title": {
+    "message": "Open Folder Merge…",
+    "description": "Command title to open Folder Merge view",
+    "context": "Commands"
+  },
+  "commands.folderMerge.open.description": {
+    "message": "Open the three-way folder merge workspace with base, left, right, and output",
+    "description": "Command description to open Folder Merge view",
+    "context": "Commands"
+  },
+  "commands.folderMerge.run.title": {
+    "message": "Execute Folder Merge…",
+    "description": "Command title to execute folder merge",
+    "context": "Commands"
+  },
+  "commands.folderMerge.run.description": {
+    "message": "Confirm preview and write resolved folder merge results to output",
+    "description": "Command description to execute folder merge",
+    "context": "Commands"
+  },
+  "commands.folderMerge.dryRun.title": {
+    "message": "Dry Run Folder Merge",
+    "description": "Command title to dry run folder merge",
+    "context": "Commands"
+  },
+  "commands.folderMerge.dryRun.description": {
+    "message": "Simulate the folder merge plan without modifying disk",
+    "description": "Command description to dry run folder merge",
+    "context": "Commands"
+  },
+  "commands.folderMerge.nextConflict.title": {
+    "message": "Next Folder Merge Conflict",
+    "description": "Command title to jump to next folder merge conflict",
+    "context": "Commands"
+  },
+  "commands.folderMerge.nextConflict.description": {
+    "message": "Jump to the next unresolved folder merge item",
+    "description": "Command description to jump to next folder merge conflict",
+    "context": "Commands"
+  },
+  "commands.folderMerge.prevConflict.title": {
+    "message": "Previous Folder Merge Conflict",
+    "description": "Command title to jump to previous folder merge conflict",
+    "context": "Commands"
+  },
+  "commands.folderMerge.prevConflict.description": {
+    "message": "Jump to the previous unresolved folder merge item",
+    "description": "Command description to jump to previous folder merge conflict",
+    "context": "Commands"
+  },
+  "commands.folderMerge.undo.title": {
+    "message": "Undo Last Folder Merge",
+    "description": "Command title to undo last folder merge batch",
+    "context": "Commands"
+  },
+  "commands.folderMerge.undo.description": {
+    "message": "Reverse the most recent folder merge batch from the undo journal",
+    "description": "Command description to undo last folder merge batch",
+    "context": "Commands"
   }
 }

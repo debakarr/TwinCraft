@@ -134,6 +134,27 @@ function registerLauncherCommands(): () => void {
     },
   });
 
+  registerIfMissing({
+    id: asCommandId("folderMerge.open"),
+    titleKey: "commands.folderMerge.open.title",
+    descriptionKey: "commands.folderMerge.open.description",
+    category: "folder",
+    icon: "FolderGit2",
+    keywords: ["folder merge", "three-way", "3-way", "merge"],
+    mutates: "none",
+    run: () => {
+      const app = useAppStore.getState();
+      const active = activeSessionOf(app.navigation);
+      const inputs: Parameters<typeof createSession>[0] = {};
+      if (active && (active.view === "folder" || active.view === "sync" || active.view === "folder-merge")) {
+        if (active.inputs.left) inputs.left = makeSessionInput("left", active.inputs.left.path, active.inputs.left.displayName, "folder");
+        if (active.inputs.base) inputs.base = makeSessionInput("base", active.inputs.base.path, active.inputs.base.displayName, "folder");
+        if (active.inputs.right) inputs.right = makeSessionInput("right", active.inputs.right.path, active.inputs.right.displayName, "folder");
+      }
+      app.openTab(createSession(inputs, { view: "folder-merge" }));
+    },
+  });
+
   return () => {
     for (const d of disposers) d();
   };
