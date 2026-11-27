@@ -160,10 +160,11 @@ export function assertAuthorizedIpcSender(event, isAppUrl) {
 
 /**
  * Create an isolated main-process desktop filesystem handler.
- * @param {{ maxChunkBytes?: number }} [options]
+ * @param {{ maxChunkBytes?: number; trashItem?: (absPath: string) => Promise<void> }} [options]
  */
 export function createDesktopFsHandler(options = {}) {
   const maxChunkBytes = options.maxChunkBytes ?? MAX_IPC_CHUNK_BYTES;
+  const trashItem = options.trashItem;
   /** @type {Map<string, RegisteredRoot>} */
   const roots = new Map();
   /** @type {Map<string, PendingWrite>} */
@@ -714,15 +715,39 @@ export function createDesktopFsHandler(options = {}) {
           });
           if (!src.relPosix) throw makeErrno("EPERM", "Cannot move authorized root.");
           if (src.targetPath === dst.targetPath) return { ok: true, value: true };
+          let caseOnlySameInode = false;
           if (!overwrite) {
             try {
-              await fsp.lstat(dst.targetPath);
-              throw makeErrno("EEXIST", "Destination already exists.");
+              const dstStat = await fsp.lstat(dst.targetPath);
+              const srcStat = await fsp.lstat(src.targetPath);
+              if (
+                src.targetPath.toLowerCase() === dst.targetPath.toLowerCase() &&
+                srcStat.dev === dstStat.dev &&
+                srcStat.ino === dstStat.ino
+              ) {
+                caseOnlySameInode = true;
+              } else {
+                throw makeErrno("EEXIST", "Destination already exists.");
+              }
             } catch (e) {
               if (/** @type {{ code?: string }} */ (e)?.code !== "ENOENT") throw e;
             }
           }
-          await fsp.rename(src.targetPath, dst.targetPath);
+          if (caseOnlySameInode) {
+            const tmpPath = path.join(
+              path.dirname(src.targetPath),
+              `.diverge-tmp-rename-${crypto.randomBytes(8).toString("hex")}`
+            );
+            await fsp.rename(src.targetPath, tmpPath);
+            try {
+              await fsp.rename(tmpPath, dst.targetPath);
+            } catch (err) {
+              await fsp.rename(tmpPath, src.targetPath).catch(() => {});
+              throw err;
+            }
+          } else {
+            await fsp.rename(src.targetPath, dst.targetPath);
+          }
           return { ok: true, value: true };
         }
 
@@ -768,6 +793,57 @@ export function createDesktopFsHandler(options = {}) {
           });
           await fsp.chmod(targetPath, mode);
           return { ok: true, value: true };
+        }
+
+        case "utimes": {
+          const mtimeMs = Number(req.mtimeMs);
+          if (!Number.isFinite(mtimeMs) || mtimeMs < 0) {
+            throw makeErrno("EPERM", "Invalid modification timestamp.");
+          }
+          const { targetPath } = await resolveSafePath(root, req.path, {
+            followTerminalSymlink: false,
+          });
+          const d = new Date(mtimeMs);
+          await fsp.utimes(targetPath, d, d);
+          return { ok: true, value: true };
+        }
+
+        case "trash": {
+          if (typeof trashItem !== "function") {
+            throw makeErrno("EPERM", "OS trash is unavailable in this environment.");
+          }
+          const { targetPath, relPosix } = await resolveSafePath(root, req.path, {
+            followTerminalSymlink: false,
+          });
+          if (!relPosix) {
+            throw makeErrno("EPERM", "Cannot trash authorized root directory.");
+          }
+          await trashItem(targetPath);
+          return { ok: true, value: true };
+        }
+
+        case "statfs": {
+          const { targetPath } = await resolveSafePath(root, req.path, {
+            allowMissingLeaf: true,
+            followTerminalSymlink: true,
+          });
+          let probe = targetPath;
+          while (probe.length > root.realPath.length) {
+            try {
+              await fsp.lstat(probe);
+              break;
+            } catch {
+              probe = path.dirname(probe);
+            }
+          }
+          const stfs = await fsp.statfs(probe);
+          return {
+            ok: true,
+            value: {
+              availableBytes: Number(stfs.bavail) * Number(stfs.bsize),
+              totalBytes: Number(stfs.blocks) * Number(stfs.bsize),
+            },
+          };
         }
 
         default:

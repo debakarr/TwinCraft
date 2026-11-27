@@ -85,6 +85,8 @@ export type MemoryFaultOp =
   | "move"
   | "copy"
   | "chmod"
+  | "utimes"
+  | "statfs"
   | "*";
 
 export interface MemoryFaultRule {
@@ -115,6 +117,10 @@ export interface MemoryProviderOptions {
   sinkPaths?: RegExp;
   /** Chunk size for reads (default 4 MiB). */
   readChunkSize?: number;
+  /** Simulate case-sensitive (default true) or case-insensitive (false) child lookups. */
+  caseSensitive?: boolean;
+  /** Optional simulated free space in bytes for `statfs()`. */
+  freeSpaceBytes?: number;
 }
 
 const ALL_CAPABILITIES: ReadonlySet<FsCapability> = new Set([
@@ -127,6 +133,8 @@ const ALL_CAPABILITIES: ReadonlySet<FsCapability> = new Set([
   "move",
   "copy",
   "chmod",
+  "utimes",
+  "statfs",
   "symlink",
   "watch",
   "random-access",

@@ -20,6 +20,7 @@ import {
   type FsIpcResponse,
   type FsPath,
   type FsStat,
+  type FsStatFs,
   type ListOptions,
   type MkdirOptions,
   type MoveCopyOptions,
@@ -39,6 +40,9 @@ const DESKTOP_CAPABILITIES: ReadonlySet<FsCapability> = new Set([
   "move",
   "copy",
   "chmod",
+  "utimes",
+  "trash",
+  "statfs",
   "symlink",
   "random-access",
 ]);
@@ -417,5 +421,23 @@ export class DesktopFsProvider implements FileSystemProvider {
   async chmod(path: FsPath, mode: number): Promise<void> {
     const { rootId, relPath } = this.parseTarget(path);
     await this.invoke({ op: "chmod", rootId, path: relPath, mode }, path);
+  }
+
+  async utimes(path: FsPath, mtimeMs: number, opts?: { signal?: AbortSignal }): Promise<void> {
+    checkAborted(opts?.signal, path);
+    const { rootId, relPath } = this.parseTarget(path);
+    await this.invoke({ op: "utimes", rootId, path: relPath, mtimeMs }, path);
+  }
+
+  async trash(path: FsPath, opts?: { signal?: AbortSignal }): Promise<void> {
+    checkAborted(opts?.signal, path);
+    const { rootId, relPath } = this.parseTarget(path);
+    await this.invoke({ op: "trash", rootId, path: relPath }, path);
+  }
+
+  async statfs(path: FsPath, opts?: { signal?: AbortSignal }): Promise<FsStatFs> {
+    checkAborted(opts?.signal, path);
+    const { rootId, relPath } = this.parseTarget(path);
+    return this.invoke<FsStatFs>({ op: "statfs", rootId, path: relPath }, path);
   }
 }

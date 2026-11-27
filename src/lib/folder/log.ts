@@ -11,7 +11,7 @@ import { formatBytes } from "@/lib/format";
 import type { FolderCompareResult, FolderEntry } from "@/types";
 
 export type LogLevel = "info" | "warn" | "error";
-export type LogScope = "scan" | "compare" | "copy" | "delete" | "sync" | "settings";
+export type LogScope = "scan" | "compare" | "copy" | "delete" | "sync" | "ops" | "settings";
 
 export interface LogEntry {
   id: string;

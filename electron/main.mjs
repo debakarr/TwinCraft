@@ -99,7 +99,9 @@ function openExternalSafely(url) {
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
-const desktopFs = createDesktopFsHandler();
+const desktopFs = createDesktopFsHandler({
+  trashItem: (absPath) => shell.trashItem(absPath),
+});
 
 function registerFsIpc() {
   ipcMain.handle("bc:fs:pickFile", async (event, opts) => {
