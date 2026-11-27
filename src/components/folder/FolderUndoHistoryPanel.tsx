@@ -30,6 +30,8 @@ function describeOperation(op: FolderOperation): string {
       return `Chmod ${basenameFsPath(op.path)} (${(op.mode & 0o7777).toString(8).padStart(4, "0")})`;
     case "duplicate":
       return `Duplicate ${basenameFsPath(op.path)}`;
+    case "write":
+      return `Write ${basenameFsPath(op.path)}`;
   }
 }
 

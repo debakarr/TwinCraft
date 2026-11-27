@@ -59,6 +59,7 @@ import {
   ClipboardPaste,
   Settings,
   Camera,
+  FolderGit2,
   ShieldCheck,
   RefreshCw,
   FileCode2,
@@ -137,6 +138,27 @@ export function Home() {
     openTab(descriptor);
   }, [openTab, slotValues.left, slotValues.right, tr]);
 
+  const handleOpenFolderMerge = useCallback(() => {
+    const leftRaw = slotValues.left?.trim();
+    const rightRaw = slotValues.right?.trim();
+    const baseRaw = slotValues.base?.trim();
+    const inputs: Partial<Record<InputSlot, SessionInput>> = {};
+    if (leftRaw) {
+      inputs.left = makeSessionInput("left", leftRaw, displayName(leftRaw), "folder");
+    }
+    if (baseRaw) {
+      inputs.base = makeSessionInput("base", baseRaw, displayName(baseRaw), "folder");
+    }
+    if (rightRaw) {
+      inputs.right = makeSessionInput("right", rightRaw, displayName(rightRaw), "folder");
+    }
+    const descriptor = createSession(inputs, {
+      view: "folder-merge",
+      title: tr("folderMerge.view.title"),
+    });
+    openTab(descriptor);
+  }, [openTab, slotValues.base, slotValues.left, slotValues.right, tr]);
+
   useCommandHandlers(
     {
       "file.compareClipboard": {
@@ -144,6 +166,9 @@ export function Home() {
       },
       "sync.open": {
         run: () => handleOpenFolderSync(),
+      },
+      "folderMerge.open": {
+        run: () => handleOpenFolderMerge(),
       },
     },
     { view: "home" }
@@ -400,6 +425,15 @@ export function Home() {
                       className="toolbar-btn flex items-center justify-center gap-1.5 rounded-lg border border-bc-border px-3 py-2 text-sm font-medium text-bc-text hover:border-bc-blue"
                     >
                       <RefreshCw size={15} /> {tr("sync.view.title")}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="home-folder-merge-btn"
+                      onClick={handleOpenFolderMerge}
+                      title={tr("folderMerge.view.title")}
+                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-lg border border-bc-border px-3 py-2 text-sm font-medium text-bc-text hover:border-bc-blue"
+                    >
+                      <FolderGit2 size={15} /> {tr("folderMerge.view.title")}
                     </button>
                     <button
                       type="button"

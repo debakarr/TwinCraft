@@ -205,5 +205,41 @@
   },
   "commands.automation.recipes.description": {
     "message": "Deklarative Vergleichs-, Synchronisierungs-, Schnappschuss- und Berichtsrezepte validieren und ausführen"
+  },
+  "commands.folderMerge.open.title": {
+    "message": "Ordner-Merge öffnen…"
+  },
+  "commands.folderMerge.open.description": {
+    "message": "Arbeitsbereich für Drei-Wege-Ordner-Merge mit Basis, Links, Rechts und Ausgabe öffnen"
+  },
+  "commands.folderMerge.run.title": {
+    "message": "Ordner-Merge ausführen…"
+  },
+  "commands.folderMerge.run.description": {
+    "message": "Vorschau bestätigen und gelöste Ergebnisse in den Ausgabeordner schreiben"
+  },
+  "commands.folderMerge.dryRun.title": {
+    "message": "Testlauf Ordner-Merge"
+  },
+  "commands.folderMerge.dryRun.description": {
+    "message": "Ordner-Merge-Plan ohne Änderungen auf dem Datenträger simulieren"
+  },
+  "commands.folderMerge.nextConflict.title": {
+    "message": "Nächster Ordner-Merge-Konflikt"
+  },
+  "commands.folderMerge.nextConflict.description": {
+    "message": "Zum nächsten ungelösten Element im Ordner-Merge springen"
+  },
+  "commands.folderMerge.prevConflict.title": {
+    "message": "Vorheriger Ordner-Merge-Konflikt"
+  },
+  "commands.folderMerge.prevConflict.description": {
+    "message": "Zum vorherigen ungelösten Element im Ordner-Merge springen"
+  },
+  "commands.folderMerge.undo.title": {
+    "message": "Letzten Ordner-Merge rückgängig"
+  },
+  "commands.folderMerge.undo.description": {
+    "message": "Letzten Ordner-Merge über das Rückgängig-Journal umkehren"
   }
 }

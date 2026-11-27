@@ -418,5 +418,250 @@
     "message": "Reveal in file manager requires the desktop app for local folders.",
     "description": "Notice when Reveal is invoked in browser or virtual provider",
     "context": "Folder Compare context menu"
+  },
+  "folderMerge.view.title": {
+    "message": "Folder Merge",
+    "description": "Title of the three-way folder merge view",
+    "context": "Folder Merge view"
+  },
+  "folderMerge.emptyState": {
+    "message": "Select Left, Base, and Right folders above to run a three-way folder merge.",
+    "description": "Empty state message before folders are compared in Folder Merge view",
+    "context": "Folder Merge empty state"
+  },
+  "folderMerge.output.label": {
+    "message": "Output",
+    "description": "Label for output mode selector in Folder Merge",
+    "context": "Folder Merge output bar"
+  },
+  "folderMerge.output.target": {
+    "message": "Output",
+    "description": "Label for separate output folder PathPicker",
+    "context": "Folder Merge output bar"
+  },
+  "folderMerge.output.modeSeparate": {
+    "message": "Separate output folder",
+    "description": "Output mode writing merged tree to a separate folder",
+    "context": "Folder Merge output selector"
+  },
+  "folderMerge.output.modeLeft": {
+    "message": "Merge into Left",
+    "description": "Output mode merging results in-place into Left folder",
+    "context": "Folder Merge output selector"
+  },
+  "folderMerge.output.modeRight": {
+    "message": "Merge into Right",
+    "description": "Output mode merging results in-place into Right folder",
+    "context": "Folder Merge output selector"
+  },
+  "folderMerge.option.mirrorOutput": {
+    "message": "Mirror output",
+    "description": "Toggle removing extra output items not in the merge tree",
+    "context": "Folder Merge options"
+  },
+  "folderMerge.option.writeWithConflicts": {
+    "message": "Write with conflicts",
+    "description": "Toggle allowing merge output with conflict markers for text and skipping binary conflicts",
+    "context": "Folder Merge options"
+  },
+  "folderMerge.action.prevConflict": {
+    "message": "Prev unresolved",
+    "description": "Button tooltip to jump to previous unresolved merge item",
+    "context": "Folder Merge toolbar"
+  },
+  "folderMerge.action.nextConflict": {
+    "message": "Next unresolved",
+    "description": "Button tooltip to jump to next unresolved merge item",
+    "context": "Folder Merge toolbar"
+  },
+  "folderMerge.action.autoMergeSafe": {
+    "message": "Auto-merge safe",
+    "description": "Bulk action resolving clean mergeable files and safe defaults",
+    "context": "Folder Merge toolbar"
+  },
+  "folderMerge.action.takeLeftConflicts": {
+    "message": "Take Left for all conflicts",
+    "description": "Bulk action tooltip resolving all conflicts using Left",
+    "context": "Folder Merge toolbar"
+  },
+  "folderMerge.action.takeRightConflicts": {
+    "message": "Take Right for all conflicts",
+    "description": "Bulk action tooltip resolving all conflicts using Right",
+    "context": "Folder Merge toolbar"
+  },
+  "folderMerge.action.reset": {
+    "message": "Reset all resolutions",
+    "description": "Bulk action tooltip resetting all manual resolutions",
+    "context": "Folder Merge toolbar"
+  },
+  "folderMerge.action.execute": {
+    "message": "Merge Now",
+    "description": "Button label to preview-confirm and write folder merge output",
+    "context": "Folder Merge toolbar"
+  },
+  "folderMerge.action.undo": {
+    "message": "Undo Merge",
+    "description": "Button label to undo the last folder merge batch",
+    "context": "Folder Merge toolbar"
+  },
+  "folderMerge.filter.all": {
+    "message": "All items",
+    "description": "Filter showing all folder merge items",
+    "context": "Folder Merge filter"
+  },
+  "folderMerge.filter.conflicts": {
+    "message": "Conflicts",
+    "description": "Filter showing conflicting or unresolved folder merge items",
+    "context": "Folder Merge filter"
+  },
+  "folderMerge.filter.changes": {
+    "message": "Changes",
+    "description": "Filter showing non-unchanged folder merge items",
+    "context": "Folder Merge filter"
+  },
+  "folderMerge.filter.leftChanges": {
+    "message": "Left changes",
+    "description": "Filter showing entries changed on Left",
+    "context": "Folder Merge filter"
+  },
+  "folderMerge.filter.rightChanges": {
+    "message": "Right changes",
+    "description": "Filter showing entries changed on Right",
+    "context": "Folder Merge filter"
+  },
+  "folderMerge.filter.mergeable": {
+    "message": "Mergeable",
+    "description": "Filter showing content-mergeable entries",
+    "context": "Folder Merge filter"
+  },
+  "folderMerge.filter.unchanged": {
+    "message": "Unchanged",
+    "description": "Filter showing unchanged entries",
+    "context": "Folder Merge filter"
+  },
+  "folderMerge.state.unchanged": {
+    "message": "Unchanged",
+    "description": "Merge state when Base, Left, and Right are identical",
+    "context": "Folder Merge state"
+  },
+  "folderMerge.state.leftChanged": {
+    "message": "Left changed",
+    "description": "Merge state when only Left changed since Base",
+    "context": "Folder Merge state"
+  },
+  "folderMerge.state.rightChanged": {
+    "message": "Right changed",
+    "description": "Merge state when only Right changed since Base",
+    "context": "Folder Merge state"
+  },
+  "folderMerge.state.bothSame": {
+    "message": "Both same",
+    "description": "Merge state when both sides made identical changes since Base",
+    "context": "Folder Merge state"
+  },
+  "folderMerge.state.mergeable": {
+    "message": "Mergeable",
+    "description": "Merge state when both sides changed cleanly in non-overlapping text lines",
+    "context": "Folder Merge state"
+  },
+  "folderMerge.state.conflict": {
+    "message": "Conflict",
+    "description": "Merge state when both sides changed differently with conflicts",
+    "context": "Folder Merge state"
+  },
+  "folderMerge.state.leftAdded": {
+    "message": "Left added",
+    "description": "Merge state when entry was added only on Left",
+    "context": "Folder Merge state"
+  },
+  "folderMerge.state.rightAdded": {
+    "message": "Right added",
+    "description": "Merge state when entry was added only on Right",
+    "context": "Folder Merge state"
+  },
+  "folderMerge.state.bothAdded": {
+    "message": "Both added",
+    "description": "Merge state when identical entry was added on both sides",
+    "context": "Folder Merge state"
+  },
+  "folderMerge.state.leftDeleted": {
+    "message": "Left deleted",
+    "description": "Merge state when entry was deleted on Left and unchanged on Right",
+    "context": "Folder Merge state"
+  },
+  "folderMerge.state.rightDeleted": {
+    "message": "Right deleted",
+    "description": "Merge state when entry was deleted on Right and unchanged on Left",
+    "context": "Folder Merge state"
+  },
+  "folderMerge.state.bothDeleted": {
+    "message": "Both deleted",
+    "description": "Merge state when entry was deleted on both sides",
+    "context": "Folder Merge state"
+  },
+  "folderMerge.state.deleteModify": {
+    "message": "Delete / Modify",
+    "description": "Merge state when one side deleted and the other modified",
+    "context": "Folder Merge state"
+  },
+  "folderMerge.state.typeConflict": {
+    "message": "Type conflict",
+    "description": "Merge state when file and directory collide at the same path",
+    "context": "Folder Merge state"
+  },
+  "folderMerge.resolution.unresolved": {
+    "message": "Unresolved",
+    "description": "Unresolved folder merge entry",
+    "context": "Folder Merge resolution"
+  },
+  "folderMerge.resolution.takeLeft": {
+    "message": "Take Left",
+    "description": "Use Left side for output",
+    "context": "Folder Merge resolution"
+  },
+  "folderMerge.resolution.takeBase": {
+    "message": "Take Base",
+    "description": "Use Base side for output",
+    "context": "Folder Merge resolution"
+  },
+  "folderMerge.resolution.takeRight": {
+    "message": "Take Right",
+    "description": "Use Right side for output",
+    "context": "Folder Merge resolution"
+  },
+  "folderMerge.resolution.delete": {
+    "message": "Delete",
+    "description": "Delete or omit path from output",
+    "context": "Folder Merge resolution"
+  },
+  "folderMerge.resolution.mergeContent": {
+    "message": "Merge Content",
+    "description": "Write three-way merged text output",
+    "context": "Folder Merge resolution"
+  },
+  "folderMerge.confirm.title": {
+    "message": "Confirm Folder Merge",
+    "description": "Title of folder merge preview confirmation dialog",
+    "context": "Folder Merge confirm dialog"
+  },
+  "folderMerge.confirm.inPlaceWarning": {
+    "message": "This will modify the {side} folder in place.",
+    "description": "Warning shown when merging in-place into Left or Right",
+    "context": "Folder Merge confirm dialog"
+  },
+  "folderMerge.confirm.inPlaceAck": {
+    "message": "I understand this modifies the selected input folder in place",
+    "description": "Checkbox label confirming in-place merge",
+    "context": "Folder Merge confirm dialog"
+  },
+  "folderMerge.report.title": {
+    "message": "Folder Merge Report & Log",
+    "description": "Bottom panel title in Folder Merge view",
+    "context": "Folder Merge bottom panel"
+  },
+  "folderMerge.report.tab": {
+    "message": "Merge Report",
+    "description": "Report tab label in Folder Merge bottom panel",
+    "context": "Folder Merge bottom panel"
   }
 }

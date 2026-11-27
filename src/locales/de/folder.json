@@ -250,5 +250,152 @@
   },
   "folder.ops.revealUnsupported": {
     "message": "Im Dateimanager anzeigen erfordert die Desktop-App für lokale Ordner."
+  },
+  "folderMerge.view.title": {
+    "message": "Ordner-Merge"
+  },
+  "folderMerge.emptyState": {
+    "message": "Wählen Sie oben Links-, Basis- und Rechts-Ordner aus, um einen Drei-Wege-Merge zu starten."
+  },
+  "folderMerge.output.label": {
+    "message": "Ausgabe"
+  },
+  "folderMerge.output.target": {
+    "message": "Ausgabe"
+  },
+  "folderMerge.output.modeSeparate": {
+    "message": "Separater Ausgabeordner"
+  },
+  "folderMerge.output.modeLeft": {
+    "message": "In Links zusammenführen"
+  },
+  "folderMerge.output.modeRight": {
+    "message": "In Rechts zusammenführen"
+  },
+  "folderMerge.option.mirrorOutput": {
+    "message": "Ausgabe spiegeln"
+  },
+  "folderMerge.option.writeWithConflicts": {
+    "message": "Mit Konflikten schreiben"
+  },
+  "folderMerge.action.prevConflict": {
+    "message": "Vorheriger ungelöster Konflikt"
+  },
+  "folderMerge.action.nextConflict": {
+    "message": "Nächster ungelöster Konflikt"
+  },
+  "folderMerge.action.autoMergeSafe": {
+    "message": "Sichere automatisch mergen"
+  },
+  "folderMerge.action.takeLeftConflicts": {
+    "message": "Links für alle Konflikte übernehmen"
+  },
+  "folderMerge.action.takeRightConflicts": {
+    "message": "Rechts für alle Konflikte übernehmen"
+  },
+  "folderMerge.action.reset": {
+    "message": "Alle Lösungen zurücksetzen"
+  },
+  "folderMerge.action.execute": {
+    "message": "Jetzt zusammenführen"
+  },
+  "folderMerge.action.undo": {
+    "message": "Merge rückgängig"
+  },
+  "folderMerge.filter.all": {
+    "message": "Alle Elemente"
+  },
+  "folderMerge.filter.conflicts": {
+    "message": "Konflikte"
+  },
+  "folderMerge.filter.changes": {
+    "message": "Änderungen"
+  },
+  "folderMerge.filter.leftChanges": {
+    "message": "Linke Änderungen"
+  },
+  "folderMerge.filter.rightChanges": {
+    "message": "Rechte Änderungen"
+  },
+  "folderMerge.filter.mergeable": {
+    "message": "Zusammenführbar"
+  },
+  "folderMerge.filter.unchanged": {
+    "message": "Unverändert"
+  },
+  "folderMerge.state.unchanged": {
+    "message": "Unverändert"
+  },
+  "folderMerge.state.leftChanged": {
+    "message": "Links geändert"
+  },
+  "folderMerge.state.rightChanged": {
+    "message": "Rechts geändert"
+  },
+  "folderMerge.state.bothSame": {
+    "message": "Beide gleich"
+  },
+  "folderMerge.state.mergeable": {
+    "message": "Zusammenführbar"
+  },
+  "folderMerge.state.conflict": {
+    "message": "Konflikt"
+  },
+  "folderMerge.state.leftAdded": {
+    "message": "Links hinzugefügt"
+  },
+  "folderMerge.state.rightAdded": {
+    "message": "Rechts hinzugefügt"
+  },
+  "folderMerge.state.bothAdded": {
+    "message": "Beide hinzugefügt"
+  },
+  "folderMerge.state.leftDeleted": {
+    "message": "Links gelöscht"
+  },
+  "folderMerge.state.rightDeleted": {
+    "message": "Rechts gelöscht"
+  },
+  "folderMerge.state.bothDeleted": {
+    "message": "Beide gelöscht"
+  },
+  "folderMerge.state.deleteModify": {
+    "message": "Löschen / Ändern"
+  },
+  "folderMerge.state.typeConflict": {
+    "message": "Typkonflikt"
+  },
+  "folderMerge.resolution.unresolved": {
+    "message": "Ungelöst"
+  },
+  "folderMerge.resolution.takeLeft": {
+    "message": "Links übernehmen"
+  },
+  "folderMerge.resolution.takeBase": {
+    "message": "Basis übernehmen"
+  },
+  "folderMerge.resolution.takeRight": {
+    "message": "Rechts übernehmen"
+  },
+  "folderMerge.resolution.delete": {
+    "message": "Löschen"
+  },
+  "folderMerge.resolution.mergeContent": {
+    "message": "Inhalt mergen"
+  },
+  "folderMerge.confirm.title": {
+    "message": "Ordner-Merge bestätigen"
+  },
+  "folderMerge.confirm.inPlaceWarning": {
+    "message": "Dies ändert den Ordner {side} direkt vor Ort."
+  },
+  "folderMerge.confirm.inPlaceAck": {
+    "message": "Ich verstehe, dass der ausgewählte Eingabeordner direkt geändert wird"
+  },
+  "folderMerge.report.title": {
+    "message": "Merge-Bericht & Protokoll"
+  },
+  "folderMerge.report.tab": {
+    "message": "Merge-Bericht"
   }
 }
