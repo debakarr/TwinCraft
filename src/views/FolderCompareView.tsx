@@ -11,19 +11,29 @@ import { useLayoutStore, useViewLayout } from "@/stores/layoutStore";
 import { FolderCriteriaModal } from "@/components/folder/FolderCriteriaModal";
 import { CommandContextMenu, useCommandHandlers, type ContextMenuExtraItem } from "@/components/commands";
 import { FolderColumnChooser, type StatusLabelMode } from "@/components/folder/FolderColumnChooser";
+import {
+  FolderConflictDialog,
+  type BatchConflictResolution,
+} from "@/components/folder/FolderConflictDialog";
+import {
+  FolderDeleteDialog,
+  type DeleteTargetSummary,
+} from "@/components/folder/FolderDeleteDialog";
 import { FolderLegendModal } from "@/components/folder/FolderLegendModal";
 import { FolderLogPanel } from "@/components/folder/FolderLogPanel";
+import { FolderProgressPanel } from "@/components/folder/FolderProgressPanel";
+import { FolderPropertiesDialog } from "@/components/folder/FolderPropertiesDialog";
+import { FolderUndoHistoryPanel } from "@/components/folder/FolderUndoHistoryPanel";
 import {
   FolderVirtualTree,
   type FolderVirtualTreeHandle,
+  type InlineTreeEdit,
 } from "@/components/folder/FolderVirtualTree";
 import { CaptureSnapshotModal } from "@/components/snapshot/CaptureSnapshotModal";
 import { CompareSnapshotModal } from "@/components/snapshot/CompareSnapshotModal";
 import { isSnapshotPath, snapshotFsProvider, type SnapshotHeader } from "@/lib/snapshot";
 import { RestoreBanner } from "@/components/RestoreBanner";
 import {
-  copyToSide,
-  deleteEntry,
   pickFolder,
   syncFolders,
   planSync,
@@ -58,9 +68,11 @@ import {
 import {
   FolderLogBuffer,
   FolderWatchTracker,
+  UndoJournal,
   applyExpansionDelta,
   buildFolderTreeIndex,
   buildScanLogEntries,
+  collectAffectedRelativePaths,
   collectAncestorPaths,
   computeAutoFitColumnWidth,
   countEntryStatuses,
@@ -68,10 +80,13 @@ import {
   cycleSortState,
   defaultFolderCriteriaCache,
   detectSupportedColumnRequirements,
+  executeOperations,
   flattenVisibleRows,
   formatCrc32,
   getStatusDefinition,
+  planOperations,
   pruneExpandedPaths,
+  refreshRelativePathInResult,
   resizeColumn,
   resolveFolderCriteria,
   resolveVisibleColumns,
@@ -79,11 +94,18 @@ import {
   sanitizeFolderCriteria,
   sanitizeFolderSortState,
   summarizeFolderChanges,
+  undoJournalBatch,
+  validateEntryName,
+  type BatchExecutionResult,
+  type BatchProgress,
   type ColumnId,
   type ColumnState,
   type FolderCriteria,
   type FolderFlatRow,
+  type FolderOperation,
   type FolderSortState,
+  type OperationConflict,
+  type OverwritePolicy,
 } from "@/lib/folder";
 import { useAppStore } from "@/stores/appStore";
 import { useLauncherStore } from "@/stores/launcherStore";
@@ -136,6 +158,16 @@ import {
   FilterX,
   Camera,
   ShieldCheck,
+  FolderPlus,
+  RotateCcw,
+  Copy,
+  Scissors,
+  Pencil,
+  Files,
+  Trash2,
+  Clock,
+  ClipboardCopy,
+  Ban,
 } from "lucide-react";
 import { clsx } from "clsx";
 
@@ -178,8 +210,35 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<{ side: "left" | "right"; entry: FolderEntry } | null>(null);
   const [confirmSync, setConfirmSync] = useState<{ direction: SyncDirection; plan: SyncPlan } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{
+    summary: DeleteTargetSummary;
+    ops: FolderOperation[];
+    label: string;
+  } | null>(null);
+  const [pendingConflict, setPendingConflict] = useState<{
+    ops: FolderOperation[];
+    conflicts: OperationConflict[];
+    label: string;
+    extraRoots?: FsPath[];
+    onAfter?: (res: BatchExecutionResult) => void;
+  } | null>(null);
+  const [propertiesEntry, setPropertiesEntry] = useState<FolderEntry | null>(null);
+  const [inlineEdit, setInlineEdit] = useState<InlineTreeEdit | null>(null);
+  const [showIgnored, setShowIgnored] = useState(false);
+  const [copiedEntry, setCopiedEntry] = useState<{
+    side: "left" | "right";
+    entry: FolderEntry;
+  } | null>(null);
+
+  // Bounded in-memory undo journal (max 20 batches, never stores file contents).
+  const undoJournalRef = useRef<UndoJournal>(new UndoJournal());
+  const [journalVersion, setJournalVersion] = useState(0);
+  const [runningOpLabel, setRunningOpLabel] = useState<string | null>(null);
+  const [opProgress, setOpProgress] = useState<BatchProgress | null>(null);
+  const opAbortRef = useRef<AbortController | null>(null);
+  const [lastOpResult, setLastOpResult] = useState<BatchExecutionResult | null>(null);
+  const [lastOpLabel, setLastOpLabel] = useState<string | null>(null);
   const [askArchivePrompt, setAskArchivePrompt] = useState<{
     entry: FolderEntry;
     format: SupportedArchiveFormat;
@@ -777,84 +836,690 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     updateOptions((o) => ({ ...o, exclude_filter: "" }));
   }, [updateOptions]);
 
-  const handleCopy = useCallback(
-    async (entry: FolderEntry, dir: "left-to-right" | "right-to-left") => {
-      try {
-        await copyToSide(dir, leftPath, rightPath, entry.relative_path, {
-          locked: Boolean(session.readOnly),
-        });
-        pushLog({
-          level: "info",
-          scope: "copy",
-          message: `Copied ${dir === "left-to-right" ? "left to right" : "right to left"}`,
-          path: entry.relative_path,
-        });
-        await runCompare(true);
-      } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e);
-        setError(msg);
-        pushLog({
-          level: "error",
-          scope: "copy",
-          message: isFsError(e) ? `${e.code}: ${e.message}` : msg,
-          path: entry.relative_path,
-        });
-      }
+  const sessionIgnoredPaths = useMemo<ReadonlySet<string>>(() => {
+    const raw = session.options?.ignoredPaths;
+    if (!Array.isArray(raw)) return new Set<string>();
+    return new Set(raw.filter((v): v is string => typeof v === "string" && v.length > 0));
+  }, [session.options?.ignoredPaths]);
+
+  const getFileOpsSetting = useCallback(
+    <T,>(id: string): T => {
+      const sessionSettings =
+        session.options &&
+        typeof session.options.settings === "object" &&
+        session.options.settings !== null
+          ? (session.options.settings as Record<string, unknown>)
+          : undefined;
+      return useSettingsStore.getState().get<T>(id, "folder", sessionSettings);
     },
-    [leftPath, rightPath, runCompare, session.readOnly, pushLog]
+    [session.options]
   );
 
-  const performDelete = useCallback(
-    async (side: "left" | "right", entry: FolderEntry) => {
+  const activeRoots = useCallback(
+    (extra?: FsPath[]): FsPath[] => {
+      const roots: FsPath[] = [];
+      if (leftPath) roots.push(leftPath);
+      if (rightPath) roots.push(rightPath);
+      if (extra) {
+        for (const r of extra) {
+          if (r && !roots.includes(r)) roots.push(r);
+        }
+      }
+      return roots;
+    },
+    [leftPath, rightPath]
+  );
+
+  const patchTreeInPlace = useCallback(
+    async (touchedPaths: readonly FsPath[]) => {
+      const current = resultRef.current;
+      if (!current || !leftPath || !rightPath || touchedPaths.length === 0) return;
+      const caseSensitive = effectiveCriteria.quick.caseSensitiveNames;
+      const relPaths = collectAffectedRelativePaths(touchedPaths, leftPath, rightPath, caseSensitive);
+      if (relPaths.length === 0) return;
+
+      let patched = current;
+      for (const rel of relPaths) {
+        try {
+          patched = await refreshRelativePathInResult(patched, rel, {
+            leftRoot: leftPath,
+            rightRoot: rightPath,
+            options: effectiveOptions,
+          });
+        } catch {
+          // Best-effort incremental patch; user can Refresh if needed.
+        }
+      }
+      setResult(patched);
+      const cacheKey = resultCacheKey({
+        formatId: "folder",
+        rules: mergeRules(DEFAULT_RULES, effectiveOptions.rules),
+        extra: [leftPath, rightPath, effectiveOptions],
+      });
+      useAppStore.getState().setFolderCache({ key: cacheKey, result: patched });
+    },
+    [leftPath, rightPath, effectiveCriteria.quick.caseSensitiveNames, effectiveOptions]
+  );
+
+  const executePlannedBatch = useCallback(
+    async (
+      ops: FolderOperation[],
+      meta: {
+        label: string;
+        extraRoots?: FsPath[];
+        confirmPermanentDelete?: boolean;
+        onAfter?: (res: BatchExecutionResult) => void;
+      }
+    ): Promise<BatchExecutionResult | null> => {
       try {
-        await deleteEntry(side, leftPath, rightPath, entry.relative_path, {
-          locked: Boolean(session.readOnly),
-        });
-        pushLog({
-          level: "info",
-          scope: "delete",
-          message: `Deleted from ${side} side`,
-          path: entry.relative_path,
-        });
-        await runCompare(true);
+        assertSessionUnlocked(session.readOnly);
       } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e);
-        setError(msg);
-        pushLog({
-          level: "error",
-          scope: "delete",
-          message: isFsError(e) ? `${e.code}: ${e.message}` : msg,
-          path: entry.relative_path,
+        setError(e instanceof Error ? e.message : String(e));
+        return null;
+      }
+
+      const roots = activeRoots(meta.extraRoots);
+      const caseSensitive = effectiveCriteria.quick.caseSensitiveNames;
+      const preserveTimestamps = getFileOpsSetting<boolean>("fileOps.preserveTimestamps");
+      const preservePermissions = getFileOpsSetting<boolean>("fileOps.preservePermissions");
+      const ctrl = new AbortController();
+      opAbortRef.current = ctrl;
+      setRunningOpLabel(meta.label);
+      setOpProgress({
+        completedOps: 0,
+        totalOps: ops.length,
+        completedFiles: 0,
+        totalFiles: ops.length,
+        bytesTransferred: 0,
+        totalBytes: 0,
+        currentPath: "",
+        elapsedMs: 0,
+      });
+      setBusyOp(true);
+      setError(null);
+
+      try {
+        const batchRes = await executeOperations(ops, {
+          roots,
+          caseSensitive,
+          locked: Boolean(session.readOnly),
+          preserveTimestamps,
+          preservePermissions,
+          trashMode: "local",
+          confirmPermanentDelete: meta.confirmPermanentDelete,
+          batchLabel: meta.label,
+          journal: undoJournalRef.current,
+          signal: ctrl.signal,
+          onProgress: (p) => setOpProgress(p),
         });
+
+        setJournalVersion((v) => v + 1);
+        setLastOpResult(batchRes);
+        setLastOpLabel(meta.label);
+
+        const touched: FsPath[] = [];
+        for (const r of batchRes.results) {
+          if (r.status === "done") {
+            if ("from" in r.operation) touched.push(r.operation.from);
+            if ("to" in r.operation) touched.push(r.operation.to);
+            if ("path" in r.operation) touched.push(r.operation.path);
+            if (r.actualDestination) touched.push(r.actualDestination);
+          } else if (r.status === "failed" && r.error) {
+            pushLog({
+              level: "error",
+              scope: "ops",
+              message: `${r.error.code}: ${r.error.message}`,
+              path: "to" in r.operation ? r.operation.to : r.operation.path,
+            });
+          }
+        }
+
+        await patchTreeInPlace(touched);
+
+        const summaryParts: string[] = [];
+        if (batchRes.summary.done > 0) summaryParts.push(`${batchRes.summary.done} completed`);
+        if (batchRes.summary.skipped > 0) summaryParts.push(`${batchRes.summary.skipped} skipped`);
+        if (batchRes.summary.failed > 0) summaryParts.push(`${batchRes.summary.failed} failed`);
+        if (batchRes.summary.cancelled > 0) summaryParts.push(`${batchRes.summary.cancelled} cancelled`);
+
+        pushLog({
+          level: batchRes.summary.failed > 0 ? "warn" : "info",
+          scope: "ops",
+          message: `${meta.label}: ${summaryParts.join(", ") || "no changes"}`,
+        });
+
+        if (batchRes.summary.failed > 0) {
+          const firstErr = batchRes.results.find((r) => r.status === "failed")?.error;
+          if (firstErr) setError(formatFsError(firstErr));
+        } else if (batchRes.summary.done > 0) {
+          setStatusMsg(`${meta.label} (${summaryParts.join(", ")})`);
+        }
+
+        meta.onAfter?.(batchRes);
+        return batchRes;
+      } catch (e) {
+        const msg = formatFsError(e);
+        setError(msg);
+        pushLog({ level: "error", scope: "ops", message: msg });
+        return null;
+      } finally {
+        if (opAbortRef.current === ctrl) opAbortRef.current = null;
+        setRunningOpLabel(null);
+        setOpProgress(null);
+        setBusyOp(false);
       }
     },
-    [leftPath, rightPath, runCompare, session.readOnly, pushLog]
+    [
+      session.readOnly,
+      activeRoots,
+      effectiveCriteria.quick.caseSensitiveNames,
+      getFileOpsSetting,
+      patchTreeInPlace,
+      pushLog,
+    ]
+  );
+
+  const runOperationBatch = useCallback(
+    async (
+      ops: FolderOperation[],
+      meta: {
+        label: string;
+        extraRoots?: FsPath[];
+        confirmPermanentDelete?: boolean;
+        onAfter?: (res: BatchExecutionResult) => void;
+      }
+    ) => {
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      setError(null);
+      const roots = activeRoots(meta.extraRoots);
+      const caseSensitive = effectiveCriteria.quick.caseSensitiveNames;
+      const plan = await planOperations(ops, {
+        roots,
+        caseSensitive,
+        locked: Boolean(session.readOnly),
+        criteria: effectiveCriteria,
+      });
+
+      if (plan.errors.length > 0) {
+        setError(plan.errors[0]);
+        pushLog({ level: "error", scope: "ops", message: plan.errors.join("; ") });
+        return;
+      }
+
+      const askConflicts = plan.conflicts.filter((c) => {
+        const op = ops[c.opIndex];
+        return (op.kind === "copy" || op.kind === "move") && op.overwrite === "ask";
+      });
+
+      if (askConflicts.length > 0) {
+        setPendingConflict({
+          ops,
+          conflicts: askConflicts,
+          label: meta.label,
+          extraRoots: meta.extraRoots,
+          onAfter: meta.onAfter,
+        });
+        return;
+      }
+
+      await executePlannedBatch(ops, meta);
+    },
+    [session.readOnly, activeRoots, effectiveCriteria, executePlannedBatch, pushLog]
+  );
+
+  const handleResolveBatchConflicts = useCallback(
+    async (resolution: BatchConflictResolution) => {
+      if (!pendingConflict) return;
+      const pending = pendingConflict;
+      setPendingConflict(null);
+      const updatedOps = pending.ops.map((op, i) => {
+        if (op.kind !== "copy" && op.kind !== "move") return op;
+        const rowDecision = resolution.decisions.get(i);
+        const policy: OverwritePolicy =
+          rowDecision ?? resolution.policyForAll ?? op.overwrite;
+        return { ...op, overwrite: policy };
+      });
+      await executePlannedBatch(updatedOps, {
+        label: pending.label,
+        extraRoots: pending.extraRoots,
+        onAfter: pending.onAfter,
+      });
+    },
+    [pendingConflict, executePlannedBatch]
+  );
+
+  const handleCopy = useCallback(
+    async (entry: FolderEntry, dir: "left-to-right" | "right-to-left") => {
+      if (!leftPath || !rightPath) return;
+      const from = joinFsPath(dir === "left-to-right" ? leftPath : rightPath, entry.relative_path);
+      const to = joinFsPath(dir === "left-to-right" ? rightPath : leftPath, entry.relative_path);
+      const confirmOverwrite = getFileOpsSetting<boolean>("fileOps.confirmOverwrite");
+      await runOperationBatch(
+        [{ kind: "copy", from, to, overwrite: confirmOverwrite ? "ask" : "replace" }],
+        { label: `Copy "${entry.name}" ${dir === "left-to-right" ? "to Right" : "to Left"}` }
+      );
+    },
+    [leftPath, rightPath, getFileOpsSetting, runOperationBatch]
+  );
+
+  const handleMove = useCallback(
+    async (entry: FolderEntry, dir: "left-to-right" | "right-to-left") => {
+      if (!leftPath || !rightPath) return;
+      const from = joinFsPath(dir === "left-to-right" ? leftPath : rightPath, entry.relative_path);
+      const to = joinFsPath(dir === "left-to-right" ? rightPath : leftPath, entry.relative_path);
+      const confirmOverwrite = getFileOpsSetting<boolean>("fileOps.confirmOverwrite");
+      await runOperationBatch(
+        [{ kind: "move", from, to, overwrite: confirmOverwrite ? "ask" : "replace" }],
+        { label: `Move "${entry.name}" ${dir === "left-to-right" ? "to Right" : "to Left"}` }
+      );
+    },
+    [leftPath, rightPath, getFileOpsSetting, runOperationBatch]
+  );
+
+  const handleCopyOrMoveToFolder = useCallback(
+    async (entry: FolderEntry, mode: "copy" | "move", side: "left" | "right") => {
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      const srcBase = side === "left" ? leftPath : rightPath;
+      if (!srcBase) return;
+      const destDir = await pickFolder(
+        mode === "copy" ? `Copy "${entry.name}" to folder…` : `Move "${entry.name}" to folder…`
+      );
+      if (!destDir) return;
+      const from = joinFsPath(srcBase, entry.relative_path);
+      const to = joinFsPath(destDir, entry.name);
+      await runOperationBatch(
+        [{ kind: mode, from, to, overwrite: "ask" }],
+        {
+          label: `${mode === "copy" ? "Copy" : "Move"} "${entry.name}" to ${displayName(destDir)}`,
+          extraRoots: [destDir],
+        }
+      );
+    },
+    [session.readOnly, leftPath, rightPath, runOperationBatch]
   );
 
   const handleRequestDelete = useCallback(
-    (side: "left" | "right", entry: FolderEntry) => {
-      const sessionSettings =
-        session.options && typeof session.options.settings === "object" && session.options.settings !== null
-          ? (session.options.settings as Record<string, unknown>)
-          : undefined;
-      const shouldConfirm = useSettingsStore
-        .getState()
-        .get<boolean>("fileOps.confirmDelete", "folder", sessionSettings);
-      if (!shouldConfirm) {
-        void performDelete(side, entry);
+    async (side: "left" | "right", entry: FolderEntry) => {
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
         return;
       }
-      setConfirmDelete({ side, entry });
+      const root = side === "left" ? leftPath : rightPath;
+      if (!root) return;
+      const targetPath = joinFsPath(root, entry.relative_path);
+      const deleteModeSetting = getFileOpsSetting<string>("fileOps.deleteMode");
+      const defaultToTrash = deleteModeSetting !== "permanent";
+      const op: FolderOperation = {
+        kind: "delete",
+        path: targetPath,
+        recursive: entry.is_directory,
+        toTrash: defaultToTrash,
+      };
+      const plan = await planOperations([op], {
+        roots: activeRoots(),
+        caseSensitive: effectiveCriteria.quick.caseSensitiveNames,
+        locked: Boolean(session.readOnly),
+      });
+      if (plan.errors.length > 0) {
+        setError(plan.errors[0]);
+        return;
+      }
+      let canTrash = false;
+      try {
+        const { provider } = fsRegistry.resolve(targetPath);
+        canTrash =
+          Boolean(provider.move && provider.capabilities.has("move")) ||
+          Boolean(provider.trash && provider.capabilities.has("trash"));
+      } catch {
+        canTrash = false;
+      }
+      const totals = plan.deleteTotals ?? {
+        files: entry.is_directory ? 0 : 1,
+        dirs: entry.is_directory ? 1 : 0,
+        bytes: (side === "left" ? entry.left_size : entry.right_size) ?? 0,
+      };
+      setPendingDelete({
+        summary: {
+          side,
+          paths: [entry.relative_path],
+          files: totals.files,
+          dirs: totals.dirs,
+          bytes: totals.bytes,
+          canTrash,
+          defaultToTrash,
+        },
+        ops: [op],
+        label: `Delete "${entry.name}" (${side})`,
+      });
     },
-    [performDelete, session.options]
+    [session.readOnly, leftPath, rightPath, getFileOpsSetting, activeRoots, effectiveCriteria.quick.caseSensitiveNames]
   );
 
-  const handleDeleteConfirmed = useCallback(async () => {
-    if (!confirmDelete) return;
-    const { side, entry } = confirmDelete;
-    setConfirmDelete(null);
-    await performDelete(side, entry);
-  }, [confirmDelete, performDelete]);
+  const handleDeleteConfirmed = useCallback(
+    async ({ toTrash }: { toTrash: boolean }) => {
+      if (!pendingDelete) return;
+      const pending = pendingDelete;
+      setPendingDelete(null);
+      const updatedOps = pending.ops.map((op) =>
+        op.kind === "delete" ? { ...op, toTrash } : op
+      );
+      await executePlannedBatch(updatedOps, {
+        label: toTrash ? pending.label.replace(/^Delete/, "Trash") : pending.label,
+        confirmPermanentDelete: !toTrash,
+      });
+    },
+    [pendingDelete, executePlannedBatch]
+  );
+
+  const resolveEntrySide = useCallback((entry: FolderEntry, preferred?: "left" | "right"): "left" | "right" => {
+    const hasLeft = entry.status !== "right_only" && entry.status !== "folder_right_only";
+    const hasRight = entry.status !== "left_only" && entry.status !== "folder_left_only";
+    if (preferred === "left" && hasLeft) return "left";
+    if (preferred === "right" && hasRight) return "right";
+    return hasLeft ? "left" : "right";
+  }, []);
+
+  const handleStartRename = useCallback(
+    (entry: FolderEntry, preferredSide?: "left" | "right") => {
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      if (!writable) return;
+      const side = resolveEntrySide(entry, preferredSide);
+      setInlineEdit({
+        mode: "rename",
+        targetPath: entry.relative_path,
+        side,
+        initialName: entry.name,
+        error: null,
+      });
+    },
+    [session.readOnly, writable, resolveEntrySide]
+  );
+
+  const handleStartNewFolder = useCallback(
+    (parentEntry?: FolderEntry | null, preferredSide: "left" | "right" = "left") => {
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      if (!writable) return;
+      let parentRel = "";
+      let side = preferredSide;
+      if (parentEntry) {
+        side = resolveEntrySide(parentEntry, preferredSide);
+        if (parentEntry.is_directory) {
+          parentRel = parentEntry.relative_path;
+        } else {
+          const idx = parentEntry.relative_path.lastIndexOf("/");
+          parentRel = idx > 0 ? parentEntry.relative_path.slice(0, idx) : "";
+        }
+      }
+      setInlineEdit({
+        mode: "mkdir",
+        targetPath: parentRel,
+        side,
+        initialName: "",
+        error: null,
+      });
+    },
+    [session.readOnly, writable, resolveEntrySide]
+  );
+
+  const handleCommitInlineEdit = useCallback(
+    async (rawName: string) => {
+      if (!inlineEdit) return;
+      const trimmed = rawName.trim();
+      const validationErr = validateEntryName(trimmed);
+      if (validationErr) {
+        setInlineEdit((prev) => (prev ? { ...prev, error: validationErr } : null));
+        return;
+      }
+
+      const root = inlineEdit.side === "left" ? leftPath : rightPath;
+      if (!root) {
+        setInlineEdit(null);
+        return;
+      }
+
+      if (inlineEdit.mode === "mkdir") {
+        const newRel = inlineEdit.targetPath ? `${inlineEdit.targetPath}/${trimmed}` : trimmed;
+        const targetPath = joinFsPath(root, newRel);
+        const plan = await planOperations([{ kind: "mkdir", path: targetPath }], {
+          roots: activeRoots(),
+          caseSensitive: effectiveCriteria.quick.caseSensitiveNames,
+          locked: Boolean(session.readOnly),
+        });
+        if (plan.errors.length > 0) {
+          setInlineEdit((prev) => (prev ? { ...prev, error: plan.errors[0] } : null));
+          return;
+        }
+        setInlineEdit(null);
+        await executePlannedBatch([{ kind: "mkdir", path: targetPath }], {
+          label: `New folder "${trimmed}"`,
+          onAfter: (res) => {
+            if (res.summary.done > 0) {
+              if (inlineEdit.targetPath) {
+                const nextExp = new Set(useAppStore.getState().folderExpanded);
+                for (const a of collectAncestorPaths(newRel)) nextExp.add(a);
+                setExpanded(nextExp);
+              }
+              setSelected(newRel);
+              requestAnimationFrame(() => {
+                treeRef.current?.scrollToPath(newRel, "center");
+              });
+            }
+          },
+        });
+        return;
+      }
+
+      // Inline rename
+      if (trimmed === inlineEdit.initialName) {
+        setInlineEdit(null);
+        return;
+      }
+      const oldRel = inlineEdit.targetPath;
+      const slashIdx = oldRel.lastIndexOf("/");
+      const newRel = slashIdx > 0 ? `${oldRel.slice(0, slashIdx)}/${trimmed}` : trimmed;
+      const fromPath = joinFsPath(root, oldRel);
+      const toPath = joinFsPath(root, newRel);
+      const caseOnly =
+        oldRel !== newRel && oldRel.toLowerCase() === newRel.toLowerCase();
+      const op: FolderOperation = { kind: "rename", from: fromPath, to: toPath, caseOnly };
+      const plan = await planOperations([op], {
+        roots: activeRoots(),
+        caseSensitive: effectiveCriteria.quick.caseSensitiveNames,
+        locked: Boolean(session.readOnly),
+      });
+      if (plan.errors.length > 0) {
+        setInlineEdit((prev) => (prev ? { ...prev, error: plan.errors[0] } : null));
+        return;
+      }
+      setInlineEdit(null);
+      await executePlannedBatch([op], {
+        label: `Rename "${inlineEdit.initialName}" to "${trimmed}"`,
+        onAfter: (res) => {
+          if (res.summary.done > 0) {
+            setSelected(newRel);
+            requestAnimationFrame(() => {
+              treeRef.current?.scrollToPath(newRel, "nearest");
+            });
+          }
+        },
+      });
+    },
+    [
+      inlineEdit,
+      leftPath,
+      rightPath,
+      activeRoots,
+      effectiveCriteria.quick.caseSensitiveNames,
+      session.readOnly,
+      executePlannedBatch,
+      setExpanded,
+    ]
+  );
+
+  const handleDuplicate = useCallback(
+    async (entry: FolderEntry, side: "left" | "right") => {
+      const root = side === "left" ? leftPath : rightPath;
+      if (!root) return;
+      const targetPath = joinFsPath(root, entry.relative_path);
+      await runOperationBatch([{ kind: "duplicate", path: targetPath }], {
+        label: `Duplicate "${entry.name}"`,
+      });
+    },
+    [leftPath, rightPath, runOperationBatch]
+  );
+
+  const handleTouchEntry = useCallback(
+    async (entry: FolderEntry, side: "left" | "right", mtimeMs: number) => {
+      const root = side === "left" ? leftPath : rightPath;
+      if (!root) return;
+      const targetPath = joinFsPath(root, entry.relative_path);
+      await runOperationBatch([{ kind: "touch", path: targetPath, mtimeMs }], {
+        label: `Touch "${entry.name}" (${side})`,
+      });
+    },
+    [leftPath, rightPath, runOperationBatch]
+  );
+
+  const handleChmodEntry = useCallback(
+    async (entry: FolderEntry, side: "left" | "right", mode: number) => {
+      const root = side === "left" ? leftPath : rightPath;
+      if (!root) return;
+      const targetPath = joinFsPath(root, entry.relative_path);
+      await runOperationBatch([{ kind: "chmod", path: targetPath, mode }], {
+        label: `Chmod "${entry.name}" (${side})`,
+      });
+    },
+    [leftPath, rightPath, runOperationBatch]
+  );
+
+  const handleCopyTextToClipboard = useCallback((text: string, label: string) => {
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      void navigator.clipboard
+        .writeText(text)
+        .then(() => setStatusMsg(`Copied ${label}`))
+        .catch(() => setError(`Unable to copy ${label} to clipboard.`));
+    } else {
+      setStatusMsg(`Copied ${label}: ${text}`);
+    }
+  }, []);
+
+  const handleToggleIgnored = useCallback(
+    (entry: FolderEntry) => {
+      const next = new Set(sessionIgnoredPaths);
+      const isNowIgnored = !next.has(entry.relative_path);
+      if (isNowIgnored) next.add(entry.relative_path);
+      else next.delete(entry.relative_path);
+      patchSessionOptions({ ignoredPaths: [...next] });
+      pushLog({
+        level: "info",
+        scope: "ops",
+        message: isNowIgnored ? "Marked ignored (session)" : "Removed session ignored marker",
+        path: entry.relative_path,
+      });
+    },
+    [sessionIgnoredPaths, patchSessionOptions, pushLog]
+  );
+
+  const handleUndo = useCallback(
+    async (opts?: { batchId?: string; entryId?: string }) => {
+      try {
+        assertSessionUnlocked(session.readOnly);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      setBusyOp(true);
+      setError(null);
+      try {
+        const outcome = await undoJournalBatch(undoJournalRef.current, {
+          batchId: opts?.batchId,
+          entryId: opts?.entryId,
+          locked: Boolean(session.readOnly),
+          roots: activeRoots(),
+          caseSensitive: effectiveCriteria.quick.caseSensitiveNames,
+        });
+        setJournalVersion((v) => v + 1);
+        if (!outcome) {
+          setStatusMsg("Nothing to undo");
+          return;
+        }
+        const touched: FsPath[] = [];
+        for (const item of outcome.undone) {
+          const op = item.entry.operation;
+          if ("from" in op) touched.push(op.from);
+          if ("to" in op) touched.push(op.to);
+          if ("path" in op) touched.push(op.path);
+          if (item.result.actualDestination) touched.push(item.result.actualDestination);
+        }
+        await patchTreeInPlace(touched);
+        if (outcome.completed) {
+          setStatusMsg(`Undid ${outcome.undone.length} operation(s)`);
+          pushLog({
+            level: "info",
+            scope: "ops",
+            message: `Undo completed (${outcome.undone.length} operation(s) reversed)`,
+          });
+        } else {
+          const errMsg = outcome.failed?.result.error
+            ? formatFsError(outcome.failed.result.error)
+            : "Undo stopped on error";
+          setError(`${errMsg} (${outcome.remaining.length} remaining)`);
+          pushLog({
+            level: "error",
+            scope: "ops",
+            message: `Undo partially completed: ${outcome.undone.length} reversed, ${outcome.remaining.length} remaining — ${errMsg}`,
+          });
+        }
+      } catch (e) {
+        const msg = formatFsError(e);
+        setError(msg);
+        pushLog({ level: "error", scope: "ops", message: msg });
+      } finally {
+        setBusyOp(false);
+      }
+    },
+    [session.readOnly, activeRoots, effectiveCriteria.quick.caseSensitiveNames, patchTreeInPlace, pushLog]
+  );
+
+  const handleDropEntry = useCallback(
+    (payload: { fromSide: "left" | "right"; toSide: "left" | "right"; relPath: string; move: boolean }) => {
+      if (!leftPath || !rightPath) return;
+      const fromRoot = payload.fromSide === "left" ? leftPath : rightPath;
+      const toRoot = payload.toSide === "left" ? leftPath : rightPath;
+      const from = joinFsPath(fromRoot, payload.relPath);
+      const to = joinFsPath(toRoot, payload.relPath);
+      const kind = payload.move ? "move" : "copy";
+      void runOperationBatch(
+        [{ kind, from, to, overwrite: "ask" }],
+        {
+          label: `${payload.move ? "Move" : "Copy"} "${payload.relPath}" to ${payload.toSide === "left" ? "Left" : "Right"}`,
+        }
+      );
+    },
+    [leftPath, rightPath, runOperationBatch]
+  );
 
   const runExtractFromArchive = useCallback(
     async (
@@ -1048,11 +1713,17 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       result
         ? buildFolderTreeIndex(
             result.entries,
-            { displayFilter, statusFilter, excludedPaths },
+            {
+              displayFilter,
+              statusFilter,
+              excludedPaths,
+              ignoredPaths: sessionIgnoredPaths,
+              showIgnored,
+            },
             sortState
           )
         : null,
-    [result, displayFilter, statusFilter, excludedPaths, sortState]
+    [result, displayFilter, statusFilter, excludedPaths, sessionIgnoredPaths, showIgnored, sortState]
   );
 
   const [flatRows, setFlatRows] = useState<FolderFlatRow[]>([]);
@@ -1239,11 +1910,27 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     setRegionState("folder", "bottomPanel", { visible: nextOpen }, session.id);
   }, [isLogPanelOpen, session.id, setBottomTab, setRegionState]);
 
+  const [activeBottomTab, setActiveBottomTab] = useState<"log" | "history">("log");
+
+  const journalBatches = useMemo(() => {
+    void journalVersion;
+    return [...undoJournalRef.current.listBatches()];
+  }, [journalVersion]);
+  const undoableCount = useMemo(
+    () =>
+      journalBatches.filter(
+        (b) => !b.undone && b.entries.some((e) => e.status === "done" && e.inverse !== null)
+      ).length,
+    [journalBatches]
+  );
+  const canUndo = undoableCount > 0;
+
   const bottomPanelConfig = useMemo<PanelSlotConfig>(
     () => ({
-      title: "Comparison Log",
-      ariaLabel: "Folder comparison log panel",
-      activeTabId: "log",
+      title: "Comparison Log & History",
+      ariaLabel: "Folder comparison log and operation history panel",
+      activeTabId: activeBottomTab,
+      onTabChange: (tabId) => setActiveBottomTab(tabId === "history" ? "history" : "log"),
       tabs: [
         {
           id: "log",
@@ -1258,9 +1945,35 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             />
           ),
         },
+        {
+          id: "history",
+          label: "History",
+          badge: undoableCount > 0 ? undoableCount : undefined,
+          content: (
+            <FolderUndoHistoryPanel
+              batches={journalBatches}
+              readOnly={Boolean(session.readOnly)}
+              onUndoBatch={(batchId) => void handleUndo({ batchId })}
+              onUndoEntry={(entryId) => void handleUndo({ entryId })}
+              onClearHistory={() => {
+                undoJournalRef.current.clear();
+                setJournalVersion((v) => v + 1);
+              }}
+            />
+          ),
+        },
       ],
     }),
-    [logEntries, clearLog, handleSelectLogPath]
+    [
+      activeBottomTab,
+      logEntries,
+      clearLog,
+      handleSelectLogPath,
+      undoableCount,
+      journalBatches,
+      session.readOnly,
+      handleUndo,
+    ]
   );
 
   // Wire Folder Compare commands through the shared CommandRegistry
@@ -1341,9 +2054,17 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     { view: "folder" }
   );
 
-  // Open context menu via keyboard (ContextMenu key or Shift+F10) for the selected row
+  // Keyboard shortcuts: ContextMenu/Shift+F10, Cmd/Ctrl+Z (undo), Cmd/Ctrl+C/V (copy/paste)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inEditable =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+
       if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
         const entry = findSelectedEntry();
         if (!entry) return;
@@ -1353,11 +2074,47 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         );
         const rect = rowEl?.getBoundingClientRect();
         openContextMenuFor(rect ? rect.left + 40 : 120, rect ? rect.bottom : 120, entry);
+        return;
+      }
+
+      if (inEditable) return;
+      const mod = e.metaKey || e.ctrlKey;
+      if (!mod || e.altKey) return;
+
+      const lower = e.key.toLowerCase();
+      if (lower === "z" && !e.shiftKey) {
+        if (undoJournalRef.current.canUndo() && !session.readOnly) {
+          e.preventDefault();
+          void handleUndo();
+        }
+        return;
+      }
+      if (lower === "c" && !e.shiftKey) {
+        const entry = findSelectedEntry();
+        if (!entry) return;
+        const side = resolveEntrySide(entry);
+        setCopiedEntry({ side, entry });
+        setStatusMsg(`Copied "${entry.name}" to paste buffer`);
+        return;
+      }
+      if (lower === "v" && !e.shiftKey && copiedEntry && writable && !session.readOnly) {
+        e.preventDefault();
+        const dir = copiedEntry.side === "left" ? "left-to-right" : "right-to-left";
+        void handleCopy(copiedEntry.entry, dir);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [findSelectedEntry, openContextMenuFor]);
+  }, [
+    findSelectedEntry,
+    openContextMenuFor,
+    handleUndo,
+    resolveEntrySide,
+    copiedEntry,
+    writable,
+    session.readOnly,
+    handleCopy,
+  ]);
 
   return (
     <ComparisonShell
@@ -1523,14 +2280,67 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
               <XCircle size={16} /> Clear excludes
             </ToolButton>
           )}
+          {sessionIgnoredPaths.size > 0 && (
+            <button
+              type="button"
+              data-testid="folder-show-ignored-toggle"
+              aria-pressed={showIgnored}
+              title={
+                showIgnored
+                  ? "Hide session-ignored items"
+                  : `Show ${sessionIgnoredPaths.size} session-ignored item(s)`
+              }
+              onClick={() => setShowIgnored((s) => !s)}
+              className={clsx(
+                "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
+                showIgnored
+                  ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/30"
+                  : "text-bc-text-muted hover:text-bc-text"
+              )}
+            >
+              <Ban size={13} /> {showIgnored ? "Hide ignored" : `Ignored (${sessionIgnoredPaths.size})`}
+            </button>
+          )}
+          <ToolSeparator />
+          <ToolButton
+            title="New folder"
+            onClick={() => handleStartNewFolder(selectedEntry, "left")}
+            disabled={!result || !writable || Boolean(session.readOnly) || loading}
+          >
+            <FolderPlus size={15} />
+          </ToolButton>
+          <button
+            type="button"
+            data-testid="folder-undo-button"
+            title={
+              canUndo
+                ? `Undo last batch (${undoJournalRef.current.peekLastUndoable()?.label ?? ""}) — Cmd/Ctrl+Z`
+                : "Nothing to undo"
+            }
+            disabled={!canUndo || Boolean(session.readOnly) || loading}
+            onClick={() => void handleUndo()}
+            className="toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-bc-text-muted hover:text-bc-text disabled:opacity-40"
+          >
+            <RotateCcw size={14} /> Undo
+            {undoableCount > 0 && (
+              <span
+                data-testid="folder-undo-count"
+                className="rounded-full bg-bc-blue/15 px-1.5 py-px font-mono text-[10px] font-semibold text-bc-blue tabular-nums"
+              >
+                {undoableCount}
+              </span>
+            )}
+          </button>
           <ToolSeparator />
           <ToolButton
             title="Copy selected to right"
             onClick={() => {
               const e = findSelectedEntry();
-              if (e && e.status !== "left_only") handleCopy(e, "left-to-right");
+              if (e && e.status !== "right_only" && e.status !== "folder_right_only") {
+                void handleCopy(e, "left-to-right");
+              }
             }}
-            disabled={!selected || !hasSelectionWithBothSides || !writable}
+            disabled={!selected || !hasSelectionWithBothSides || !writable || Boolean(session.readOnly)}
           >
             <ArrowRight size={16} />
           </ToolButton>
@@ -1538,9 +2348,11 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             title="Copy selected to left"
             onClick={() => {
               const e = findSelectedEntry();
-              if (e && e.status !== "right_only") handleCopy(e, "right-to-left");
+              if (e && e.status !== "left_only" && e.status !== "folder_left_only") {
+                void handleCopy(e, "right-to-left");
+              }
             }}
-            disabled={!selected || !hasSelectionWithBothSides || !writable}
+            disabled={!selected || !hasSelectionWithBothSides || !writable || Boolean(session.readOnly)}
           >
             <ArrowLeft size={16} />
           </ToolButton>
@@ -1783,6 +2595,16 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       )}
       <div className="flex h-full flex-col">
         <RestoreBanner names={unrestorable} />
+        <FolderProgressPanel
+          runningLabel={runningOpLabel}
+          progress={opProgress}
+          lastResult={lastOpResult}
+          lastResultLabel={lastOpLabel}
+          canUndoLast={canUndo && !session.readOnly}
+          onCancel={() => opAbortRef.current?.abort()}
+          onUndoLast={() => void handleUndo()}
+          onDismissSummary={() => setLastOpResult(null)}
+        />
         {unsupportedMetadataFields.length > 0 && (
           <div
             role="status"
@@ -1887,7 +2709,9 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           expanded={expanded}
           selected={selected}
           reviewed={reviewed}
-          writable={writable}
+          sessionIgnored={sessionIgnoredPaths}
+          inlineEdit={inlineEdit}
+          writable={writable && !session.readOnly}
           statusLabelMode={statusLabelMode}
           isOverUnder={isFolderOverUnder}
           splitRatio={folderSplitRatio}
@@ -1908,9 +2732,14 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           onToggleExpand={toggleExpand}
           onOpen={(entry) => void handleOpenInDiff(entry)}
           onCopy={(entry, dir) => void handleCopy(entry, dir)}
-          onDelete={handleRequestDelete}
+          onDelete={(side, entry) => void handleRequestDelete(side, entry)}
           onContextMenu={openContextMenuFor}
           onToggleReviewed={handleToggleReviewed}
+          onRenameKey={(entry) => handleStartRename(entry)}
+          onDeleteKey={(entry) => void handleRequestDelete(resolveEntrySide(entry), entry)}
+          onCommitInlineEdit={(name) => void handleCommitInlineEdit(name)}
+          onCancelInlineEdit={() => setInlineEdit(null)}
+          onDropEntry={handleDropEntry}
           onSortClick={handleSortClick}
           onResizeColumn={handleResizeColumn}
           onAutoFitColumn={handleAutoFitColumn}
@@ -1986,13 +2815,128 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             },
           });
         }
+        const hasLeft =
+          entry.status !== "right_only" && entry.status !== "folder_right_only";
+        const hasRight =
+          entry.status !== "left_only" && entry.status !== "folder_left_only";
+        const primarySide: "left" | "right" = hasLeft ? "left" : "right";
+        const canMutate = writable && !session.readOnly;
+        const isEntryIgnored = sessionIgnoredPaths.has(entry.relative_path);
+
+        if (canMutate) {
+          if (hasLeft) {
+            extraItems.push({
+              id: "folder:ops-copy-right",
+              label: "Copy to Right",
+              sectionTitle: "File Operations",
+              iconNode: <ArrowRight size={14} />,
+              onSelect: () => void handleCopy(entry, "left-to-right"),
+            });
+            extraItems.push({
+              id: "folder:ops-move-right",
+              label: "Move to Right",
+              sectionTitle: "File Operations",
+              iconNode: <Scissors size={14} />,
+              onSelect: () => void handleMove(entry, "left-to-right"),
+            });
+          }
+          if (hasRight) {
+            extraItems.push({
+              id: "folder:ops-copy-left",
+              label: "Copy to Left",
+              sectionTitle: "File Operations",
+              iconNode: <ArrowLeft size={14} />,
+              onSelect: () => void handleCopy(entry, "right-to-left"),
+            });
+            extraItems.push({
+              id: "folder:ops-move-left",
+              label: "Move to Left",
+              sectionTitle: "File Operations",
+              iconNode: <Scissors size={14} />,
+              onSelect: () => void handleMove(entry, "right-to-left"),
+            });
+          }
+          extraItems.push({
+            id: "folder:ops-copy-to-folder",
+            label: "Copy to Folder…",
+            sectionTitle: "File Operations",
+            iconNode: <Copy size={14} />,
+            onSelect: () => void handleCopyOrMoveToFolder(entry, "copy", primarySide),
+          });
+          extraItems.push({
+            id: "folder:ops-move-to-folder",
+            label: "Move to Folder…",
+            sectionTitle: "File Operations",
+            iconNode: <Scissors size={14} />,
+            onSelect: () => void handleCopyOrMoveToFolder(entry, "move", primarySide),
+          });
+          extraItems.push({
+            id: "folder:ops-rename",
+            label: "Rename (F2)",
+            sectionTitle: "File Operations",
+            iconNode: <Pencil size={14} />,
+            onSelect: () => handleStartRename(entry, primarySide),
+          });
+          extraItems.push({
+            id: "folder:ops-duplicate",
+            label: "Duplicate",
+            sectionTitle: "File Operations",
+            iconNode: <Files size={14} />,
+            onSelect: () => void handleDuplicate(entry, primarySide),
+          });
+          extraItems.push({
+            id: "folder:ops-new-folder",
+            label: "New Folder…",
+            sectionTitle: "File Operations",
+            iconNode: <FolderPlus size={14} />,
+            onSelect: () => handleStartNewFolder(entry, primarySide),
+          });
+          extraItems.push({
+            id: "folder:ops-touch",
+            label: "Touch (Set Timestamp to Now)",
+            sectionTitle: "File Operations",
+            iconNode: <Clock size={14} />,
+            onSelect: () => void handleTouchEntry(entry, primarySide, Date.now()),
+          });
+          extraItems.push({
+            id: "folder:ops-delete",
+            label: `Delete (${primarySide})…`,
+            sectionTitle: "File Operations",
+            iconNode: <Trash2 size={14} />,
+            onSelect: () => void handleRequestDelete(primarySide, entry),
+          });
+        }
+
+        extraItems.push({
+          id: "folder:ops-properties",
+          label: "Properties / Attributes…",
+          iconNode: <SlidersHorizontal size={14} />,
+          onSelect: () => setPropertiesEntry(entry),
+        });
+        extraItems.push({
+          id: "folder:ops-copy-name",
+          label: "Copy Name",
+          iconNode: <ClipboardCopy size={14} />,
+          onSelect: () => handleCopyTextToClipboard(entry.name, "name"),
+        });
+        extraItems.push({
+          id: "folder:ops-copy-path",
+          label: "Copy Path",
+          iconNode: <ClipboardCopy size={14} />,
+          onSelect: () => handleCopyTextToClipboard(entry.relative_path, "path"),
+        });
+        extraItems.push({
+          id: "folder:ops-mark-ignored",
+          label: isEntryIgnored ? "Unmark Ignored (Session)" : "Mark Ignored (Session)",
+          iconNode: <Ban size={14} />,
+          onSelect: () => handleToggleIgnored(entry),
+        });
+
         extraItems.push({
           id: "folder:compare-with",
           label: "Compare with…",
           iconNode: <ArrowLeftRight size={14} />,
           onSelect: () => {
-            const hasLeft =
-              entry.status !== "right_only" && entry.status !== "folder_right_only";
             const targetPath = hasLeft
               ? joinFsPath(leftPath, entry.relative_path)
               : joinFsPath(rightPath, entry.relative_path);
@@ -2008,10 +2952,6 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           label: "File Info…",
           iconNode: <Info size={14} />,
           onSelect: () => {
-            const hasLeft =
-              entry.status !== "right_only" && entry.status !== "folder_right_only";
-            const hasRight =
-              entry.status !== "left_only" && entry.status !== "folder_left_only";
             const l = hasLeft && leftPath ? joinFsPath(leftPath, entry.relative_path) : null;
             const r = hasRight && rightPath ? joinFsPath(rightPath, entry.relative_path) : null;
             useLauncherStore.getState().openFileInfo(l, r);
@@ -2288,26 +3228,46 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           onClose={() => setShowVerifySnapshot(false)}
         />
       )}
-      {confirmDelete && (
-        <div className="absolute inset-0 bg-black/40 flex items-center justify-center z-30">
-          <div className="bg-bc-panel border border-bc-border rounded-lg p-4 max-w-md shadow-xl">
-            <h3 className="font-semibold mb-2">Confirm delete</h3>
-            <p className="text-sm text-bc-text-muted mb-4">
-              Permanently delete <span className="text-bc-text font-mono">{confirmDelete.side === "left" ? "LEFT" : "RIGHT"}</span>{" "}
-              <span className="text-bc-text font-mono">{confirmDelete.entry.relative_path}</span>
-              {confirmDelete.entry.is_directory ? " and everything inside it?" : "?"}
-            </p>
-            <div className="flex justify-end gap-2">
-              <button onClick={() => setConfirmDelete(null)} className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm">
-                Cancel
-              </button>
-              <button onClick={handleDeleteConfirmed} className="rounded-md bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 text-sm font-medium">
-                Delete
-              </button>
-            </div>
-          </div>
-        </div>
+      {pendingDelete && (
+        <FolderDeleteDialog
+          target={pendingDelete.summary}
+          onConfirm={(opts) => void handleDeleteConfirmed(opts)}
+          onCancel={() => setPendingDelete(null)}
+        />
       )}
+      {pendingConflict && (
+        <FolderConflictDialog
+          conflicts={pendingConflict.conflicts}
+          onResolve={(res) => void handleResolveBatchConflicts(res)}
+          onCancel={() => setPendingConflict(null)}
+        />
+      )}
+      {propertiesEntry && (() => {
+        const resolveCaps = (root: string) => {
+          if (!root) return { canTouch: false, canChmod: false };
+          try {
+            const { provider } = fsRegistry.resolve(root);
+            return {
+              path: joinFsPath(root, propertiesEntry.relative_path),
+              canTouch: Boolean(provider.utimes && provider.capabilities.has("utimes")),
+              canChmod: Boolean(provider.chmod && provider.capabilities.has("chmod")),
+            };
+          } catch {
+            return { canTouch: false, canChmod: false };
+          }
+        };
+        return (
+          <FolderPropertiesDialog
+            entry={propertiesEntry}
+            leftCaps={resolveCaps(leftPath)}
+            rightCaps={resolveCaps(rightPath)}
+            readOnly={Boolean(session.readOnly) || !writable}
+            onTouch={(side, mtimeMs) => handleTouchEntry(propertiesEntry, side, mtimeMs)}
+            onChmod={(side, mode) => handleChmodEntry(propertiesEntry, side, mode)}
+            onClose={() => setPropertiesEntry(null)}
+          />
+        );
+      })()}
     </ComparisonShell>
   );
 }

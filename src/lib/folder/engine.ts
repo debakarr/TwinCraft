@@ -1097,6 +1097,7 @@ export async function walkProviderSide(args: {
     for (const entry of entries) {
       checkCancelled?.();
       checkAborted(signal, entry.path);
+      if (entry.name === ".diverge-trash" || entry.name.startsWith(".diverge-tmp-")) continue;
       if (ignoreProtected && isProtectedOsFile(entry.name)) continue;
 
       const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;

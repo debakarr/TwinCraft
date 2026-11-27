@@ -176,7 +176,7 @@ export function CommandContextMenu({
           moveFocus(totalInteractive - 1);
         }
       }}
-      className="fixed z-50 min-w-[215px] rounded-md border border-bc-border bg-bc-panel py-1 text-sm shadow-xl"
+      className="fixed z-50 max-h-[calc(100vh-16px)] min-w-[215px] overflow-y-auto rounded-md border border-bc-border bg-bc-panel py-1 text-sm shadow-xl"
     >
       {header && (
         <>

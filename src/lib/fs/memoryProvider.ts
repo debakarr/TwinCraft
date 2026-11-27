@@ -22,6 +22,7 @@ import type {
   FsDirEntry,
   FsPath,
   FsStat,
+  FsStatFs,
   ListOptions,
   MkdirOptions,
   MoveCopyOptions,
@@ -85,6 +86,9 @@ export type MemoryFaultOp =
   | "move"
   | "copy"
   | "chmod"
+  | "utimes"
+  | "trash"
+  | "statfs"
   | "*";
 
 export interface MemoryFaultRule {
@@ -115,6 +119,14 @@ export interface MemoryProviderOptions {
   sinkPaths?: RegExp;
   /** Chunk size for reads (default 4 MiB). */
   readChunkSize?: number;
+  /** Simulate case-sensitive (default true) or case-insensitive (false) child lookups. */
+  caseSensitive?: boolean;
+  /** Optional simulated free space in bytes for `statfs()`. */
+  freeSpaceBytes?: number;
+  /** Optional total capacity in bytes for `statfs()`. */
+  totalSpaceBytes?: number;
+  /** Optional handler to enable OS-style `trash()` capability in tests. */
+  trashHandler?: (path: FsPath) => Promise<void>;
 }
 
 const ALL_CAPABILITIES: ReadonlySet<FsCapability> = new Set([
@@ -127,6 +139,8 @@ const ALL_CAPABILITIES: ReadonlySet<FsCapability> = new Set([
   "move",
   "copy",
   "chmod",
+  "utimes",
+  "statfs",
   "symlink",
   "watch",
   "random-access",
@@ -213,13 +227,17 @@ export class MemoryProvider implements FileSystemProvider {
   readonly id: string;
   readonly label: string;
   readonly scheme: string;
-  readonly capabilities: ReadonlySet<FsCapability> = ALL_CAPABILITIES;
+  readonly capabilities: ReadonlySet<FsCapability>;
 
   private readonly root: MemoryDirNode = makeDir();
   private readonly faults: MemoryFaultRule[] = [];
   private readonly watchers = new Map<string, Set<(ev: FsChangeEvent) => void>>();
   private readonly sinkPaths?: RegExp;
   private readonly readChunkSize: number;
+  readonly caseSensitive: boolean;
+  private freeSpaceBytes: number;
+  private totalSpaceBytes: number;
+  private readonly trashHandler?: (path: FsPath) => Promise<void>;
 
   constructor(opts: MemoryProviderOptions = {}) {
     this.id = opts.id ?? "memory";
@@ -227,6 +245,33 @@ export class MemoryProvider implements FileSystemProvider {
     this.label = opts.label ?? "In-Memory Filesystem";
     this.sinkPaths = opts.sinkPaths;
     this.readChunkSize = opts.readChunkSize ?? DEFAULT_CHUNK_BYTES;
+    this.caseSensitive = opts.caseSensitive ?? true;
+    this.freeSpaceBytes = opts.freeSpaceBytes ?? 10 * 1024 * 1024 * 1024;
+    this.totalSpaceBytes = opts.totalSpaceBytes ?? Math.max(this.freeSpaceBytes, 20 * 1024 * 1024 * 1024);
+    this.trashHandler = opts.trashHandler;
+    if (opts.trashHandler) {
+      const caps = new Set(ALL_CAPABILITIES);
+      caps.add("trash");
+      this.capabilities = caps;
+    } else {
+      this.capabilities = ALL_CAPABILITIES;
+    }
+  }
+
+  /** Update simulated free space for `statfs()` tests. */
+  setFreeSpace(availableBytes: number, totalBytes?: number): void {
+    this.freeSpaceBytes = availableBytes;
+    if (totalBytes !== undefined) this.totalSpaceBytes = totalBytes;
+  }
+
+  private findChildKey(dir: MemoryDirNode, name: string): string | undefined {
+    if (dir.children.has(name)) return name;
+    if (this.caseSensitive) return undefined;
+    const lower = name.toLowerCase();
+    for (const k of dir.children.keys()) {
+      if (k.toLowerCase() === lower) return k;
+    }
+    return undefined;
   }
 
   /** Format an inner path back into a canonical `FsPath` for this provider. */
@@ -401,7 +446,9 @@ export class MemoryProvider implements FileSystemProvider {
           path: origPath,
         });
       }
-      const next = current.children.get(part);
+      const matchedKey = this.findChildKey(current, part);
+      const next: MemoryNode | undefined =
+        matchedKey !== undefined ? current.children.get(matchedKey) : undefined;
       if (!next) return undefined;
 
       const isLast = queue.length === 0;
@@ -642,7 +689,9 @@ export class MemoryProvider implements FileSystemProvider {
     if (!parent.writable) {
       throw new FsError("EACCES", `Permission denied writing "${path}".`, { path });
     }
-    const existing = parent.children.get(name);
+    const existingKey = this.findChildKey(parent, name);
+    const targetName = existingKey ?? name;
+    const existing = existingKey !== undefined ? parent.children.get(existingKey) : undefined;
     if (existing && existing.kind === "dir") {
       throw new FsError("EISDIR", `Cannot write to directory "${path}".`, { path });
     }
@@ -668,10 +717,10 @@ export class MemoryProvider implements FileSystemProvider {
         const node = makeFile(new Uint8Array(0), { mode: opts?.mode ?? existing?.mode });
         node.sinkBytes = data.byteLength;
         node.sinkChecksum = checksum;
-        parent.children.set(name, node);
+        parent.children.set(targetName, node);
       } else {
         parent.children.set(
-          name,
+          targetName,
           makeFile(data.slice(), { mode: opts?.mode ?? existing?.mode })
         );
       }
@@ -731,7 +780,7 @@ export class MemoryProvider implements FileSystemProvider {
       const node = makeFile(new Uint8Array(0), { mode: opts?.mode ?? existing?.mode });
       node.sinkBytes = totalBytes;
       node.sinkChecksum = checksum;
-      parent.children.set(name, node);
+      parent.children.set(targetName, node);
     } else {
       const merged = new Uint8Array(totalBytes);
       let pos = 0;
@@ -739,7 +788,7 @@ export class MemoryProvider implements FileSystemProvider {
         merged.set(c, pos);
         pos += c.byteLength;
       }
-      parent.children.set(name, makeFile(merged, { mode: opts?.mode ?? existing?.mode }));
+      parent.children.set(targetName, makeFile(merged, { mode: opts?.mode ?? existing?.mode }));
     }
     this.emitWatch({ kind: existing ? "modify" : "create", path: this.formatPath(inner) });
   }
@@ -757,7 +806,8 @@ export class MemoryProvider implements FileSystemProvider {
       let dir = this.root;
       for (let i = 0; i < parts.length; i++) {
         const part = parts[i];
-        let next = dir.children.get(part);
+        const existingKey = this.findChildKey(dir, part);
+        let next = existingKey !== undefined ? dir.children.get(existingKey) : undefined;
         if (!next) {
           if (!dir.writable) {
             throw new FsError("EACCES", `Permission denied creating "${path}".`, { path });
@@ -782,7 +832,7 @@ export class MemoryProvider implements FileSystemProvider {
     if (!parent.writable) {
       throw new FsError("EACCES", `Permission denied creating "${path}".`, { path });
     }
-    if (parent.children.has(name)) {
+    if (this.findChildKey(parent, name) !== undefined) {
       throw new FsError("EEXIST", `Entry already exists: "${path}".`, { path });
     }
     parent.children.set(name, makeDir());
@@ -796,14 +846,15 @@ export class MemoryProvider implements FileSystemProvider {
     if (!parent.writable) {
       throw new FsError("EACCES", `Permission denied removing "${path}".`, { path });
     }
-    const existing = parent.children.get(name);
-    if (!existing) {
+    const existingKey = this.findChildKey(parent, name);
+    const existing = existingKey !== undefined ? parent.children.get(existingKey) : undefined;
+    if (!existing || existingKey === undefined) {
       throw new FsError("ENOENT", `Entry not found: "${path}".`, { path });
     }
     if (existing.kind === "dir" && existing.children.size > 0 && !opts?.recursive) {
       throw new FsError("EEXIST", `Directory is not empty: "${path}".`, { path });
     }
-    parent.children.delete(name);
+    parent.children.delete(existingKey);
     this.emitWatch({ kind: "delete", path: this.formatPath(inner) });
   }
 
@@ -812,20 +863,28 @@ export class MemoryProvider implements FileSystemProvider {
     const toInner = this.extractInner(to);
     await this.applyFault("move", fromInner, from, opts?.signal);
     const src = this.lookupParent(fromInner, from);
-    const srcNode = src.parent.children.get(src.name);
-    if (!srcNode) {
+    const srcKey = this.findChildKey(src.parent, src.name);
+    const srcNode = srcKey !== undefined ? src.parent.children.get(srcKey) : undefined;
+    if (!srcNode || srcKey === undefined) {
       throw new FsError("ENOENT", `Source not found: "${from}".`, { path: from });
     }
-    if (fromInner === toInner) return;
-    if (toInner.startsWith(fromInner + "/")) {
+    if (fromInner === toInner && srcKey === src.name) return;
+    const fromPrefix = this.caseSensitive ? fromInner + "/" : fromInner.toLowerCase() + "/";
+    const toCheck = this.caseSensitive ? toInner : toInner.toLowerCase();
+    if (toCheck.startsWith(fromPrefix)) {
       throw new FsError("EPERM", `Cannot move "${from}" inside itself.`, { path: to });
     }
     const dst = this.lookupParent(toInner, to);
-    const dstExisting = dst.parent.children.get(dst.name);
-    if (dstExisting && !opts?.overwrite) {
+    const dstKey = this.findChildKey(dst.parent, dst.name);
+    const dstExisting = dstKey !== undefined ? dst.parent.children.get(dstKey) : undefined;
+    const isCaseOnlySameNode = dstExisting === srcNode && src.parent === dst.parent;
+    if (dstExisting && !isCaseOnlySameNode && !opts?.overwrite) {
       throw new FsError("EEXIST", `Destination already exists: "${to}".`, { path: to });
     }
-    src.parent.children.delete(src.name);
+    src.parent.children.delete(srcKey);
+    if (dstKey !== undefined && dstKey !== dst.name) {
+      dst.parent.children.delete(dstKey);
+    }
     dst.parent.children.set(dst.name, srcNode);
     this.emitWatch({
       kind: "rename",
@@ -843,11 +902,12 @@ export class MemoryProvider implements FileSystemProvider {
       throw new FsError("ENOENT", `Source not found: "${from}".`, { path: from });
     }
     const dst = this.lookupParent(toInner, to);
-    const dstExisting = dst.parent.children.get(dst.name);
+    const dstKey = this.findChildKey(dst.parent, dst.name);
+    const dstExisting = dstKey !== undefined ? dst.parent.children.get(dstKey) : undefined;
     if (dstExisting && !opts?.overwrite) {
       throw new FsError("EEXIST", `Destination already exists: "${to}".`, { path: to });
     }
-    dst.parent.children.set(dst.name, cloneNode(srcNode));
+    dst.parent.children.set(dstKey ?? dst.name, cloneNode(srcNode));
     this.emitWatch({
       kind: dstExisting ? "modify" : "create",
       path: this.formatPath(toInner),
@@ -863,6 +923,44 @@ export class MemoryProvider implements FileSystemProvider {
     }
     node.mode = mode & 0o7777;
     node.ctimeMs = nowMs();
+  }
+
+  async utimes(path: FsPath, mtimeMs: number, opts?: { signal?: AbortSignal }): Promise<void> {
+    const inner = this.extractInner(path);
+    await this.applyFault("utimes", inner, path, opts?.signal);
+    if (!Number.isFinite(mtimeMs) || mtimeMs < 0) {
+      throw new FsError("EPERM", `Invalid modification timestamp: ${mtimeMs}`, { path });
+    }
+    const node = this.lookup(inner, false, path);
+    if (!node) {
+      throw new FsError("ENOENT", `Entry not found: "${path}".`, { path });
+    }
+    node.mtimeMs = mtimeMs;
+    node.ctimeMs = nowMs();
+    this.emitWatch({ kind: "modify", path: this.formatPath(inner) });
+  }
+
+  async trash(path: FsPath, opts?: { signal?: AbortSignal }): Promise<void> {
+    const inner = this.extractInner(path);
+    await this.applyFault("trash", inner, path, opts?.signal);
+    if (!this.trashHandler) {
+      throw new FsError("EPERM", "OS trash is unavailable in this provider.", { path });
+    }
+    const node = this.lookup(inner, false, path);
+    if (!node) {
+      throw new FsError("ENOENT", `Entry not found: "${path}".`, { path });
+    }
+    await this.trashHandler(path);
+    await this.remove(path, { recursive: true, signal: opts?.signal });
+  }
+
+  async statfs(path: FsPath, opts?: { signal?: AbortSignal }): Promise<FsStatFs> {
+    const inner = this.extractInner(path);
+    await this.applyFault("statfs", inner, path, opts?.signal);
+    return {
+      availableBytes: this.freeSpaceBytes,
+      totalBytes: this.totalSpaceBytes,
+    };
   }
 
   watch(path: FsPath, cb: (event: FsChangeEvent) => void): () => void {

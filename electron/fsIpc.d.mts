@@ -28,4 +28,7 @@ export interface DesktopFsHandler {
   dispose(): Promise<void>;
 }
 
-export function createDesktopFsHandler(options?: { maxChunkBytes?: number }): DesktopFsHandler;
+export function createDesktopFsHandler(options?: {
+  maxChunkBytes?: number;
+  trashItem?: (absPath: string) => Promise<void>;
+}): DesktopFsHandler;

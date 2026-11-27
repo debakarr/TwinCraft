@@ -31,9 +31,18 @@ export type FsCapability =
   | "move"
   | "copy"
   | "chmod"
+  | "utimes"
+  | "trash"
+  | "statfs"
   | "symlink"
   | "watch"
   | "random-access";
+
+/** Free-space summary returned by `FileSystemProvider.statfs()`. */
+export interface FsStatFs {
+  availableBytes: number;
+  totalBytes?: number;
+}
 
 /** Entry classification returned by `stat` and `list`. */
 export type FsEntryKind = "file" | "dir" | "symlink" | "other";
@@ -203,6 +212,12 @@ export interface FileSystemProvider {
   copy?(from: FsPath, to: FsPath, opts?: MoveCopyOptions): Promise<void>;
   /** Update Unix permission bits on an entry. */
   chmod?(path: FsPath, mode: number): Promise<void>;
+  /** Update modification timestamp (in ms since Unix epoch) on an entry. */
+  utimes?(path: FsPath, mtimeMs: number, opts?: { signal?: AbortSignal }): Promise<void>;
+  /** Move an entry to the OS recycle bin / trash when supported. */
+  trash?(path: FsPath, opts?: { signal?: AbortSignal }): Promise<void>;
+  /** Query free disk space for the volume containing `path`, when supported. */
+  statfs?(path: FsPath, opts?: { signal?: AbortSignal }): Promise<FsStatFs>;
   /** Watch a path for changes; returns an unsubscribe callback. */
   watch?(path: FsPath, cb: (event: FsChangeEvent) => void): () => void;
 }
@@ -258,6 +273,9 @@ export type FsIpcRequest =
   | { op: "move"; rootId: string; from: string; to: string; overwrite?: boolean }
   | { op: "copy"; rootId: string; from: string; to: string; overwrite?: boolean }
   | { op: "chmod"; rootId: string; path: string; mode: number }
+  | { op: "utimes"; rootId: string; path: string; mtimeMs: number }
+  | { op: "trash"; rootId: string; path: string }
+  | { op: "statfs"; rootId: string; path: string }
   | { op: "cancel"; requestId: string };
 
 /** Wire response envelope returned by Electron main IPC. */
