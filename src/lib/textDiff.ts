@@ -1,15 +1,17 @@
 import type { ArrayChange } from "diff";
 import type { CompareResult, DiffLine, InlineDiff, TextCompareOptions } from "@/types";
 import {
-  DEFAULT_RULES,
   MAX_HIGHLIGHT_LINE_CHARS,
+  type Grammar,
+} from "@/lib/compare/grammar";
+import {
+  DEFAULT_RULES,
   extractComparisonStream,
   fromTextOptions,
   isComparisonRules,
   type ComparisonRules,
-  type Grammar,
   type LineModel,
-} from "@/lib/compare";
+} from "@/lib/compare/rules";
 import {
   DEFAULT_DIFF_OPTIONS,
   computeWordInlineDiff,

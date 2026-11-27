@@ -13,7 +13,7 @@ import {
   RULES_VERSION,
   mergeRules,
   type ComparisonRules,
-} from "@/lib/compare";
+} from "@/lib/compare/rules";
 import { decodeText } from "@/lib/text/document";
 import {
   ExtractionCache,

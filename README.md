@@ -60,7 +60,9 @@ make dev          # same, via Makefile
 | Electron dev (needs dev server) | `pnpm dev:electron` | `make dev-electron` |
 | Electron run built | `pnpm start` | `make start` |
 | Build + run (no installer) | `pnpm build && pnpm start` | `make open` |
-| Production build | `pnpm build` | `make build` |
+| Production build (web + CLI) | `pnpm build` | `make build` |
+| Build CLI only | `pnpm build:cli` | — |
+| Run CLI locally | `pnpm diverge -- --help` | — |
 | Native package (current OS) | `pnpm dist` | `make dist` |
 | Linux AppImage + deb | `pnpm dist:linux` | `make dist-linux` |
 | macOS dmg + zip | `pnpm dist:mac` | `make dist-mac` |
@@ -117,6 +119,70 @@ pnpm dist                # or: make dist
 No-install on macOS: after `make dist-mac` unzip `release/Diverge-*.zip` → double-click `Diverge.app`. If Gatekeeper blocks the unsigned build: `xattr -cr "/path/Diverge.app"` or Right-click → Open. The `dmg` can also be run directly without dragging to `/Applications`.
 
 Prebuilt Linux packages are attached to [Releases](https://github.com/debakarr/beyond-compare-clone/releases). macOS `dmg`/`zip` must be built on macOS (`make dist-mac` on a Mac).
+
+## Headless CLI (`diverge`)
+
+Build the standalone Node 22+ CLI (`dist-cli/index.mjs`, invoked via `./bin/diverge.mjs`):
+
+```bash
+pnpm build:cli
+pnpm diverge -- --help
+# or after npm/pnpm link / npx:
+diverge compare left/ right/ --json
+```
+
+### Commands
+
+```bash
+diverge compare <left> <right> [options]
+diverge merge <left> <base> <right> --output <path> [options]
+diverge sync <left> <right> --mode <preset> [options]
+diverge patch <patch-file> --root <dir> [options]
+diverge snapshot create <root> --output <file> [options]
+diverge snapshot verify <snapshot> --root <dir> [options]
+diverge report <left> <right> --format html --output <file> [options]
+diverge rules validate <file>
+```
+
+Common options: `--view`, `--format`, `--rules <file.json>`, `--ignore <pattern>`, `--exclude <pattern>`, `--json`, `--quiet`, `--verbose`, `--color <auto|always|never>`, `--fail-on <same|different|error|conflict>`, `--timeout <seconds>`, `--config <file>`, `--max-entries <n>` (default `100000`).
+
+### Exit codes
+
+| Code | Name | Meaning |
+|------|------|---------|
+| `0` | `OK` | Success and no differences (or differences not selected by `--fail-on`) |
+| `1` | `DIFFERENT` | Differences or snapshot drift found (`--fail-on=different`) |
+| `2` | `USAGE` | Invalid arguments or unknown command |
+| `3` | `CONFLICT` | Unresolved merge/sync conflicts or rejected patch hunks |
+| `4` | `CANCELLED` | Interrupted by `SIGINT`/`SIGTERM` or `--timeout` |
+| `5` | `IO_ERROR` | Filesystem, permission, or symlink-confinement error |
+| `6` | `PARSE_ERROR` | Malformed JSON, rules, patch, or snapshot file |
+| `70` | `INTERNAL` | Unexpected internal error (stack trace only with `--verbose`) |
+
+### CI examples
+
+**Generic shell:**
+
+```bash
+pnpm build:cli
+./bin/diverge.mjs compare expected/ actual/ --json --fail-on=different > diff-report.json
+status=$?
+if [ "$status" -eq 1 ]; then
+  echo "Drift detected; inspect diff-report.json"
+  exit 1
+elif [ "$status" -ne 0 ]; then
+  exit "$status"
+fi
+```
+
+**GitHub Actions:**
+
+```yaml
+- name: Verify snapshot against build artifacts
+  run: |
+    npx diverge snapshot verify baseline.diverge-snap --root ./dist --crc32 --json > verify.json
+  continue-on-error: false
+```
 
 ## Architecture
 

@@ -1,5 +1,5 @@
 import { parseGitIgnore, isIgnored, type GitIgnoreMatcher } from "./gitignore";
-import { DEFAULT_RULES, mergeRules } from "./compare";
+import { DEFAULT_RULES, mergeRules } from "./compare/rules";
 import {
   DEFAULT_COMPARE_CONCURRENCY,
   FolderCriteriaCache,

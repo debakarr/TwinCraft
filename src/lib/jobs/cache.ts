@@ -2,7 +2,7 @@ import {
   RULES_VERSION,
   resultCacheKey,
   type ComparisonRules,
-} from "@/lib/compare";
+} from "@/lib/compare/rules";
 import type { JobKind } from "./protocol";
 
 export const DEFAULT_CACHE_MAX_BYTES = 64 * 1024 * 1024;
