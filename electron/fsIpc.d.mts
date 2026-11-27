@@ -19,7 +19,8 @@ export function assertAuthorizedIpcSender(
 export interface DesktopFsHandler {
   registerRoot(
     absPath: string,
-    expectedKind?: "file" | "dir"
+    expectedKind?: "file" | "dir",
+    opts?: { readOnly?: boolean }
   ): Promise<{ rootId: string; name: string; kind: "file" | "dir" }>;
   registerSaveDirectory(
     absFilePath: string

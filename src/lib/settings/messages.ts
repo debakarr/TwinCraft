@@ -101,6 +101,8 @@ export const DEFAULT_SETTINGS_MESSAGES: Readonly<Record<string, string>> = {
   "settings.item.startup.initialView.description": "Choose whether to land on the Home screen or jump straight to the last active session.",
   "settings.item.startup.quickCompareOnDrop.label": "Quick compare on file drop",
   "settings.item.startup.quickCompareOnDrop.description": "Automatically launch a comparison when dropping files or folders onto the window.",
+  "settings.item.startup.registerProtocol.label": "Open diverge:// links",
+  "settings.item.startup.registerProtocol.description": "Desktop app only. Let Diverge handle diverge:// links. Links show the launcher first and open files read-only.",
   "settings.item.startup.checkUpdates.label": "Check for updates on startup",
   "settings.item.startup.checkUpdates.description": "Periodically check whether a newer Diverge release is available.",
 

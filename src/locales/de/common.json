@@ -436,5 +436,20 @@
   },
   "recipes.confirmDialog.confirm": {
     "message": "Rezept ausführen"
+  },
+  "launch.drop.title": {
+    "message": "Zum Vergleichen ablegen"
+  },
+  "launch.drop.hint": {
+    "message": "Legen Sie zwei Dateien oder zwei Ordner ab, um sie zu vergleichen. Bei einem Element wählen Sie die andere Seite aus."
+  },
+  "launch.drop.tooMany": {
+    "message": "Legen Sie höchstens vier Elemente gleichzeitig ab."
+  },
+  "launch.drop.browserFolders": {
+    "message": "Ordner können im Browser nicht abgelegt werden. Verwenden Sie die Ordnerauswahl."
+  },
+  "launch.drop.unreadable": {
+    "message": "Die abgelegten Elemente konnten nicht geöffnet werden."
   }
 }
