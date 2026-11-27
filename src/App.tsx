@@ -2,6 +2,7 @@ import { CommandRuntime } from "@/components/commands";
 import { CompareDialog, useLauncherEntryPoints } from "@/components/compare";
 import { DirtyCloseDialog } from "@/components/DirtyCloseDialog";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ActivityPanelHost, ToastHost } from "@/components/feedback";
 import { FileInfoDialog } from "@/components/info";
 import { useLayoutEntryPoints } from "@/components/layout";
 import { SessionManagerModal } from "@/components/SessionManagerModal";
@@ -11,6 +12,7 @@ import { StorageNoticeBanner } from "@/components/StorageNoticeBanner";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { WorkspaceManagerModal } from "@/components/WorkspaceManagerModal";
 import { activeSessionOf, useAppStore } from "@/stores/appStore";
+import { useLayoutStore } from "@/stores/layoutStore";
 import { Home } from "@/views/Home";
 
 export default function App() {
@@ -25,9 +27,24 @@ export default function App() {
   useLayoutEntryPoints();
   useLauncherEntryPoints();
 
+  const handleResetSessionState = () => {
+    const view = activeSession?.view ?? "home";
+    useLayoutStore.getState().resetLayout(view, activeSession?.id);
+    if (activeSession) {
+      updateActiveSession({ options: {} });
+    }
+  };
+
   return (
     <ThemeProvider>
-      <ErrorBoundary onReset={closeSession}>
+      <ErrorBoundary
+        onReset={closeSession}
+        resetLabel="Go Home"
+        sessionId={activeSession?.id}
+        sessionView={activeSession?.view}
+        sessionTitle={activeSession?.title}
+        onResetSessionState={handleResetSessionState}
+      >
         <div className="flex h-full w-full flex-col overflow-hidden">
           <StorageNoticeBanner />
           <div className="min-h-0 flex-1 overflow-hidden">
@@ -43,6 +60,8 @@ export default function App() {
               />
             )}
           </div>
+          <ActivityPanelHost />
+          <ToastHost />
           <DirtyCloseDialog />
           <SessionManagerModal />
           <WorkspaceManagerModal />

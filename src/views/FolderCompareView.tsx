@@ -33,6 +33,7 @@ import { CaptureSnapshotModal } from "@/components/snapshot/CaptureSnapshotModal
 import { CompareSnapshotModal } from "@/components/snapshot/CompareSnapshotModal";
 import { isSnapshotPath, snapshotFsProvider, type SnapshotHeader } from "@/lib/snapshot";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import { useSessionFeedback } from "@/components/feedback";
 import {
   pickFolder,
   syncFolders,
@@ -199,7 +200,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   // a recovery banner instead of a dead error.
   const [leftPath, setLeftPath] = useState(() => aliveOrEmpty(initialLeft));
   const [rightPath, setRightPath] = useState(() => aliveOrEmpty(initialRight));
-  const [unrestorable] = useState(() => deadDisplayNames([initialLeft, initialRight]));
+  const [unrestorable, setUnrestorable] = useState(() => deadDisplayNames([initialLeft, initialRight]));
   const sessionKey = useId();
   const job = useJobRunner();
   const [result, setResult] = useState<FolderCompareResult | null>(null);
@@ -207,8 +208,22 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   resultRef.current = result;
   const [busyOp, setBusyOp] = useState(false);
   const loading = job.running || busyOp;
-  const [error, setError] = useState<string | null>(null);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const recoveryRef = useRef<{
+    retry?: () => void | Promise<void>;
+    reload?: () => void | Promise<void>;
+    repick?: () => void | Promise<void>;
+    resetView?: () => void;
+  }>({});
+  const { error, statusMsg, setError, setStatusMsg, reportSyncOutcome, openErrorDetails } =
+    useSessionFeedback({
+      sessionId: session.id,
+      category: "scan",
+      operation: "folder.compare",
+      onRetry: () => recoveryRef.current.retry?.(),
+      onReload: () => recoveryRef.current.reload?.(),
+      onRepick: () => recoveryRef.current.repick?.(),
+      onResetView: () => recoveryRef.current.resetView?.(),
+    });
   const [selected, setSelected] = useState<string | null>(null);
   const [confirmSync, setConfirmSync] = useState<{ direction: SyncDirection; plan: SyncPlan } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{
@@ -507,7 +522,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   const prevPairRef = useRef<string>("");
 
   const runCompare = useCallback(
-    async (force = false) => {
+    async (force = false, preserveFeedback = false) => {
       if (!leftPath || !rightPath) return;
       const pairKey = `${leftPath}\0${rightPath}`;
       const isSamePair = prevPairRef.current === pairKey;
@@ -534,8 +549,10 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         pendingRestoreScrollTopRef.current = prevScrollTop;
       }
 
-      setError(null);
-      setStatusMsg(null);
+      if (!preserveFeedback) {
+        setError(null);
+        setStatusMsg(null);
+      }
       // Fresh comparison for a brand-new folder pair starts collapsed; Refresh preserves existing paths.
       if (!force && !isSamePair && (!cached || cached.key !== key)) {
         setExpanded(new Set());
@@ -989,8 +1006,22 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         });
 
         if (batchRes.summary.failed > 0) {
-          const firstErr = batchRes.results.find((r) => r.status === "failed")?.error;
-          if (firstErr) setError(formatFsError(firstErr));
+          const failed = batchRes.results.filter((r) => r.status === "failed");
+          const firstErr = failed[0]?.error;
+          if (firstErr) {
+            const failedOps = failed.map((r) => r.operation);
+            setError(firstErr, {
+              operation: "folder.ops",
+              category: "copy",
+              items: failed.map(
+                (r) =>
+                  `${"to" in r.operation ? r.operation.to : r.operation.path}: ${r.error?.message ?? "failed"}`
+              ),
+              onRetry: () => {
+                void executePlannedBatch(failedOps, meta);
+              },
+            });
+          }
         } else if (batchRes.summary.done > 0) {
           setStatusMsg(`${meta.label} (${summaryParts.join(", ")})`);
         }
@@ -1016,6 +1047,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       getFileOpsSetting,
       patchTreeInPlace,
       pushLog,
+      setError,
     ]
   );
 
@@ -1661,14 +1693,17 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         const parts = [`copied ${outcome.copied}`, `deleted ${outcome.deleted}`];
         if (outcome.skipped_conflicts > 0) parts.push(`skipped ${outcome.skipped_conflicts}`);
         if (outcome.errors.length > 0) parts.push(`failed ${outcome.errors.length}`);
-        setStatusMsg(`Sync complete: ${parts.join(", ")}`);
+        reportSyncOutcome({
+          summary: `Sync complete: ${parts.join(", ")}`,
+          errors: outcome.errors,
+          onRetry: () => handleSync(direction),
+        });
         pushLog({
           level: outcome.errors.length > 0 ? "warn" : "info",
           scope: "sync",
           message: `Sync (${direction}) complete: ${parts.join(", ")}`,
         });
         if (outcome.errors.length > 0) {
-          setError(outcome.errors.slice(0, 3).join("; "));
           pushLog(
             outcome.errors.map((errText) => {
               const colon = errText.indexOf(": ");
@@ -1681,10 +1716,14 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             })
           );
         }
-        await runCompare(true);
+        await runCompare(true, true);
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
-        setError(msg);
+        setError(e, {
+          operation: "folder.sync",
+          category: "sync",
+          onRetry: () => handleSync(direction),
+        });
         pushLog({
           level: "error",
           scope: "sync",
@@ -1694,8 +1733,32 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         setBusyOp(false);
       }
     },
-    [result, leftPath, rightPath, runCompare, session.readOnly, pushLog]
+    [result, leftPath, rightPath, runCompare, session.readOnly, pushLog, reportSyncOutcome, setError]
   );
+
+  const handleRepickMissing = useCallback(async () => {
+    if (!leftPath) {
+      const picked = await pickFolder("Select Left Folder");
+      if (picked) updateLeftPath(picked);
+    }
+    if (!rightPath) {
+      const picked = await pickFolder("Select Right Folder");
+      if (picked) updateRightPath(picked);
+    }
+    setUnrestorable([]);
+  }, [leftPath, rightPath, updateLeftPath, updateRightPath]);
+
+  recoveryRef.current = {
+    retry: () => runCompare(true),
+    reload: () => handleRefresh(),
+    repick: handleRepickMissing,
+    resetView: () => {
+      setExpanded(new Set());
+      setSelected(null);
+      setDisplayFilter("all");
+      setStatusFilter(null);
+    },
+  };
 
   // Detect which optional columns (CRC-32, version, attrs, mode, owner, group) actually have data.
   const supportedColumnReqs = useMemo(
@@ -2560,7 +2623,19 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             </span>
           )}
           {statusMsg && <span className="text-bc-equal">{statusMsg}</span>}
-          {error && <span className="text-bc-diff">Error: {error}</span>}
+          {error && (
+            <span className="inline-flex items-center gap-1.5 text-bc-diff">
+              Error: {error}
+              <button
+                type="button"
+                data-testid="folder-error-details-btn"
+                onClick={openErrorDetails}
+                className="underline hover:no-underline"
+              >
+                Show details
+              </button>
+            </span>
+          )}
         </div>
       }
     >

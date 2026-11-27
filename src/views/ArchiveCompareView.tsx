@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import { useSessionFeedback } from "@/components/feedback";
 import { StatusIcon } from "@/components/StatusIcon";
 import { compareFolders, defaultFolderOptions, pickFolder } from "@/lib/api";
 import { aliveOrEmpty, deadDisplayNames, displayName } from "@/lib/fileStore";
@@ -190,8 +191,15 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [selected, setSelected] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const { error, statusMsg, setError, setStatusMsg } = useSessionFeedback({
+    sessionId: session.id,
+    category: "scan",
+    operation: "archive.compare",
+    onResetView: () => {
+      setExpanded(new Set());
+      setSelected(null);
+    },
+  });
   const [showSettings, setShowSettings] = useState(false);
   const [extractProgress, setExtractProgress] = useState<ArchiveProgress | null>(null);
   const [extractConflict, setExtractConflict] = useState<{

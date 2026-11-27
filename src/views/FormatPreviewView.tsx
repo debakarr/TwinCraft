@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ComparisonShell, ToolButton } from "@/components/ComparisonShell";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import { useSessionFeedback } from "@/components/feedback";
 import { formatBytes } from "@/lib/format";
 import {
   aliveOrEmpty,
@@ -120,7 +121,11 @@ export function FormatPreviewView({ session, onUpdateSession, onOpen }: ViewProp
   const [leftData, setLeftData] = useState<LoadedSide | null>(null);
   const [rightData, setRightData] = useState<LoadedSide | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { error, setError } = useSessionFeedback({
+    sessionId: session.id,
+    category: "comparison",
+    operation: "preview.load",
+  });
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const isPicture = session.view === "picture";

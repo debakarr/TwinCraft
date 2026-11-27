@@ -39,6 +39,7 @@ import {
   type TextTransformAction,
 } from "@/components/text";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import { useSessionFeedback } from "@/components/feedback";
 import { InlinePaneOverlay, type ActivePaneCell } from "@/components/editor";
 import {
   BookmarksMenu,
@@ -79,7 +80,7 @@ import {
   type SearchPane,
   type SearchSelections,
 } from "@/lib/search";
-import { saveTextToFile, reloadFromDisk } from "@/lib/api";
+import { pickFile, saveTextToFile, reloadFromDisk } from "@/lib/api";
 import type { DiffOptions } from "@/lib/diff";
 import {
   createDebouncedJobScheduler,
@@ -378,14 +379,28 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   // the banner below tells the user to just Browse again.
   const [leftPath, setLeftPath] = useState(() => aliveOrEmpty(initialLeft));
   const [rightPath, setRightPath] = useState(() => aliveOrEmpty(initialRight));
-  const [unrestorable] = useState(() => deadDisplayNames([initialLeft, initialRight]));
+  const [unrestorable, setUnrestorable] = useState(() => deadDisplayNames([initialLeft, initialRight]));
   const sessionKey = useId();
   const job = useJobRunner();
   const jobTrack = job.track;
   const [result, setResult] = useState<CompareResult | null>(null);
   const resultRef = useRef<CompareResult | null>(null);
   resultRef.current = result;
-  const [error, setError] = useState<string | null>(null);
+  const recoveryRef = useRef<{
+    retry?: () => void | Promise<void>;
+    reload?: () => void | Promise<void>;
+    repick?: () => void | Promise<void>;
+    resetView?: () => void;
+  }>({});
+  const { error, statusMsg, setError, setStatusMsg } = useSessionFeedback({
+    sessionId: session.id,
+    category: "comparison",
+    operation: "text.compare",
+    onRetry: () => recoveryRef.current.retry?.(),
+    onReload: () => recoveryRef.current.reload?.(),
+    onRepick: () => recoveryRef.current.repick?.(),
+    onResetView: () => recoveryRef.current.resetView?.(),
+  });
   const [binaryBlocked, setBinaryBlocked] = useState(false);
   const [currentDiff, setCurrentDiff] = useState(-1);
   const [activeRow, setActiveRow] = useState(-1);
@@ -393,7 +408,6 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   const [dirty, setDirty] = useState({ left: false, right: false });
   const anyDirty = dirty.left || dirty.right;
   const confirmDiscard = useUnsavedGuard(anyDirty);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [linkHScroll, setLinkHScroll] = useState(false);
   const [layoutApproximate, setLayoutApproximate] = useState(false);
 
@@ -961,6 +975,8 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         setActiveRow(first >= 0 ? first : out.result.lines.length > 0 ? 0 : -1);
         if (out.memoryWarning) setStatusMsg(out.memoryWarning);
       } catch (e) {
+        // A superseded or cancelled run is not a failure; the newer run reports its own outcome.
+        if (isCancelledError(e)) return;
         if (isWorkerCrashedError(e)) {
           setError("Comparison worker stopped unexpectedly. Click Refresh to retry.");
         } else if (isFsError(e) && e.code === "ENOTSUP") {
@@ -1352,6 +1368,28 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     await Promise.all([reloadFromDisk(leftPath), reloadFromDisk(rightPath)]);
     await runCompare(true);
   }, [confirmDiscard, leftPath, rightPath, runCompare]);
+
+  const handleRepickMissing = useCallback(async () => {
+    if (!leftPath) {
+      const picked = await pickFile("Select Left File");
+      if (picked) updateLeftPath(picked);
+    }
+    if (!rightPath) {
+      const picked = await pickFile("Select Right File");
+      if (picked) updateRightPath(picked);
+    }
+    setUnrestorable([]);
+  }, [leftPath, rightPath, updateLeftPath, updateRightPath]);
+
+  recoveryRef.current = {
+    retry: () => runCompare(true),
+    reload: () => handleRefresh(),
+    repick: handleRepickMissing,
+    resetView: () => {
+      setCurrentDiff(-1);
+      setActiveRow(-1);
+    },
+  };
 
   const displayRows = useMemo(
     () => (result ? projectRows(result.lines, displaySettings, expandedRanges, currentDiff) : []),
@@ -3348,7 +3386,11 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         <span className="sr-only" aria-live="polite" data-testid="diff-live-region">
           {liveAnnouncement}
         </span>
-        <RestoreBanner names={unrestorable} />
+        <RestoreBanner
+          names={unrestorable}
+          sessionId={session.id}
+          onRepick={() => void handleRepickMissing()}
+        />
         {search.open && result && (
           <FindReplaceBar
             query={search.query}

@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from "react";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { getView, type SessionDescriptor, type ViewDefinition, type ViewProps } from "@/lib/views";
+import { useLayoutStore } from "@/stores/layoutStore";
 
 const lazyCache = new WeakMap<ViewDefinition, LazyExoticComponent<ComponentType<ViewProps>>>();
 
@@ -56,6 +57,13 @@ export function SessionRouter({
       onReset={onClose}
       resetLabel="Close session"
       showRetry
+      sessionId={session.id}
+      sessionView={session.view}
+      sessionTitle={session.title}
+      onResetSessionState={() => {
+        useLayoutStore.getState().resetLayout(session.view, session.id);
+        onUpdateSession({ options: {} });
+      }}
     >
       <Suspense
         fallback={

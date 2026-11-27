@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { RestoreBanner } from "@/components/RestoreBanner";
+import { useSessionFeedback } from "@/components/feedback";
 import { PatchHunkView, renderInlineSegments } from "@/components/patch/PatchHunkView";
 import { PatchConfirmDialog, PatchRejectsModal } from "@/components/patch/PatchModals";
 import { diffText, pickFolder, readFileText, saveTextToFile } from "@/lib/api";
@@ -178,8 +179,14 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
   // Patch source state
   const [patchText, setPatchText] = useState<string>("");
   const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
+  const { error: loadError, setError: setLoadError } = useSessionFeedback({
+    sessionId: `${session.id}:load`,
+    category: "comparison",
+    operation: "patch.load",
+    onRetry: () => setReloadTick((n) => n + 1),
+    onReload: () => setReloadTick((n) => n + 1),
+  });
 
   // Controls
   const [strip, setStrip] = useState<number>(() =>
@@ -212,7 +219,11 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
   const [plan, setPlan] = useState<PatchApplyPlan | null>(null);
   const [planning, setPlanning] = useState(false);
   const [applying, setApplying] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const { error: actionError, setError: setActionError } = useSessionFeedback({
+    sessionId: session.id,
+    category: "save",
+    operation: "patch.apply",
+  });
   const [lastSummary, setLastSummary] = useState<PatchCommitSummary | null>(null);
   const [retainedRejects, setRetainedRejects] = useState<RejectFile | null>(null);
   const [showRejectsModal, setShowRejectsModal] = useState(false);

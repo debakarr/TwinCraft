@@ -40,6 +40,7 @@ import {
   X,
 } from "lucide-react";
 import { CommandMenuBar, CommandToolbar, useCommandHandlers } from "@/components/commands";
+import { ActivityBadge } from "@/components/feedback";
 import type { CommandView } from "@/lib/commands";
 import { executeAppCommand } from "@/stores/commandStore";
 import { useLauncherStore } from "@/stores/launcherStore";
@@ -483,6 +484,7 @@ export function ComparisonShell({
                 >
                   <FilePlus2 size={16} />
                 </button>
+                {!statusVisible && <ActivityBadge compact className="mr-0.5" />}
                 {onRefresh && (
                   <button
                     onClick={onRefresh}
@@ -720,7 +722,7 @@ export function ComparisonShell({
       </div>
 
       {/* Footer / Status bar */}
-      {!layout.focusMode && statusVisible && (statusContent || progress || stale) && (
+      {!layout.focusMode && statusVisible && (
         <div
           data-layout-region="statusBar"
           className={clsx(
@@ -771,6 +773,7 @@ export function ComparisonShell({
                 <span>Info</span>
               </button>
             )}
+            <ActivityBadge />
           </div>
         </div>
       )}

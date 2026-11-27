@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useRef } from "react";
 import { CommandMenuBar, useCommandHandlers } from "@/components/commands";
+import { ActivityBadge } from "@/components/feedback";
 import { executeAppCommand } from "@/stores/commandStore";
 import { useAppStore } from "@/stores/appStore";
 import {
@@ -226,6 +227,7 @@ export function Home() {
               </button>
             </>
           )}
+          <ActivityBadge compact />
           <button
             type="button"
             onClick={() => void executeAppCommand("palette.open")}

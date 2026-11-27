@@ -34,6 +34,8 @@ export interface RunJobOptions {
   inline?: boolean;
   /** Hard wall-clock budget (ms). On expiry, immediately terminates the worker so backtracking cannot hang. */
   timeoutMs?: number;
+  /** Internal: suppress global lifecycle notifications for sub-jobs owned by a composite JobHandle. */
+  silent?: boolean;
 }
 
 export interface WorkerLike {
@@ -53,6 +55,17 @@ export interface WorkerPoolStatus {
   lastCrashMessage: string | null;
 }
 
+export interface JobLifecycleEvent {
+  type: "started" | "progress" | "completed" | "failed" | "cancelled";
+  jobId: string;
+  kind: JobKind;
+  sessionKey?: string;
+  progress?: JobProgress;
+  error?: Error;
+  elapsedMs?: number;
+  cancel?: () => void;
+}
+
 export interface JobManagerOptions {
   maxWorkers?: number;
   terminateGraceMs?: number;
@@ -67,8 +80,10 @@ interface InternalJob<K extends JobKind = JobKind> {
   transfer?: Transferable[];
   inline: boolean;
   timeoutMs?: number;
+  silent?: boolean;
   cancelled: boolean;
   settled: boolean;
+  startedAt: number;
   progressListeners: Set<(p: JobProgress) => void>;
   resolve: (value: JobResultMap[K]) => void;
   reject: (err: Error) => void;
@@ -131,6 +146,7 @@ export class JobManager {
   private readonly activeInline = new Set<InternalJob>();
   private readonly latestBySession = new Map<string, { revision: number; job: InternalJob }>();
   private readonly statusListeners = new Set<(status: WorkerPoolStatus) => void>();
+  private readonly lifecycleListeners = new Set<(event: JobLifecycleEvent) => void>();
 
   constructor(options: JobManagerOptions = {}) {
     this.maxWorkers = Math.max(1, Math.min(MAX_POOL_SIZE, options.maxWorkers ?? defaultPoolSize()));
@@ -156,6 +172,77 @@ export class JobManager {
     return () => {
       this.statusListeners.delete(listener);
     };
+  }
+
+  subscribeJobEvents(listener: (event: JobLifecycleEvent) => void): () => void {
+    this.lifecycleListeners.add(listener);
+    return () => {
+      this.lifecycleListeners.delete(listener);
+    };
+  }
+
+  /**
+   * Observe a composite `JobHandle` (such as `startFolderScanJob`) so its full
+   * lifecycle — including provider reading phases before worker dispatch — is
+   * visible in Activity Center and cancellable from there.
+   */
+  observeExternalJob<T>(
+    kind: JobKind,
+    handle: JobHandle<T>,
+    sessionKey?: string
+  ): JobHandle<T> {
+    const startedAt = Date.now();
+    this.emitLifecycle({
+      type: "started",
+      jobId: handle.id,
+      kind,
+      sessionKey,
+      cancel: () => handle.cancel(),
+    });
+    const unsubProgress = handle.onProgress((progress) => {
+      this.emitLifecycle({
+        type: "progress",
+        jobId: handle.id,
+        kind,
+        sessionKey,
+        progress,
+      });
+    });
+    void handle.promise.then(
+      () => {
+        unsubProgress();
+        this.emitLifecycle({
+          type: "completed",
+          jobId: handle.id,
+          kind,
+          sessionKey,
+          elapsedMs: Math.max(0, Date.now() - startedAt),
+        });
+      },
+      (err: unknown) => {
+        unsubProgress();
+        const error = err instanceof Error ? err : new Error(String(err));
+        this.emitLifecycle({
+          type: isCancelledError(error) ? "cancelled" : "failed",
+          jobId: handle.id,
+          kind,
+          sessionKey,
+          error,
+          elapsedMs: Math.max(0, Date.now() - startedAt),
+        });
+      }
+    );
+    return handle;
+  }
+
+  private emitLifecycle(event: JobLifecycleEvent): void {
+    for (const listener of this.lifecycleListeners) {
+      try {
+        listener(event);
+      } catch {
+        // Isolate observer errors from job execution.
+      }
+    }
   }
 
   private emitStatus(): void {
@@ -200,12 +287,26 @@ export class JobManager {
       transfer: options?.transfer,
       inline: useInline,
       timeoutMs: options?.timeoutMs,
+      silent: options?.silent,
       cancelled: false,
       settled: false,
+      startedAt: Date.now(),
       progressListeners,
       resolve: resolveFn,
       reject: rejectFn,
     };
+
+    if (!job.silent) {
+      this.emitLifecycle({
+        type: "started",
+        jobId: id,
+        kind: req.kind,
+        sessionKey: options?.sessionKey,
+        cancel: () => {
+          this.cancelInternal(job as unknown as InternalJob);
+        },
+      });
+    }
 
     if (options?.sessionKey) {
       const prev = this.latestBySession.get(options.sessionKey);
@@ -287,6 +388,15 @@ export class JobManager {
 
   private emitProgress(job: InternalJob, progress: JobProgress): void {
     if (job.cancelled || job.settled || this.isSuperseded(job)) return;
+    if (!job.silent) {
+      this.emitLifecycle({
+        type: "progress",
+        jobId: job.request.id,
+        kind: job.request.kind,
+        sessionKey: job.sessionKey,
+        progress,
+      });
+    }
     for (const cb of job.progressListeners) {
       cb(progress);
     }
@@ -313,6 +423,15 @@ export class JobManager {
     job.settled = true;
     job.progressListeners.clear();
     this.clearSessionIfCurrent(job);
+    if (!job.silent) {
+      this.emitLifecycle({
+        type: "completed",
+        jobId: job.request.id,
+        kind: job.request.kind,
+        sessionKey: job.sessionKey,
+        elapsedMs: Math.max(0, Date.now() - job.startedAt),
+      });
+    }
     job.resolve(data as never);
   }
 
@@ -322,6 +441,16 @@ export class JobManager {
     job.settled = true;
     job.progressListeners.clear();
     this.clearSessionIfCurrent(job);
+    if (!job.silent) {
+      this.emitLifecycle({
+        type: isCancelledError(err) ? "cancelled" : "failed",
+        jobId: job.request.id,
+        kind: job.request.kind,
+        sessionKey: job.sessionKey,
+        error: err,
+        elapsedMs: Math.max(0, Date.now() - job.startedAt),
+      });
+    }
     job.reject(err);
   }
 
@@ -764,4 +893,8 @@ export function getWorkerPoolStatus(): WorkerPoolStatus {
 
 export function subscribeWorkerPoolStatus(listener: (status: WorkerPoolStatus) => void): () => void {
   return getJobManager().subscribeStatus(listener);
+}
+
+export function subscribeJobEvents(listener: (event: JobLifecycleEvent) => void): () => void {
+  return getJobManager().subscribeJobEvents(listener);
 }
