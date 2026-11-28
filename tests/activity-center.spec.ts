@@ -288,7 +288,7 @@ test.describe("Activity center: notifications, errors, and recovery (#35)", () =
         },
         version: 4,
       };
-      localStorage.setItem("beyond-compare-store", JSON.stringify(deadPayload));
+      localStorage.setItem("diverge.app.v1", JSON.stringify(deadPayload));
     });
 
     await page.goto("/");

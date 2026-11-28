@@ -189,7 +189,7 @@ test.describe("Sessions, tabs, locking, and workspaces", () => {
 
     // Seed a workspace referencing missing mem:// files and reload.
     await page.evaluate(() => {
-      const raw = window.localStorage.getItem("beyond-compare-store");
+      const raw = window.localStorage.getItem("diverge.app.v1");
       if (!raw) return;
       const parsed = JSON.parse(raw);
       parsed.state.workspaces.push({
@@ -223,7 +223,7 @@ test.describe("Sessions, tabs, locking, and workspaces", () => {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       });
-      window.localStorage.setItem("beyond-compare-store", JSON.stringify(parsed));
+      window.localStorage.setItem("diverge.app.v1", JSON.stringify(parsed));
     });
 
     await page.reload();

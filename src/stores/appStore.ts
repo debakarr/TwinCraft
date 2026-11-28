@@ -14,7 +14,9 @@ import {
   createDebouncedStorage,
   createSessionBroadcast,
   EMPTY_NAVIGATION,
+  getRawStorage,
   hydrateDescriptorFormat,
+  importLegacyAppStorage,
   safeMigrateAppState,
   STORAGE_KEY,
   type SessionRecord,
@@ -145,6 +147,9 @@ export function referencedFileKeys(s: {
 
 let pendingMigrationNotice: string | null = null;
 let pendingQuotaError: string | null = null;
+
+// Carry state saved under the pre-rename storage keys over before zustand hydrates.
+importLegacyAppStorage(getRawStorage());
 
 const storageController = createDebouncedStorage(undefined, {
   onQuotaError: (msg) => {

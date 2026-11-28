@@ -33,7 +33,7 @@ import {
   type SettingDefinition,
   type SettingKind,
 } from "@/lib/settings";
-import { STORAGE_KEY as APP_STORE_KEY } from "@/lib/sessions/persistence";
+import { LEGACY_STORAGE_KEY as APP_STORE_KEY } from "@/lib/sessions/legacyStorage";
 import { createSettingsStore } from "@/stores/settingsStore";
 
 import v0SessionBlob from "./fixtures/v0-session-blob.json";
@@ -445,7 +445,7 @@ describe("settings store persistence, sync, reset, and backup", () => {
     expect(s2.useStore.getState().get("appearance.fontSize", "text")).toBe(18);
   });
 
-  it("migrates legacy beyond-compare-store values on first boot when diverge.settings is absent", () => {
+  it("migrates values from the legacy app storage key on first boot when diverge.settings is absent", () => {
     const mem = createMemoryStorage({
       [APP_STORE_KEY]: JSON.stringify({
         state: { theme: "dark", fontSize: 17, autoRestore: false },

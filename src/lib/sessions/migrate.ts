@@ -20,8 +20,9 @@ import type {
   Workspace,
 } from "./types";
 
-export const STORAGE_KEY = "beyond-compare-store";
-export const BACKUP_KEY = "beyond-compare-store-backup";
+import { BACKUP_KEY, STORAGE_KEY } from "./legacyStorage";
+
+export { BACKUP_KEY, STORAGE_KEY };
 export const APP_STORE_VERSION = 4;
 
 export const EMPTY_NAVIGATION: NavigationState = { stack: [], index: -1 };

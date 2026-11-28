@@ -98,7 +98,7 @@ function validateAndPlace(
 }
 
 /**
- * Migrate raw settings from version 0 (legacy `beyond-compare-store` session blob)
+ * Migrate raw settings from version 0 (legacy app store session blob)
  * or version 1+ into the canonical `PersistedSettingsV1` shape.
  *
  * - Never throws on corrupt individual values (replaces with defaults + warning).

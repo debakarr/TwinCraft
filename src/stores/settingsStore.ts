@@ -6,6 +6,7 @@ import {
   PERSIST_DEBOUNCE_MS,
   STORAGE_KEY as APP_STORE_STORAGE_KEY,
 } from "@/lib/sessions/persistence";
+import { LEGACY_STORAGE_KEY } from "@/lib/sessions/legacyStorage";
 import type { ViewKind } from "@/lib/views/types";
 import {
   BUILTIN_SETTINGS,
@@ -209,10 +210,11 @@ function loadInitialSettings(
     }
   }
 
-  // First boot with separate settings store: migrate legacy preferences from beyond-compare-store if present.
+  // First boot with separate settings store: migrate legacy preferences from the app store blob
+  // (current key first, then the pre-rename key) if present.
   let legacyAppRaw: string | null = null;
   try {
-    const val = rawStorage.getItem(APP_STORE_STORAGE_KEY);
+    const val = rawStorage.getItem(APP_STORE_STORAGE_KEY) ?? rawStorage.getItem(LEGACY_STORAGE_KEY);
     legacyAppRaw = typeof val === "string" ? val : null;
   } catch {
     legacyAppRaw = null;
