@@ -30,7 +30,7 @@ export function SaveEncodingWarningModal({
       data-testid="save-encoding-warning-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
     >
-      <div className="w-full max-w-md rounded-lg border border-bc-border bg-bc-panel p-4 text-xs text-bc-text shadow-xl space-y-3">
+      <div className="w-full max-w-md rounded-lg border border-dv-border bg-dv-panel p-4 text-xs text-dv-text shadow-xl space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2 font-semibold text-amber-600 dark:text-amber-400">
             <AlertTriangle size={16} />
@@ -40,16 +40,16 @@ export function SaveEncodingWarningModal({
             type="button"
             aria-label="Close"
             onClick={onCancel}
-            className="rounded p-0.5 text-bc-text-muted hover:text-bc-text"
+            className="rounded p-0.5 text-dv-text-muted hover:text-dv-text"
           >
             <X size={14} />
           </button>
         </div>
 
-        <p className="text-bc-text">{warning.message}</p>
+        <p className="text-dv-text">{warning.message}</p>
 
         {warning.samples && warning.samples.length > 0 && (
-          <div className="rounded border border-bc-border bg-bc-bg p-2 font-mono text-[11px] space-y-0.5 max-h-32 overflow-auto">
+          <div className="rounded border border-dv-border bg-dv-bg p-2 font-mono text-[11px] space-y-0.5 max-h-32 overflow-auto">
             {warning.samples.map((s, idx) => (
               <div key={idx}>
                 Line {s.line}, Col {s.column}: &quot;{s.char}&quot; (U+
@@ -57,14 +57,14 @@ export function SaveEncodingWarningModal({
               </div>
             ))}
             {warning.totalCount && warning.totalCount > warning.samples.length && (
-              <div className="text-bc-text-muted">
+              <div className="text-dv-text-muted">
                 ...and {warning.totalCount - warning.samples.length} more
               </div>
             )}
           </div>
         )}
 
-        <p className="text-bc-text-muted">
+        <p className="text-dv-text-muted">
           Diverge will never silently drop or replace characters with &quot;?&quot;. Choose whether
           to save <strong>{warning.fileName}</strong> as UTF-8 instead, or cancel and edit the file.
         </p>
@@ -74,7 +74,7 @@ export function SaveEncodingWarningModal({
             type="button"
             data-testid="encoding-warning-cancel"
             onClick={onCancel}
-            className="rounded border border-bc-border px-3 py-1.5 text-xs font-medium hover:bg-bc-bg"
+            className="rounded border border-dv-border px-3 py-1.5 text-xs font-medium hover:bg-dv-bg"
           >
             Cancel
           </button>

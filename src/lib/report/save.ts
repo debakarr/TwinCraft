@@ -74,7 +74,7 @@ function downloadBlob(filename: string, blob: Blob): void {
 }
 
 interface DesktopSaveBridgeWindow {
-  bcDesktop?: {
+  divergeDesktop?: {
     fs?: {
       pickSave?: (opts?: {
         title?: string;
@@ -251,7 +251,7 @@ export async function saveReportToFile(
   // 3. Electron desktop native save dialog -> writes into confined registered directory via #20 operation layer.
   const desktopBridge =
     typeof window !== "undefined"
-      ? (window as unknown as DesktopSaveBridgeWindow).bcDesktop?.fs
+      ? (window as unknown as DesktopSaveBridgeWindow).divergeDesktop?.fs
       : undefined;
   if (desktopBridge && typeof desktopBridge.pickSave === "function") {
     const ext = suggestedName.split(".").pop() ?? format;

@@ -546,10 +546,10 @@ function SingleSideOverlay({
       onCompositionStart={handleCompositionStart}
       onCompositionEnd={handleCompositionEnd}
       className={clsx(
-        "absolute z-10 resize-none border-0 px-2 text-bc-text outline-none overflow-hidden",
+        "absolute z-10 resize-none border-0 px-2 text-dv-text outline-none overflow-hidden",
         wordWrap ? "whitespace-pre-wrap break-all" : "whitespace-pre",
         visible
-          ? "bg-bc-bg ring-1 ring-inset ring-bc-blue/70 opacity-100 pointer-events-auto"
+          ? "bg-dv-bg ring-1 ring-inset ring-dv-blue/70 opacity-100 pointer-events-auto"
           : "opacity-0 pointer-events-none"
       )}
       style={

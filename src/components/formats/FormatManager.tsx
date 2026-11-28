@@ -215,7 +215,7 @@ function FormatManagerDialog() {
         aria-labelledby="format-manager-title"
         data-testid="format-manager"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-bc-border bg-bc-panel text-bc-text shadow-2xl"
+        className="flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-dv-border bg-dv-panel text-dv-text shadow-2xl"
       >
         {editing ? (
           <FormatEditor
@@ -228,32 +228,32 @@ function FormatManagerDialog() {
           />
         ) : (
           <>
-            <div className="flex items-start justify-between gap-3 border-b border-bc-border px-5 py-3">
+            <div className="flex items-start justify-between gap-3 border-b border-dv-border px-5 py-3">
               <div>
                 <h2 id="format-manager-title" className="text-base font-semibold">
                   {tr("formats.manager.title")}
                 </h2>
-                <p className="text-xs text-bc-text-muted">{tr("formats.manager.subtitle")}</p>
+                <p className="text-xs text-dv-text-muted">{tr("formats.manager.subtitle")}</p>
               </div>
               <div className="flex items-center gap-2">
-                <button type="button" data-testid="format-new-btn" onClick={() => setEditing({ format: blankFormat(), isNew: true })} className="inline-flex items-center gap-1 rounded bg-bc-blue px-3 py-1.5 text-xs font-medium text-white">
+                <button type="button" data-testid="format-new-btn" onClick={() => setEditing({ format: blankFormat(), isNew: true })} className="inline-flex items-center gap-1 rounded bg-dv-blue px-3 py-1.5 text-xs font-medium text-white">
                   <Plus size={13} /> {tr("formats.manager.newFormat")}
                 </button>
-                <button type="button" data-testid="format-import-btn" onClick={() => setImportOpen(true)} className="toolbar-btn inline-flex items-center gap-1 rounded border border-bc-border px-3 py-1.5 text-xs">
+                <button type="button" data-testid="format-import-btn" onClick={() => setImportOpen(true)} className="toolbar-btn inline-flex items-center gap-1 rounded border border-dv-border px-3 py-1.5 text-xs">
                   <Upload size={13} /> {tr("formats.manager.import")}
                 </button>
-                <button type="button" data-testid="format-export-all-btn" onClick={exportAll} className="toolbar-btn inline-flex items-center gap-1 rounded border border-bc-border px-3 py-1.5 text-xs">
+                <button type="button" data-testid="format-export-all-btn" onClick={exportAll} className="toolbar-btn inline-flex items-center gap-1 rounded border border-dv-border px-3 py-1.5 text-xs">
                   <Download size={13} /> {tr("formats.manager.export")}
                 </button>
-                <button type="button" data-testid="format-manager-close" onClick={close} aria-label={tr("formats.ui.close")} className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-text">
+                <button type="button" data-testid="format-manager-close" onClick={close} aria-label={tr("formats.ui.close")} className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text">
                   <X size={16} />
                 </button>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 border-b border-bc-border px-5 py-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 border-b border-dv-border px-5 py-2 text-xs">
               <label className="relative min-w-[16rem] flex-1">
-                <Search size={13} className="absolute left-2 top-1.5 text-bc-text-muted" />
+                <Search size={13} className="absolute left-2 top-1.5 text-dv-text-muted" />
                 <input
                   ref={searchRef}
                   data-testid="format-search"
@@ -262,7 +262,7 @@ function FormatManagerDialog() {
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={tr("formats.manager.searchPlaceholder")}
                   aria-label={tr("formats.manager.searchPlaceholder")}
-                  className="w-full rounded border border-bc-border bg-bc-bg py-1 pl-7 pr-2"
+                  className="w-full rounded border border-dv-border bg-dv-bg py-1 pl-7 pr-2"
                 />
               </label>
               <div role="group" aria-label={tr("formats.ui.filter.aria")} className="flex gap-1">
@@ -273,7 +273,7 @@ function FormatManagerDialog() {
                     data-testid={`format-filter-${f}`}
                     aria-pressed={filter === f}
                     onClick={() => setFilter(f)}
-                    className={clsx("rounded px-2 py-1", filter === f ? "bg-bc-blue/15 text-bc-blue" : "text-bc-text-muted hover:text-bc-text")}
+                    className={clsx("rounded px-2 py-1", filter === f ? "bg-dv-blue/15 text-dv-blue" : "text-dv-text-muted hover:text-dv-text")}
                   >
                     {tr(`formats.manager.filter.${f}`)}
                   </button>
@@ -281,7 +281,7 @@ function FormatManagerDialog() {
               </div>
               <label className="flex items-center gap-1">
                 {tr("formats.ui.sort.label")}
-                <select data-testid="format-sort" value={sort} onChange={(e) => changeSort(e.target.value as SortKey)} className="rounded border border-bc-border bg-bc-bg px-1 py-1">
+                <select data-testid="format-sort" value={sort} onChange={(e) => changeSort(e.target.value as SortKey)} className="rounded border border-dv-border bg-dv-bg px-1 py-1">
                   <option value="name">{tr("formats.ui.sort.name")}</option>
                   <option value="extension">{tr("formats.ui.sort.extension")}</option>
                   <option value="source">{tr("formats.ui.sort.source")}</option>
@@ -290,7 +290,7 @@ function FormatManagerDialog() {
             </div>
 
             {notice && (
-              <p role="status" data-testid="format-notice" className="border-b border-bc-border bg-bc-bg px-5 py-1.5 text-xs">
+              <p role="status" data-testid="format-notice" className="border-b border-dv-border bg-dv-bg px-5 py-1.5 text-xs">
                 {notice}
               </p>
             )}
@@ -304,14 +304,14 @@ function FormatManagerDialog() {
               className="min-h-0 flex-1 overflow-auto outline-none"
             >
               {visible.length === 0 ? (
-                <p className="p-6 text-center text-sm text-bc-text-muted">
+                <p className="p-6 text-center text-sm text-dv-text-muted">
                   {formats.every((f) => f.builtin) && filter !== "builtin" && !query
                     ? tr("formats.manager.emptyCustom")
                     : tr("formats.manager.emptySearch")}
                 </p>
               ) : (
                 <table className="w-full text-left text-xs">
-                  <thead className="sticky top-0 bg-bc-panel text-bc-text-muted">
+                  <thead className="sticky top-0 bg-dv-panel text-dv-text-muted">
                     <tr>
                       <th className="px-4 py-2">{tr("formats.ui.col.name")}</th>
                       <th className="px-2 py-2">{tr("formats.ui.col.masks")}</th>
@@ -333,12 +333,12 @@ function FormatManagerDialog() {
                           data-testid={`format-row-${f.id}`}
                           onClick={() => setSelectedId(f.id)}
                           onDoubleClick={() => setEditing({ format: f, isNew: false })}
-                          className={clsx("cursor-default border-t border-bc-border/60", selectedId === f.id && "bg-bc-blue/10", !f.enabled && "opacity-60")}
+                          className={clsx("cursor-default border-t border-dv-border/60", selectedId === f.id && "bg-dv-blue/10", !f.enabled && "opacity-60")}
                         >
                           <td className="px-4 py-1.5 font-medium">{f.label}</td>
                           <td className="max-w-[14rem] truncate px-2 py-1.5 font-mono" title={f.masks.join(", ")}>{f.masks.join(", ")}</td>
                           <td className="px-2 py-1.5">{f.view}</td>
-                          <td className="max-w-[12rem] truncate px-2 py-1.5 text-bc-text-muted" title={summarizeFormatRules(f.rules)}>{summarizeFormatRules(f.rules)}</td>
+                          <td className="max-w-[12rem] truncate px-2 py-1.5 text-dv-text-muted" title={summarizeFormatRules(f.rules)}>{summarizeFormatRules(f.rules)}</td>
                           <td className="px-2 py-1.5">
                             {f.builtin ? tr("formats.ui.source.builtin") : tr("formats.ui.source.custom")}
                             {modified && <span className="ml-1 rounded bg-amber-500/20 px-1 text-amber-700 dark:text-amber-300">{tr("formats.ui.source.modified")}</span>}
@@ -366,7 +366,7 @@ function FormatManagerDialog() {
                 </table>
               )}
             </div>
-            <div className="max-h-56 overflow-auto border-t border-bc-border p-4">
+            <div className="max-h-56 overflow-auto border-t border-dv-border p-4">
               <h3 className="mb-2 text-xs font-semibold">{tr("formats.manager.testDetection")}</h3>
               <DetectionTester />
             </div>
@@ -432,16 +432,16 @@ function ImportPanel({ formats, onClose, onDone }: ImportPanelProps) {
 
   return (
     <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/40 p-4" data-testid="format-import-panel">
-      <div role="dialog" aria-modal="true" aria-label={tr("formats.ui.import.title")} className="flex max-h-full w-full max-w-2xl flex-col gap-3 overflow-auto rounded-lg border border-bc-border bg-bc-panel p-4 text-xs shadow-xl">
+      <div role="dialog" aria-modal="true" aria-label={tr("formats.ui.import.title")} className="flex max-h-full w-full max-w-2xl flex-col gap-3 overflow-auto rounded-lg border border-dv-border bg-dv-panel p-4 text-xs shadow-xl">
         <h3 className="text-sm font-semibold">{tr("formats.ui.import.title")}</h3>
-        <p className="text-bc-text-muted">{tr("formats.ui.import.help")}</p>
-        <textarea data-testid="format-import-text" aria-label={tr("formats.ui.import.textAria")} rows={6} value={text} onChange={(e) => { setText(e.target.value); setItems(null); }} className="w-full rounded border border-bc-border bg-bc-bg p-2 font-mono" />
+        <p className="text-dv-text-muted">{tr("formats.ui.import.help")}</p>
+        <textarea data-testid="format-import-text" aria-label={tr("formats.ui.import.textAria")} rows={6} value={text} onChange={(e) => { setText(e.target.value); setItems(null); }} className="w-full rounded border border-dv-border bg-dv-bg p-2 font-mono" />
         <div className="flex gap-2">
-          <label className="cursor-pointer rounded border border-bc-border px-2 py-1">
+          <label className="cursor-pointer rounded border border-dv-border px-2 py-1">
             {tr("formats.ui.import.loadFile")}
             <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => void loadFile(e.target.files?.[0])} />
           </label>
-          <button type="button" data-testid="format-import-preview" onClick={() => preview(text)} className="rounded border border-bc-border px-2 py-1">
+          <button type="button" data-testid="format-import-preview" onClick={() => preview(text)} className="rounded border border-dv-border px-2 py-1">
             {tr("formats.ui.import.preview")}
           </button>
         </div>
@@ -454,9 +454,9 @@ function ImportPanel({ formats, onClose, onDone }: ImportPanelProps) {
         {items && (
           <ul data-testid="format-import-items" className="space-y-1">
             {items.map((it, i) => (
-              <li key={it.incoming.id} className="flex items-center justify-between gap-2 rounded border border-bc-border px-2 py-1">
-                <span><strong>{it.incoming.label}</strong> <span className="text-bc-text-muted">({it.conflictKind})</span></span>
-                <select aria-label={tr("formats.ui.import.resolution")} value={it.resolution} onChange={(e) => setResolution(i, e.target.value as FormatImportResolution)} className="rounded border border-bc-border bg-bc-bg px-1 py-0.5">
+              <li key={it.incoming.id} className="flex items-center justify-between gap-2 rounded border border-dv-border px-2 py-1">
+                <span><strong>{it.incoming.label}</strong> <span className="text-dv-text-muted">({it.conflictKind})</span></span>
+                <select aria-label={tr("formats.ui.import.resolution")} value={it.resolution} onChange={(e) => setResolution(i, e.target.value as FormatImportResolution)} className="rounded border border-dv-border bg-dv-bg px-1 py-0.5">
                   <option value="replace">{tr("formats.ui.import.res.replace")}</option>
                   <option value="merge">{tr("formats.ui.import.res.merge")}</option>
                   <option value="skip">{tr("formats.ui.import.res.skip")}</option>
@@ -466,8 +466,8 @@ function ImportPanel({ formats, onClose, onDone }: ImportPanelProps) {
           </ul>
         )}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded border border-bc-border px-3 py-1">{tr("formats.ui.cancel")}</button>
-          <button type="button" data-testid="format-import-apply" disabled={!items || items.length === 0} onClick={apply} className="rounded bg-bc-blue px-3 py-1 font-medium text-white disabled:opacity-40">
+          <button type="button" onClick={onClose} className="rounded border border-dv-border px-3 py-1">{tr("formats.ui.cancel")}</button>
+          <button type="button" data-testid="format-import-apply" disabled={!items || items.length === 0} onClick={apply} className="rounded bg-dv-blue px-3 py-1 font-medium text-white disabled:opacity-40">
             {tr("formats.ui.import.apply")}
           </button>
         </div>

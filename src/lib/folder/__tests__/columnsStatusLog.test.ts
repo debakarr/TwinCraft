@@ -117,7 +117,7 @@ describe("Status taxonomy, registry, and folder rollup matrix", () => {
       expect(entry.label.length).toBeGreaterThan(0);
       expect(entry.meaning.length).toBeGreaterThan(0);
       expect(entry.glyph.length).toBeGreaterThan(0);
-      expect(entry.colorClass).toMatch(/^text-bc-/);
+      expect(entry.colorClass).toMatch(/^text-dv-/);
       expect(fromStatusKind(toStatusKind(entry.status))).toBe(entry.status);
     }
   });

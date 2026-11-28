@@ -20,7 +20,7 @@ function Inline({ text }: { text: string }) {
         s.kind === "bold" ? (
           <strong key={i}>{s.text}</strong>
         ) : s.kind === "code" ? (
-          <code key={i} className="rounded bg-bc-bg px-1 font-mono text-[0.9em]">
+          <code key={i} className="rounded bg-dv-bg px-1 font-mono text-[0.9em]">
             {s.text}
           </code>
         ) : (
@@ -82,7 +82,7 @@ function TopicBody({ topic, onOpenTopic }: { topic: HelpTopic; onOpenTopic: (id:
                 <li key={d.id}>
                   {tc(d.titleKey, d.id)}
                   {chords.length > 0 && (
-                    <kbd className="ms-2 rounded border border-bc-border px-1 font-mono text-xs">{chords.join(" / ")}</kbd>
+                    <kbd className="ms-2 rounded border border-dv-border px-1 font-mono text-xs">{chords.join(" / ")}</kbd>
                   )}
                 </li>
               );
@@ -99,7 +99,7 @@ function TopicBody({ topic, onOpenTopic }: { topic: HelpTopic; onOpenTopic: (id:
                 <button
                   type="button"
                   onClick={() => onOpenTopic(t.id)}
-                  className="rounded border border-bc-border px-2 py-0.5 text-xs text-bc-blue hover:border-bc-blue"
+                  className="rounded border border-dv-border px-2 py-0.5 text-xs text-dv-blue hover:border-dv-blue"
                 >
                   {t.title}
                 </button>
@@ -154,7 +154,7 @@ function HelpCenterDialog() {
   return (
     <DialogFrame titleId="help-center-title" title={tr("help.center.title")} testId="help-center" onClose={close} wide>
       <div className="grid min-h-0 flex-1 gap-0 md:grid-cols-[16rem_1fr]">
-        <div className="flex min-h-0 flex-col border-b border-bc-border md:border-b-0 md:border-e" onKeyDown={onKeyDown}>
+        <div className="flex min-h-0 flex-col border-b border-dv-border md:border-b-0 md:border-e" onKeyDown={onKeyDown}>
           <div className="p-3">
             <input
               ref={searchRef}
@@ -168,12 +168,12 @@ function HelpCenterDialog() {
               placeholder={tr("help.center.searchPlaceholder")}
               aria-label={tr("help.center.searchPlaceholder")}
               aria-controls="help-topic-list"
-              className="w-full rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs"
+              className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs"
             />
           </div>
           <ul id="help-topic-list" aria-label={tr("help.center.topics")} className="min-h-0 flex-1 overflow-auto px-2 pb-2">
             {results.length === 0 && (
-              <li role="presentation" className="px-2 py-3 text-xs text-bc-text-muted" data-testid="help-no-results">
+              <li role="presentation" className="px-2 py-3 text-xs text-dv-text-muted" data-testid="help-no-results">
                 {tr("help.center.noResults")}
               </li>
             )}
@@ -184,12 +184,12 @@ function HelpCenterDialog() {
                   data-testid={`help-result-${r.topic.id}`}
                   aria-current={(query !== "" ? i === cursor : r.topic.id === topicId) ? "true" : undefined}
                   onClick={() => select(r.topic.id)}
-                  className={`w-full rounded px-2 py-1.5 text-start text-xs hover:bg-bc-blue/10 ${
-                    (query !== "" ? i === cursor : r.topic.id === topicId) ? "bg-bc-blue/10" : ""
+                  className={`w-full rounded px-2 py-1.5 text-start text-xs hover:bg-dv-blue/10 ${
+                    (query !== "" ? i === cursor : r.topic.id === topicId) ? "bg-dv-blue/10" : ""
                   }`}
                 >
                   <span className="block font-medium">{r.topic.title}</span>
-                  {query !== "" && <span className="block truncate text-bc-text-muted">{r.snippet}</span>}
+                  {query !== "" && <span className="block truncate text-dv-text-muted">{r.snippet}</span>}
                 </button>
               </li>
             ))}

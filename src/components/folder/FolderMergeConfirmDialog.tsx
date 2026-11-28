@@ -26,7 +26,7 @@ export interface FolderMergeConfirmDialogProps {
 }
 
 const CODE = {
-  code: (chunk: string) => <span className="font-mono font-semibold text-bc-text">{chunk}</span>,
+  code: (chunk: string) => <span className="font-mono font-semibold text-dv-text">{chunk}</span>,
 };
 
 export function FolderMergeConfirmDialog({
@@ -89,13 +89,13 @@ export function FolderMergeConfirmDialog({
         aria-modal="true"
         aria-labelledby="folder-merge-confirm-title"
         data-testid="folder-merge-confirm-dialog"
-        className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-lg border border-bc-border bg-bc-panel shadow-xl"
+        className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-lg border border-dv-border bg-dv-panel shadow-xl"
       >
-        <div className="flex items-center gap-2 border-b border-bc-border px-4 py-3">
+        <div className="flex items-center gap-2 border-b border-dv-border px-4 py-3">
           {isInPlace || (deleteItems.length > 0 && !toTrash) ? (
             <ShieldAlert size={16} className="text-amber-500" />
           ) : (
-            <AlertTriangle size={16} className="text-bc-blue" />
+            <AlertTriangle size={16} className="text-dv-blue" />
           )}
           <h3 id="folder-merge-confirm-title" className="text-sm font-semibold">
             {tr("folderMerge.confirm.title")}
@@ -103,15 +103,15 @@ export function FolderMergeConfirmDialog({
         </div>
 
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 text-xs">
-          <div className="rounded border border-bc-border/70 bg-bc-bg/50 p-2.5">
-            <div className="font-medium text-bc-text">
+          <div className="rounded border border-dv-border/70 bg-dv-bg/50 p-2.5">
+            <div className="font-medium text-dv-text">
               {outputMode === "separate"
                 ? tr("folderMerge.output.modeSeparate")
                 : outputMode === "left"
                   ? tr("folderMerge.output.modeLeft")
                   : tr("folderMerge.output.modeRight")}
             </div>
-            <div className="mt-1 truncate font-mono text-[11px] text-bc-text-muted">{outputRoot}</div>
+            <div className="mt-1 truncate font-mono text-[11px] text-dv-text-muted">{outputRoot}</div>
           </div>
 
           <ul className="list-disc space-y-1 pl-5">
@@ -132,7 +132,7 @@ export function FolderMergeConfirmDialog({
               </li>
             )}
             {deleteItems.length > 0 && (
-              <li className="text-bc-diff">
+              <li className="text-dv-diff">
                 <FormattedMessage
                   id={toTrash ? "folder.mergeConfirm.deleteTrash" : "folder.mergeConfirm.deletePermanent"}
                   values={{ count: deleteItems.length }}
@@ -159,7 +159,7 @@ export function FolderMergeConfirmDialog({
               </li>
             )}
             {mirrorOutput && (
-              <li className="text-bc-diff">{tr("folder.mergeConfirm.mirror")}</li>
+              <li className="text-dv-diff">{tr("folder.mergeConfirm.mirror")}</li>
             )}
           </ul>
 
@@ -177,7 +177,7 @@ export function FolderMergeConfirmDialog({
                   {createBackupSnapshot ? ` ${tr("folder.mergeConfirm.backupNote")}` : ""}
                 </span>
               </div>
-              <label className="flex cursor-pointer items-center gap-2 font-medium text-bc-text">
+              <label className="flex cursor-pointer items-center gap-2 font-medium text-dv-text">
                 <input
                   type="checkbox"
                   checked={inPlaceAck}
@@ -191,11 +191,11 @@ export function FolderMergeConfirmDialog({
 
           {deleteItems.length > 0 && (
             <div className="rounded border border-red-500/30 bg-red-500/5 p-2.5">
-              <div className="flex items-center gap-1.5 font-medium text-bc-text">
+              <div className="flex items-center gap-1.5 font-medium text-dv-text">
                 <Trash2 size={13} className="text-red-500" />
                 {tr("sync.confirm.deleteWarning")} ({deleteItems.length})
               </div>
-              <ul className="mt-1.5 max-h-28 list-disc space-y-0.5 overflow-auto pl-4 font-mono text-[11px] text-bc-text-muted">
+              <ul className="mt-1.5 max-h-28 list-disc space-y-0.5 overflow-auto pl-4 font-mono text-[11px] text-dv-text-muted">
                 {deleteItems.slice(0, 8).map((it) => (
                   <li key={it.path} className="truncate">
                     {it.path}
@@ -204,7 +204,7 @@ export function FolderMergeConfirmDialog({
                 {deleteItems.length > 8 && <li className="italic">{tr("folder.mergeConfirm.andMore", { count: deleteItems.length - 8 })}</li>}
               </ul>
               {canTrashOutput && (
-                <div className="mt-2 space-y-1 border-t border-bc-border/50 pt-2">
+                <div className="mt-2 space-y-1 border-t border-dv-border/50 pt-2">
                   <label className="flex cursor-pointer items-center gap-2">
                     <input
                       type="radio"
@@ -221,7 +221,7 @@ export function FolderMergeConfirmDialog({
                       checked={!toTrash}
                       onChange={() => setToTrash(false)}
                     />
-                    <span className="text-bc-diff">{tr("folder.mergeConfirm.modePermanent")}</span>
+                    <span className="text-dv-diff">{tr("folder.mergeConfirm.modePermanent")}</span>
                   </label>
                 </div>
               )}
@@ -239,18 +239,18 @@ export function FolderMergeConfirmDialog({
                 onChange={(e) => setTypedConfirm(e.target.value)}
                 placeholder="DELETE"
                 data-testid="folder-merge-typed-confirm"
-                className="w-full rounded border border-bc-border bg-bc-bg px-2 py-1 font-mono text-xs outline-none focus:border-red-500"
+                className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1 font-mono text-xs outline-none focus:border-red-500"
               />
             </div>
           )}
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-bc-border px-4 py-3">
+        <div className="flex justify-end gap-2 border-t border-dv-border px-4 py-3">
           <button
             type="button"
             onClick={onCancel}
             data-testid="folder-merge-confirm-cancel"
-            className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm"
+            className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
           >
             {tr("common.action.cancel")}
           </button>
@@ -265,7 +265,7 @@ export function FolderMergeConfirmDialog({
                 confirmInPlace: isInPlace ? inPlaceAck : false,
               })
             }
-            className="rounded-md bg-bc-blue px-3 py-1.5 text-sm font-medium text-white hover:bg-bc-blue/90 disabled:opacity-40"
+            className="rounded-md bg-dv-blue px-3 py-1.5 text-sm font-medium text-white hover:bg-dv-blue/90 disabled:opacity-40"
           >
             {tr("folderMerge.action.execute")}
           </button>

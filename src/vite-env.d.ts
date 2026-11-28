@@ -50,5 +50,5 @@ interface DesktopBridge {
 }
 
 interface Window {
-  bcDesktop?: DesktopBridge;
+  divergeDesktop?: DesktopBridge;
 }

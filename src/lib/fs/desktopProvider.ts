@@ -1,7 +1,7 @@
 /**
  * Electron desktop filesystem provider (`desktop://<rootId>/<name>/...`).
  *
- * Communicates strictly through the preload IPC bridge (`window.bcDesktop.fs`
+ * Communicates strictly through the preload IPC bridge (`window.divergeDesktop.fs`
  * or an injected `DesktopFsBridge` in tests). The renderer never receives raw
  * native paths and streams large files in bounded chunks (default 4 MiB, max
  * 16 MiB) with `AbortSignal` cancellation and atomic write staging.
@@ -54,7 +54,7 @@ interface DesktopRootEntry {
 }
 
 interface DesktopWindow {
-  bcDesktop?: {
+  divergeDesktop?: {
     isDesktop?: boolean;
     platform?: string;
     fs?: DesktopFsBridge;
@@ -69,7 +69,7 @@ function nextRequestId(): string {
 
 export function getWindowDesktopBridge(): DesktopFsBridge | undefined {
   if (typeof window === "undefined") return undefined;
-  return (window as unknown as DesktopWindow).bcDesktop?.fs;
+  return (window as unknown as DesktopWindow).divergeDesktop?.fs;
 }
 
 export class DesktopFsProvider implements FileSystemProvider {

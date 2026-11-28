@@ -112,13 +112,13 @@ function MergeCell({
       <span
         className={clsx(
           "select-none shrink-0 inline-block w-7 text-right pr-1.5 text-[0.72em] align-top tabular-nums",
-          dimLineNo ? "text-bc-text-muted/25" : "text-bc-text-muted"
+          dimLineNo ? "text-dv-text-muted/25" : "text-dv-text-muted"
         )}
       >
         {lineNo !== null ? lineNo : ""}
       </span>
       {text === null ? (
-        <span className="select-none text-bc-text-muted/25">·</span>
+        <span className="select-none text-dv-text-muted/25">·</span>
       ) : (
         <div className="min-w-0 flex-1 overflow-hidden">
           <div
@@ -163,12 +163,12 @@ export const MergeRowView = memo(function MergeRowView({
   const bg = segmentColor(row.changeType);
 
   const leftColClass = showBase
-    ? "merge-col-left-4 shrink-0 border-r border-bc-border/40"
-    : "merge-col-left-3 shrink-0 border-r border-bc-border/40";
-  const baseColClass = "merge-col-base-4 shrink-0 border-r border-bc-border/40";
+    ? "merge-col-left-4 shrink-0 border-r border-dv-border/40"
+    : "merge-col-left-3 shrink-0 border-r border-dv-border/40";
+  const baseColClass = "merge-col-base-4 shrink-0 border-r border-dv-border/40";
   const rightColClass = showBase
-    ? "merge-col-right-4 shrink-0 border-r border-bc-border/40"
-    : "merge-col-right-3 shrink-0 border-r border-bc-border/40";
+    ? "merge-col-right-4 shrink-0 border-r border-dv-border/40"
+    : "merge-col-right-3 shrink-0 border-r border-dv-border/40";
 
   // Word-level inline highlights computed lazily only for mounted non-stable line rows.
   const wordDiffs = useMemo(() => {
@@ -204,8 +204,8 @@ export const MergeRowView = memo(function MergeRowView({
 
   const currentHighlightClass = clsx(
     (isCurrentConflict || isCurrentSegment) &&
-      "ring-1 ring-inset ring-bc-blue/60 border-l-2 border-l-bc-blue",
-    isActive && "outline-1 -outline-offset-1 outline-bc-blue/70"
+      "ring-1 ring-inset ring-dv-blue/60 border-l-2 border-l-dv-blue",
+    isActive && "outline-1 -outline-offset-1 outline-dv-blue/70"
   );
 
   if (row.kind === "collapsed-stable") {
@@ -214,8 +214,8 @@ export const MergeRowView = memo(function MergeRowView({
         onMouseDown={() => onSelectRow(index)}
         data-testid={`collapsed-stable-${row.segIdx}`}
         className={clsx(
-          "flex w-full h-full items-center justify-between bg-bc-panel/70 border-y border-bc-border/40 px-3 text-xs text-bc-text-muted",
-          isActive && "outline-1 -outline-offset-1 outline-bc-blue/70"
+          "flex w-full h-full items-center justify-between bg-dv-panel/70 border-y border-dv-border/40 px-3 text-xs text-dv-text-muted",
+          isActive && "outline-1 -outline-offset-1 outline-dv-blue/70"
         )}
       >
         <span className="flex items-center gap-1.5">
@@ -230,7 +230,7 @@ export const MergeRowView = memo(function MergeRowView({
             e.stopPropagation();
             onExpandStable?.(row.segIdx);
           }}
-          className="toolbar-btn rounded border border-bc-border px-2 py-0.5 text-[11px] text-bc-text hover:border-bc-blue"
+          className="toolbar-btn rounded border border-dv-border px-2 py-0.5 text-[11px] text-dv-text hover:border-dv-blue"
         >
           Expand
         </button>
@@ -248,7 +248,7 @@ export const MergeRowView = memo(function MergeRowView({
         className={clsx(
           "flex w-full h-full items-center",
           bg,
-          row.isLastInSegment && "border-b border-bc-border/30",
+          row.isLastInSegment && "border-b border-dv-border/30",
           currentHighlightClass
         )}
       >
@@ -256,27 +256,27 @@ export const MergeRowView = memo(function MergeRowView({
           role="gridcell"
           className={clsx(
             leftColClass,
-            "px-2 text-[11px] font-medium text-bc-conflict flex items-center gap-1 truncate"
+            "px-2 text-[11px] font-medium text-dv-conflict flex items-center gap-1 truncate"
           )}
         >
-          {isCurrentSegment && <ChevronRight size={12} className="shrink-0 text-bc-blue" aria-hidden="true" />}
+          {isCurrentSegment && <ChevronRight size={12} className="shrink-0 text-dv-blue" aria-hidden="true" />}
           <span>Conflict #{row.segIdx + 1}</span>
           {row.rangeSummary && (
-            <span className="text-[10px] font-normal text-bc-text-muted truncate">
+            <span className="text-[10px] font-normal text-dv-text-muted truncate">
               ({row.rangeSummary})
             </span>
           )}
         </div>
         {showBase && (
-          <div role="gridcell" className={clsx(baseColClass, "px-2 text-[11px] text-bc-text-muted")}>
+          <div role="gridcell" className={clsx(baseColClass, "px-2 text-[11px] text-dv-text-muted")}>
             Base
           </div>
         )}
-        <div role="gridcell" className={clsx(rightColClass, "px-2 text-[11px] text-bc-text-muted")}>
+        <div role="gridcell" className={clsx(rightColClass, "px-2 text-[11px] text-dv-text-muted")}>
           Right
         </div>
         <div role="gridcell" className="flex-1 min-w-0 h-full overflow-hidden px-2 py-0.5 flex flex-wrap content-center items-center gap-1">
-          <span className="text-[11px] text-bc-conflict font-semibold">CONFLICT</span>
+          <span className="text-[11px] text-dv-conflict font-semibold">CONFLICT</span>
           <button
             type="button"
             disabled={readOnly || Boolean(row.disabledLeft)}
@@ -285,7 +285,7 @@ export const MergeRowView = memo(function MergeRowView({
               e.stopPropagation();
               onResolve(row.segIdx, "left");
             }}
-            className="toolbar-btn whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] border border-bc-border hover:border-bc-blue disabled:opacity-40 disabled:cursor-not-allowed"
+            className="toolbar-btn whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] border border-dv-border hover:border-dv-blue disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Take Left
           </button>
@@ -297,7 +297,7 @@ export const MergeRowView = memo(function MergeRowView({
               e.stopPropagation();
               onResolve(row.segIdx, "base");
             }}
-            className="toolbar-btn whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] border border-bc-border hover:border-bc-blue disabled:opacity-40 disabled:cursor-not-allowed"
+            className="toolbar-btn whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] border border-dv-border hover:border-dv-blue disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Take Base
           </button>
@@ -309,7 +309,7 @@ export const MergeRowView = memo(function MergeRowView({
               e.stopPropagation();
               onResolve(row.segIdx, "right");
             }}
-            className="toolbar-btn whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] border border-bc-border hover:border-bc-blue disabled:opacity-40 disabled:cursor-not-allowed"
+            className="toolbar-btn whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] border border-dv-border hover:border-dv-blue disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Take Right
           </button>
@@ -331,7 +331,7 @@ export const MergeRowView = memo(function MergeRowView({
                 e.stopPropagation();
                 onEditSegmentOutput(row.segIdx);
               }}
-              className="toolbar-btn whitespace-nowrap inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] border border-bc-border hover:border-bc-blue disabled:opacity-40"
+              className="toolbar-btn whitespace-nowrap inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] border border-dv-border hover:border-dv-blue disabled:opacity-40"
             >
               <Pencil size={10} /> Edit
             </button>
@@ -349,7 +349,7 @@ export const MergeRowView = memo(function MergeRowView({
                 "toolbar-btn whitespace-nowrap inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] border",
                 row.reviewed
                   ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                  : "border-bc-border text-bc-text-muted hover:border-bc-blue"
+                  : "border-dv-border text-dv-text-muted hover:border-dv-blue"
               )}
             >
               <Check size={10} /> {row.reviewed ? "Reviewed" : "Review"}
@@ -368,13 +368,13 @@ export const MergeRowView = memo(function MergeRowView({
         data-seg-idx={row.segIdx}
         data-current-segment={isCurrentSegment ? "true" : undefined}
         className={clsx(
-          "flex w-full h-full items-center border-b border-bc-border/30",
+          "flex w-full h-full items-center border-b border-dv-border/30",
           bg,
           currentHighlightClass
         )}
       >
-        <div role="gridcell" className={clsx(leftColClass, "h-full px-2 flex items-center gap-1.5 text-[10px] text-bc-text-muted truncate")}>
-          {isCurrentSegment && <ChevronRight size={11} className="shrink-0 text-bc-blue" aria-hidden="true" />}
+        <div role="gridcell" className={clsx(leftColClass, "h-full px-2 flex items-center gap-1.5 text-[10px] text-dv-text-muted truncate")}>
+          {isCurrentSegment && <ChevronRight size={11} className="shrink-0 text-dv-blue" aria-hidden="true" />}
           {row.auto && (
             <span
               data-testid={`auto-badge-${row.segIdx}`}
@@ -388,7 +388,7 @@ export const MergeRowView = memo(function MergeRowView({
         </div>
         {showBase && <div role="gridcell" className={clsx(baseColClass, "h-full")} />}
         <div role="gridcell" className={clsx(rightColClass, "h-full")} />
-        <div role="gridcell" className="flex-1 min-w-0 px-2 text-[10px] text-bc-equal flex items-center justify-between gap-1.5">
+        <div role="gridcell" className="flex-1 min-w-0 px-2 text-[10px] text-dv-equal flex items-center justify-between gap-1.5">
           <span className="flex items-center gap-1 shrink-0">
             <CornerDownLeft size={10} />
             <span>resolved ({row.outputCount} {row.outputCount === 1 ? "line" : "lines"})</span>
@@ -402,7 +402,7 @@ export const MergeRowView = memo(function MergeRowView({
                 e.stopPropagation();
                 onResolve(row.segIdx, "left");
               }}
-              className="toolbar-btn rounded px-1.5 py-px text-[10px] text-bc-text border border-bc-border/80 hover:border-bc-blue disabled:opacity-40"
+              className="toolbar-btn rounded px-1.5 py-px text-[10px] text-dv-text border border-dv-border/80 hover:border-dv-blue disabled:opacity-40"
             >
               Left
             </button>
@@ -414,7 +414,7 @@ export const MergeRowView = memo(function MergeRowView({
                 e.stopPropagation();
                 onResolve(row.segIdx, "base");
               }}
-              className="toolbar-btn rounded px-1.5 py-px text-[10px] text-bc-text border border-bc-border/80 hover:border-bc-blue disabled:opacity-40"
+              className="toolbar-btn rounded px-1.5 py-px text-[10px] text-dv-text border border-dv-border/80 hover:border-dv-blue disabled:opacity-40"
             >
               Base
             </button>
@@ -426,7 +426,7 @@ export const MergeRowView = memo(function MergeRowView({
                 e.stopPropagation();
                 onResolve(row.segIdx, "right");
               }}
-              className="toolbar-btn rounded px-1.5 py-px text-[10px] text-bc-text border border-bc-border/80 hover:border-bc-blue disabled:opacity-40"
+              className="toolbar-btn rounded px-1.5 py-px text-[10px] text-dv-text border border-dv-border/80 hover:border-dv-blue disabled:opacity-40"
             >
               Right
             </button>
@@ -436,7 +436,7 @@ export const MergeRowView = memo(function MergeRowView({
               disabled={readOnly || Boolean(row.disabledBoth)}
               disabledReason={readOnly ? "Session is locked" : row.disabledBoth}
               label="Both"
-              buttonClassName="px-1.5 py-px text-[10px] text-bc-text border-bc-border/80"
+              buttonClassName="px-1.5 py-px text-[10px] text-dv-text border-dv-border/80"
               onSelect={(order) => onResolve(row.segIdx, "both", order)}
             />
             {onEditSegmentOutput && (
@@ -448,7 +448,7 @@ export const MergeRowView = memo(function MergeRowView({
                   e.stopPropagation();
                   onEditSegmentOutput(row.segIdx);
                 }}
-                className="toolbar-btn rounded px-1.5 py-px text-[10px] text-bc-text border border-bc-border/80 hover:border-bc-blue disabled:opacity-40"
+                className="toolbar-btn rounded px-1.5 py-px text-[10px] text-dv-text border border-dv-border/80 hover:border-dv-blue disabled:opacity-40"
               >
                 Edit
               </button>
@@ -466,7 +466,7 @@ export const MergeRowView = memo(function MergeRowView({
                   "toolbar-btn inline-flex items-center gap-0.5 rounded px-1.5 py-px text-[10px] border",
                   row.reviewed
                     ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                    : "border-bc-border/80 text-bc-text-muted hover:border-bc-blue"
+                    : "border-dv-border/80 text-dv-text-muted hover:border-dv-blue"
                 )}
               >
                 <Check size={9} /> {row.reviewed ? "Reviewed" : "Review"}
@@ -481,7 +481,7 @@ export const MergeRowView = memo(function MergeRowView({
                   e.stopPropagation();
                   onResetSegment(row.segIdx);
                 }}
-                className="toolbar-btn inline-flex items-center gap-0.5 rounded px-1.5 py-px text-[10px] text-bc-text-muted border border-bc-border/80 hover:border-bc-blue disabled:opacity-40"
+                className="toolbar-btn inline-flex items-center gap-0.5 rounded px-1.5 py-px text-[10px] text-dv-text-muted border border-dv-border/80 hover:border-dv-blue disabled:opacity-40"
               >
                 <RotateCcw size={9} /> Reset
               </button>
@@ -515,7 +515,7 @@ export const MergeRowView = memo(function MergeRowView({
         className={clsx(
           "flex w-full h-full items-center",
           bg,
-          row.isLastInSegment && "border-b border-bc-border/30",
+          row.isLastInSegment && "border-b border-dv-border/30",
           currentHighlightClass
         )}
       >
@@ -548,7 +548,7 @@ export const MergeRowView = memo(function MergeRowView({
           horizontalScrollLeft={horizontalScrollLeft}
           className={rightColClass}
         />
-        <div role="gridcell" className="flex-1 min-w-0 px-2 text-xs text-bc-text-muted italic">
+        <div role="gridcell" className="flex-1 min-w-0 px-2 text-xs text-dv-text-muted italic">
           empty
         </div>
       </div>
@@ -564,7 +564,7 @@ export const MergeRowView = memo(function MergeRowView({
       className={clsx(
         "flex w-full h-full items-stretch",
         bg,
-        row.isLastInSegment && "border-b border-bc-border/30",
+        row.isLastInSegment && "border-b border-dv-border/30",
         currentHighlightClass
       )}
     >

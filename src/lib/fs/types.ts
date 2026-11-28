@@ -297,7 +297,7 @@ export interface DesktopFsSavePickResult {
   fileName: string;
 }
 
-/** Preload bridge surface exposed on `window.bcDesktop.fs`. */
+/** Preload bridge surface exposed on `window.divergeDesktop.fs`. */
 export interface DesktopFsBridge {
   pickFile(title?: string): Promise<DesktopFsPickResult | null>;
   pickFolder(title?: string): Promise<DesktopFsPickResult | null>;

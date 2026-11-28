@@ -3,7 +3,7 @@
 // Node `fs`, `path`, `child_process`, or raw `ipcRenderer`.
 const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
-contextBridge.exposeInMainWorld("bcDesktop", {
+contextBridge.exposeInMainWorld("divergeDesktop", {
   platform: process.platform,
   isDesktop: true,
   versions: {

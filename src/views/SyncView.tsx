@@ -142,7 +142,7 @@ function ActionIcon({ item }: { item: SyncItem }) {
   }
   switch (item.action) {
     case "copy-lr":
-      return <ArrowRight size={14} className="shrink-0 text-bc-blue" aria-label="Copy left to right" />;
+      return <ArrowRight size={14} className="shrink-0 text-dv-blue" aria-label="Copy left to right" />;
     case "copy-rl":
       return <ArrowLeft size={14} className="shrink-0 text-emerald-600 dark:text-emerald-400" aria-label="Copy right to left" />;
     case "delete-left":
@@ -151,9 +151,9 @@ function ActionIcon({ item }: { item: SyncItem }) {
       return <Trash2 size={14} className="shrink-0 text-red-500" aria-label="Delete right" />;
     case "mkdir-left":
     case "mkdir-right":
-      return <FolderPlus size={14} className="shrink-0 text-bc-blue" aria-label="Create folder" />;
+      return <FolderPlus size={14} className="shrink-0 text-dv-blue" aria-label="Create folder" />;
     case "leave":
-      return <Minus size={14} className="shrink-0 text-bc-text-muted" aria-label="Leave" />;
+      return <Minus size={14} className="shrink-0 text-dv-text-muted" aria-label="Leave" />;
   }
 }
 
@@ -846,7 +846,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
           content: (
             <div data-testid="sync-report-panel" className="flex h-full flex-col overflow-auto p-3 text-xs">
               {!lastExecResult ? (
-                <div className="flex flex-1 items-center justify-between gap-2 text-bc-text-muted">
+                <div className="flex flex-1 items-center justify-between gap-2 text-dv-text-muted">
                   <span>Run Dry Run or Sync Now to inspect execution and verification results.</span>
                   {plan && (
                     <div className="flex items-center gap-1.5">
@@ -854,7 +854,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                         type="button"
                         onClick={() => handleExportReport("html")}
                         data-testid="sync-export-html"
-                        className="inline-flex items-center gap-1 rounded border border-bc-border px-2 py-1 hover:bg-bc-border/40"
+                        className="inline-flex items-center gap-1 rounded border border-dv-border px-2 py-1 hover:bg-dv-border/40"
                       >
                         <Download size={12} /> Export HTML
                       </button>
@@ -862,7 +862,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                         type="button"
                         onClick={() => handleExportReport("text")}
                         data-testid="sync-export-text"
-                        className="inline-flex items-center gap-1 rounded border border-bc-border px-2 py-1 hover:bg-bc-border/40"
+                        className="inline-flex items-center gap-1 rounded border border-dv-border px-2 py-1 hover:bg-dv-border/40"
                       >
                         <Download size={12} /> Export Text
                       </button>
@@ -870,7 +870,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                         type="button"
                         onClick={() => handleExportReport("json")}
                         data-testid="sync-export-json"
-                        className="inline-flex items-center gap-1 rounded border border-bc-border px-2 py-1 hover:bg-bc-border/40"
+                        className="inline-flex items-center gap-1 rounded border border-dv-border px-2 py-1 hover:bg-dv-border/40"
                       >
                         <Download size={12} /> Export JSON
                       </button>
@@ -884,14 +884,14 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                       {lastExecResult.failedItems.length > 0 || lastExecResult.cancelled ? (
                         <AlertTriangle size={15} className="text-amber-500" />
                       ) : (
-                        <CheckCircle2 size={15} className="text-bc-equal" />
+                        <CheckCircle2 size={15} className="text-dv-equal" />
                       )}
-                      <span className="font-semibold text-bc-text">
+                      <span className="font-semibold text-dv-text">
                         {lastExecResult.dryRun
                           ? tr("sync.summary.dryRunTitle")
                           : tr("sync.summary.title")}
                       </span>
-                      <span className="font-mono text-bc-text-muted">
+                      <span className="font-mono text-dv-text-muted">
                         Copied {lastExecResult.executed.copied} ({formatBytes(lastExecResult.bytesTransferred)}) · Deleted {lastExecResult.executed.deleted} · Mkdir {lastExecResult.executed.mkdir} · Failed {lastExecResult.executed.failed} · {(lastExecResult.elapsedMs / 1000).toFixed(2)}s
                       </span>
                     </div>
@@ -901,7 +901,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                           type="button"
                           onClick={() => void handleUndo({ batchId: lastExecResult.journalBatchId })}
                           data-testid="sync-summary-undo-btn"
-                          className="inline-flex items-center gap-1 rounded border border-bc-border bg-bc-panel px-2 py-1 font-medium hover:bg-bc-border/40"
+                          className="inline-flex items-center gap-1 rounded border border-dv-border bg-dv-panel px-2 py-1 font-medium hover:bg-dv-border/40"
                         >
                           <RotateCcw size={12} /> {tr("sync.action.undo")}
                         </button>
@@ -910,7 +910,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                         type="button"
                         onClick={() => handleExportReport("html")}
                         data-testid="sync-export-html"
-                        className="inline-flex items-center gap-1 rounded border border-bc-border px-2 py-1 hover:bg-bc-border/40"
+                        className="inline-flex items-center gap-1 rounded border border-dv-border px-2 py-1 hover:bg-dv-border/40"
                       >
                         <Download size={12} /> HTML
                       </button>
@@ -918,7 +918,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                         type="button"
                         onClick={() => handleExportReport("text")}
                         data-testid="sync-export-text"
-                        className="inline-flex items-center gap-1 rounded border border-bc-border px-2 py-1 hover:bg-bc-border/40"
+                        className="inline-flex items-center gap-1 rounded border border-dv-border px-2 py-1 hover:bg-dv-border/40"
                       >
                         <Download size={12} /> Text
                       </button>
@@ -926,7 +926,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                         type="button"
                         onClick={() => handleExportReport("json")}
                         data-testid="sync-export-json"
-                        className="inline-flex items-center gap-1 rounded border border-bc-border px-2 py-1 hover:bg-bc-border/40"
+                        className="inline-flex items-center gap-1 rounded border border-dv-border px-2 py-1 hover:bg-dv-border/40"
                       >
                         <Download size={12} /> JSON
                       </button>
@@ -955,7 +955,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                         "rounded border p-2",
                         lastExecResult.verification.remainingDifferences.length > 0
                           ? "border-amber-500/40 bg-amber-500/10"
-                          : "border-bc-equal/30 bg-bc-equal/10"
+                          : "border-dv-equal/30 bg-dv-equal/10"
                       )}
                     >
                       <div className="font-medium">
@@ -968,7 +968,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                             })}
                       </div>
                       {lastExecResult.verification.remainingDifferences.length > 0 && (
-                        <ul className="mt-1 space-y-0.5 font-mono text-[11px] text-bc-text-muted">
+                        <ul className="mt-1 space-y-0.5 font-mono text-[11px] text-dv-text-muted">
                           {lastExecResult.verification.remainingDifferences.map((d) => (
                             <li key={d.path}>
                               {d.path}: {d.actualStatus} ({d.reason})
@@ -1051,13 +1051,13 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
       toolbar={
         <>
           <label className="flex items-center gap-1.5 text-xs">
-            <span className="text-bc-text-muted font-medium">Preset:</span>
+            <span className="text-dv-text-muted font-medium">Preset:</span>
             <select
               aria-label="Sync preset"
               data-testid="sync-preset-select"
               value={preset}
               onChange={(e) => handleChangePreset(e.target.value as SyncPreset)}
-              className="rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs font-medium text-bc-text outline-none focus:border-bc-blue"
+              className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs font-medium text-dv-text outline-none focus:border-dv-blue"
             >
               {ALL_SYNC_PRESETS.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -1152,7 +1152,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
             onClick={() =>
               void runExecution({ dryRun: true, toTrash: true, confirmPermanentDelete: false })
             }
-            className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-bc-border px-2.5 py-1 text-xs font-medium text-bc-text hover:border-bc-blue disabled:opacity-40"
+            className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-dv-border px-2.5 py-1 text-xs font-medium text-dv-text hover:border-dv-blue disabled:opacity-40"
           >
             <Eye size={13} /> {tr("sync.action.dryRun")}
           </button>
@@ -1161,7 +1161,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
             data-testid="sync-run-btn"
             disabled={!plan || !writable || Boolean(session.readOnly) || busySync || copyCount + deleteCount + mkdirCount === 0}
             onClick={requestRunSync}
-            className="inline-flex items-center gap-1 rounded-md bg-bc-blue px-3 py-1 text-xs font-medium text-white hover:bg-bc-blue/90 disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-md bg-dv-blue px-3 py-1 text-xs font-medium text-white hover:bg-dv-blue/90 disabled:opacity-40"
           >
             <Play size={13} /> {tr("sync.action.execute")}
           </button>
@@ -1170,13 +1170,13 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
             data-testid="sync-undo-btn"
             disabled={!canUndo || Boolean(session.readOnly) || busySync}
             onClick={() => void handleUndo()}
-            className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-bc-border px-2.5 py-1 text-xs font-medium text-bc-text hover:text-bc-blue disabled:opacity-40"
+            className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-dv-border px-2.5 py-1 text-xs font-medium text-dv-text hover:text-dv-blue disabled:opacity-40"
           >
             <RotateCcw size={13} /> {tr("sync.action.undo")}
             {undoableCount > 0 && (
               <span
                 data-testid="sync-undo-count"
-                className="rounded-full bg-bc-blue/15 px-1.5 py-px font-mono text-[10px] font-semibold text-bc-blue tabular-nums"
+                className="rounded-full bg-dv-blue/15 px-1.5 py-px font-mono text-[10px] font-semibold text-dv-blue tabular-nums"
               >
                 {undoableCount}
               </span>
@@ -1223,13 +1223,13 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
           <div
             role="alert"
             data-testid="sync-error-banner"
-            className="flex items-center justify-between gap-2 border-b border-bc-error/40 bg-bc-error/10 px-3 py-1.5 text-xs text-bc-error"
+            className="flex items-center justify-between gap-2 border-b border-dv-error/40 bg-dv-error/10 px-3 py-1.5 text-xs text-dv-error"
           >
             <span className="truncate">{error}</span>
             <button
               type="button"
               onClick={() => void handleRefresh()}
-              className="shrink-0 rounded border border-bc-error/40 px-2 py-0.5 font-medium hover:bg-bc-error/15"
+              className="shrink-0 rounded border border-dv-error/40 px-2 py-0.5 font-medium hover:bg-dv-error/15"
             >
               <RefreshCw size={11} className="inline mr-1" /> Refresh
             </button>
@@ -1241,7 +1241,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
             role="status"
             aria-live="polite"
             data-testid="sync-progress-bar"
-            className="flex items-center justify-between gap-3 border-b border-bc-blue/30 bg-bc-blue/10 px-3 py-1.5 text-xs"
+            className="flex items-center justify-between gap-3 border-b border-dv-blue/30 bg-dv-blue/10 px-3 py-1.5 text-xs"
           >
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
@@ -1249,15 +1249,15 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                   Phase: {runningProgress.phase}
                   {runningProgress.currentPath ? ` · ${runningProgress.currentPath}` : ""}
                 </span>
-                <span className="shrink-0 font-mono tabular-nums text-bc-text-muted">
+                <span className="shrink-0 font-mono tabular-nums text-dv-text-muted">
                   {runningProgress.completedItems}/{runningProgress.totalItems} ·{" "}
                   {formatBytes(runningProgress.bytesTransferred)} ·{" "}
                   {(runningProgress.elapsedMs / 1000).toFixed(1)}s
                 </span>
               </div>
-              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-bc-border/60">
+              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-dv-border/60">
                 <div
-                  className="h-full bg-bc-blue transition-all duration-150"
+                  className="h-full bg-dv-blue transition-all duration-150"
                   style={{
                     width: `${
                       runningProgress.totalItems > 0
@@ -1272,7 +1272,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
               type="button"
               data-testid="sync-cancel-btn"
               onClick={() => syncAbortRef.current?.abort()}
-              className="inline-flex shrink-0 items-center gap-1 rounded border border-bc-border bg-bc-panel px-2 py-1 text-xs font-medium hover:bg-bc-border/40"
+              className="inline-flex shrink-0 items-center gap-1 rounded border border-dv-border bg-dv-panel px-2 py-1 text-xs font-medium hover:bg-dv-border/40"
             >
               <XCircle size={13} /> Cancel
             </button>
@@ -1281,8 +1281,8 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
 
         {/* Counts header + filter bar */}
         {plan && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-bc-border bg-bc-panel/70 px-3 py-1.5 text-xs">
-            <div data-testid="sync-counts-header" className="font-medium text-bc-text">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-dv-border bg-dv-panel/70 px-3 py-1.5 text-xs">
+            <div data-testid="sync-counts-header" className="font-medium text-dv-text">
               Copy {copyCount} ({formatBytes(plan.bytesToCopy)}), Delete {deleteCount}, Conflicts{" "}
               <span className={conflictCount > 0 ? "text-amber-600 dark:text-amber-400 font-semibold" : ""}>
                 {conflictCount}
@@ -1298,7 +1298,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                   onClick={() => setRowFilter("all")}
                   className={clsx(
                     "px-2 py-0.5 text-xs rounded",
-                    rowFilter === "all" ? "bg-bc-blue/15 text-bc-blue font-medium" : "text-bc-text-muted"
+                    rowFilter === "all" ? "bg-dv-blue/15 text-dv-blue font-medium" : "text-dv-text-muted"
                   )}
                 >
                   {tr("sync.filter.all")} ({plan.items.length})
@@ -1309,7 +1309,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                   onClick={() => setRowFilter("changes")}
                   className={clsx(
                     "px-2 py-0.5 text-xs rounded",
-                    rowFilter === "changes" ? "bg-bc-blue/15 text-bc-blue font-medium" : "text-bc-text-muted"
+                    rowFilter === "changes" ? "bg-dv-blue/15 text-dv-blue font-medium" : "text-dv-text-muted"
                   )}
                 >
                   {tr("sync.filter.changes")} ({plan.items.length - leaveCount + conflictCount})
@@ -1320,7 +1320,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                   onClick={() => setRowFilter("conflicts")}
                   className={clsx(
                     "px-2 py-0.5 text-xs rounded",
-                    rowFilter === "conflicts" ? "bg-amber-500/20 text-amber-700 dark:text-amber-300 font-medium" : "text-bc-text-muted"
+                    rowFilter === "conflicts" ? "bg-amber-500/20 text-amber-700 dark:text-amber-300 font-medium" : "text-dv-text-muted"
                   )}
                 >
                   {tr("sync.filter.conflicts")} ({conflictCount})
@@ -1333,7 +1333,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                 placeholder="Filter paths…"
                 aria-label="Filter sync paths"
                 data-testid="sync-path-filter"
-                className="w-40 rounded border border-bc-border bg-bc-bg px-2 py-0.5 text-xs outline-none focus:border-bc-blue"
+                className="w-40 rounded border border-dv-border bg-dv-bg px-2 py-0.5 text-xs outline-none focus:border-dv-blue"
               />
             </div>
           </div>
@@ -1341,7 +1341,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
 
         {/* Table Header */}
         {plan && (
-          <div className="grid grid-cols-[minmax(0,2fr)_110px_110px_140px_180px_110px] items-center gap-2 border-b border-bc-border bg-bc-panel px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-bc-text-muted">
+          <div className="grid grid-cols-[minmax(0,2fr)_110px_110px_140px_180px_110px] items-center gap-2 border-b border-dv-border bg-dv-panel px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-dv-text-muted">
             <span>Path</span>
             <span className="text-right">Left Size</span>
             <span className="text-right">Right Size</span>
@@ -1353,15 +1353,15 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
 
         {/* Virtualized Preview Rows */}
         {!leftPath || !rightPath ? (
-          <div className="flex flex-1 items-center justify-center p-8 text-sm text-bc-text-muted">
+          <div className="flex flex-1 items-center justify-center p-8 text-sm text-dv-text-muted">
             {tr("sync.emptyState")}
           </div>
         ) : !plan ? (
-          <div className="flex flex-1 items-center justify-center p-8 text-sm text-bc-text-muted">
+          <div className="flex flex-1 items-center justify-center p-8 text-sm text-dv-text-muted">
             Scanning folders…
           </div>
         ) : filteredItems.length === 0 ? (
-          <div className="flex flex-1 items-center justify-center p-8 text-sm text-bc-text-muted">
+          <div className="flex flex-1 items-center justify-center p-8 text-sm text-dv-text-muted">
             No items match the current filter.
           </div>
         ) : (
@@ -1397,7 +1397,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
               );
               setScrollTick((t) => t + 1);
             }}
-            className="min-h-0 flex-1 overflow-auto bg-bc-bg outline-none"
+            className="min-h-0 flex-1 overflow-auto bg-dv-bg outline-none"
           >
             <div style={{ height: scrollMetrics.domHeight, position: "relative" }}>
               {filteredItems.slice(range.start, range.end).map((item, offsetIdx) => {
@@ -1425,9 +1425,9 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                       height: ROW_HEIGHT,
                     }}
                     className={clsx(
-                      "grid grid-cols-[minmax(0,2fr)_110px_110px_140px_180px_110px] items-center gap-2 border-b border-bc-border/40 px-3 text-xs",
+                      "grid grid-cols-[minmax(0,2fr)_110px_110px_140px_180px_110px] items-center gap-2 border-b border-dv-border/40 px-3 text-xs",
                       item.conflict && "bg-amber-500/10",
-                      isSelected && "ring-1 ring-inset ring-bc-blue bg-bc-blue/10"
+                      isSelected && "ring-1 ring-inset ring-dv-blue bg-dv-blue/10"
                     )}
                   >
                     <div
@@ -1437,26 +1437,26 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                     >
                       <ActionIcon item={item} />
                       {item.kind === "dir" ? (
-                        <Folder size={13} className="shrink-0 text-bc-text-muted" />
+                        <Folder size={13} className="shrink-0 text-dv-text-muted" />
                       ) : item.kind === "symlink" ? (
-                        <Link2 size={13} className="shrink-0 text-bc-link" />
+                        <Link2 size={13} className="shrink-0 text-dv-link" />
                       ) : null}
                       <span className="truncate font-mono">{item.path}</span>
                       {item.overridden && (
                         <span
                           data-testid={`sync-override-badge-${item.path}`}
-                          className="shrink-0 rounded bg-bc-blue/15 px-1 py-px text-[10px] font-medium text-bc-blue"
+                          className="shrink-0 rounded bg-dv-blue/15 px-1 py-px text-[10px] font-medium text-dv-blue"
                         >
                           Override
                         </span>
                       )}
                     </div>
 
-                    <div className="truncate text-right font-mono text-[11px] text-bc-text-muted tabular-nums">
+                    <div className="truncate text-right font-mono text-[11px] text-dv-text-muted tabular-nums">
                       {item.leftSize !== null ? formatBytes(item.leftSize) : "—"}
                     </div>
 
-                    <div className="truncate text-right font-mono text-[11px] text-bc-text-muted tabular-nums">
+                    <div className="truncate text-right font-mono text-[11px] text-dv-text-muted tabular-nums">
                       {item.rightSize !== null ? formatBytes(item.rightSize) : "—"}
                     </div>
 
@@ -1470,8 +1470,8 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                               : isDeleteAction(item.action)
                                 ? "text-red-600 dark:text-red-400"
                                 : isCopyAction(item.action)
-                                  ? "text-bc-blue"
-                                  : "text-bc-text-muted"
+                                  ? "text-dv-blue"
+                                  : "text-dv-text-muted"
                           )}
                         >
                           {actionLabel(item.action, tr)}
@@ -1490,7 +1490,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                         data-testid={`sync-action-select-${item.path}`}
                         value={item.action}
                         onChange={(e) => setItemOverride(item, e.target.value as SyncAction)}
-                        className="w-full rounded border border-bc-border bg-bc-panel px-1.5 py-0.5 text-[11px] outline-none focus:border-bc-blue"
+                        className="w-full rounded border border-dv-border bg-dv-panel px-1.5 py-0.5 text-[11px] outline-none focus:border-dv-blue"
                       >
                         {validActions.map((act) => (
                           <option key={act} value={act}>
@@ -1504,7 +1504,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                           title={tr("sync.action.resetToPreset")}
                           data-testid={`sync-reset-item-${item.path}`}
                           onClick={() => resetItemOverride(item.path)}
-                          className="shrink-0 rounded p-0.5 text-bc-text-muted hover:bg-bc-border/40 hover:text-bc-text"
+                          className="shrink-0 rounded p-0.5 text-dv-text-muted hover:bg-dv-border/40 hover:text-dv-text"
                         >
                           <RotateCcw size={12} />
                         </button>
@@ -1518,7 +1518,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                           title="Preview diff"
                           data-testid={`sync-diff-btn-${item.path}`}
                           onClick={() => setPreviewDiffItem(item)}
-                          className="rounded p-1 text-bc-text-muted hover:bg-bc-border/40 hover:text-bc-text"
+                          className="rounded p-1 text-dv-text-muted hover:bg-dv-border/40 hover:text-dv-text"
                         >
                           <FileDiff size={13} />
                         </button>
@@ -1529,7 +1529,7 @@ export function SyncView({ session, onUpdateSession }: ViewProps) {
                           title={`Apply "${actionLabel(item.action, tr)}" to all ${statusDef.shortLabel}`}
                           data-testid={`sync-apply-status-${item.path}`}
                           onClick={() => applyToStatus(item, item.action)}
-                          className="rounded border border-bc-border px-1.5 py-0.5 text-[10px] text-bc-text-muted hover:border-bc-blue hover:text-bc-text"
+                          className="rounded border border-dv-border px-1.5 py-0.5 text-[10px] text-dv-text-muted hover:border-dv-blue hover:text-dv-text"
                         >
                           All {statusDef.shortLabel}
                         </button>

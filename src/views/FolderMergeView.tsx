@@ -170,13 +170,13 @@ function stateBadgeMeta(state: FolderMergeState): {
     case "unchanged":
       return {
         labelKey: "folderMerge.state.unchanged",
-        badgeClass: "border-bc-border bg-bc-bg text-bc-text-muted",
+        badgeClass: "border-dv-border bg-dv-bg text-dv-text-muted",
         isConflict: false,
       };
     case "left-changed":
       return {
         labelKey: "folderMerge.state.leftChanged",
-        badgeClass: "border-bc-blue/40 bg-bc-blue/10 text-bc-blue",
+        badgeClass: "border-dv-blue/40 bg-dv-blue/10 text-dv-blue",
         isConflict: false,
       };
     case "right-changed":
@@ -188,13 +188,13 @@ function stateBadgeMeta(state: FolderMergeState): {
     case "both-same":
       return {
         labelKey: "folderMerge.state.bothSame",
-        badgeClass: "border-bc-equal/40 bg-bc-equal/10 text-bc-equal",
+        badgeClass: "border-dv-equal/40 bg-dv-equal/10 text-dv-equal",
         isConflict: false,
       };
     case "mergeable":
       return {
         labelKey: "folderMerge.state.mergeable",
-        badgeClass: "border-bc-accent/40 bg-bc-accent/10 text-bc-accent",
+        badgeClass: "border-dv-accent/40 bg-dv-accent/10 text-dv-accent",
         isConflict: false,
       };
     case "conflict":
@@ -206,7 +206,7 @@ function stateBadgeMeta(state: FolderMergeState): {
     case "left-added":
       return {
         labelKey: "folderMerge.state.leftAdded",
-        badgeClass: "border-bc-blue/40 bg-bc-blue/10 text-bc-blue",
+        badgeClass: "border-dv-blue/40 bg-dv-blue/10 text-dv-blue",
         isConflict: false,
       };
     case "right-added":
@@ -218,7 +218,7 @@ function stateBadgeMeta(state: FolderMergeState): {
     case "both-added":
       return {
         labelKey: "folderMerge.state.bothAdded",
-        badgeClass: "border-bc-equal/40 bg-bc-equal/10 text-bc-equal",
+        badgeClass: "border-dv-equal/40 bg-dv-equal/10 text-dv-equal",
         isConflict: false,
       };
     case "left-deleted":
@@ -236,7 +236,7 @@ function stateBadgeMeta(state: FolderMergeState): {
     case "both-deleted":
       return {
         labelKey: "folderMerge.state.bothDeleted",
-        badgeClass: "border-bc-border bg-bc-bg text-bc-text-muted",
+        badgeClass: "border-dv-border bg-dv-bg text-dv-text-muted",
         isConflict: false,
       };
     case "delete-modify":
@@ -261,10 +261,10 @@ function StateIcon({ state }: { state: FolderMergeState }) {
     case "type-conflict":
       return <AlertTriangle size={13} className="shrink-0 text-red-500" />;
     case "mergeable":
-      return <GitMerge size={13} className="shrink-0 text-bc-accent" />;
+      return <GitMerge size={13} className="shrink-0 text-dv-accent" />;
     case "left-changed":
     case "left-added":
-      return <ArrowRight size={13} className="shrink-0 text-bc-blue" />;
+      return <ArrowRight size={13} className="shrink-0 text-dv-blue" />;
     case "right-changed":
     case "right-added":
       return <ArrowLeft size={13} className="shrink-0 text-emerald-600 dark:text-emerald-400" />;
@@ -274,9 +274,9 @@ function StateIcon({ state }: { state: FolderMergeState }) {
       return <Trash2 size={13} className="shrink-0 text-amber-500" />;
     case "both-same":
     case "both-added":
-      return <CheckCircle2 size={13} className="shrink-0 text-bc-equal" />;
+      return <CheckCircle2 size={13} className="shrink-0 text-dv-equal" />;
     case "unchanged":
-      return <Minus size={13} className="shrink-0 text-bc-text-muted" />;
+      return <Minus size={13} className="shrink-0 text-dv-text-muted" />;
   }
 }
 
@@ -1110,12 +1110,12 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
             <div data-testid="folder-merge-report-panel" className="flex h-full flex-col overflow-auto p-3 text-xs">
               {plan && (
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-bc-text-muted">
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-dv-text-muted">
                     <span>Unchanged: {counts.unchanged}</span>
                     <span>Left: {counts["left-changed"] + counts["left-added"] + counts["left-deleted"]}</span>
                     <span>Right: {counts["right-changed"] + counts["right-added"] + counts["right-deleted"]}</span>
                     <span>Mergeable: {counts.mergeable}</span>
-                    <span className={clsx(unresolvedCount > 0 ? "text-red-500 font-semibold" : "text-bc-equal")}>
+                    <span className={clsx(unresolvedCount > 0 ? "text-red-500 font-semibold" : "text-dv-equal")}>
                       Unresolved: {unresolvedCount}
                     </span>
                   </div>
@@ -1131,7 +1131,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
                           )
                         }
                         data-testid="folder-merge-download-backup"
-                        className="inline-flex items-center gap-1 rounded border border-bc-border px-2 py-1 hover:bg-bc-border/40"
+                        className="inline-flex items-center gap-1 rounded border border-dv-border px-2 py-1 hover:bg-dv-border/40"
                       >
                         <Download size={12} /> Backup Snapshot
                       </button>
@@ -1140,7 +1140,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
                       type="button"
                       onClick={() => handleExportReport("html")}
                       data-testid="folder-merge-export-html"
-                      className="inline-flex items-center gap-1 rounded border border-bc-border px-2 py-1 hover:bg-bc-border/40"
+                      className="inline-flex items-center gap-1 rounded border border-dv-border px-2 py-1 hover:bg-dv-border/40"
                     >
                       <Download size={12} /> HTML
                     </button>
@@ -1148,7 +1148,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
                       type="button"
                       onClick={() => handleExportReport("text")}
                       data-testid="folder-merge-export-text"
-                      className="inline-flex items-center gap-1 rounded border border-bc-border px-2 py-1 hover:bg-bc-border/40"
+                      className="inline-flex items-center gap-1 rounded border border-dv-border px-2 py-1 hover:bg-dv-border/40"
                     >
                       <Download size={12} /> Text
                     </button>
@@ -1156,7 +1156,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
                       type="button"
                       onClick={() => handleExportReport("json")}
                       data-testid="folder-merge-export-json"
-                      className="inline-flex items-center gap-1 rounded border border-bc-border px-2 py-1 hover:bg-bc-border/40"
+                      className="inline-flex items-center gap-1 rounded border border-dv-border px-2 py-1 hover:bg-dv-border/40"
                     >
                       <Download size={12} /> JSON
                     </button>
@@ -1170,18 +1170,18 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
                     {lastExecResult.failedItems.length > 0 || lastExecResult.cancelled ? (
                       <AlertTriangle size={15} className="text-amber-500" />
                     ) : (
-                      <CheckCircle2 size={15} className="text-bc-equal" />
+                      <CheckCircle2 size={15} className="text-dv-equal" />
                     )}
                     <span className="font-semibold">
                       {lastExecResult.dryRun ? "Dry Run Complete" : "Merge Complete"}
                     </span>
-                    <span className="font-mono text-bc-text-muted">
+                    <span className="font-mono text-dv-text-muted">
                       Copied {lastExecResult.executed.copied} · Merged {lastExecResult.executed.mergedText} · Markers{" "}
                       {lastExecResult.executed.conflictMarkers} · Deleted {lastExecResult.executed.deleted} ·{" "}
                       {formatBytes(lastExecResult.bytesTransferred)} · {(lastExecResult.elapsedMs / 1000).toFixed(2)}s
                     </span>
                   </div>
-                  <div className="truncate font-mono text-[11px] text-bc-text-muted">
+                  <div className="truncate font-mono text-[11px] text-dv-text-muted">
                     Output ({lastExecResult.outputMode}): {lastExecResult.outputRoot}
                   </div>
                   {lastExecResult.skippedConflicts.length > 0 && (
@@ -1206,7 +1206,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
                   )}
                 </div>
               ) : (
-                <div className="text-bc-text-muted">
+                <div className="text-dv-text-muted">
                   Run Dry Run or Merge Now to inspect output summary and audit report.
                 </div>
               )}
@@ -1301,7 +1301,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
               "rounded px-1.5 py-0.5 text-xs font-medium tabular-nums",
               unresolvedCount > 0
                 ? "bg-red-500/15 text-red-600 dark:text-red-400"
-                : "bg-bc-equal/15 text-bc-equal"
+                : "bg-dv-equal/15 text-dv-equal"
             )}
           >
             {unresolvedCount > 0
@@ -1353,7 +1353,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
             data-testid="folder-merge-filter-select"
             value={filter}
             onChange={(e) => setFilter(e.target.value as FolderMergeFilter)}
-            className="rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs text-bc-text"
+            className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs text-dv-text"
           >
             <option value="all">{tr("folderMerge.filter.all")}</option>
             <option value="conflicts">{tr("folderMerge.filter.conflicts")}</option>
@@ -1371,7 +1371,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
             placeholder="Filter path…"
             aria-label="Filter merge entries by path"
             data-testid="folder-merge-search"
-            className="w-36 rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs outline-none focus:border-bc-blue"
+            className="w-36 rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs outline-none focus:border-dv-blue"
           />
 
           <ToolButton
@@ -1431,14 +1431,14 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
               <span className={clsx(conflictTotal > 0 ? "text-red-500" : "")}>
                 Conflicts: {conflictTotal}
               </span>
-              <span className={clsx(unresolvedCount > 0 ? "text-red-500 font-semibold" : "text-bc-equal")}>
+              <span className={clsx(unresolvedCount > 0 ? "text-red-500 font-semibold" : "text-dv-equal")}>
                 Unresolved: {unresolvedCount}
               </span>
               <span>Write: {formatBytes(plan.bytesToWrite)}</span>
             </>
           )}
           {execProgress && (
-            <span className="text-bc-blue font-mono">
+            <span className="text-dv-blue font-mono">
               {execProgress.phase} ({execProgress.completedItems}/{execProgress.totalItems})
             </span>
           )}
@@ -1458,10 +1458,10 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
         />
 
         {/* Output target configuration bar */}
-        <div className="flex flex-wrap items-center gap-3 border-b border-bc-border bg-bc-panel/70 px-3 py-2 text-xs">
+        <div className="flex flex-wrap items-center gap-3 border-b border-dv-border bg-dv-panel/70 px-3 py-2 text-xs">
           <div className="flex items-center gap-1.5">
-            <FolderGit2 size={14} className="text-bc-diff" />
-            <span className="font-semibold text-bc-text">{tr("folderMerge.output.label")}:</span>
+            <FolderGit2 size={14} className="text-dv-diff" />
+            <span className="font-semibold text-dv-text">{tr("folderMerge.output.label")}:</span>
             <select
               aria-label="Output mode"
               data-testid="folder-merge-output-mode"
@@ -1471,7 +1471,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
                 setOutputMode(nextMode);
                 patchMergeOptions({ outputMode: nextMode });
               }}
-              className="rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs text-bc-text"
+              className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs text-dv-text"
             >
               <option value="separate">{tr("folderMerge.output.modeSeparate")}</option>
               <option value="left">{tr("folderMerge.output.modeLeft")}</option>
@@ -1494,7 +1494,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
             </span>
           )}
 
-          <label className="inline-flex cursor-pointer items-center gap-1.5 text-bc-text">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 text-dv-text">
             <input
               type="checkbox"
               checked={includeEmptyDirs}
@@ -1508,7 +1508,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
             <span>{tr("sync.action.emptyDirs")}</span>
           </label>
 
-          <label className="inline-flex cursor-pointer items-center gap-1.5 text-bc-text">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 text-dv-text">
             <input
               type="checkbox"
               checked={mirrorOutput}
@@ -1522,7 +1522,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
             <span>{tr("folderMerge.option.mirrorOutput")}</span>
           </label>
 
-          <label className="inline-flex cursor-pointer items-center gap-1.5 text-bc-text">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 text-dv-text">
             <input
               type="checkbox"
               checked={writeWithConflicts}
@@ -1547,19 +1547,19 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
         {!leftPath || !basePath || !rightPath ? (
           <div
             data-testid="folder-merge-empty-state"
-            className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center text-sm text-bc-text-muted"
+            className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center text-sm text-dv-text-muted"
           >
-            <FolderGit2 size={32} className="text-bc-diff/70" />
+            <FolderGit2 size={32} className="text-dv-diff/70" />
             <p>{tr("folderMerge.emptyState")}</p>
           </div>
         ) : !plan && scanning ? (
-          <div className="flex flex-1 items-center justify-center text-sm text-bc-text-muted">
+          <div className="flex flex-1 items-center justify-center text-sm text-dv-text-muted">
             Scanning Left, Base, and Right folders…
           </div>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             {/* Table header */}
-            <div className="grid grid-cols-[minmax(220px,2fr)_72px_72px_72px_130px_145px_220px] items-center border-b border-bc-border bg-bc-panel/80 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-bc-text-muted">
+            <div className="grid grid-cols-[minmax(220px,2fr)_72px_72px_72px_130px_145px_220px] items-center border-b border-dv-border bg-dv-panel/80 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-dv-text-muted">
               <span>Path</span>
               <span className="text-right pr-2">Base</span>
               <span className="text-right pr-2">Left</span>
@@ -1603,7 +1603,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
               className="min-h-0 flex-1 overflow-auto outline-none"
             >
               {filteredEntries.length === 0 ? (
-                <div className="p-6 text-center text-xs text-bc-text-muted">
+                <div className="p-6 text-center text-xs text-dv-text-muted">
                   No entries match the current filter.
                 </div>
               ) : (
@@ -1632,12 +1632,12 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
                           height: ROW_HEIGHT,
                         }}
                         className={clsx(
-                          "grid grid-cols-[minmax(220px,2fr)_72px_72px_72px_130px_145px_220px] items-center border-b border-bc-border/40 px-3 text-xs transition-colors",
+                          "grid grid-cols-[minmax(220px,2fr)_72px_72px_72px_130px_145px_220px] items-center border-b border-dv-border/40 px-3 text-xs transition-colors",
                           isSelected
-                            ? "bg-bc-blue/15"
+                            ? "bg-dv-blue/15"
                             : isUnresolved || badge.isConflict
                               ? "bg-red-500/[0.06] hover:bg-red-500/10"
-                              : "hover:bg-bc-panel/70"
+                              : "hover:bg-dv-panel/70"
                         )}
                       >
                         <div
@@ -1648,20 +1648,20 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
                           {entry.kind === "dir" ? (
                             <Folder size={13} className="shrink-0 text-amber-500" />
                           ) : (
-                            <FileIcon size={13} className="shrink-0 text-bc-text-muted" />
+                            <FileIcon size={13} className="shrink-0 text-dv-text-muted" />
                           )}
-                          <span className="truncate font-mono text-[11px] text-bc-text">
+                          <span className="truncate font-mono text-[11px] text-dv-text">
                             {entry.path}
                           </span>
                         </div>
 
-                        <span className="truncate pr-2 text-right font-mono text-[11px] text-bc-text-muted">
+                        <span className="truncate pr-2 text-right font-mono text-[11px] text-dv-text-muted">
                           {entry.base ? (entry.base.kind === "dir" ? "DIR" : formatBytes(entry.base.size)) : "—"}
                         </span>
-                        <span className="truncate pr-2 text-right font-mono text-[11px] text-bc-text-muted">
+                        <span className="truncate pr-2 text-right font-mono text-[11px] text-dv-text-muted">
                           {entry.left ? (entry.left.kind === "dir" ? "DIR" : formatBytes(entry.left.size)) : "—"}
                         </span>
-                        <span className="truncate pr-2 text-right font-mono text-[11px] text-bc-text-muted">
+                        <span className="truncate pr-2 text-right font-mono text-[11px] text-dv-text-muted">
                           {entry.right ? (entry.right.kind === "dir" ? "DIR" : formatBytes(entry.right.size)) : "—"}
                         </span>
 
@@ -1679,7 +1679,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
 
                         <div className="pr-2">
                           {entry.isContainerDir ? (
-                            <span className="text-[11px] text-bc-text-muted">Folder</span>
+                            <span className="text-[11px] text-dv-text-muted">Folder</span>
                           ) : (
                             <select
                               aria-label={`Resolution for ${entry.path}`}
@@ -1689,10 +1689,10 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
                                 handleSetResolution(entry, e.target.value as FolderMergeResolution)
                               }
                               className={clsx(
-                                "w-full rounded border bg-bc-bg px-1.5 py-0.5 text-[11px]",
+                                "w-full rounded border bg-dv-bg px-1.5 py-0.5 text-[11px]",
                                 isUnresolved
                                   ? "border-red-500/60 text-red-600 dark:text-red-400 font-medium"
-                                  : "border-bc-border text-bc-text"
+                                  : "border-dv-border text-dv-text"
                               )}
                             >
                               {validResolutions.map((r) => (
@@ -1715,8 +1715,8 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
                                 className={clsx(
                                   "rounded border px-1.5 py-0.5 text-[10px] font-medium disabled:opacity-30",
                                   entry.resolution === "take-left"
-                                    ? "border-bc-blue bg-bc-blue text-white"
-                                    : "border-bc-border hover:bg-bc-border/40"
+                                    ? "border-dv-blue bg-dv-blue text-white"
+                                    : "border-dv-border hover:bg-dv-border/40"
                                 )}
                               >
                                 L
@@ -1729,8 +1729,8 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
                                 className={clsx(
                                   "rounded border px-1.5 py-0.5 text-[10px] font-medium disabled:opacity-30",
                                   entry.resolution === "take-base"
-                                    ? "border-bc-text bg-bc-text text-bc-bg"
-                                    : "border-bc-border hover:bg-bc-border/40"
+                                    ? "border-dv-text bg-dv-text text-dv-bg"
+                                    : "border-dv-border hover:bg-dv-border/40"
                                 )}
                               >
                                 B
@@ -1744,7 +1744,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
                                   "rounded border px-1.5 py-0.5 text-[10px] font-medium disabled:opacity-30",
                                   entry.resolution === "take-right"
                                     ? "border-emerald-600 bg-emerald-600 text-white"
-                                    : "border-bc-border hover:bg-bc-border/40"
+                                    : "border-dv-border hover:bg-dv-border/40"
                                 )}
                               >
                                 R
@@ -1757,7 +1757,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
                                   "rounded border px-1.5 py-0.5 text-[10px] font-medium",
                                   entry.resolution === "delete"
                                     ? "border-red-600 bg-red-600 text-white"
-                                    : "border-bc-border hover:bg-bc-border/40"
+                                    : "border-dv-border hover:bg-dv-border/40"
                                 )}
                               >
                                 Del
@@ -1770,8 +1770,8 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
                                   className={clsx(
                                     "rounded border px-1.5 py-0.5 text-[10px] font-medium",
                                     entry.resolution === "merge-content"
-                                      ? "border-bc-accent bg-bc-accent text-white"
-                                      : "border-bc-border text-bc-accent hover:bg-bc-accent/10"
+                                      ? "border-dv-accent bg-dv-accent text-white"
+                                      : "border-dv-border text-dv-accent hover:bg-dv-accent/10"
                                   )}
                                 >
                                   Merge
@@ -1783,7 +1783,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
                                   onClick={() => handleOpenTextMerge(entry)}
                                   title="Open in Text Merge"
                                   data-testid={`folder-merge-open-text-${entry.path}`}
-                                  className="rounded border border-bc-border p-1 text-bc-blue hover:bg-bc-blue/10"
+                                  className="rounded border border-dv-border p-1 text-dv-blue hover:bg-dv-blue/10"
                                 >
                                   <FilePlus2 size={11} />
                                 </button>
@@ -1793,7 +1793,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
                                 onClick={() => setDiffModalEntry(entry)}
                                 title="Compare Left / Right"
                                 data-testid={`folder-merge-diff-${entry.path}`}
-                                className="rounded border border-bc-border p-1 text-bc-text-muted hover:bg-bc-border/40 hover:text-bc-text"
+                                className="rounded border border-dv-border p-1 text-dv-text-muted hover:bg-dv-border/40 hover:text-dv-text"
                               >
                                 <Eye size={11} />
                               </button>
@@ -1854,16 +1854,16 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
               role="dialog"
               aria-modal="true"
               data-testid="folder-merge-bulk-confirm-dialog"
-              className="w-full max-w-md rounded-lg border border-bc-border bg-bc-panel p-4 shadow-xl"
+              className="w-full max-w-md rounded-lg border border-dv-border bg-dv-panel p-4 shadow-xl"
             >
-              <h3 className="text-sm font-semibold text-bc-text">
+              <h3 className="text-sm font-semibold text-dv-text">
                 {bulkConfirmAction === "reset"
                   ? "Reset all merge resolutions?"
                   : bulkConfirmAction === "take-left-conflicts"
                     ? `Resolve ${unresolvedCount} conflict(s) using Left?`
                     : `Resolve ${unresolvedCount} conflict(s) using Right?`}
               </h3>
-              <p className="mt-1.5 text-xs text-bc-text-muted">
+              <p className="mt-1.5 text-xs text-dv-text-muted">
                 {bulkConfirmAction === "reset"
                   ? "Manual resolutions will revert to the auto-merge defaults."
                   : "All unresolved conflicts that have a matching side (or deletion) will be updated."}
@@ -1872,7 +1872,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
                 <button
                   type="button"
                   onClick={() => setBulkConfirmAction(null)}
-                  className="rounded border border-bc-border px-3 py-1.5 text-xs"
+                  className="rounded border border-dv-border px-3 py-1.5 text-xs"
                 >
                   {tr("common.action.cancel")}
                 </button>
@@ -1880,7 +1880,7 @@ export function FolderMergeView({ session, onUpdateSession, onOpen }: ViewProps)
                   type="button"
                   onClick={() => handleBulkAction(bulkConfirmAction)}
                   data-testid="folder-merge-bulk-confirm-submit"
-                  className="rounded bg-bc-blue px-3 py-1.5 text-xs font-medium text-white hover:bg-bc-blue/90"
+                  className="rounded bg-dv-blue px-3 py-1.5 text-xs font-medium text-white hover:bg-dv-blue/90"
                 >
                   Confirm
                 </button>

@@ -160,7 +160,7 @@ export function ComparisonShell({
   const viewDef = getView(type, { includeDisabled: true });
   const label = viewDef?.label ?? type;
   const iconName = viewDef?.icon ?? "FileText";
-  const color = viewDef?.color ?? "text-bc-blue";
+  const color = viewDef?.color ?? "text-dv-blue";
   const isFolder = type === "folder" || type === "folder-merge" || type === "sync";
   const pickerType = isFolder ? "folder" : "file";
   const statusContent = statusBar ?? footer;
@@ -333,7 +333,7 @@ export function ComparisonShell({
       data-responsive-mode={responsiveMode}
       data-focus-mode={layout.focusMode ? "true" : undefined}
       data-layout-preset={effectivePresetInfo.preset}
-      className="relative flex flex-col h-full bg-bc-bg text-bc-text overflow-x-hidden"
+      className="relative flex flex-col h-full bg-dv-bg text-dv-text overflow-x-hidden"
     >
       <div className="skip-links">
         <a href="#shell-main" onClick={(e) => skipTo(e, "shell-main")}>
@@ -354,7 +354,7 @@ export function ComparisonShell({
           {commandBar ?? (
             <div
               className={clsx(
-                "app-drag flex flex-wrap items-center gap-2 border-b border-bc-border bg-bc-panel px-3 py-1.5 select-none",
+                "app-drag flex flex-wrap items-center gap-2 border-b border-dv-border bg-dv-panel px-3 py-1.5 select-none",
                 mac && "ps-[76px]",
                 isCompact && "px-2 gap-1.5"
               )}
@@ -364,7 +364,7 @@ export function ComparisonShell({
                 {canGoBack && (
                   <button
                     onClick={handleBack}
-                    className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+                    className="app-no-drag toolbar-btn rounded-md p-1.5 text-dv-text-muted hover:text-dv-text"
                     title={tr("shell.nav.backTitle", { shortcut: "Alt+←" })}
                     aria-label={tr("shell.nav.backTitle", { shortcut: "Alt+←" })}
                   >
@@ -374,7 +374,7 @@ export function ComparisonShell({
                 {canGoForward && (
                   <button
                     onClick={handleForward}
-                    className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+                    className="app-no-drag toolbar-btn rounded-md p-1.5 text-dv-text-muted hover:text-dv-text"
                     title={tr("shell.nav.forwardTitle", { shortcut: "Alt+→" })}
                     aria-label={tr("shell.nav.forwardTitle", { shortcut: "Alt+→" })}
                   >
@@ -383,13 +383,13 @@ export function ComparisonShell({
                 )}
                 <button
                   onClick={handleHome}
-                  className="app-no-drag toolbar-btn rounded-md p-1.5 text-bc-text-muted"
+                  className="app-no-drag toolbar-btn rounded-md p-1.5 text-dv-text-muted"
                   title={tr("shell.nav.home")}
                   aria-label={tr("shell.nav.home")}
                 >
                   <HomeIcon size={16} />
                 </button>
-                <div className="flex items-center gap-1.5 rounded-full border border-bc-border bg-bc-panel px-2.5 py-0.5 shadow-sm">
+                <div className="flex items-center gap-1.5 rounded-full border border-dv-border bg-dv-panel px-2.5 py-0.5 shadow-sm">
                   <ViewIcon name={iconName} size={14} className={color} />
                   <span className="truncate text-xs font-semibold tracking-tight">{label}</span>
                   {readOnly && (
@@ -404,7 +404,7 @@ export function ComparisonShell({
                 </div>
               </div>
 
-              {!isCompact && <div className="h-4 w-px bg-bc-border" />}
+              {!isCompact && <div className="h-4 w-px bg-dv-border" />}
 
               <div
                 className={clsx(
@@ -438,7 +438,7 @@ export function ComparisonShell({
                         disabled={!leftPath && !rightPath}
                         aria-label={tr("shell.action.swapSidesAria")}
                         title={tr("shell.action.swapSidesTitle", { shortcut: "Alt+S" })}
-                        className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text disabled:cursor-not-allowed disabled:opacity-40"
+                        className="toolbar-btn rounded-md p-1.5 text-dv-text-muted hover:text-dv-text disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <ArrowLeftRight
                           size={15}
@@ -463,7 +463,7 @@ export function ComparisonShell({
                 {!statusVisible && progress && (
                   <span
                     data-testid="topbar-activity-badge"
-                    className="me-1 rounded bg-bc-blue/10 px-1.5 py-0.5 text-[11px] font-mono text-bc-blue tabular-nums"
+                    className="me-1 rounded bg-dv-blue/10 px-1.5 py-0.5 text-[11px] font-mono text-dv-blue tabular-nums"
                   >
                     {formatPercent(progressPct / 100)}
                   </span>
@@ -483,7 +483,7 @@ export function ComparisonShell({
                     onClick={handleOpenFileInfo}
                     aria-label={tr("shell.action.fileInfo")}
                     title={tr("shell.action.fileInfoTitle", { shortcut: "Cmd/Ctrl+I" })}
-                    className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+                    className="toolbar-btn rounded-md p-1.5 text-dv-text-muted hover:text-dv-text"
                   >
                     <Info size={16} />
                   </button>
@@ -496,7 +496,7 @@ export function ComparisonShell({
                   title={tr("shell.action.reportTitle", {
                     shortcut: mac ? "⌘⇧E" : "Ctrl+Shift+E",
                   })}
-                  className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+                  className="toolbar-btn rounded-md p-1.5 text-dv-text-muted hover:text-dv-text"
                 >
                   <FileOutput size={16} />
                 </button>
@@ -506,7 +506,7 @@ export function ComparisonShell({
                   onClick={() => useLauncherStore.getState().openCompareDialog()}
                   aria-label={tr("shell.action.newComparison")}
                   title={tr("home.topBar.compareTitle", { shortcut: "Cmd/Ctrl+N" })}
-                  className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+                  className="toolbar-btn rounded-md p-1.5 text-dv-text-muted hover:text-dv-text"
                 >
                   <FilePlus2 size={16} />
                 </button>
@@ -515,7 +515,7 @@ export function ComparisonShell({
                   <button
                     onClick={onRefresh}
                     disabled={loading}
-                    className="toolbar-btn rounded-md p-1.5 text-bc-text-muted disabled:opacity-50"
+                    className="toolbar-btn rounded-md p-1.5 text-dv-text-muted disabled:opacity-50"
                     title={tr("shell.action.refresh")}
                     aria-label={tr("shell.action.refresh")}
                   >
@@ -566,7 +566,7 @@ export function ComparisonShell({
                   title={tr("home.topBar.commandPaletteTitle", {
                     shortcut: mac ? "⌘⇧P" : "Ctrl+Shift+P",
                   })}
-                  className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+                  className="toolbar-btn rounded-md p-1.5 text-dv-text-muted hover:text-dv-text"
                 >
                   <Command size={16} />
                 </button>
@@ -578,7 +578,7 @@ export function ComparisonShell({
                   data-testid="shell-settings-btn"
                   aria-label={tr("common.action.openSettings")}
                   title={tr("home.topBar.settingsTitle", { shortcut: "Cmd/Ctrl+," })}
-                  className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+                  className="toolbar-btn rounded-md p-1.5 text-dv-text-muted hover:text-dv-text"
                 >
                   <Settings size={16} />
                 </button>
@@ -756,7 +756,7 @@ export function ComparisonShell({
           tabIndex={-1}
           data-layout-region="statusBar"
           className={clsx(
-            "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-bc-border bg-bc-panel/60 px-3 py-1 text-xs text-bc-text-muted backdrop-blur-sm",
+            "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-dv-border bg-dv-panel/60 px-3 py-1 text-xs text-dv-text-muted backdrop-blur-sm",
             isCompact && "px-2"
           )}
         >
@@ -784,7 +784,7 @@ export function ComparisonShell({
                   <button
                     onClick={onCancel}
                     aria-label={tr("shell.action.cancelComparison")}
-                    className="toolbar-btn rounded border border-bc-border px-1.5 py-0.5 text-xs text-bc-text hover:border-bc-diff hover:text-bc-diff"
+                    className="toolbar-btn rounded border border-dv-border px-1.5 py-0.5 text-xs text-dv-text hover:border-dv-diff hover:text-dv-diff"
                   >
                     {tr("common.action.cancel")}
                   </button>
@@ -806,7 +806,7 @@ export function ComparisonShell({
                 data-testid="statusbar-file-info-btn"
                 onClick={handleOpenFileInfo}
                 title={tr("shell.action.fileInfoTitle", { shortcut: "Cmd/Ctrl+I" })}
-                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-bc-text-muted hover:bg-bc-bg hover:text-bc-text"
+                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-dv-text-muted hover:bg-dv-bg hover:text-dv-text"
               >
                 <Info size={12} aria-hidden="true" />
                 <span>{tr("shell.action.infoShort")}</span>
@@ -877,8 +877,8 @@ export function ToolButton({
       className={clsx(
         "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium",
         active
-          ? "bg-bc-blue/10 text-bc-blue shadow-sm shadow-bc-blue/10 ring-1 ring-bc-blue/20"
-          : "text-bc-text-muted hover:text-bc-text",
+          ? "bg-dv-blue/10 text-dv-blue shadow-sm shadow-dv-blue/10 ring-1 ring-dv-blue/20"
+          : "text-dv-text-muted hover:text-dv-text",
         disabled && "cursor-not-allowed opacity-40"
       )}
     >
@@ -893,5 +893,5 @@ export function ToolButton({
 }
 
 export function ToolSeparator() {
-  return <div className="mx-1 h-5 w-px bg-bc-border" />;
+  return <div className="mx-1 h-5 w-px bg-dv-border" />;
 }

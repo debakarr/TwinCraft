@@ -118,13 +118,13 @@ export function DetailsPanel({
           : undefined
       }
       className={clsx(
-        "flex flex-col bg-bc-panel text-xs text-bc-text shrink-0 overflow-hidden",
+        "flex flex-col bg-dv-panel text-xs text-dv-text shrink-0 overflow-hidden",
         dock === "bottom"
-          ? clsx("border-t border-bc-border w-full", size === undefined && "h-56")
-          : clsx("border-l border-bc-border h-full", size === undefined && "w-96")
+          ? clsx("border-t border-dv-border w-full", size === undefined && "h-56")
+          : clsx("border-l border-dv-border h-full", size === undefined && "w-96")
       )}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-bc-border bg-bc-bg/60 px-2 py-1 shrink-0">
+      <div className="flex items-center justify-between gap-2 border-b border-dv-border bg-dv-bg/60 px-2 py-1 shrink-0">
         <div
           role="tablist"
           aria-label="Details panel tabs"
@@ -152,8 +152,8 @@ export function DetailsPanel({
                 className={clsx(
                   "rounded px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors",
                   selected
-                    ? "bg-bc-blue/15 text-bc-blue"
-                    : "text-bc-text-muted hover:text-bc-text hover:bg-bc-panel",
+                    ? "bg-dv-blue/15 text-dv-blue"
+                    : "text-dv-text-muted hover:text-dv-text hover:bg-dv-panel",
                   tab.disabled && "opacity-40 cursor-not-allowed"
                 )}
               >
@@ -169,7 +169,7 @@ export function DetailsPanel({
             aria-label={dock === "bottom" ? "Dock details to right" : "Dock details to bottom"}
             data-testid="details-dock-toggle"
             onClick={() => onChangeDock(dock === "bottom" ? "right" : "bottom")}
-            className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-text"
+            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
           >
             {dock === "bottom" ? <PanelRight size={13} /> : <PanelBottom size={13} />}
           </button>
@@ -179,7 +179,7 @@ export function DetailsPanel({
             aria-label="Close details panel"
             data-testid="details-close-btn"
             onClick={onClose}
-            className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-text"
+            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
           >
             <X size={13} />
           </button>
@@ -196,7 +196,7 @@ export function DetailsPanel({
         {activeTab === "text" && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="space-y-1">
-              <div className="font-semibold text-bc-text-muted uppercase tracking-wide text-[10px]">
+              <div className="font-semibold text-dv-text-muted uppercase tracking-wide text-[10px]">
                 Cursor &amp; Format
               </div>
               <div>
@@ -208,15 +208,15 @@ export function DetailsPanel({
               </div>
               <div>
                 Format: <span className="font-medium">{textDetails.formatLabel}</span>{" "}
-                <span className="text-bc-text-muted font-mono">({textDetails.formatId})</span>
+                <span className="text-dv-text-muted font-mono">({textDetails.formatId})</span>
               </div>
-              <div className="pt-1 text-bc-text-muted">
+              <div className="pt-1 text-dv-text-muted">
                 Rules: {textDetails.rulesSummary.join(" · ")}
               </div>
             </div>
 
             <div className="space-y-1">
-              <div className="font-semibold text-bc-text-muted uppercase tracking-wide text-[10px]">
+              <div className="font-semibold text-dv-text-muted uppercase tracking-wide text-[10px]">
                 Left File
               </div>
               <div>
@@ -237,7 +237,7 @@ export function DetailsPanel({
             </div>
 
             <div className="space-y-1">
-              <div className="font-semibold text-bc-text-muted uppercase tracking-wide text-[10px]">
+              <div className="font-semibold text-dv-text-muted uppercase tracking-wide text-[10px]">
                 Right File
               </div>
               <div>
@@ -262,26 +262,26 @@ export function DetailsPanel({
         {activeTab === "hex" && (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div className="font-mono text-[11px] space-y-0.5 overflow-x-auto">
-              <div className="font-sans font-semibold text-bc-text-muted uppercase tracking-wide text-[10px] mb-1">
+              <div className="font-sans font-semibold text-dv-text-muted uppercase tracking-wide text-[10px] mb-1">
                 Bytes at cursor (offset 0x{hexDetails.cursorOffset.toString(16).padStart(4, "0")} /{" "}
                 {hexDetails.totalBytes} B)
               </div>
               {hexDetails.rows.length === 0 ? (
-                <div className="text-bc-text-muted font-sans">No bytes available</div>
+                <div className="text-dv-text-muted font-sans">No bytes available</div>
               ) : (
                 hexDetails.rows.map((r) => (
                   <div key={r.offset} className="flex gap-3 whitespace-pre">
-                    <span className="text-bc-text-muted">
+                    <span className="text-dv-text-muted">
                       {r.offset.toString(16).padStart(6, "0")}
                     </span>
                     <span>{r.hex.join(" ").padEnd(47, " ")}</span>
-                    <span className="text-bc-blue">{r.ascii}</span>
+                    <span className="text-dv-blue">{r.ascii}</span>
                   </div>
                 ))
               )}
             </div>
             <div className="space-y-1">
-              <div className="font-semibold text-bc-text-muted uppercase tracking-wide text-[10px]">
+              <div className="font-semibold text-dv-text-muted uppercase tracking-wide text-[10px]">
                 Inspector (at byte 0x{hexDetails.cursorOffset.toString(16).toUpperCase()})
               </div>
               <div className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-[11px]">
@@ -300,7 +300,7 @@ export function DetailsPanel({
         {activeTab === "alignment" && (
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="rounded bg-bc-blue/10 px-2 py-0.5 font-medium text-bc-blue capitalize">
+              <span className="rounded bg-dv-blue/10 px-2 py-0.5 font-medium text-dv-blue capitalize">
                 {alignmentDetails.status}
               </span>
               <span>
@@ -318,13 +318,13 @@ export function DetailsPanel({
                   : ""}
               </span>
               {alignmentDetails.elapsedMs !== null && (
-                <span className="text-bc-text-muted">{alignmentDetails.elapsedMs} ms</span>
+                <span className="text-dv-text-muted">{alignmentDetails.elapsedMs} ms</span>
               )}
             </div>
-            <p data-testid="alignment-reason" className="text-bc-text">
+            <p data-testid="alignment-reason" className="text-dv-text">
               {alignmentDetails.reason}
             </p>
-            <div className="text-bc-text-muted">
+            <div className="text-dv-text-muted">
               Closeness threshold: {Math.round(alignmentDetails.closenessThreshold * 100)}% · Skew
               tolerance: {alignmentDetails.skewTolerance} lines
               {alignmentDetails.degraded
@@ -343,7 +343,7 @@ export function DetailsPanel({
               ] as const
             ).map(({ label, info }) => (
               <div key={label} className="space-y-1">
-                <div className="font-semibold text-bc-text-muted uppercase tracking-wide text-[10px]">
+                <div className="font-semibold text-dv-text-muted uppercase tracking-wide text-[10px]">
                   {label} File
                 </div>
                 <div className="truncate" title={info.path}>
@@ -370,7 +370,7 @@ export function DetailsPanel({
                 {info.convertedFrom && (
                   <div
                     data-testid={`file-info-converted-${label.toLowerCase()}`}
-                    className="text-bc-blue font-medium"
+                    className="text-dv-blue font-medium"
                   >
                     Extractor: Converted from {info.convertedFrom} (read-only)
                   </div>
@@ -393,7 +393,7 @@ export function DetailsPanel({
         {activeTab === "preview" && (
           <div className="flex h-full flex-col gap-2">
             {!previewable ? (
-              <div className="text-bc-text-muted">
+              <div className="text-dv-text-muted">
                 Markup preview is available only for HTML, XML, and Markdown files.
               </div>
             ) : (
@@ -407,8 +407,8 @@ export function DetailsPanel({
                       className={clsx(
                         "rounded px-2 py-0.5 text-xs border",
                         previewSide === "left"
-                          ? "border-bc-blue bg-bc-blue/10 text-bc-blue font-medium"
-                          : "border-bc-border text-bc-text-muted"
+                          ? "border-dv-blue bg-dv-blue/10 text-dv-blue font-medium"
+                          : "border-dv-border text-dv-text-muted"
                       )}
                     >
                       Left
@@ -420,15 +420,15 @@ export function DetailsPanel({
                       className={clsx(
                         "rounded px-2 py-0.5 text-xs border",
                         previewSide === "right"
-                          ? "border-bc-blue bg-bc-blue/10 text-bc-blue font-medium"
-                          : "border-bc-border text-bc-text-muted"
+                          ? "border-dv-blue bg-dv-blue/10 text-dv-blue font-medium"
+                          : "border-dv-border text-dv-text-muted"
                       )}
                     >
                       Right
                     </button>
                   </div>
 
-                  <label className="flex items-center gap-1.5 text-xs text-bc-text-muted">
+                  <label className="flex items-center gap-1.5 text-xs text-dv-text-muted">
                     <input
                       type="checkbox"
                       data-testid="preview-allow-remote-toggle"
@@ -449,7 +449,7 @@ export function DetailsPanel({
                   srcDoc={previewSrcDoc}
                   title={`Sanitized ${previewKind} preview (${previewSide})`}
                   data-testid="markup-preview-iframe"
-                  className="flex-1 w-full min-h-[120px] rounded border border-bc-border bg-white dark:bg-bc-bg"
+                  className="flex-1 w-full min-h-[120px] rounded border border-dv-border bg-white dark:bg-dv-bg"
                 />
               </>
             )}

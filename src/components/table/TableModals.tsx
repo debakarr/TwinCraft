@@ -83,15 +83,15 @@ export function TableColumnRuleModal({
       <form
         onClick={(e) => e.stopPropagation()}
         onSubmit={handleSave}
-        className="w-full max-w-md rounded-lg border border-bc-border bg-bc-panel p-4 shadow-xl"
+        className="w-full max-w-md rounded-lg border border-dv-border bg-dv-panel p-4 shadow-xl"
       >
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-bc-text">Column: {column.label}</h2>
+          <h2 className="text-sm font-semibold text-dv-text">Column: {column.label}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded p-1 text-bc-text-muted hover:text-bc-text"
+            className="rounded p-1 text-dv-text-muted hover:text-dv-text"
           >
             <X size={14} />
           </button>
@@ -100,12 +100,12 @@ export function TableColumnRuleModal({
         <div className="space-y-3 text-xs">
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1">
-              <span className="text-bc-text-muted">Data type</span>
+              <span className="text-dv-text-muted">Data type</span>
               <select
                 data-testid="col-rule-type"
                 value={type}
                 onChange={(e) => setType(e.target.value as TableColumnType)}
-                className="rounded border border-bc-border bg-bc-bg px-2 py-1 text-bc-text"
+                className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-dv-text"
               >
                 <option value="text">Text</option>
                 <option value="number">Number</option>
@@ -115,12 +115,12 @@ export function TableColumnRuleModal({
             </label>
 
             <label className="flex flex-col gap-1">
-              <span className="text-bc-text-muted">Importance</span>
+              <span className="text-dv-text-muted">Importance</span>
               <select
                 data-testid="col-rule-importance"
                 value={importance}
                 onChange={(e) => setImportance(e.target.value as ColumnImportance)}
-                className="rounded border border-bc-border bg-bc-bg px-2 py-1 text-bc-text"
+                className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-dv-text"
               >
                 <option value="important">Important</option>
                 <option value="unimportant">Unimportant</option>
@@ -131,7 +131,7 @@ export function TableColumnRuleModal({
 
           {(type === "number" || type === "date") && (
             <label className="flex flex-col gap-1">
-              <span className="text-bc-text-muted">
+              <span className="text-dv-text-muted">
                 {type === "number" ? "Numeric tolerance (absolute)" : "Date tolerance (ms)"}
               </span>
               <input
@@ -142,7 +142,7 @@ export function TableColumnRuleModal({
                 placeholder={type === "number" ? "e.g. 0.01" : "e.g. 60000 (1 min)"}
                 value={tolerance}
                 onChange={(e) => setTolerance(e.target.value)}
-                className="rounded border border-bc-border bg-bc-bg px-2 py-1 font-mono text-bc-text"
+                className="rounded border border-dv-border bg-dv-bg px-2 py-1 font-mono text-dv-text"
               />
             </label>
           )}
@@ -160,13 +160,13 @@ export function TableColumnRuleModal({
 
           {type === "date" && (
             <label className="flex flex-col gap-1">
-              <span className="text-bc-text-muted">Additional date formats (comma-separated)</span>
+              <span className="text-dv-text-muted">Additional date formats (comma-separated)</span>
               <input
                 type="text"
                 placeholder="MM/DD/YYYY, DD-MMM-YYYY"
                 value={dateFormats}
                 onChange={(e) => setDateFormats(e.target.value)}
-                className="rounded border border-bc-border bg-bc-bg px-2 py-1 font-mono text-bc-text"
+                className="rounded border border-dv-border bg-dv-bg px-2 py-1 font-mono text-dv-text"
               />
             </label>
           )}
@@ -193,7 +193,7 @@ export function TableColumnRuleModal({
           )}
 
           {column.left && column.right && (
-            <label className="flex items-center gap-2 border-t border-bc-border/60 pt-2">
+            <label className="flex items-center gap-2 border-t border-dv-border/60 pt-2">
               <input
                 type="checkbox"
                 data-testid="col-rule-key"
@@ -205,7 +205,7 @@ export function TableColumnRuleModal({
           )}
 
           {canEdit && onDeleteColumn && (column.left || column.right) && (
-            <div className="flex flex-wrap items-center gap-2 border-t border-bc-border/60 pt-2">
+            <div className="flex flex-wrap items-center gap-2 border-t border-dv-border/60 pt-2">
               {column.left && (
                 <button
                   type="button"
@@ -238,7 +238,7 @@ export function TableColumnRuleModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded border border-bc-border px-3 py-1 text-xs text-bc-text-muted hover:text-bc-text"
+            className="rounded border border-dv-border px-3 py-1 text-xs text-dv-text-muted hover:text-dv-text"
           >
             Cancel
           </button>
@@ -296,17 +296,17 @@ export function TableSaveReviewModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-lg border border-bc-border bg-bc-panel p-4 shadow-xl"
+        className="w-full max-w-lg rounded-lg border border-dv-border bg-dv-panel p-4 shadow-xl"
       >
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-bc-text">
+          <h2 className="text-sm font-semibold text-dv-text">
             Review &amp; Save {side === "left" ? "Left" : "Right"} ({fileName})
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded p-1 text-bc-text-muted hover:text-bc-text"
+            className="rounded p-1 text-dv-text-muted hover:text-dv-text"
           >
             <X size={14} />
           </button>
@@ -325,9 +325,9 @@ export function TableSaveReviewModal({
           </div>
         )}
 
-        <div className="mb-3 max-h-40 overflow-auto rounded border border-bc-border bg-bc-bg p-2 font-mono text-[11px]">
+        <div className="mb-3 max-h-40 overflow-auto rounded border border-dv-border bg-dv-bg p-2 font-mono text-[11px]">
           {pendingOps.length === 0 ? (
-            <div className="text-bc-text-muted">No pending edits on this side.</div>
+            <div className="text-dv-text-muted">No pending edits on this side.</div>
           ) : (
             <ul className="space-y-1">
               {pendingOps.slice(0, 50).map((op, i) => (
@@ -336,7 +336,7 @@ export function TableSaveReviewModal({
                 </li>
               ))}
               {pendingOps.length > 50 && (
-                <li className="text-bc-text-muted">…and {pendingOps.length - 50} more changes</li>
+                <li className="text-dv-text-muted">…and {pendingOps.length - 50} more changes</li>
               )}
             </ul>
           )}
@@ -344,11 +344,11 @@ export function TableSaveReviewModal({
 
         <div className="mb-4 grid grid-cols-3 gap-2 text-xs">
           <label className="flex flex-col gap-1">
-            <span className="text-bc-text-muted">Delimiter</span>
+            <span className="text-dv-text-muted">Delimiter</span>
             <select
               value={delimiter}
               onChange={(e) => setDelimiter(e.target.value)}
-              className="rounded border border-bc-border bg-bc-bg px-2 py-1 text-bc-text"
+              className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-dv-text"
             >
               <option value=",">Comma (,)</option>
               <option value={"\t"}>Tab (\t)</option>
@@ -357,11 +357,11 @@ export function TableSaveReviewModal({
             </select>
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-bc-text-muted">Line ending</span>
+            <span className="text-dv-text-muted">Line ending</span>
             <select
               value={lineEnding}
               onChange={(e) => setLineEnding(e.target.value as LineEnding)}
-              className="rounded border border-bc-border bg-bc-bg px-2 py-1 text-bc-text"
+              className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-dv-text"
             >
               <option value={"\n"}>LF (\n)</option>
               <option value={"\r\n"}>CRLF (\r\n)</option>
@@ -378,7 +378,7 @@ export function TableSaveReviewModal({
           </label>
         </div>
 
-        <div className="flex items-center justify-between text-[11px] text-bc-text-muted">
+        <div className="flex items-center justify-between text-[11px] text-dv-text-muted">
           <span>
             Encoding: {meta.encoding.toUpperCase()}
             {meta.bom ? " (BOM)" : ""}
@@ -387,7 +387,7 @@ export function TableSaveReviewModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded border border-bc-border px-3 py-1 text-xs text-bc-text-muted hover:text-bc-text"
+              className="rounded border border-dv-border px-3 py-1 text-xs text-dv-text-muted hover:text-dv-text"
             >
               Cancel
             </button>

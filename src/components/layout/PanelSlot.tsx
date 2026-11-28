@@ -118,8 +118,8 @@ export function PanelSlot({
         data-testid={`panel-slot-${side}-rail`}
         style={{ width: SIDE_PANEL_RAIL_WIDTH }}
         className={clsx(
-          "flex shrink-0 flex-col items-center gap-1 bg-bc-panel py-1.5 text-bc-text-muted",
-          side === "left" ? "border-r border-bc-border" : "border-l border-bc-border"
+          "flex shrink-0 flex-col items-center gap-1 bg-dv-panel py-1.5 text-dv-text-muted",
+          side === "left" ? "border-r border-dv-border" : "border-l border-dv-border"
         )}
       >
         <button
@@ -128,7 +128,7 @@ export function PanelSlot({
           aria-label={`Expand ${config.title}`}
           title={`Expand ${config.title}`}
           data-testid={`panel-slot-${side}-expand`}
-          className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-text"
+          className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
         >
           {side === "left" ? <PanelLeftOpen size={14} /> : <PanelRightOpen size={14} />}
         </button>
@@ -147,7 +147,7 @@ export function PanelSlot({
               }}
               className={clsx(
                 "toolbar-btn flex h-6 w-6 items-center justify-center rounded text-[10px] font-semibold",
-                isActive ? "bg-bc-blue/15 text-bc-blue" : "text-bc-text-muted hover:text-bc-text"
+                isActive ? "bg-dv-blue/15 text-dv-blue" : "text-dv-text-muted hover:text-dv-text"
               )}
             >
               {tab.icon ?? tab.label.slice(0, 1).toUpperCase()}
@@ -227,20 +227,20 @@ export function PanelSlot({
       onKeyDown={handlePanelKeyDown}
       style={panelStyle}
       className={clsx(
-        "flex shrink-0 flex-col overflow-hidden bg-bc-panel text-xs text-bc-text",
+        "flex shrink-0 flex-col overflow-hidden bg-dv-panel text-xs text-dv-text",
         overlay &&
-          "absolute inset-y-0 z-30 shadow-2xl border-bc-border",
+          "absolute inset-y-0 z-30 shadow-2xl border-dv-border",
         overlay && (side === "left" ? "left-0 border-r" : "right-0 border-l"),
-        !overlay && side === "left" && "border-r border-bc-border h-full",
-        !overlay && side === "right" && "border-l border-bc-border h-full",
-        !overlay && side === "bottom" && "border-t border-bc-border w-full"
+        !overlay && side === "left" && "border-r border-dv-border h-full",
+        !overlay && side === "right" && "border-l border-dv-border h-full",
+        !overlay && side === "bottom" && "border-t border-dv-border w-full"
       )}
     >
       {/* Panel header */}
       <div
         ref={headerRef}
         tabIndex={-1}
-        className="flex shrink-0 items-center justify-between gap-2 border-b border-bc-border bg-bc-bg/60 px-2 py-1 outline-none"
+        className="flex shrink-0 items-center justify-between gap-2 border-b border-dv-border bg-dv-bg/60 px-2 py-1 outline-none"
       >
         {config.tabs.length > 1 ? (
           <div
@@ -263,15 +263,15 @@ export function PanelSlot({
                   className={clsx(
                     "inline-flex shrink-0 items-center gap-1 rounded px-2 py-0.5 text-xs font-medium transition-colors",
                     selected
-                      ? "bg-bc-blue/15 text-bc-blue"
-                      : "text-bc-text-muted hover:text-bc-text",
+                      ? "bg-dv-blue/15 text-dv-blue"
+                      : "text-dv-text-muted hover:text-dv-text",
                     tab.disabled && "cursor-not-allowed opacity-40"
                   )}
                 >
                   {tab.icon}
                   <span>{tab.label}</span>
                   {tab.badge !== undefined && (
-                    <span className="rounded-full bg-bc-border px-1.5 text-[10px] tabular-nums text-bc-text">
+                    <span className="rounded-full bg-dv-border px-1.5 text-[10px] tabular-nums text-dv-text">
                       {tab.badge}
                     </span>
                   )}
@@ -280,7 +280,7 @@ export function PanelSlot({
             })}
           </div>
         ) : (
-          <span className="truncate font-semibold uppercase tracking-wide text-[11px] text-bc-text-muted">
+          <span className="truncate font-semibold uppercase tracking-wide text-[11px] text-dv-text-muted">
             {config.title}
           </span>
         )}
@@ -293,7 +293,7 @@ export function PanelSlot({
               aria-label={`Collapse ${config.title} to rail`}
               title="Collapse to rail"
               data-testid={`panel-slot-${side}-collapse`}
-              className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-text"
+              className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
             >
               {side === "left" ? <PanelLeftClose size={13} /> : <PanelRightClose size={13} />}
             </button>
@@ -305,7 +305,7 @@ export function PanelSlot({
               aria-label={maximized ? `Restore ${config.title} size` : `Maximize ${config.title}`}
               title={maximized ? "Restore panel size" : "Maximize panel"}
               data-testid={`panel-slot-${side}-maximize`}
-              className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-text"
+              className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
             >
               {maximized ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
             </button>
@@ -316,7 +316,7 @@ export function PanelSlot({
             aria-label={`Close ${config.title}`}
             title={`Close ${config.title} (Esc)`}
             data-testid={`panel-slot-${side}-close`}
-            className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-text"
+            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
           >
             {side === "bottom" ? <PanelBottomClose size={13} /> : <X size={13} />}
           </button>

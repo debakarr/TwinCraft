@@ -38,15 +38,15 @@ export function ActivityBadge({ compact = false, className }: ActivityBadgeProps
       className={clsx(
         "toolbar-btn inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium transition-colors",
         panelOpen
-          ? "bg-bc-blue/15 text-bc-blue"
+          ? "bg-dv-blue/15 text-dv-blue"
           : hasUnreadError
             ? "text-red-600 dark:text-red-400"
-            : "text-bc-text-muted hover:text-bc-text",
+            : "text-dv-text-muted hover:text-dv-text",
         className
       )}
     >
       {activeJobs.length > 0 ? (
-        <Loader2 size={13} className="animate-spin text-bc-blue" aria-hidden="true" />
+        <Loader2 size={13} className="animate-spin text-dv-blue" aria-hidden="true" />
       ) : (
         <Bell size={13} aria-hidden="true" />
       )}
@@ -59,7 +59,7 @@ export function ActivityBadge({ compact = false, className }: ActivityBadgeProps
             "rounded-full px-1.5 text-[10px] font-semibold tabular-nums",
             hasUnreadError
               ? "bg-red-500 text-white"
-              : "bg-bc-blue text-white"
+              : "bg-dv-blue text-white"
           )}
         >
           {unread}

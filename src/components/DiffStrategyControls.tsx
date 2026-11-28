@@ -254,7 +254,7 @@ export function DiffStrategyControls({
             algorithm: e.target.value as DiffAlgorithm,
           })
         }
-        className="h-7 rounded-md border border-bc-border bg-bc-panel px-2 text-xs text-bc-text focus:outline-none focus:ring-1 focus:ring-bc-blue disabled:opacity-40"
+        className="h-7 rounded-md border border-dv-border bg-dv-panel px-2 text-xs text-dv-text focus:outline-none focus:ring-1 focus:ring-dv-blue disabled:opacity-40"
       >
         <option value="auto">Algo: Auto</option>
         <option value="patience">Algo: Patience</option>
@@ -279,8 +279,8 @@ export function DiffStrategyControls({
         className={clsx(
           "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
           diffOptions.detectMoves
-            ? "bg-bc-blue/10 text-bc-blue ring-1 ring-bc-blue/20"
-            : "text-bc-text-muted hover:text-bc-text",
+            ? "bg-dv-blue/10 text-dv-blue ring-1 ring-dv-blue/20"
+            : "text-dv-text-muted hover:text-dv-text",
           disabled && "cursor-not-allowed opacity-40"
         )}
       >
@@ -300,8 +300,8 @@ export function DiffStrategyControls({
         className={clsx(
           "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
           open || activeCount > 0
-            ? "bg-bc-blue/10 text-bc-blue ring-1 ring-bc-blue/20"
-            : "text-bc-text-muted hover:text-bc-text",
+            ? "bg-dv-blue/10 text-dv-blue ring-1 ring-dv-blue/20"
+            : "text-dv-text-muted hover:text-dv-text",
           disabled && "cursor-not-allowed opacity-40"
         )}
       >
@@ -316,7 +316,7 @@ export function DiffStrategyControls({
           aria-label="Diff strategy and alignment settings"
           data-testid="diff-alignment-popover"
           style={{ position: "fixed", top: popoverPos.top, left: popoverPos.left }}
-          className="z-50 w-80 rounded-lg border border-bc-border bg-bc-panel p-3 text-xs text-bc-text shadow-xl"
+          className="z-50 w-80 rounded-lg border border-dv-border bg-dv-panel p-3 text-xs text-dv-text shadow-xl"
         >
           <div className="mb-2 flex items-center justify-between">
             <span className="font-semibold">Strategy & Alignment</span>
@@ -324,7 +324,7 @@ export function DiffStrategyControls({
               type="button"
               aria-label="Close alignment settings"
               onClick={() => setOpen(false)}
-              className="rounded p-0.5 text-bc-text-muted hover:text-bc-text"
+              className="rounded p-0.5 text-dv-text-muted hover:text-dv-text"
             >
               <X size={14} />
             </button>
@@ -333,7 +333,7 @@ export function DiffStrategyControls({
           <div className="space-y-2.5">
             <div className="grid grid-cols-2 gap-2">
               <label className="flex flex-col gap-1">
-                <span className="text-bc-text-muted">
+                <span className="text-dv-text-muted">
                   Closeness ({diffOptions.closeness.toFixed(2)})
                 </span>
                 <input
@@ -353,7 +353,7 @@ export function DiffStrategyControls({
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-bc-text-muted">Skew tolerance</span>
+                <span className="text-dv-text-muted">Skew tolerance</span>
                 <input
                   type="number"
                   aria-label="Skew tolerance"
@@ -367,13 +367,13 @@ export function DiffStrategyControls({
                       skewTolerance: Math.max(0, Math.min(64, Number(e.target.value) || 0)),
                     })
                   }
-                  className="rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs"
+                  className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs"
                 />
               </label>
             </div>
 
             <label className="flex items-center justify-between gap-2">
-              <span className="text-bc-text-muted">Word segmenter</span>
+              <span className="text-dv-text-muted">Word segmenter</span>
               <select
                 aria-label="Word segmenter"
                 data-testid="word-segmenter-select"
@@ -384,7 +384,7 @@ export function DiffStrategyControls({
                     wordSegmenter: e.target.value as WordSegmenterKind,
                   })
                 }
-                className="rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs"
+                className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs"
               >
                 <option value="whitespace">Whitespace (Code)</option>
                 <option value="intl">Intl.Segmenter (CJK / Unicode)</option>
@@ -392,7 +392,7 @@ export function DiffStrategyControls({
             </label>
 
             <div className="flex flex-col gap-1">
-              <span className="text-bc-text-muted">Never-align regexes (one per line)</span>
+              <span className="text-dv-text-muted">Never-align regexes (one per line)</span>
               <div className="flex gap-1">
                 <textarea
                   aria-label="Never align regexes"
@@ -401,25 +401,25 @@ export function DiffStrategyControls({
                   value={neverAlignDraft}
                   onChange={(e) => setNeverAlignDraft(e.target.value)}
                   placeholder="e.g. ^\s*[{}]\s*$"
-                  className="flex-1 rounded border border-bc-border bg-bc-bg px-2 py-1 font-mono text-[11px]"
+                  className="flex-1 rounded border border-dv-border bg-dv-bg px-2 py-1 font-mono text-[11px]"
                 />
                 <button
                   type="button"
                   onClick={applyNeverAlign}
-                  className="self-end rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs hover:border-bc-blue hover:text-bc-blue"
+                  className="self-end rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs hover:border-dv-blue hover:text-dv-blue"
                 >
                   Apply
                 </button>
               </div>
             </div>
 
-            <div className="border-t border-bc-border pt-2">
-              <div className="mb-1.5 font-medium text-bc-text-muted">
+            <div className="border-t border-dv-border pt-2">
+              <div className="mb-1.5 font-medium text-dv-text-muted">
                 Manual alignment (1-based line ranges)
               </div>
               <div className="mb-2 grid grid-cols-2 gap-2">
                 <div className="flex items-center gap-1">
-                  <span className="text-bc-text-muted">L:</span>
+                  <span className="text-dv-text-muted">L:</span>
                   <input
                     type="number"
                     aria-label="Left start line"
@@ -439,7 +439,7 @@ export function DiffStrategyControls({
                         });
                       }
                     }}
-                    className="w-14 rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs"
+                    className="w-14 rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs"
                   />
                   <span>–</span>
                   <input
@@ -461,11 +461,11 @@ export function DiffStrategyControls({
                         });
                       }
                     }}
-                    className="w-14 rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs"
+                    className="w-14 rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs"
                   />
                 </div>
                 <div className="flex items-center gap-1">
-                  <span className="text-bc-text-muted">R:</span>
+                  <span className="text-dv-text-muted">R:</span>
                   <input
                     type="number"
                     aria-label="Right start line"
@@ -485,7 +485,7 @@ export function DiffStrategyControls({
                         });
                       }
                     }}
-                    className="w-14 rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs"
+                    className="w-14 rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs"
                   />
                   <span>–</span>
                   <input
@@ -507,7 +507,7 @@ export function DiffStrategyControls({
                         });
                       }
                     }}
-                    className="w-14 rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs"
+                    className="w-14 rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs"
                   />
                 </div>
               </div>
@@ -518,7 +518,7 @@ export function DiffStrategyControls({
                   data-testid="align-pair-btn"
                   disabled={!hasBothSelections}
                   onClick={() => applyAlignmentCommand("pair")}
-                  className="inline-flex items-center gap-1 rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs hover:border-bc-blue hover:text-bc-blue disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs hover:border-dv-blue hover:text-dv-blue disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Link2 size={12} /> Align selection
                 </button>
@@ -527,7 +527,7 @@ export function DiffStrategyControls({
                   data-testid="align-isolate-btn"
                   disabled={!hasBothSelections}
                   onClick={() => applyAlignmentCommand("isolate")}
-                  className="inline-flex items-center gap-1 rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs hover:border-bc-blue hover:text-bc-blue disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs hover:border-dv-blue hover:text-dv-blue disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Focus size={12} /> Isolate selection
                 </button>
@@ -542,14 +542,14 @@ export function DiffStrategyControls({
                       onChangeDiffOptions({ ...diffOptions, alignments: [] });
                     }
                   }}
-                  className="inline-flex items-center gap-1 rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs hover:border-bc-diff hover:text-bc-diff disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs hover:border-dv-diff hover:text-dv-diff disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Unlink size={12} /> Unalign
                 </button>
               </div>
 
               {panelError && (
-                <div role="alert" data-testid="align-error" className="mt-1.5 text-bc-diff">
+                <div role="alert" data-testid="align-error" className="mt-1.5 text-dv-diff">
                   {panelError}
                 </div>
               )}
@@ -559,7 +559,7 @@ export function DiffStrategyControls({
                   {diffOptions.alignments.map((cmd, idx) => (
                     <li
                       key={`${cmd.kind}-${cmd.left[0]}-${cmd.left[1]}-${cmd.right[0]}-${cmd.right[1]}-${idx}`}
-                      className="flex items-center justify-between rounded bg-bc-bg px-2 py-1 text-[11px]"
+                      className="flex items-center justify-between rounded bg-dv-bg px-2 py-1 text-[11px]"
                     >
                       <span>
                         <strong className="capitalize">{cmd.kind}</strong>: L{cmd.left[0] + 1}–
@@ -569,7 +569,7 @@ export function DiffStrategyControls({
                         type="button"
                         aria-label={`Remove alignment ${idx + 1}`}
                         onClick={() => removeAlignmentAt(idx)}
-                        className="rounded p-0.5 text-bc-text-muted hover:text-bc-diff"
+                        className="rounded p-0.5 text-dv-text-muted hover:text-dv-diff"
                       >
                         <X size={12} />
                       </button>

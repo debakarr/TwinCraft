@@ -48,7 +48,7 @@ const ICONS: Record<EmptyStateKind, typeof FileQuestion> = {
 const TONE: Partial<Record<EmptyStateKind, string>> = {
   "all-equal": "text-emerald-600 dark:text-emerald-400",
   "no-conflicts": "text-emerald-600 dark:text-emerald-400",
-  error: "text-bc-diff",
+  error: "text-dv-diff",
 };
 
 /**
@@ -81,9 +81,9 @@ export function EmptyState({
       data-kind={kind}
       className="flex h-full min-h-[8rem] flex-col items-center justify-center gap-2 p-6 text-center"
     >
-      <Icon aria-hidden="true" size={28} className={`${TONE[kind] ?? "text-bc-text-muted"} ${busy ? "animate-spin" : ""}`} />
+      <Icon aria-hidden="true" size={28} className={`${TONE[kind] ?? "text-dv-text-muted"} ${busy ? "animate-spin" : ""}`} />
       <Heading className="text-sm font-semibold">{title}</Heading>
-      {description && <p className="max-w-md text-xs text-bc-text-muted">{description}</p>}
+      {description && <p className="max-w-md text-xs text-dv-text-muted">{description}</p>}
       {children}
       {(primaryAction || secondaryAction) && (
         <div className="mt-1 flex flex-wrap justify-center gap-2">
@@ -102,7 +102,7 @@ export function EmptyState({
               type="button"
               data-testid="empty-secondary"
               onClick={secondaryAction.onClick}
-              className="rounded-md border border-bc-border px-3 py-1.5 text-xs font-medium hover:border-bc-blue/60"
+              className="rounded-md border border-dv-border px-3 py-1.5 text-xs font-medium hover:border-dv-blue/60"
             >
               {secondaryAction.label}
             </button>
@@ -116,7 +116,7 @@ export function EmptyState({
               type="button"
               data-testid="empty-help"
               onClick={() => useHelpStore.getState().openHelp(helpTopicId)}
-              className="text-bc-blue underline"
+              className="text-dv-blue underline"
             >
               {tr("empty.learnMore")}
             </button>
@@ -127,12 +127,12 @@ export function EmptyState({
                 type="button"
                 aria-expanded={showDetail}
                 onClick={() => setShowDetail((v) => !v)}
-                className="text-bc-text-muted underline"
+                className="text-dv-text-muted underline"
               >
                 {showDetail ? tr("empty.hideDetails") : tr("empty.showDetails")}
               </button>
               {showDetail && (
-                <pre data-testid="empty-detail" className="max-w-md whitespace-pre-wrap rounded border border-bc-border bg-bc-bg p-2 text-start font-mono">
+                <pre data-testid="empty-detail" className="max-w-md whitespace-pre-wrap rounded border border-dv-border bg-dv-bg p-2 text-start font-mono">
                   {detail}
                 </pre>
               )}
