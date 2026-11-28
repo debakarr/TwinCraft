@@ -91,7 +91,7 @@ function HighlightedText({ text, spans }: { text: string; spans: readonly MatchS
       nodes.push(<span key={`t-${i}`}>{text.slice(cursor, s.start)}</span>);
     }
     nodes.push(
-      <mark key={`m-${i}`} className="rounded bg-amber-200/80 px-0.5 text-bc-text dark:bg-amber-600/40">
+      <mark key={`m-${i}`} className="rounded bg-amber-200/80 px-0.5 text-dv-text dark:bg-amber-600/40">
         {text.slice(s.start, s.end)}
       </mark>
     );
@@ -776,24 +776,24 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
         className={clsx(
           "flex flex-col justify-between gap-3 rounded-lg border px-3.5 py-3 transition-colors sm:flex-row sm:items-start",
           highlighted
-            ? "border-bc-blue bg-bc-blue/5 ring-1 ring-bc-blue/30"
+            ? "border-dv-blue bg-dv-blue/5 ring-1 ring-dv-blue/30"
             : isModified
-              ? "border-bc-blue/35 bg-bc-blue/[0.03]"
-              : "border-bc-border bg-bc-panel/70"
+              ? "border-dv-blue/35 bg-dv-blue/[0.03]"
+              : "border-dv-border bg-dv-panel/70"
         )}
       >
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <label
               id={labelId}
-              className="text-xs font-semibold text-bc-text"
+              className="text-xs font-semibold text-dv-text"
             >
               <HighlightedText text={labelText} spans={labelSpans} />
             </label>
             {isModified && (
               <span
                 data-testid={`setting-modified-badge-${def.id}`}
-                className="rounded-full bg-bc-blue/15 px-1.5 py-0.5 text-[10px] font-medium text-bc-blue"
+                className="rounded-full bg-dv-blue/15 px-1.5 py-0.5 text-[10px] font-medium text-dv-blue"
               >
                 {source === "view"
                   ? `${t("settings.ui.modified")} (${activeView})`
@@ -808,15 +808,15 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
               </span>
             )}
             {def.advanced && (
-              <span className="rounded-full border border-bc-border px-1.5 py-0.5 text-[10px] text-bc-text-muted">
+              <span className="rounded-full border border-dv-border px-1.5 py-0.5 text-[10px] text-dv-text-muted">
                 Advanced
               </span>
             )}
           </div>
-          <p id={descriptionId} className="mt-0.5 text-xs text-bc-text-muted">
+          <p id={descriptionId} className="mt-0.5 text-xs text-dv-text-muted">
             <HighlightedText text={descText} spans={descSpans} />
           </p>
-          <div className="mt-1 flex items-center gap-2 font-mono text-[10px] text-bc-text-muted">
+          <div className="mt-1 flex items-center gap-2 font-mono text-[10px] text-dv-text-muted">
             <span>{def.id}</span>
             {disabledByScope && (
               <span className="font-sans text-amber-700 dark:text-amber-300">
@@ -829,7 +829,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
               id={errorId}
               role="alert"
               data-testid={`setting-error-${def.id}`}
-              className="mt-1 text-xs font-medium text-bc-diff"
+              className="mt-1 text-xs font-medium text-dv-diff"
             >
               {error}
             </p>
@@ -856,7 +856,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
               aria-label={`Reset ${labelText}`}
               title={`Reset ${labelText} to default`}
               data-testid={`setting-reset-${def.id}`}
-              className="toolbar-btn rounded-md border border-bc-border p-1.5 text-bc-text-muted hover:text-bc-text"
+              className="toolbar-btn rounded-md border border-dv-border p-1.5 text-dv-text-muted hover:text-dv-text"
             >
               <RotateCcw size={12} />
             </button>
@@ -879,12 +879,12 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
         aria-modal="true"
         aria-labelledby="settings-dialog-title"
         data-testid="settings-dialog"
-        className="flex h-full w-full flex-col overflow-hidden bg-bc-bg text-bc-text shadow-2xl sm:h-[85vh] sm:max-h-[760px] sm:max-w-5xl sm:rounded-xl sm:border sm:border-bc-border"
+        className="flex h-full w-full flex-col overflow-hidden bg-dv-bg text-dv-text shadow-2xl sm:h-[85vh] sm:max-h-[760px] sm:max-w-5xl sm:rounded-xl sm:border sm:border-dv-border"
       >
         {/* Header */}
-        <header className="flex flex-wrap items-center gap-2 border-b border-bc-border bg-bc-panel px-4 py-3">
+        <header className="flex flex-wrap items-center gap-2 border-b border-dv-border bg-dv-panel px-4 py-3">
           <div className="flex items-center gap-2">
-            <Sliders size={16} className="text-bc-blue" />
+            <Sliders size={16} className="text-dv-blue" />
             <h2 id="settings-dialog-title" className="text-sm font-semibold">
               {t("settings.ui.title")}
             </h2>
@@ -893,7 +893,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
           <div className="relative min-w-[200px] flex-1">
             <Search
               size={14}
-              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-bc-text-muted"
+              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-dv-text-muted"
             />
             <input
               ref={searchInputRef}
@@ -926,7 +926,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                   }
                 }
               }}
-              className="w-full rounded-md border border-bc-border bg-bc-bg py-1.5 pl-8 pr-3 text-xs text-bc-text outline-none focus:border-bc-blue"
+              className="w-full rounded-md border border-dv-border bg-dv-bg py-1.5 pl-8 pr-3 text-xs text-dv-text outline-none focus:border-dv-blue"
             />
           </div>
 
@@ -939,8 +939,8 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
             className={clsx(
               "toolbar-btn inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium",
               livePreview
-                ? "border-bc-blue/40 bg-bc-blue/10 text-bc-blue"
-                : "border-bc-border text-bc-text-muted"
+                ? "border-dv-blue/40 bg-dv-blue/10 text-dv-blue"
+                : "border-dv-border text-dv-text-muted"
             )}
           >
             <Eye size={13} /> {t("settings.ui.livePreview")}
@@ -954,14 +954,14 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
               aria-expanded={resetMenuOpen}
               data-testid="settings-restore-defaults-btn"
               onClick={() => setResetMenuOpen((o) => !o)}
-              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-bc-border px-2.5 py-1.5 text-xs font-medium text-bc-text"
+              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-dv-border px-2.5 py-1.5 text-xs font-medium text-dv-text"
             >
               <RotateCcw size={13} /> {t("settings.ui.restoreDefaults")}
             </button>
             {resetMenuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 top-full z-30 mt-1 w-56 rounded-lg border border-bc-border bg-bc-panel p-1 shadow-xl"
+                className="absolute right-0 top-full z-30 mt-1 w-56 rounded-lg border border-dv-border bg-dv-panel p-1 shadow-xl"
               >
                 {activeTab !== "import-export" && (
                   <button
@@ -975,7 +975,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                         summary: `Reset all settings in "${t(`settings.category.${activeTab}.label`)}" back to their defaults?`,
                       });
                     }}
-                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-bc-text hover:bg-bc-bg"
+                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-dv-text hover:bg-dv-bg"
                   >
                     {t("settings.ui.resetCategory")}
                   </button>
@@ -992,7 +992,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                         summary: `Clear all per-view overrides for "${activeView}"?`,
                       });
                     }}
-                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-bc-text hover:bg-bc-bg"
+                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-dv-text hover:bg-dv-bg"
                   >
                     {t("settings.ui.resetView", "Reset {view} defaults", { view: activeView })}
                   </button>
@@ -1007,7 +1007,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                     setCopiedNotice("Cleared recent comparison paths.");
                     setTimeout(() => setCopiedNotice(null), 2000);
                   }}
-                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-bc-text hover:bg-bc-bg"
+                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-dv-text hover:bg-dv-bg"
                 >
                   Clear recent paths
                 </button>
@@ -1023,7 +1023,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                         "Reset all workspace pane sizes, panel visibility, and layout presets across every view and session?",
                     });
                   }}
-                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-bc-text hover:bg-bc-bg"
+                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs text-dv-text hover:bg-dv-bg"
                 >
                   Reset all layouts
                 </button>
@@ -1039,7 +1039,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                         "Reset every global, per-view, and session preference to built-in defaults? A backup will be saved.",
                     });
                   }}
-                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-bc-diff hover:bg-bc-diff/10"
+                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-dv-diff hover:bg-dv-diff/10"
                 >
                   {t("settings.ui.resetAll")}
                 </button>
@@ -1052,7 +1052,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
             onClick={handleClose}
             aria-label="Close Settings"
             data-testid="settings-close-btn"
-            className="toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text"
+            className="toolbar-btn rounded-md p-1.5 text-dv-text-muted hover:text-dv-text"
           >
             <X size={16} />
           </button>
@@ -1112,14 +1112,14 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
             role="alertdialog"
             aria-label="Confirm settings reset"
             data-testid="settings-reset-confirm"
-            className="flex flex-wrap items-center justify-between gap-2 border-b border-bc-diff/30 bg-bc-diff/10 px-4 py-2 text-xs text-bc-text"
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-dv-diff/30 bg-dv-diff/10 px-4 py-2 text-xs text-dv-text"
           >
             <span>{pendingReset.summary}</span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setPendingReset(null)}
-                className="toolbar-btn rounded border border-bc-border bg-bc-panel px-2.5 py-1 text-xs"
+                className="toolbar-btn rounded border border-dv-border bg-dv-panel px-2.5 py-1 text-xs"
               >
                 Cancel
               </button>
@@ -1127,7 +1127,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                 type="button"
                 data-testid="settings-reset-confirm-btn"
                 onClick={executePendingReset}
-                className="rounded bg-bc-diff px-2.5 py-1 text-xs font-medium text-white"
+                className="rounded bg-dv-diff px-2.5 py-1 text-xs font-medium text-white"
               >
                 Confirm reset
               </button>
@@ -1140,7 +1140,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
           {/* Left Navigation */}
           <nav
             aria-label="Settings categories"
-            className="flex shrink-0 flex-col border-b border-bc-border bg-bc-panel/50 sm:w-60 sm:border-b-0 sm:border-r"
+            className="flex shrink-0 flex-col border-b border-dv-border bg-dv-panel/50 sm:w-60 sm:border-b-0 sm:border-r"
           >
             <div className="flex gap-1 overflow-x-auto p-2 sm:flex-1 sm:flex-col sm:overflow-y-auto">
               {SETTINGS_CATEGORIES.map((cat) => {
@@ -1162,8 +1162,8 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                     className={clsx(
                       "flex shrink-0 items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors",
                       active
-                        ? "bg-bc-blue/12 text-bc-blue"
-                        : "text-bc-text-muted hover:bg-bc-bg hover:text-bc-text"
+                        ? "bg-dv-blue/12 text-dv-blue"
+                        : "text-dv-text-muted hover:bg-dv-bg hover:text-dv-text"
                     )}
                   >
                     <span className="flex items-center gap-2 truncate">
@@ -1173,7 +1173,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                     {modCount > 0 && (
                       <span
                         data-testid={`settings-cat-count-${cat.id}`}
-                        className="rounded-full bg-bc-blue/15 px-1.5 py-0.5 text-[10px] font-semibold text-bc-blue"
+                        className="rounded-full bg-dv-blue/15 px-1.5 py-0.5 text-[10px] font-semibold text-dv-blue"
                       >
                         {modCount}
                       </span>
@@ -1182,7 +1182,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                 );
               })}
 
-              <div className="my-1 hidden h-px bg-bc-border sm:block" />
+              <div className="my-1 hidden h-px bg-dv-border sm:block" />
 
               <button
                 type="button"
@@ -1196,8 +1196,8 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                 className={clsx(
                   "flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors",
                   !isSearching && !jsonMode && activeTab === "import-export"
-                    ? "bg-bc-blue/12 text-bc-blue"
-                    : "text-bc-text-muted hover:bg-bc-bg hover:text-bc-text"
+                    ? "bg-dv-blue/12 text-dv-blue"
+                    : "text-dv-text-muted hover:bg-dv-bg hover:text-dv-text"
                 )}
               >
                 <Download size={14} className="shrink-0" />
@@ -1206,8 +1206,8 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
             </div>
 
             {/* Sidebar footer controls */}
-            <div className="flex items-center justify-between gap-2 border-t border-bc-border px-3 py-2 text-xs">
-              <label className="flex cursor-pointer items-center gap-1.5 text-bc-text-muted">
+            <div className="flex items-center justify-between gap-2 border-t border-dv-border px-3 py-2 text-xs">
+              <label className="flex cursor-pointer items-center gap-1.5 text-dv-text-muted">
                 <input
                   type="checkbox"
                   data-testid="settings-advanced-toggle"
@@ -1223,7 +1223,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                 title={t("settings.ui.editJson")}
                 className={clsx(
                   "toolbar-btn inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px]",
-                  jsonMode ? "bg-bc-blue/15 text-bc-blue" : "text-bc-text-muted hover:text-bc-text"
+                  jsonMode ? "bg-dv-blue/15 text-dv-blue" : "text-dv-text-muted hover:text-dv-text"
                 )}
               >
                 <Code2 size={12} /> JSON
@@ -1235,7 +1235,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
           <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
             {/* Scope bar when viewing/editing settings */}
             {!jsonMode && activeTab !== "import-export" && activeView && (
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-bc-border bg-bc-panel/70 px-3 py-2">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dv-border bg-dv-panel/70 px-3 py-2">
                 <div className="segmented" role="radiogroup" aria-label="Setting scope">
                   <button
                     type="button"
@@ -1246,8 +1246,8 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                     className={clsx(
                       "rounded-lg px-2.5 py-1 text-xs font-medium",
                       editScope === "global"
-                        ? "bg-bc-panel text-bc-text shadow-sm ring-1 ring-bc-border"
-                        : "text-bc-text-muted hover:text-bc-text"
+                        ? "bg-dv-panel text-dv-text shadow-sm ring-1 ring-dv-border"
+                        : "text-dv-text-muted hover:text-dv-text"
                     )}
                   >
                     {t("settings.ui.scopeGlobal")}
@@ -1261,8 +1261,8 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                     className={clsx(
                       "rounded-lg px-2.5 py-1 text-xs font-medium",
                       editScope === "view"
-                        ? "bg-bc-panel text-bc-text shadow-sm ring-1 ring-bc-border"
-                        : "text-bc-text-muted hover:text-bc-text"
+                        ? "bg-dv-panel text-dv-text shadow-sm ring-1 ring-dv-border"
+                        : "text-dv-text-muted hover:text-dv-text"
                     )}
                   >
                     {t("settings.ui.scopeView", "View defaults ({view})", { view: activeView })}
@@ -1277,8 +1277,8 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                       className={clsx(
                         "rounded-lg px-2.5 py-1 text-xs font-medium",
                         editScope === "session"
-                          ? "bg-bc-panel text-bc-text shadow-sm ring-1 ring-bc-border"
-                          : "text-bc-text-muted hover:text-bc-text"
+                          ? "bg-dv-panel text-dv-text shadow-sm ring-1 ring-dv-border"
+                          : "text-dv-text-muted hover:text-dv-text"
                       )}
                     >
                       {t("settings.ui.scopeSession", "This session ({view})", {
@@ -1293,7 +1293,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                     type="button"
                     data-testid="settings-copy-session-to-view-btn"
                     onClick={handleUseSessionAsViewDefault}
-                    className="toolbar-btn rounded-md border border-bc-border px-2.5 py-1 text-xs font-medium text-bc-blue"
+                    className="toolbar-btn rounded-md border border-dv-border px-2.5 py-1 text-xs font-medium text-dv-blue"
                   >
                     {t("settings.ui.useAsViewDefault", "Use as default for new {view} sessions", {
                       view: activeView,
@@ -1304,7 +1304,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
             )}
 
             {copiedNotice && (
-              <p role="status" className="mb-3 rounded-md border border-bc-blue/30 bg-bc-blue/10 px-3 py-1.5 text-xs text-bc-text">
+              <p role="status" className="mb-3 rounded-md border border-dv-blue/30 bg-dv-blue/10 px-3 py-1.5 text-xs text-dv-text">
                 {copiedNotice}
               </p>
             )}
@@ -1315,7 +1315,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-sm font-semibold">Settings JSON</h3>
-                    <p className="text-xs text-bc-text-muted">
+                    <p className="text-xs text-dv-text-muted">
                       Inspect raw overrides or edit directly. Changes are validated against the schema before applying.
                     </p>
                   </div>
@@ -1324,7 +1324,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                       type="button"
                       data-testid="settings-edit-json-btn"
                       onClick={() => setJsonEditing(true)}
-                      className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-xs font-medium text-bc-text"
+                      className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-xs font-medium text-dv-text"
                     >
                       {t("settings.ui.editJson")}
                     </button>
@@ -1336,7 +1336,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                           setJsonEditing(false);
                           setJsonError(null);
                         }}
-                        className="toolbar-btn rounded-md border border-bc-border px-2.5 py-1 text-xs"
+                        className="toolbar-btn rounded-md border border-dv-border px-2.5 py-1 text-xs"
                       >
                         Cancel
                       </button>
@@ -1353,7 +1353,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                 </div>
 
                 {jsonError && (
-                  <p role="alert" data-testid="settings-json-error" className="text-xs font-medium text-bc-diff">
+                  <p role="alert" data-testid="settings-json-error" className="text-xs font-medium text-dv-diff">
                     {jsonError}
                   </p>
                 )}
@@ -1366,15 +1366,15 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                   onChange={(e) => setJsonText(e.target.value)}
                   rows={18}
                   className={clsx(
-                    "w-full rounded-lg border border-bc-border bg-bc-panel p-3 font-mono text-xs text-bc-text outline-none",
-                    jsonEditing ? "focus:border-bc-blue" : "opacity-85"
+                    "w-full rounded-lg border border-dv-border bg-dv-panel p-3 font-mono text-xs text-dv-text outline-none",
+                    jsonEditing ? "focus:border-dv-blue" : "opacity-85"
                   )}
                 />
               </div>
             ) : isSearching ? (
               /* Search results */
               <div className="space-y-3" data-testid="settings-search-results">
-                <div className="flex items-center justify-between text-xs text-bc-text-muted">
+                <div className="flex items-center justify-between text-xs text-dv-text-muted">
                   <span>
                     {t("settings.ui.searchResultsCount", "{count} matching settings", {
                       count: searchHits.length,
@@ -1384,14 +1384,14 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                     <button
                       type="button"
                       onClick={() => setShowAdvanced(true)}
-                      className="text-bc-blue hover:underline"
+                      className="text-dv-blue hover:underline"
                     >
                       Show {hiddenAdvancedSearchCount} hidden advanced match(es)
                     </button>
                   )}
                 </div>
                 {searchHits.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-bc-border p-8 text-center text-xs text-bc-text-muted">
+                  <div className="rounded-lg border border-dashed border-dv-border p-8 text-center text-xs text-dv-text-muted">
                     {t("settings.ui.searchNoResults", 'No settings match "{query}".', {
                       query: searchQuery,
                     })}
@@ -1418,7 +1418,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                   <h3 className="text-base font-semibold">
                     {t(`settings.category.${activeTab}.label`)}
                   </h3>
-                  <p className="mt-0.5 text-xs text-bc-text-muted">
+                  <p className="mt-0.5 text-xs text-dv-text-muted">
                     {t(`settings.category.${activeTab}.description`)}
                   </p>
                 </div>
@@ -1427,9 +1427,9 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                 {activeTab === "appearance" && (
                   <div
                     data-testid="settings-appearance-preview"
-                    className="rounded-lg border border-bc-border bg-bc-panel p-3"
+                    className="rounded-lg border border-dv-border bg-dv-panel p-3"
                   >
-                    <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-bc-text-muted">
+                    <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-dv-text-muted">
                       <Sparkles size={12} /> Appearance Preview
                     </div>
                     <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -1468,7 +1468,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                 {groupedCategoryRows.map((group) => (
                   <section key={group.key || "default"} className="space-y-2">
                     {group.key && (
-                      <h4 className="text-[11px] font-semibold uppercase tracking-wider text-bc-text-muted">
+                      <h4 className="text-[11px] font-semibold uppercase tracking-wider text-dv-text-muted">
                         {t(group.key)}
                       </h4>
                     )}
@@ -1483,7 +1483,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                 {hiddenAdvancedCategoryCount > 0 && (
                   <div
                     data-testid="settings-advanced-hidden-banner"
-                    className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-bc-border bg-bc-panel/40 px-3.5 py-2.5 text-xs text-bc-text-muted"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-dv-border bg-dv-panel/40 px-3.5 py-2.5 text-xs text-dv-text-muted"
                   >
                     <span>
                       {t(
@@ -1495,7 +1495,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                     <button
                       type="button"
                       onClick={() => setShowAdvanced(true)}
-                      className="shrink-0 font-medium text-bc-blue hover:underline"
+                      className="shrink-0 font-medium text-dv-blue hover:underline"
                     >
                       {t("settings.ui.showAdvanced")}
                     </button>
@@ -1534,9 +1534,9 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
         )}
 
         {/* Footer */}
-        <footer className="sticky bottom-0 z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-bc-border bg-bc-panel px-4 py-3">
+        <footer className="sticky bottom-0 z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-dv-border bg-dv-panel px-4 py-3">
           <div className="flex items-center gap-3 text-xs">
-            <span data-testid="settings-dirty-count" className="text-bc-text-muted">
+            <span data-testid="settings-dirty-count" className="text-dv-text-muted">
               {dirtyCount > 0
                 ? t("settings.ui.changesCount", "{count} setting(s) changed", {
                     count: dirtyCount,
@@ -1544,7 +1544,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                 : t("settings.ui.noChanges")}
             </span>
             {invalidCount > 0 && (
-              <span className="font-medium text-bc-diff">
+              <span className="font-medium text-dv-diff">
                 {invalidCount} invalid value(s)
               </span>
             )}
@@ -1553,7 +1553,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                 type="button"
                 data-testid="settings-undo-reset-btn"
                 onClick={handleUndoReset}
-                className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-bc-border px-2 py-1 text-xs font-medium text-bc-blue"
+                className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-dv-border px-2 py-1 text-xs font-medium text-dv-blue"
               >
                 <Undo2 size={12} /> {t("settings.ui.undoReset")}
               </button>
@@ -1565,7 +1565,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
               type="button"
               data-testid="settings-cancel-btn"
               onClick={handleClose}
-              className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-xs font-medium text-bc-text"
+              className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-xs font-medium text-dv-text"
             >
               {t("settings.ui.cancel")}
             </button>
@@ -1574,7 +1574,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
               data-testid="settings-apply-btn"
               disabled={dirtyCount === 0 || invalidCount > 0}
               onClick={() => void applyDraft()}
-              className="toolbar-btn rounded-md border border-bc-blue/40 bg-bc-blue/10 px-3 py-1.5 text-xs font-medium text-bc-blue disabled:cursor-not-allowed disabled:opacity-40"
+              className="toolbar-btn rounded-md border border-dv-blue/40 bg-dv-blue/10 px-3 py-1.5 text-xs font-medium text-dv-blue disabled:cursor-not-allowed disabled:opacity-40"
             >
               {t("settings.ui.apply")}
             </button>

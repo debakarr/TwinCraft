@@ -33,10 +33,10 @@ export function SessionRouter({
     return (
       <div
         role="alert"
-        className="flex h-full flex-col items-center justify-center gap-3 bg-bc-bg p-8 text-center text-bc-text"
+        className="flex h-full flex-col items-center justify-center gap-3 bg-dv-bg p-8 text-center text-dv-text"
       >
         <h1 className="text-lg font-semibold">Unavailable view</h1>
-        <p className="max-w-md text-sm text-bc-text-muted">
+        <p className="max-w-md text-sm text-dv-text-muted">
           The view <code className="font-mono">{session.view}</code> is not registered or is currently disabled.
         </p>
         <button
@@ -67,7 +67,7 @@ export function SessionRouter({
     >
       <Suspense
         fallback={
-          <div className="flex h-full items-center justify-center bg-bc-bg text-sm text-bc-text-muted">
+          <div className="flex h-full items-center justify-center bg-dv-bg text-sm text-dv-text-muted">
             Loading {viewDef.label}…
           </div>
         }

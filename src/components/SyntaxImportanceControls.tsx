@@ -153,8 +153,8 @@ export function SyntaxImportanceControls({
         className={clsx(
           "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
           syntaxOptions.syntaxHighlighting
-            ? "bg-bc-blue/10 text-bc-blue ring-1 ring-bc-blue/20"
-            : "text-bc-text-muted hover:text-bc-text",
+            ? "bg-dv-blue/10 text-dv-blue ring-1 ring-dv-blue/20"
+            : "text-dv-text-muted hover:text-dv-text",
           disabled && "cursor-not-allowed opacity-40"
         )}
       >
@@ -178,8 +178,8 @@ export function SyntaxImportanceControls({
         className={clsx(
           "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
           syntaxOptions.ignoreUnimportant
-            ? "bg-bc-blue/10 text-bc-blue ring-1 ring-bc-blue/20"
-            : "text-bc-text-muted hover:text-bc-text",
+            ? "bg-dv-blue/10 text-dv-blue ring-1 ring-dv-blue/20"
+            : "text-dv-text-muted hover:text-dv-text",
           disabled && "cursor-not-allowed opacity-40"
         )}
       >
@@ -199,8 +199,8 @@ export function SyntaxImportanceControls({
         className={clsx(
           "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
           open || customCount > 0 || Boolean(syntaxOptions.grammarId)
-            ? "bg-bc-blue/10 text-bc-blue ring-1 ring-bc-blue/20"
-            : "text-bc-text-muted hover:text-bc-text",
+            ? "bg-dv-blue/10 text-dv-blue ring-1 ring-dv-blue/20"
+            : "text-dv-text-muted hover:text-dv-text",
           disabled && "cursor-not-allowed opacity-40"
         )}
       >
@@ -215,7 +215,7 @@ export function SyntaxImportanceControls({
           aria-label="Grammar and token importance settings"
           data-testid="importance-popover"
           style={{ position: "fixed", top: popoverPos.top, left: popoverPos.left }}
-          className="z-50 w-[300px] rounded-lg border border-bc-border bg-bc-panel p-3 text-xs text-bc-text shadow-xl"
+          className="z-50 w-[300px] rounded-lg border border-dv-border bg-dv-panel p-3 text-xs text-dv-text shadow-xl"
         >
           <div className="mb-2 flex items-center justify-between">
             <span className="font-semibold">Grammar &amp; Importance</span>
@@ -226,7 +226,7 @@ export function SyntaxImportanceControls({
                 aria-label="Reset importance rules to defaults"
                 data-testid="importance-reset-btn"
                 onClick={() => onChangeImportance({ ...DEFAULT_IMPORTANCE_RULES })}
-                className="rounded p-0.5 text-bc-text-muted hover:text-bc-text"
+                className="rounded p-0.5 text-dv-text-muted hover:text-dv-text"
               >
                 <RotateCcw size={13} />
               </button>
@@ -234,7 +234,7 @@ export function SyntaxImportanceControls({
                 type="button"
                 aria-label="Close importance settings"
                 onClick={() => setOpen(false)}
-                className="rounded p-0.5 text-bc-text-muted hover:text-bc-text"
+                className="rounded p-0.5 text-dv-text-muted hover:text-dv-text"
               >
                 <X size={14} />
               </button>
@@ -243,7 +243,7 @@ export function SyntaxImportanceControls({
 
           <div className="space-y-2">
             <label className="flex items-center justify-between gap-2">
-              <span className="text-bc-text-muted">Grammar</span>
+              <span className="text-dv-text-muted">Grammar</span>
               <select
                 aria-label="Syntax grammar"
                 data-testid="grammar-select"
@@ -254,7 +254,7 @@ export function SyntaxImportanceControls({
                     grammarId: e.target.value || undefined,
                   })
                 }
-                className="rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs"
+                className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs"
               >
                 <option value="">
                   Auto{detectedGrammarLabel ? ` (${detectedGrammarLabel})` : ""}
@@ -268,7 +268,7 @@ export function SyntaxImportanceControls({
             </label>
 
             <label className="flex items-center justify-between gap-2">
-              <span className="text-bc-text-muted">Highlight tokens on changed lines</span>
+              <span className="text-dv-text-muted">Highlight tokens on changed lines</span>
               <input
                 type="checkbox"
                 aria-label="Highlight tokens on changed lines"
@@ -283,8 +283,8 @@ export function SyntaxImportanceControls({
               />
             </label>
 
-            <div className="border-t border-bc-border pt-2 space-y-1.5">
-              <div className="font-medium text-bc-text-muted">Token importance</div>
+            <div className="border-t border-dv-border pt-2 space-y-1.5">
+              <div className="font-medium text-dv-text-muted">Token importance</div>
               {IMPORTANCE_ROWS.map((row) => (
                 <label key={row.key} className="flex items-center justify-between gap-2">
                   <span>{row.label}</span>
@@ -306,7 +306,7 @@ export function SyntaxImportanceControls({
                         });
                       }
                     }}
-                    className="rounded border border-bc-border bg-bc-bg px-2 py-0.5 text-xs"
+                    className="rounded border border-dv-border bg-dv-bg px-2 py-0.5 text-xs"
                   >
                     <option value="important">Important</option>
                     <option value="unimportant">Unimportant</option>
@@ -315,7 +315,7 @@ export function SyntaxImportanceControls({
                 </label>
               ))}
 
-              <label className="flex items-center justify-between gap-2 pt-1 border-t border-bc-border/60">
+              <label className="flex items-center justify-between gap-2 pt-1 border-t border-dv-border/60">
                 <span>Unimportant-only lines</span>
                 <select
                   aria-label="Unimportant-only lines"
@@ -327,7 +327,7 @@ export function SyntaxImportanceControls({
                       unimportantLines: e.target.value as "compare" | "ignore",
                     })
                   }
-                  className="rounded border border-bc-border bg-bc-bg px-2 py-0.5 text-xs"
+                  className="rounded border border-dv-border bg-dv-bg px-2 py-0.5 text-xs"
                 >
                   <option value="compare">Compare (minor)</option>
                   <option value="ignore">Ignore</option>

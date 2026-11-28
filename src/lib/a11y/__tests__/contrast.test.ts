@@ -17,7 +17,7 @@ function block(selector: string): string {
 
 function tokens(source: string): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const m of source.matchAll(/--color-bc-([a-z-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) out[m[1]] = m[2];
+  for (const m of source.matchAll(/--color-dv-([a-z-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) out[m[1]] = m[2];
   return out;
 }
 

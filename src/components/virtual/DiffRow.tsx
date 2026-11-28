@@ -381,7 +381,7 @@ function PaneCell({
         data-eof-hatch={crosshatch ? "true" : undefined}
         data-dimmed={dimmed ? "true" : undefined}
         className={clsx(
-          "flex min-w-0 items-center bg-bc-bg/60 h-full",
+          "flex min-w-0 items-center bg-dv-bg/60 h-full",
           side === "left" ? "diff-pane-left" : "diff-pane-right",
           crosshatch && "diff-eof-crosshatch",
           dimmed && "pane-dimmed"
@@ -390,14 +390,14 @@ function PaneCell({
       >
         {showLineNumbers && (
           <div
-            className="shrink-0 text-right pr-2 text-bc-text-muted/30 select-none border-r border-bc-border h-full"
+            className="shrink-0 text-right pr-2 text-dv-text-muted/30 select-none border-r border-dv-border h-full"
             style={{ width: GUTTER_LINE_WIDTH, fontSize: fontSize * 0.8, lineHeight: `${lineHeight}px` }}
           >
             ·
           </div>
         )}
         <div
-          className="flex-1 min-w-0 px-2 text-bc-text-muted/20 select-none overflow-hidden"
+          className="flex-1 min-w-0 px-2 text-dv-text-muted/20 select-none overflow-hidden"
           style={{ fontSize, lineHeight: `${lineHeight}px` }}
         >
           ·
@@ -432,8 +432,8 @@ function PaneCell({
         "flex min-w-0 items-start h-full",
         side === "left" ? "diff-pane-left" : "diff-pane-right",
         bgClass,
-        row.moved && showMoved && "border-l-2 border-bc-accent",
-        inCurrentGroup && "ring-1 ring-inset ring-bc-blue/50",
+        row.moved && showMoved && "border-l-2 border-dv-accent",
+        inCurrentGroup && "ring-1 ring-inset ring-dv-blue/50",
         dimmed && "pane-dimmed"
       )}
       style={{ minHeight: lineHeight }}
@@ -459,9 +459,9 @@ function PaneCell({
                   : undefined
           }
           className={clsx(
-            "shrink-0 text-right pr-2 select-none border-r border-bc-border h-full flex items-center justify-end gap-0.5",
-            lineNo !== null && onSelectLine && "cursor-pointer hover:text-bc-blue",
-            isSelected ? "bg-bc-blue/20 text-bc-blue font-semibold" : "text-bc-text-muted"
+            "shrink-0 text-right pr-2 select-none border-r border-dv-border h-full flex items-center justify-end gap-0.5",
+            lineNo !== null && onSelectLine && "cursor-pointer hover:text-dv-blue",
+            isSelected ? "bg-dv-blue/20 text-dv-blue font-semibold" : "text-dv-text-muted"
           )}
           style={{
             width: GUTTER_LINE_WIDTH,
@@ -475,14 +475,14 @@ function PaneCell({
               data-bookmark-moved={bookmark.moved ? "true" : undefined}
               className={clsx(
                 "inline-flex h-3.5 min-w-[14px] items-center justify-center rounded px-0.5 text-[9px] font-bold leading-none",
-                bookmark.moved ? "bg-amber-500/80 text-white" : "bg-bc-blue text-white"
+                bookmark.moved ? "bg-amber-500/80 text-white" : "bg-dv-blue text-white"
               )}
             >
               {bookmark.slot !== undefined ? bookmark.slot : "•"}
             </span>
           )}
           {row.moved && showMoved && (
-            <span className="mr-0.5 text-[10px] font-semibold text-bc-accent" aria-label="Moved">
+            <span className="mr-0.5 text-[10px] font-semibold text-dv-accent" aria-label="Moved">
               M
             </span>
           )}
@@ -514,7 +514,7 @@ function PaneCell({
             <span
               aria-hidden="true"
               data-column-guide={columnLine}
-              className="pointer-events-none absolute top-0 bottom-0 border-l border-bc-border/80"
+              className="pointer-events-none absolute top-0 bottom-0 border-l border-dv-border/80"
               style={{ left: `${columnLine}ch` }}
             />
           )}
@@ -593,7 +593,7 @@ export const DiffRow = memo(function DiffRow({
         row.kind === "spacer" || (isLeft ? row.kind === "inserted" : row.kind === "deleted");
       const dimmed = isLeft ? leftDimmed : rightDimmed;
       const hatch = isLeft ? leftHatch : rightHatch;
-      const bgClass = isSpacer ? "bg-bc-bg/60" : resolveBgClass(side, row, ignoreUnimportant, showMoved);
+      const bgClass = isSpacer ? "bg-dv-bg/60" : resolveBgClass(side, row, ignoreUnimportant, showMoved);
       const scrollVar = isLeft ? "var(--left-scroll-x, 0px)" : "var(--right-scroll-x, 0px)";
       const sel = isLeft ? leftSelection : rightSelection;
       const isSelected =
@@ -618,10 +618,10 @@ export const DiffRow = memo(function DiffRow({
             "flex w-full items-start min-w-0",
             bgClass,
             isSpacer && hatch && "diff-eof-crosshatch",
-            row.moved && showMoved && "border-l-2 border-bc-accent",
-            inCurrentGroup && "ring-1 ring-inset ring-bc-blue/50",
+            row.moved && showMoved && "border-l-2 border-dv-accent",
+            inCurrentGroup && "ring-1 ring-inset ring-dv-blue/50",
             dimmed && "pane-dimmed",
-            isLeft ? "border-b border-bc-border/30" : "border-b border-bc-border/70"
+            isLeft ? "border-b border-dv-border/30" : "border-b border-dv-border/70"
           )}
           style={{ minHeight: lineHeight }}
         >
@@ -637,9 +637,9 @@ export const DiffRow = memo(function DiffRow({
                   : undefined
               }
               className={clsx(
-                "shrink-0 flex items-center justify-between px-1.5 select-none border-r border-bc-border h-full",
-                lineNo !== null && onSelectLine && "cursor-pointer hover:text-bc-blue",
-                isSelected ? "bg-bc-blue/20 text-bc-blue font-semibold" : "text-bc-text-muted"
+                "shrink-0 flex items-center justify-between px-1.5 select-none border-r border-dv-border h-full",
+                lineNo !== null && onSelectLine && "cursor-pointer hover:text-dv-blue",
+                isSelected ? "bg-dv-blue/20 text-dv-blue font-semibold" : "text-dv-text-muted"
               )}
               style={{
                 width: OVER_UNDER_GUTTER_WIDTH,
@@ -650,7 +650,7 @@ export const DiffRow = memo(function DiffRow({
               <span
                 className={clsx(
                   "text-[10px] font-semibold uppercase",
-                  isLeft ? "text-bc-left" : "text-bc-right"
+                  isLeft ? "text-dv-left" : "text-dv-right"
                 )}
               >
                 {isLeft ? "L" : "R"}
@@ -663,7 +663,7 @@ export const DiffRow = memo(function DiffRow({
                   data-bookmark-moved={halfBookmark.moved ? "true" : undefined}
                   className={clsx(
                     "inline-flex h-3.5 min-w-[14px] items-center justify-center rounded px-0.5 text-[9px] font-bold leading-none",
-                    halfBookmark.moved ? "bg-amber-500/80 text-white" : "bg-bc-blue text-white"
+                    halfBookmark.moved ? "bg-amber-500/80 text-white" : "bg-dv-blue text-white"
                   )}
                 >
                   {halfBookmark.slot !== undefined ? halfBookmark.slot : "•"}
@@ -675,7 +675,7 @@ export const DiffRow = memo(function DiffRow({
 
           <div
             role="gridcell"
-            className="w-7 shrink-0 flex items-center justify-center border-r border-bc-border/40 bg-bc-panel/40 h-full"
+            className="w-7 shrink-0 flex items-center justify-center border-r border-dv-border/40 bg-dv-panel/40 h-full"
             style={{ minHeight: lineHeight }}
           >
             {isLeft && canL2R && (
@@ -687,7 +687,7 @@ export const DiffRow = memo(function DiffRow({
                   e.stopPropagation();
                   onCopyRow("left-to-right", index);
                 }}
-                className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-right"
+                className="toolbar-btn rounded p-0.5 text-dv-text-muted hover:text-dv-right"
               >
                 <ArrowRight size={11} />
               </button>
@@ -701,7 +701,7 @@ export const DiffRow = memo(function DiffRow({
                   e.stopPropagation();
                   onCopyRow("right-to-left", index);
                 }}
-                className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-left"
+                className="toolbar-btn rounded p-0.5 text-dv-text-muted hover:text-dv-left"
               >
                 <ArrowLeft size={11} />
               </button>
@@ -719,7 +719,7 @@ export const DiffRow = memo(function DiffRow({
           >
             {isSpacer ? (
               <div
-                className="text-bc-text-muted/20 select-none"
+                className="text-dv-text-muted/20 select-none"
                 style={{ fontSize, lineHeight: `${lineHeight}px` }}
               >
                 ·
@@ -741,7 +741,7 @@ export const DiffRow = memo(function DiffRow({
                   <span
                     aria-hidden="true"
                     data-column-guide={columnLine}
-                    className="pointer-events-none absolute top-0 bottom-0 border-l border-bc-border/80"
+                    className="pointer-events-none absolute top-0 bottom-0 border-l border-dv-border/80"
                     style={{ left: `${columnLine}ch` }}
                   />
                 )}
@@ -770,8 +770,8 @@ export const DiffRow = memo(function DiffRow({
         data-layout="over-under"
         onMouseDown={() => onSelectRow(index)}
         className={clsx(
-          "flex flex-col w-full h-full bg-bc-bg",
-          isActive && "outline-1 -outline-offset-1 outline-bc-blue/70"
+          "flex flex-col w-full h-full bg-dv-bg",
+          isActive && "outline-1 -outline-offset-1 outline-dv-blue/70"
         )}
         style={{ minHeight: lineHeight * 2 }}
       >
@@ -786,8 +786,8 @@ export const DiffRow = memo(function DiffRow({
       data-layout="side-by-side"
       onMouseDown={() => onSelectRow(index)}
       className={clsx(
-        "flex w-full items-stretch h-full bg-bc-bg",
-        isActive && "outline-1 -outline-offset-1 outline-bc-blue/70"
+        "flex w-full items-stretch h-full bg-dv-bg",
+        isActive && "outline-1 -outline-offset-1 outline-dv-blue/70"
       )}
       style={{ minHeight: lineHeight }}
     >
@@ -820,8 +820,8 @@ export const DiffRow = memo(function DiffRow({
       <div
         role="gridcell"
         className={clsx(
-          "w-11 shrink-0 flex items-center justify-center gap-0.5 border-l border-bc-border/40 bg-bc-panel/40",
-          inCurrentGroup && "bg-bc-blue/10"
+          "w-11 shrink-0 flex items-center justify-center gap-0.5 border-l border-dv-border/40 bg-dv-panel/40",
+          inCurrentGroup && "bg-dv-blue/10"
         )}
         style={{ minHeight: lineHeight }}
       >
@@ -834,7 +834,7 @@ export const DiffRow = memo(function DiffRow({
               e.stopPropagation();
               onCopyRow("left-to-right", index);
             }}
-            className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-right"
+            className="toolbar-btn rounded p-0.5 text-dv-text-muted hover:text-dv-right"
           >
             <ArrowRight size={12} />
           </button>
@@ -848,14 +848,14 @@ export const DiffRow = memo(function DiffRow({
               e.stopPropagation();
               onCopyRow("right-to-left", index);
             }}
-            className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-left"
+            className="toolbar-btn rounded p-0.5 text-dv-text-muted hover:text-dv-left"
           >
             <ArrowLeft size={12} />
           </button>
         )}
       </div>
 
-      <div className="w-1 bg-bc-border shrink-0" />
+      <div className="w-1 bg-dv-border shrink-0" />
 
       <PaneCell
         side="right"

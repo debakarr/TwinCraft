@@ -199,7 +199,7 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
     label: "Folder Compare",
     description: "Compare two folders side by side",
     icon: "FolderTree",
-    color: "text-bc-blue",
+    color: "text-dv-blue",
     showOnHome: true,
     enabled: true,
     inputs: [
@@ -215,7 +215,7 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
     label: "Text Compare",
     description: "Compare text files line by line",
     icon: "FileText",
-    color: "text-bc-equal",
+    color: "text-dv-equal",
     showOnHome: true,
     enabled: true,
     inputs: [
@@ -231,7 +231,7 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
     label: "Text Merge",
     description: "Three-way merge with conflict resolution",
     icon: "GitMerge",
-    color: "text-bc-diff",
+    color: "text-dv-diff",
     showOnHome: true,
     enabled: true,
     inputs: [
@@ -248,7 +248,7 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
     label: "Hex Compare",
     description: "Inspect and compare raw bytes side by side",
     icon: "Binary",
-    color: "text-bc-accent",
+    color: "text-dv-accent",
     showOnHome: false,
     enabled: true,
     inputs: [
@@ -264,7 +264,7 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
     label: "Table Compare",
     description: "Compare CSV, TSV, and XLSX tabular data",
     icon: "Table",
-    color: "text-bc-equal",
+    color: "text-dv-equal",
     showOnHome: false,
     enabled: true,
     inputs: [
@@ -280,7 +280,7 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
     label: "Picture Compare",
     description: "Compare images side by side",
     icon: "Image",
-    color: "text-bc-blue",
+    color: "text-dv-blue",
     showOnHome: false,
     enabled: true,
     inputs: [
@@ -296,7 +296,7 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
     label: "Patch View",
     description: "Inspect and apply unified diff and patch files",
     icon: "FileDiff",
-    color: "text-bc-diff",
+    color: "text-dv-diff",
     showOnHome: false,
     enabled: true,
     inputs: [
@@ -312,7 +312,7 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
     label: "Archive Compare",
     description: "Inspect archive files",
     icon: "Archive",
-    color: "text-bc-blue",
+    color: "text-dv-blue",
     showOnHome: false,
     enabled: true,
     inputs: [
@@ -328,7 +328,7 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
     label: "File Preview",
     description: "Inspect a single file",
     icon: "FileCode",
-    color: "text-bc-equal",
+    color: "text-dv-equal",
     showOnHome: false,
     enabled: true,
     inputs: [{ slot: "left", label: "File", kind: "file", required: false }],
@@ -341,7 +341,7 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
     label: "Folder Merge",
     description: "Three-way folder merge",
     icon: "FolderGit2",
-    color: "text-bc-diff",
+    color: "text-dv-diff",
     showOnHome: false,
     enabled: true,
     inputs: [
@@ -358,7 +358,7 @@ export const BUILTIN_VIEWS: readonly ViewDefinition[] = [
     label: "Folder Sync",
     description: "Synchronize two folders with a preview plan",
     icon: "RefreshCw",
-    color: "text-bc-blue",
+    color: "text-dv-blue",
     showOnHome: false,
     enabled: true,
     inputs: [

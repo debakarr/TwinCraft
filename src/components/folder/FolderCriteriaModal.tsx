@@ -78,10 +78,10 @@ export function FolderCriteriaModal({ criteria, onApply, onClose }: FolderCriter
         aria-modal="true"
         aria-labelledby="folder-criteria-title"
         data-testid="folder-criteria-dialog"
-        className="flex max-h-[90vh] w-full max-w-xl flex-col rounded-lg border border-bc-border bg-bc-panel shadow-2xl"
+        className="flex max-h-[90vh] w-full max-w-xl flex-col rounded-lg border border-dv-border bg-dv-panel shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-bc-border px-4 py-3">
+        <div className="flex items-center justify-between border-b border-dv-border px-4 py-3">
           <h2 id="folder-criteria-title" className="text-sm font-semibold">
             Folder Comparison Criteria
           </h2>
@@ -89,7 +89,7 @@ export function FolderCriteriaModal({ criteria, onApply, onClose }: FolderCriter
             type="button"
             onClick={onClose}
             aria-label="Close criteria dialog"
-            className="rounded p-1 text-bc-text-muted hover:bg-bc-bg hover:text-bc-text"
+            className="rounded p-1 text-dv-text-muted hover:bg-dv-bg hover:text-dv-text"
           >
             <X size={16} />
           </button>
@@ -97,8 +97,8 @@ export function FolderCriteriaModal({ criteria, onApply, onClose }: FolderCriter
 
         <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3 text-sm">
           {/* Quick tests */}
-          <fieldset className="space-y-2 rounded-md border border-bc-border p-3">
-            <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-bc-text-muted">
+          <fieldset className="space-y-2 rounded-md border border-dv-border p-3">
+            <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-dv-text-muted">
               Quick tests (metadata)
             </legend>
 
@@ -131,7 +131,7 @@ export function FolderCriteriaModal({ criteria, onApply, onClose }: FolderCriter
               {draft.quick.mtime.enabled && (
                 <div className="ml-6 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                   <label className="flex items-center gap-2">
-                    <span className="text-bc-text-muted">Tolerance (ms):</span>
+                    <span className="text-dv-text-muted">Tolerance (ms):</span>
                     <input
                       type="number"
                       min={0}
@@ -150,11 +150,11 @@ export function FolderCriteriaModal({ criteria, onApply, onClose }: FolderCriter
                           },
                         }))
                       }
-                      className="w-24 rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs"
+                      className="w-24 rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs"
                     />
                   </label>
                   <label className="flex items-center gap-2">
-                    <span className="text-bc-text-muted">Timezone:</span>
+                    <span className="text-dv-text-muted">Timezone:</span>
                     <select
                       aria-label="Timestamp timezone mode"
                       value={draft.quick.mtime.timezone}
@@ -170,7 +170,7 @@ export function FolderCriteriaModal({ criteria, onApply, onClose }: FolderCriter
                           },
                         }))
                       }
-                      className="rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs"
+                      className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs"
                     >
                       <option value="utc">UTC (absolute)</option>
                       <option value="local">Local wall-clock</option>
@@ -283,13 +283,13 @@ export function FolderCriteriaModal({ criteria, onApply, onClose }: FolderCriter
           </fieldset>
 
           {/* Content comparison */}
-          <fieldset className="space-y-2 rounded-md border border-bc-border p-3">
-            <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-bc-text-muted">
+          <fieldset className="space-y-2 rounded-md border border-dv-border p-3">
+            <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-dv-text-muted">
               Content comparison
             </legend>
 
             <label className="block space-y-1">
-              <span className="text-xs text-bc-text-muted">Content test</span>
+              <span className="text-xs text-dv-text-muted">Content test</span>
               <select
                 aria-label="Content comparison method"
                 data-testid="criteria-content-select"
@@ -297,7 +297,7 @@ export function FolderCriteriaModal({ criteria, onApply, onClose }: FolderCriter
                 onChange={(e) =>
                   setDraft((d) => ({ ...d, content: e.target.value as ContentTest }))
                 }
-                className="w-full rounded border border-bc-border bg-bc-bg px-2 py-1.5 text-sm"
+                className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1.5 text-sm"
               >
                 {CONTENT_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -307,13 +307,13 @@ export function FolderCriteriaModal({ criteria, onApply, onClose }: FolderCriter
               </select>
             </label>
 
-            <p className="text-xs text-bc-text-muted">
+            <p className="text-xs text-dv-text-muted">
               {CONTENT_OPTIONS.find((o) => o.value === draft.content)?.hint}
             </p>
 
             {draft.content === "version" && (
               <div className="space-y-1 pt-1">
-                <div className="text-xs font-medium text-bc-text-muted">Version fields to compare</div>
+                <div className="text-xs font-medium text-dv-text-muted">Version fields to compare</div>
                 <div className="flex flex-wrap gap-3 text-xs">
                   {VERSION_FIELD_CHOICES.map((f) => (
                     <label key={f.id} className="flex items-center gap-1.5">
@@ -332,7 +332,7 @@ export function FolderCriteriaModal({ criteria, onApply, onClose }: FolderCriter
             {draft.content !== "none" && (
               <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
                 <label className="block space-y-1">
-                  <span className="text-xs text-bc-text-muted">Run content test</span>
+                  <span className="text-xs text-dv-text-muted">Run content test</span>
                   <select
                     aria-label="When to run content test"
                     data-testid="criteria-content-when-select"
@@ -343,7 +343,7 @@ export function FolderCriteriaModal({ criteria, onApply, onClose }: FolderCriter
                         contentWhen: e.target.value as FolderCriteria["contentWhen"],
                       }))
                     }
-                    className="w-full rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs"
+                    className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs"
                   >
                     <option value="if-quick-same">When quick tests match</option>
                     <option value="always">Always</option>
@@ -367,13 +367,13 @@ export function FolderCriteriaModal({ criteria, onApply, onClose }: FolderCriter
           </fieldset>
 
           {/* Symlinks & OS files */}
-          <fieldset className="space-y-2 rounded-md border border-bc-border p-3">
-            <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-bc-text-muted">
+          <fieldset className="space-y-2 rounded-md border border-dv-border p-3">
+            <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-dv-text-muted">
               Symlinks &amp; OS files
             </legend>
 
             <label className="block space-y-1">
-              <span className="text-xs text-bc-text-muted">Symbolic links</span>
+              <span className="text-xs text-dv-text-muted">Symbolic links</span>
               <select
                 aria-label="Symbolic link handling"
                 data-testid="criteria-symlinks-select"
@@ -384,7 +384,7 @@ export function FolderCriteriaModal({ criteria, onApply, onClose }: FolderCriter
                     followSymlinks: e.target.value as FolderCriteria["followSymlinks"],
                   }))
                 }
-                className="w-full rounded border border-bc-border bg-bc-bg px-2 py-1.5 text-sm"
+                className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1.5 text-sm"
               >
                 <option value="never">Never follow (compare as links)</option>
                 <option value="within-root">Follow only within root folder</option>
@@ -405,11 +405,11 @@ export function FolderCriteriaModal({ criteria, onApply, onClose }: FolderCriter
           </fieldset>
         </div>
 
-        <div className="flex items-center justify-between border-t border-bc-border px-4 py-3">
+        <div className="flex items-center justify-between border-t border-dv-border px-4 py-3">
           <button
             type="button"
             onClick={() => setDraft(cloneFolderCriteria(DEFAULT_FOLDER_CRITERIA))}
-            className="toolbar-btn flex items-center gap-1.5 rounded-md border border-bc-border px-2.5 py-1.5 text-xs text-bc-text-muted hover:text-bc-text"
+            className="toolbar-btn flex items-center gap-1.5 rounded-md border border-dv-border px-2.5 py-1.5 text-xs text-dv-text-muted hover:text-dv-text"
           >
             <RotateCcw size={13} /> Reset defaults
           </button>
@@ -417,7 +417,7 @@ export function FolderCriteriaModal({ criteria, onApply, onClose }: FolderCriter
             <button
               type="button"
               onClick={onClose}
-              className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm"
+              className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
             >
               Cancel
             </button>

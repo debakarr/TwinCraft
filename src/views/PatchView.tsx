@@ -74,7 +74,7 @@ function FileStatusPill({ plan }: { plan?: PatchFilePlan }) {
   switch (plan.status) {
     case "clean":
       return (
-        <span className="rounded bg-bc-equal/15 px-1.5 py-px text-[10px] font-medium text-bc-equal">
+        <span className="rounded bg-dv-equal/15 px-1.5 py-px text-[10px] font-medium text-dv-equal">
           Clean
         </span>
       );
@@ -92,37 +92,37 @@ function FileStatusPill({ plan }: { plan?: PatchFilePlan }) {
       );
     case "rejected":
       return (
-        <span className="rounded bg-bc-diff/15 px-1.5 py-px text-[10px] font-medium text-bc-diff">
+        <span className="rounded bg-dv-diff/15 px-1.5 py-px text-[10px] font-medium text-dv-diff">
           Rejected
         </span>
       );
     case "already-applied":
       return (
-        <span className="rounded bg-bc-blue/15 px-1.5 py-px text-[10px] font-medium text-bc-blue">
+        <span className="rounded bg-dv-blue/15 px-1.5 py-px text-[10px] font-medium text-dv-blue">
           Already applied
         </span>
       );
     case "binary":
       return (
-        <span className="rounded bg-bc-border px-1.5 py-px text-[10px] font-medium text-bc-text-muted">
+        <span className="rounded bg-dv-border px-1.5 py-px text-[10px] font-medium text-dv-text-muted">
           Binary
         </span>
       );
     case "rename-not-applied":
       return (
-        <span className="rounded bg-bc-border px-1.5 py-px text-[10px] font-medium text-bc-text-muted">
+        <span className="rounded bg-dv-border px-1.5 py-px text-[10px] font-medium text-dv-text-muted">
           Rename skipped
         </span>
       );
     case "security-error":
       return (
-        <span className="rounded bg-bc-diff/20 px-1.5 py-px text-[10px] font-semibold text-bc-diff">
+        <span className="rounded bg-dv-diff/20 px-1.5 py-px text-[10px] font-semibold text-dv-diff">
           Blocked
         </span>
       );
     case "error":
       return (
-        <span className="rounded bg-bc-diff/15 px-1.5 py-px text-[10px] font-medium text-bc-diff">
+        <span className="rounded bg-dv-diff/15 px-1.5 py-px text-[10px] font-medium text-dv-diff">
           Error
         </span>
       );
@@ -590,7 +590,7 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
               }}
               title="Clear target folder"
               aria-label="Clear target folder"
-              className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-text"
+              className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
             >
               <X size={13} />
             </button>
@@ -598,7 +598,7 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
 
           <ToolSeparator />
 
-          <label className="flex items-center gap-1 text-xs text-bc-text-muted">
+          <label className="flex items-center gap-1 text-xs text-dv-text-muted">
             <span>Strip</span>
             <select
               data-testid="patch-strip-select"
@@ -608,7 +608,7 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
                 setStripUserSet(true);
                 setStrip(Number(e.target.value));
               }}
-              className="rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs text-bc-text"
+              className="rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs text-dv-text"
             >
               {Array.from({ length: MAX_STRIP + 1 }, (_, n) => (
                 <option key={n} value={n}>
@@ -618,7 +618,7 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
             </select>
           </label>
 
-          <label className="flex items-center gap-1 text-xs text-bc-text-muted">
+          <label className="flex items-center gap-1 text-xs text-dv-text-muted">
             <span>Offset</span>
             <input
               type="number"
@@ -628,7 +628,7 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
               aria-label="Offset search window"
               value={offset}
               onChange={(e) => setOffset(Math.max(0, Math.min(10000, Number(e.target.value) || 0)))}
-              className="w-14 rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs text-bc-text tabular-nums"
+              className="w-14 rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs text-dv-text tabular-nums"
             />
           </label>
 
@@ -682,8 +682,8 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
               className={clsx(
                 "flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium",
                 mainMode === "patch"
-                  ? "bg-bc-panel text-bc-text shadow-xs"
-                  : "text-bc-text-muted hover:text-bc-text"
+                  ? "bg-dv-panel text-dv-text shadow-xs"
+                  : "text-dv-text-muted hover:text-dv-text"
               )}
             >
               <FileDiff size={13} /> Patch
@@ -698,8 +698,8 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
               className={clsx(
                 "flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium disabled:opacity-40",
                 mainMode === "preview"
-                  ? "bg-bc-panel text-bc-text shadow-xs"
-                  : "text-bc-text-muted hover:text-bc-text"
+                  ? "bg-dv-panel text-dv-text shadow-xs"
+                  : "text-dv-text-muted hover:text-dv-text"
               )}
             >
               <Eye size={13} /> Preview
@@ -719,7 +719,7 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
               title="Jump to next rejected hunk (Alt+R)"
               onClick={jumpToNextRejected}
             >
-              <span data-testid="patch-next-rejected-btn" className="flex items-center gap-1 text-bc-diff">
+              <span data-testid="patch-next-rejected-btn" className="flex items-center gap-1 text-dv-diff">
                 <SkipForward size={13} /> Next Rejected ({rejectedCoords.length})
               </span>
             </ToolButton>
@@ -730,7 +730,7 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
               title="Inspect, copy, or save rejected hunks (.rej)"
               onClick={() => setShowRejectsModal(true)}
             >
-              <span data-testid="patch-rejects-btn" className="flex items-center gap-1 text-bc-diff">
+              <span data-testid="patch-rejects-btn" className="flex items-center gap-1 text-dv-diff">
                 <AlertTriangle size={13} /> Rejects (.rej)
               </span>
             </ToolButton>
@@ -776,12 +776,12 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
           <span>
             {summaryStats.files} file{summaryStats.files === 1 ? "" : "s"} · {summaryStats.hunks} hunk
             {summaryStats.hunks === 1 ? "" : "s"} ·{" "}
-            <span className="text-bc-equal">+{summaryStats.added}</span>{" "}
-            <span className="text-bc-diff">-{summaryStats.removed}</span>
+            <span className="text-dv-equal">+{summaryStats.added}</span>{" "}
+            <span className="text-dv-diff">-{summaryStats.removed}</span>
           </span>
           {targetRoot && (
             <span>
-              Target: <span className="font-medium text-bc-text">{displayName(targetRoot)}</span>
+              Target: <span className="font-medium text-dv-text">{displayName(targetRoot)}</span>
               {plan && !plan.writable ? " (read-only)" : ""}
             </span>
           )}
@@ -805,7 +805,7 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
           <div
             role="alert"
             data-testid="patch-diagnostics-banner"
-            className="space-y-1 border-b border-bc-diff/40 bg-bc-diff/10 px-4 py-2 text-xs text-bc-diff"
+            className="space-y-1 border-b border-dv-diff/40 bg-dv-diff/10 px-4 py-2 text-xs text-dv-diff"
           >
             {loadError && <div>{loadError}</div>}
             {actionError && <div>{actionError}</div>}
@@ -823,10 +823,10 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
           <div
             role="status"
             data-testid="patch-apply-summary"
-            className="flex flex-wrap items-center justify-between gap-2 border-b border-bc-equal/40 bg-bc-equal/10 px-4 py-2 text-xs text-bc-text"
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-dv-equal/40 bg-dv-equal/10 px-4 py-2 text-xs text-dv-text"
           >
             <div className="flex items-center gap-2">
-              <CheckCircle2 size={15} className="shrink-0 text-bc-equal" />
+              <CheckCircle2 size={15} className="shrink-0 text-dv-equal" />
               <span>
                 Applied patch: {lastSummary.stats.filesModified} modified,{" "}
                 {lastSummary.stats.filesCreated} created, {lastSummary.stats.filesDeleted} deleted,{" "}
@@ -842,7 +842,7 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
                 <button
                   type="button"
                   onClick={() => setShowRejectsModal(true)}
-                  className="rounded border border-bc-diff/40 bg-bc-diff/10 px-2 py-0.5 text-[11px] font-medium text-bc-diff"
+                  className="rounded border border-dv-diff/40 bg-dv-diff/10 px-2 py-0.5 text-[11px] font-medium text-dv-diff"
                 >
                   Inspect .rej
                 </button>
@@ -851,7 +851,7 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
                 type="button"
                 onClick={() => setLastSummary(null)}
                 aria-label="Dismiss apply summary"
-                className="rounded p-0.5 text-bc-text-muted hover:text-bc-text"
+                className="rounded p-0.5 text-dv-text-muted hover:text-dv-text"
               >
                 <X size={13} />
               </button>
@@ -861,12 +861,12 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
 
         {/* Main split: file list + side-by-side / preview pane */}
         {!primaryPatchPath ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center text-sm text-bc-text-muted">
+          <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center text-sm text-dv-text-muted">
             <FileDiff size={28} className="opacity-50" />
             <p>Select a `.patch` or `.diff` file above to inspect and apply hunks.</p>
           </div>
         ) : patchSet.files.length === 0 ? (
-          <div className="flex flex-1 items-center justify-center p-8 text-sm text-bc-text-muted">
+          <div className="flex flex-1 items-center justify-center p-8 text-sm text-dv-text-muted">
             {loading ? "Loading patch…" : "No patch entries to display."}
           </div>
         ) : (
@@ -875,12 +875,12 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
             <aside
               data-testid="patch-file-list"
               aria-label="Patch files"
-              className="flex w-72 shrink-0 flex-col border-r border-bc-border bg-bc-panel/40"
+              className="flex w-72 shrink-0 flex-col border-r border-dv-border bg-dv-panel/40"
             >
-              <div className="border-b border-bc-border px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-bc-text-muted">
+              <div className="border-b border-dv-border px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-dv-text-muted">
                 Files ({patchSet.files.length})
               </div>
-              <div className="flex-1 overflow-auto divide-y divide-bc-border/40">
+              <div className="flex-1 overflow-auto divide-y divide-dv-border/40">
                 {patchSet.files.map((f, idx) => {
                   const active = idx === selectedFileIdx;
                   const fp = plan?.files[idx];
@@ -895,14 +895,14 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
                       onClick={() => setSelectedFileIdx(idx)}
                       className={clsx(
                         "flex w-full flex-col gap-1 px-3 py-2 text-left text-xs transition-colors",
-                        active ? "bg-bc-blue/10" : "hover:bg-bc-panel/80"
+                        active ? "bg-dv-blue/10" : "hover:bg-dv-panel/80"
                       )}
                     >
                       <div className="flex items-center justify-between gap-1.5">
                         <span
                           className={clsx(
                             "truncate font-mono text-[11px] font-medium",
-                            hasPathBlock ? "text-bc-diff" : "text-bc-text"
+                            hasPathBlock ? "text-dv-diff" : "text-dv-text"
                           )}
                           title={disp.label}
                         >
@@ -910,25 +910,25 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
                         </span>
                         <FileStatusPill plan={fp} />
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-bc-text-muted">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-dv-text-muted">
                         {f.meta.isNew && (
-                          <span className="rounded bg-bc-equal/15 px-1 text-bc-equal">NEW</span>
+                          <span className="rounded bg-dv-equal/15 px-1 text-dv-equal">NEW</span>
                         )}
                         {f.meta.isDeleted && (
-                          <span className="rounded bg-bc-diff/15 px-1 text-bc-diff">DEL</span>
+                          <span className="rounded bg-dv-diff/15 px-1 text-dv-diff">DEL</span>
                         )}
                         {f.meta.isRename && (
-                          <span className="rounded bg-bc-blue/15 px-1 text-bc-blue">RENAME</span>
+                          <span className="rounded bg-dv-blue/15 px-1 text-dv-blue">RENAME</span>
                         )}
                         {f.meta.isBinary && (
-                          <span className="rounded bg-bc-border px-1">BIN</span>
+                          <span className="rounded bg-dv-border px-1">BIN</span>
                         )}
                         {f.errors.length > 0 && (
-                          <span className="text-bc-diff">{f.errors.length} diag</span>
+                          <span className="text-dv-diff">{f.errors.length} diag</span>
                         )}
                         <span className="ml-auto font-mono">
-                          <span className="text-bc-equal">+{counts.added}</span>{" "}
-                          <span className="text-bc-diff">-{counts.removed}</span>
+                          <span className="text-dv-equal">+{counts.added}</span>{" "}
+                          <span className="text-dv-diff">-{counts.removed}</span>
                         </span>
                       </div>
                     </button>
@@ -942,23 +942,23 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
               {selectedFile && (
                 <>
                   {/* File header */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-bc-border bg-bc-panel/50 px-4 py-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-dv-border bg-dv-panel/50 px-4 py-2 text-xs">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
                           data-testid="patch-selected-path"
-                          className="truncate font-mono font-semibold text-bc-text"
+                          className="truncate font-mono font-semibold text-dv-text"
                         >
                           {selectedPlan?.resolvedPath ?? fileDisplayPath(selectedFile, strip).label}
                         </span>
                         {selectedPlan && <FileStatusPill plan={selectedPlan} />}
                         {selectedFile.meta.isRename && selectedFile.oldPath && selectedFile.newPath && (
-                          <span className="font-mono text-[11px] text-bc-text-muted">
+                          <span className="font-mono text-[11px] text-dv-text-muted">
                             ({selectedFile.oldPath} → {selectedFile.newPath})
                           </span>
                         )}
                       </div>
-                      <div className="mt-0.5 flex flex-wrap gap-3 text-[11px] text-bc-text-muted">
+                      <div className="mt-0.5 flex flex-wrap gap-3 text-[11px] text-dv-text-muted">
                         {selectedFile.meta.index && <span>index {selectedFile.meta.index}</span>}
                         {selectedFile.meta.oldMode && <span>old mode {selectedFile.meta.oldMode}</span>}
                         {selectedFile.meta.newMode && <span>new mode {selectedFile.meta.newMode}</span>}
@@ -975,8 +975,8 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
                           className={clsx(
                             "rounded-md px-2 py-0.5 text-[11px] font-medium",
                             previewFormat === "side-by-side"
-                              ? "bg-bc-panel text-bc-text shadow-xs"
-                              : "text-bc-text-muted"
+                              ? "bg-dv-panel text-dv-text shadow-xs"
+                              : "text-dv-text-muted"
                           )}
                         >
                           Side-by-Side
@@ -988,8 +988,8 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
                           className={clsx(
                             "rounded-md px-2 py-0.5 text-[11px] font-medium",
                             previewFormat === "unified"
-                              ? "bg-bc-panel text-bc-text shadow-xs"
-                              : "text-bc-text-muted"
+                              ? "bg-dv-panel text-dv-text shadow-xs"
+                              : "text-dv-text-muted"
                           )}
                         >
                           Unified Diff
@@ -1011,7 +1011,7 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
                           <div
                             role="alert"
                             data-testid="patch-security-error"
-                            className="flex items-center gap-2 border-b border-bc-diff/40 bg-bc-diff/10 px-4 py-2 text-xs text-bc-diff"
+                            className="flex items-center gap-2 border-b border-dv-diff/40 bg-dv-diff/10 px-4 py-2 text-xs text-dv-diff"
                           >
                             <ShieldAlert size={15} className="shrink-0" />
                             <span>{secMsg}</span>
@@ -1049,7 +1049,7 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
                   <div className="flex-1 overflow-auto p-4">
                     {mainMode === "patch" ? (
                       selectedFile.hunks.length === 0 ? (
-                        <div className="rounded-lg border border-dashed border-bc-border p-6 text-center text-xs text-bc-text-muted">
+                        <div className="rounded-lg border border-dashed border-dv-border p-6 text-center text-xs text-dv-text-muted">
                           {selectedFile.meta.isBinary
                             ? "Binary patch cannot be displayed or applied in Patch View."
                             : selectedFile.meta.isRename
@@ -1082,14 +1082,14 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
                         </div>
                       )
                     ) : !selectedPlan ? (
-                      <div className="rounded-lg border border-dashed border-bc-border p-6 text-center text-xs text-bc-text-muted">
+                      <div className="rounded-lg border border-dashed border-dv-border p-6 text-center text-xs text-dv-text-muted">
                         Choose a target folder with &ldquo;Apply to folder…&rdquo; to preview changes.
                       </div>
                     ) : previewFormat === "unified" ? (
                       selectedPlan.unifiedDiff ? (
                         <pre
                           data-testid="patch-preview-unified"
-                          className="overflow-auto rounded-lg border border-bc-border bg-bc-panel/60 p-3 font-mono text-xs leading-5"
+                          className="overflow-auto rounded-lg border border-dv-border bg-dv-panel/60 p-3 font-mono text-xs leading-5"
                         >
                           {selectedPlan.unifiedDiff.split("\n").map((line, i) => (
                             <div
@@ -1098,7 +1098,7 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
                                 "px-1",
                                 line.startsWith("+") && !line.startsWith("+++") && "diff-added-right",
                                 line.startsWith("-") && !line.startsWith("---") && "diff-deleted-left",
-                                line.startsWith("@@") && "bg-bc-blue/10 text-bc-blue"
+                                line.startsWith("@@") && "bg-dv-blue/10 text-dv-blue"
                               )}
                             >
                               {line || "\u00a0"}
@@ -1106,24 +1106,24 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
                           ))}
                         </pre>
                       ) : (
-                        <div className="rounded-lg border border-dashed border-bc-border p-6 text-center text-xs text-bc-text-muted">
+                        <div className="rounded-lg border border-dashed border-dv-border p-6 text-center text-xs text-dv-text-muted">
                           No content changes for this file ({selectedPlan.status}).
                         </div>
                       )
                     ) : previewDiffResult ? (
                       <div
                         data-testid="patch-preview-sbs"
-                        className="overflow-hidden rounded-lg border border-bc-border bg-bc-panel/40"
+                        className="overflow-hidden rounded-lg border border-dv-border bg-dv-panel/40"
                       >
-                        <div className="grid grid-cols-2 divide-x divide-bc-border border-b border-bc-border bg-bc-panel px-3 py-1.5 text-[11px] font-semibold text-bc-text-muted">
+                        <div className="grid grid-cols-2 divide-x divide-dv-border border-b border-dv-border bg-dv-panel px-3 py-1.5 text-[11px] font-semibold text-dv-text-muted">
                           <div>Current Target ({selectedPlan.resolvedOldPath ?? selectedPlan.resolvedPath})</div>
                           <div className="pl-2">
                             Proposed Result ({selectedPlan.action === "delete" ? "/dev/null" : selectedPlan.resolvedPath})
                           </div>
                         </div>
-                        <div className="divide-y divide-bc-border/20 font-mono text-xs leading-5">
+                        <div className="divide-y divide-dv-border/20 font-mono text-xs leading-5">
                           {previewDiffResult.lines.slice(0, 2000).map((row, idx) => (
-                            <div key={idx} className="grid grid-cols-2 divide-x divide-bc-border/60">
+                            <div key={idx} className="grid grid-cols-2 divide-x divide-dv-border/60">
                               <div
                                 className={clsx(
                                   "flex min-w-0",
@@ -1136,7 +1136,7 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
                                         : "diff-equal"
                                 )}
                               >
-                                <span className="w-11 shrink-0 select-none border-r border-bc-border/40 pr-2 text-right text-[11px] text-bc-text-muted tabular-nums">
+                                <span className="w-11 shrink-0 select-none border-r border-dv-border/40 pr-2 text-right text-[11px] text-dv-text-muted tabular-nums">
                                   {row.line_number_left ?? ""}
                                 </span>
                                 <span className="min-w-0 flex-1 whitespace-pre-wrap break-all px-2">
@@ -1155,7 +1155,7 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
                                         : "diff-equal"
                                 )}
                               >
-                                <span className="w-11 shrink-0 select-none border-r border-bc-border/40 pr-2 text-right text-[11px] text-bc-text-muted tabular-nums">
+                                <span className="w-11 shrink-0 select-none border-r border-dv-border/40 pr-2 text-right text-[11px] text-dv-text-muted tabular-nums">
                                   {row.line_number_right ?? ""}
                                 </span>
                                 <span className="min-w-0 flex-1 whitespace-pre-wrap break-all px-2">
@@ -1165,14 +1165,14 @@ export function PatchView({ session, onUpdateSession, onOpen }: ViewProps) {
                             </div>
                           ))}
                           {previewDiffResult.lines.length > 2000 && (
-                            <div className="px-3 py-2 text-center font-sans text-xs text-bc-text-muted">
+                            <div className="px-3 py-2 text-center font-sans text-xs text-dv-text-muted">
                               Preview truncated to first 2,000 rows ({previewDiffResult.lines.length} total). Switch to Unified Diff to inspect all changes.
                             </div>
                           )}
                         </div>
                       </div>
                     ) : (
-                      <div className="rounded-lg border border-dashed border-bc-border p-6 text-center text-xs text-bc-text-muted">
+                      <div className="rounded-lg border border-dashed border-dv-border p-6 text-center text-xs text-dv-text-muted">
                         No preview diff available ({selectedPlan.error ?? selectedPlan.status}).
                       </div>
                     )}

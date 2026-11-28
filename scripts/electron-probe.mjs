@@ -19,7 +19,7 @@ await win.waitForSelector(".app-drag", { timeout: 15000 });
 
 const result = await win.evaluate(() => {
   const drag = document.querySelector(".app-drag");
-  const rootDiv = document.querySelector(".bg-bc-bg");
+  const rootDiv = document.querySelector(".bg-dv-bg");
   const cs = (el) => (el ? getComputedStyle(el) : null);
   return {
     htmlClass: document.documentElement.className,

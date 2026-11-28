@@ -258,11 +258,11 @@ export function RecipesModal() {
         aria-labelledby="recipes-modal-title"
         data-testid="recipes-modal"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-bc-border bg-bc-panel text-bc-text shadow-2xl"
+        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-dv-border bg-dv-panel text-dv-text shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-bc-border px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-dv-border px-5 py-3.5">
           <div className="flex items-center gap-2">
-            <FileCode2 size={18} className="text-bc-blue" />
+            <FileCode2 size={18} className="text-dv-blue" />
             <h2 id="recipes-modal-title" className="text-base font-semibold">
               {tr("recipes.modal.title")}
             </h2>
@@ -273,7 +273,7 @@ export function RecipesModal() {
             onClick={closeRecipesModal}
             disabled={running}
             aria-label={tr("recipes.modal.closeAria")}
-            className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-text disabled:opacity-40"
+            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text disabled:opacity-40"
           >
             <X size={16} />
           </button>
@@ -281,7 +281,7 @@ export function RecipesModal() {
 
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-bc-text-muted">{tr("recipes.modal.subtitle")}</p>
+            <p className="text-xs text-dv-text-muted">{tr("recipes.modal.subtitle")}</p>
             <div className="flex items-center gap-2">
               <input
                 ref={fileInputRef}
@@ -299,7 +299,7 @@ export function RecipesModal() {
                 data-testid="recipes-load-file-btn"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={running}
-                className="toolbar-btn flex items-center gap-1.5 rounded-md border border-bc-border px-2.5 py-1 text-xs font-medium hover:border-bc-blue disabled:opacity-50"
+                className="toolbar-btn flex items-center gap-1.5 rounded-md border border-dv-border px-2.5 py-1 text-xs font-medium hover:border-dv-blue disabled:opacity-50"
               >
                 <Upload size={13} /> {tr("recipes.action.loadFile")}
               </button>
@@ -313,7 +313,7 @@ export function RecipesModal() {
                   feedback.setError(null);
                 }}
                 disabled={running}
-                className="toolbar-btn rounded-md border border-bc-border px-2.5 py-1 text-xs font-medium hover:border-bc-blue disabled:opacity-50"
+                className="toolbar-btn rounded-md border border-dv-border px-2.5 py-1 text-xs font-medium hover:border-dv-blue disabled:opacity-50"
               >
                 {tr("recipes.action.starterTemplate")}
               </button>
@@ -322,7 +322,7 @@ export function RecipesModal() {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-bc-text-muted">
+              <label className="mb-1 block text-xs font-medium text-dv-text-muted">
                 {tr("recipes.field.defaultLeft")}
               </label>
               <PathPicker
@@ -333,7 +333,7 @@ export function RecipesModal() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-bc-text-muted">
+              <label className="mb-1 block text-xs font-medium text-dv-text-muted">
                 {tr("recipes.field.defaultRight")}
               </label>
               <PathPicker
@@ -347,7 +347,7 @@ export function RecipesModal() {
 
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <label htmlFor="recipes-json-editor" className="text-xs font-medium text-bc-text-muted">
+              <label htmlFor="recipes-json-editor" className="text-xs font-medium text-dv-text-muted">
                 {tr("recipes.field.definition")}
               </label>
               <span
@@ -384,7 +384,7 @@ export function RecipesModal() {
               disabled={running}
               rows={10}
               spellCheck={false}
-              className="w-full rounded-lg border border-bc-border bg-bc-bg p-2.5 font-mono text-xs text-bc-text outline-none focus:border-bc-blue disabled:opacity-60"
+              className="w-full rounded-lg border border-dv-border bg-dv-bg p-2.5 font-mono text-xs text-dv-text outline-none focus:border-dv-blue disabled:opacity-60"
             />
           </div>
 
@@ -404,9 +404,9 @@ export function RecipesModal() {
           {validation.valid && validation.recipe && (
             <div
               data-testid="recipes-step-list"
-              className="rounded-lg border border-bc-border bg-bc-bg/60 p-3"
+              className="rounded-lg border border-dv-border bg-dv-bg/60 p-3"
             >
-              <div className="mb-2 text-xs font-semibold text-bc-text-muted">
+              <div className="mb-2 text-xs font-semibold text-dv-text-muted">
                 {tr("recipes.steps.heading")}
               </div>
               <ol className="space-y-1.5">
@@ -417,12 +417,12 @@ export function RecipesModal() {
                     <li
                       key={s.id}
                       data-testid={`recipe-step-${s.id}`}
-                      className="flex items-center justify-between gap-2 rounded border border-bc-border/60 bg-bc-panel px-2.5 py-1.5 text-xs"
+                      className="flex items-center justify-between gap-2 rounded border border-dv-border/60 bg-dv-panel px-2.5 py-1.5 text-xs"
                     >
                       <div className="flex min-w-0 items-center gap-2">
-                        <span className="text-bc-text-muted">{idx + 1}.</span>
+                        <span className="text-dv-text-muted">{idx + 1}.</span>
                         <span className="font-mono font-semibold">{s.id}</span>
-                        <span className="rounded bg-bc-blue/10 px-1.5 py-0.5 font-mono text-[11px] text-bc-blue">
+                        <span className="rounded bg-dv-blue/10 px-1.5 py-0.5 font-mono text-[11px] text-dv-blue">
                           {s.action}
                         </span>
                         {(dryRun || s.dryRun) && (
@@ -433,7 +433,7 @@ export function RecipesModal() {
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
                         {res && (
-                          <span className="font-mono text-[11px] text-bc-text-muted">
+                          <span className="font-mono text-[11px] text-dv-text-muted">
                             {res.durationMs}ms
                           </span>
                         )}
@@ -443,8 +443,8 @@ export function RecipesModal() {
                             className={clsx(
                               "rounded px-1.5 py-0.5 text-[11px] font-medium",
                               liveStatus === "done" && "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-                              liveStatus === "running" && "bg-bc-blue/15 text-bc-blue",
-                              liveStatus === "skipped" && "bg-bc-border/60 text-bc-text-muted",
+                              liveStatus === "running" && "bg-dv-blue/15 text-dv-blue",
+                              liveStatus === "skipped" && "bg-dv-border/60 text-dv-text-muted",
                               liveStatus === "failed" && "bg-red-500/15 text-red-700 dark:text-red-300",
                               liveStatus === "cancelled" && "bg-amber-500/15 text-amber-700 dark:text-amber-300"
                             )}
@@ -460,7 +460,7 @@ export function RecipesModal() {
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-4 rounded-lg border border-bc-border bg-bc-bg/40 px-3 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-4 rounded-lg border border-dv-border bg-dv-bg/40 px-3 py-2.5 text-xs">
             <label className="flex cursor-pointer items-center gap-2">
               <input
                 type="checkbox"
@@ -507,11 +507,11 @@ export function RecipesModal() {
           {runResult && (
             <div
               data-testid="recipes-result-panel"
-              className="space-y-2 rounded-lg border border-bc-border bg-bc-bg/60 p-3 text-xs"
+              className="space-y-2 rounded-lg border border-dv-border bg-dv-bg/60 p-3 text-xs"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 font-semibold">
-                  <ShieldCheck size={14} className="text-bc-blue" />
+                  <ShieldCheck size={14} className="text-dv-blue" />
                   <span>
                     {tr("recipes.result.summary", {
                       status: runResult.status,
@@ -530,7 +530,7 @@ export function RecipesModal() {
                         String(reportStep.data.content)
                       )
                     }
-                    className="toolbar-btn flex items-center gap-1 rounded border border-bc-border px-2 py-1 font-medium hover:border-bc-blue"
+                    className="toolbar-btn flex items-center gap-1 rounded border border-dv-border px-2 py-1 font-medium hover:border-dv-blue"
                   >
                     <Download size={12} /> {tr("recipes.action.downloadReport")}
                   </button>
@@ -539,7 +539,7 @@ export function RecipesModal() {
               {reportStep && typeof reportStep.data.content === "string" && (
                 <pre
                   data-testid="recipes-report-preview"
-                  className="max-h-40 overflow-auto rounded border border-bc-border bg-bc-panel p-2 font-mono text-[11px]"
+                  className="max-h-40 overflow-auto rounded border border-dv-border bg-dv-panel p-2 font-mono text-[11px]"
                 >
                   {String(reportStep.data.content)}
                 </pre>
@@ -548,12 +548,12 @@ export function RecipesModal() {
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-bc-border px-5 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-dv-border px-5 py-3">
           <button
             type="button"
             onClick={closeRecipesModal}
             disabled={running}
-            className="rounded-lg border border-bc-border px-3 py-1.5 text-xs font-medium hover:border-bc-blue disabled:opacity-50"
+            className="rounded-lg border border-dv-border px-3 py-1.5 text-xs font-medium hover:border-dv-blue disabled:opacity-50"
           >
             {tr("common.action.dismiss")}
           </button>
@@ -572,7 +572,7 @@ export function RecipesModal() {
               data-testid="recipes-run-btn"
               onClick={() => void handleRun()}
               disabled={!validation.valid}
-              className="flex items-center gap-1.5 rounded-lg bg-bc-blue px-3.5 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-45"
+              className="flex items-center gap-1.5 rounded-lg bg-dv-blue px-3.5 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-45"
             >
               {running ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}
               {dryRun ? tr("recipes.action.dryRun") : tr("recipes.action.run")}

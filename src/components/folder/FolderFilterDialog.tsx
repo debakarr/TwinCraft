@@ -243,17 +243,17 @@ export function FolderFilterDialog({
         aria-labelledby="folder-filter-dialog-title"
         data-testid="folder-filter-dialog"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88vh] w-full max-w-2xl flex-col rounded-lg border border-bc-border bg-bc-panel shadow-2xl"
+        className="flex max-h-[88vh] w-full max-w-2xl flex-col rounded-lg border border-dv-border bg-dv-panel shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-bc-border px-4 py-3">
-          <h2 id="folder-filter-dialog-title" className="text-sm font-semibold text-bc-text">
+        <div className="flex items-center justify-between border-b border-dv-border px-4 py-3">
+          <h2 id="folder-filter-dialog-title" className="text-sm font-semibold text-dv-text">
             Folder Filters &amp; Presets
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close filter dialog"
-            className="rounded p-1 text-bc-text-muted hover:bg-bc-bg hover:text-bc-text"
+            className="rounded p-1 text-dv-text-muted hover:bg-dv-bg hover:text-dv-text"
           >
             <X size={16} />
           </button>
@@ -263,7 +263,7 @@ export function FolderFilterDialog({
         <div
           role="tablist"
           aria-label="Filter settings tabs"
-          className="flex border-b border-bc-border bg-bc-bg/40 px-4"
+          className="flex border-b border-dv-border bg-dv-bg/40 px-4"
         >
           {(
             [
@@ -283,8 +283,8 @@ export function FolderFilterDialog({
               className={clsx(
                 "border-b-2 px-3 py-2 text-xs font-medium transition-colors",
                 tab === t.id
-                  ? "border-bc-blue text-bc-blue"
-                  : "border-transparent text-bc-text-muted hover:text-bc-text"
+                  ? "border-dv-blue text-dv-blue"
+                  : "border-transparent text-dv-text-muted hover:text-dv-text"
               )}
             >
               {t.label}
@@ -297,7 +297,7 @@ export function FolderFilterDialog({
           {tab === "display" && (
             <div className="space-y-4">
               <label className="block space-y-1">
-                <span className="font-medium text-bc-text-muted">Active display filter</span>
+                <span className="font-medium text-dv-text-muted">Active display filter</span>
                 <select
                   data-testid="filter-dialog-active-select"
                   value={draft.activeId}
@@ -309,7 +309,7 @@ export function FolderFilterDialog({
                       activePresetName: null,
                     }))
                   }
-                  className="w-full rounded border border-bc-border bg-bc-bg px-2 py-1.5 text-sm text-bc-text"
+                  className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1.5 text-sm text-dv-text"
                 >
                   {BUILTIN_DISPLAY_FILTERS.map((f) => (
                     <option key={f.id} value={f.id}>
@@ -319,15 +319,15 @@ export function FolderFilterDialog({
                 </select>
               </label>
 
-              <fieldset className="space-y-2 rounded border border-bc-border p-3">
-                <legend className="px-1 font-semibold uppercase tracking-wide text-bc-text-muted">
+              <fieldset className="space-y-2 rounded border border-dv-border p-3">
+                <legend className="px-1 font-semibold uppercase tracking-wide text-dv-text-muted">
                   Status group overrides
                 </legend>
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
                   {ALL_STATUS_GROUPS.map((g) => (
                     <div
                       key={g}
-                      className="flex items-center justify-between rounded border border-bc-border/60 bg-bc-bg/50 px-2 py-1"
+                      className="flex items-center justify-between rounded border border-dv-border/60 bg-dv-bg/50 px-2 py-1"
                     >
                       <span className="font-medium">{STATUS_GROUP_LABELS[g]}</span>
                       <div className="flex items-center gap-1">
@@ -338,8 +338,8 @@ export function FolderFilterDialog({
                           className={clsx(
                             "rounded px-1.5 py-px text-[10px] font-semibold",
                             draft.includeGroups.includes(g)
-                              ? "bg-bc-blue text-white"
-                              : "border border-bc-border text-bc-text-muted hover:text-bc-text"
+                              ? "bg-dv-blue text-white"
+                              : "border border-dv-border text-dv-text-muted hover:text-dv-text"
                           )}
                         >
                           +In
@@ -351,8 +351,8 @@ export function FolderFilterDialog({
                           className={clsx(
                             "rounded px-1.5 py-px text-[10px] font-semibold",
                             draft.excludeGroups.includes(g)
-                              ? "bg-bc-error text-white"
-                              : "border border-bc-border text-bc-text-muted hover:text-bc-text"
+                              ? "bg-dv-error text-white"
+                              : "border border-dv-border text-dv-text-muted hover:text-dv-text"
                           )}
                         >
                           −Ex
@@ -365,7 +365,7 @@ export function FolderFilterDialog({
 
               <div className="space-y-1.5">
                 <label className="block space-y-1">
-                  <span className="font-medium text-bc-text-muted">
+                  <span className="font-medium text-dv-text-muted">
                     Custom filter expression (DSL or JSON; never eval&apos;d)
                   </span>
                   <textarea
@@ -379,11 +379,11 @@ export function FolderFilterDialog({
                       }
                     }}
                     placeholder='ext == "ts" AND size > 10KB AND NOT status == "equal"'
-                    className="w-full rounded border border-bc-border bg-bc-bg p-2 font-mono text-xs text-bc-text outline-none focus:border-bc-blue"
+                    className="w-full rounded border border-dv-border bg-dv-bg p-2 font-mono text-xs text-dv-text outline-none focus:border-dv-blue"
                     spellCheck={false}
                   />
                 </label>
-                <p className="text-[11px] text-bc-text-muted">
+                <p className="text-[11px] text-dv-text-muted">
                   Fields: <code>name, path, ext, size, mtime, status, mode, crc32</code>. Ops:{" "}
                   <code>==, !=, contains, matches, &gt;, &gt;=, &lt;, &lt;=</code>. Combinators:{" "}
                   <code>AND, OR, NOT, ( )</code>.
@@ -392,7 +392,7 @@ export function FolderFilterDialog({
                   <div
                     role="alert"
                     data-testid="filter-expression-validation-error"
-                    className="flex items-center gap-1.5 rounded border border-bc-error/40 bg-bc-error/10 px-2.5 py-1.5 text-bc-error"
+                    className="flex items-center gap-1.5 rounded border border-dv-error/40 bg-dv-error/10 px-2.5 py-1.5 text-dv-error"
                   >
                     <AlertTriangle size={13} className="shrink-0" />
                     <span>{exprError}</span>
@@ -433,50 +433,50 @@ export function FolderFilterDialog({
             <div className="space-y-3">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block space-y-1">
-                  <span className="font-medium text-bc-text-muted">Include files</span>
+                  <span className="font-medium text-dv-text-muted">Include files</span>
                   <input
                     type="text"
                     data-testid="filter-name-include-files"
                     value={incFilesText}
                     onChange={(e) => setIncFilesText(e.target.value)}
                     placeholder="*.ts; *.tsx; !*.test.ts"
-                    className="w-full rounded border border-bc-border bg-bc-bg px-2 py-1.5 font-mono text-xs text-bc-text"
+                    className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1.5 font-mono text-xs text-dv-text"
                     spellCheck={false}
                   />
                 </label>
                 <label className="block space-y-1">
-                  <span className="font-medium text-bc-text-muted">Exclude files</span>
+                  <span className="font-medium text-dv-text-muted">Exclude files</span>
                   <input
                     type="text"
                     data-testid="filter-name-exclude-files"
                     value={excFilesText}
                     onChange={(e) => setExcFilesText(e.target.value)}
                     placeholder="*.log; *.map; ./secret.env"
-                    className="w-full rounded border border-bc-border bg-bc-bg px-2 py-1.5 font-mono text-xs text-bc-text"
+                    className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1.5 font-mono text-xs text-dv-text"
                     spellCheck={false}
                   />
                 </label>
                 <label className="block space-y-1">
-                  <span className="font-medium text-bc-text-muted">Include folders</span>
+                  <span className="font-medium text-dv-text-muted">Include folders</span>
                   <input
                     type="text"
                     data-testid="filter-name-include-folders"
                     value={incFoldersText}
                     onChange={(e) => setIncFoldersText(e.target.value)}
                     placeholder="src/; packages/**"
-                    className="w-full rounded border border-bc-border bg-bc-bg px-2 py-1.5 font-mono text-xs text-bc-text"
+                    className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1.5 font-mono text-xs text-dv-text"
                     spellCheck={false}
                   />
                 </label>
                 <label className="block space-y-1">
-                  <span className="font-medium text-bc-text-muted">Exclude folders</span>
+                  <span className="font-medium text-dv-text-muted">Exclude folders</span>
                   <input
                     type="text"
                     data-testid="filter-name-exclude-folders"
                     value={excFoldersText}
                     onChange={(e) => setExcFoldersText(e.target.value)}
                     placeholder="node_modules/; dist/; build/"
-                    className="w-full rounded border border-bc-border bg-bc-bg px-2 py-1.5 font-mono text-xs text-bc-text"
+                    className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1.5 font-mono text-xs text-dv-text"
                     spellCheck={false}
                   />
                 </label>
@@ -524,7 +524,7 @@ export function FolderFilterDialog({
                 </label>
               </div>
 
-              <div className="rounded border border-bc-border/60 bg-bc-bg/50 p-2.5 text-[11px] text-bc-text-muted">
+              <div className="rounded border border-dv-border/60 bg-dv-bg/50 p-2.5 text-[11px] text-dv-text-muted">
                 <strong>Mask syntax:</strong> separate patterns with <code>;</code> or <code>|</code>.{" "}
                 <code>*</code> within segment, <code>**</code> across segments, <code>?</code> single char,{" "}
                 <code>./f</code> root only, <code>.../f</code> any depth, trailing <code>/</code> folders only,{" "}
@@ -535,7 +535,7 @@ export function FolderFilterDialog({
               {!nameValidation.valid && (
                 <div
                   role="alert"
-                  className="rounded border border-bc-error/40 bg-bc-error/10 px-2.5 py-1.5 text-bc-error"
+                  className="rounded border border-dv-error/40 bg-dv-error/10 px-2.5 py-1.5 text-dv-error"
                 >
                   {nameValidation.errors.join(" ")}
                 </div>
@@ -546,8 +546,8 @@ export function FolderFilterDialog({
           {tab === "other" && (
             <div className="space-y-4">
               {/* Modified date range */}
-              <fieldset className="space-y-2 rounded border border-bc-border p-3">
-                <legend className="px-1 font-semibold uppercase tracking-wide text-bc-text-muted">
+              <fieldset className="space-y-2 rounded border border-dv-border p-3">
+                <legend className="px-1 font-semibold uppercase tracking-wide text-dv-text-muted">
                   Modified date
                 </legend>
                 <div className="flex flex-wrap items-center gap-3">
@@ -570,7 +570,7 @@ export function FolderFilterDialog({
                         },
                       }));
                     }}
-                    className="rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs"
+                    className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs"
                   >
                     <option value="none">Any date</option>
                     <option value="relative">Relative (last N days)</option>
@@ -598,7 +598,7 @@ export function FolderFilterDialog({
                             },
                           }))
                         }
-                        className="w-20 rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs"
+                        className="w-20 rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs"
                       />
                       <span>day(s)</span>
                     </label>
@@ -624,7 +624,7 @@ export function FolderFilterDialog({
                               },
                             }))
                           }
-                          className="rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs"
+                          className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs"
                         />
                       </label>
                       <label className="flex items-center gap-1">
@@ -645,7 +645,7 @@ export function FolderFilterDialog({
                               },
                             }))
                           }
-                          className="rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs"
+                          className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs"
                         />
                       </label>
                     </div>
@@ -656,50 +656,50 @@ export function FolderFilterDialog({
               {/* Size range & Extensions */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block space-y-1">
-                  <span className="font-medium text-bc-text-muted">Min size (e.g. 10 KB, 2 MB)</span>
+                  <span className="font-medium text-dv-text-muted">Min size (e.g. 10 KB, 2 MB)</span>
                   <input
                     type="text"
                     data-testid="filter-other-min-size"
                     value={minSizeText}
                     onChange={(e) => setMinSizeText(e.target.value)}
                     placeholder="e.g. 1 KB"
-                    className="w-full rounded border border-bc-border bg-bc-bg px-2 py-1.5 text-xs"
+                    className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1.5 text-xs"
                   />
                 </label>
                 <label className="block space-y-1">
-                  <span className="font-medium text-bc-text-muted">Max size (e.g. 50 MB)</span>
+                  <span className="font-medium text-dv-text-muted">Max size (e.g. 50 MB)</span>
                   <input
                     type="text"
                     data-testid="filter-other-max-size"
                     value={maxSizeText}
                     onChange={(e) => setMaxSizeText(e.target.value)}
                     placeholder="e.g. 10 MB"
-                    className="w-full rounded border border-bc-border bg-bc-bg px-2 py-1.5 text-xs"
+                    className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1.5 text-xs"
                   />
                 </label>
               </div>
               {sizeError && (
-                <div role="alert" className="text-bc-error">
+                <div role="alert" className="text-dv-error">
                   {sizeError}
                 </div>
               )}
 
               <label className="block space-y-1">
-                <span className="font-medium text-bc-text-muted">Extensions (comma-separated, without dots)</span>
+                <span className="font-medium text-dv-text-muted">Extensions (comma-separated, without dots)</span>
                 <input
                   type="text"
                   data-testid="filter-other-extensions"
                   value={extText}
                   onChange={(e) => setExtText(e.target.value)}
                   placeholder="ts, tsx, md, json"
-                  className="w-full rounded border border-bc-border bg-bc-bg px-2 py-1.5 font-mono text-xs"
+                  className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1.5 font-mono text-xs"
                 />
               </label>
 
               {/* Attributes & Owner/Group */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <fieldset className="space-y-1.5 rounded border border-bc-border p-2.5">
-                  <legend className="px-1 font-semibold uppercase tracking-wide text-bc-text-muted">
+                <fieldset className="space-y-1.5 rounded border border-dv-border p-2.5">
+                  <legend className="px-1 font-semibold uppercase tracking-wide text-dv-text-muted">
                     Attributes (where supported)
                   </legend>
                   {(
@@ -731,7 +731,7 @@ export function FolderFilterDialog({
                               },
                             }));
                           }}
-                          className="rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs"
+                          className="rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs"
                         >
                           <option value="any">Any</option>
                           <option value="yes">Required</option>
@@ -742,12 +742,12 @@ export function FolderFilterDialog({
                   })}
                 </fieldset>
 
-                <fieldset className="space-y-2 rounded border border-bc-border p-2.5">
-                  <legend className="px-1 font-semibold uppercase tracking-wide text-bc-text-muted">
+                <fieldset className="space-y-2 rounded border border-dv-border p-2.5">
+                  <legend className="px-1 font-semibold uppercase tracking-wide text-dv-text-muted">
                     Owner / Group (desktop)
                   </legend>
                   <label className="block space-y-1">
-                    <span className="text-bc-text-muted">Owner UID</span>
+                    <span className="text-dv-text-muted">Owner UID</span>
                     <input
                       type="number"
                       min={0}
@@ -762,11 +762,11 @@ export function FolderFilterDialog({
                         }))
                       }
                       placeholder="Any"
-                      className="w-full rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs"
+                      className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-bc-text-muted">Group GID</span>
+                    <span className="text-dv-text-muted">Group GID</span>
                     <input
                       type="number"
                       min={0}
@@ -781,7 +781,7 @@ export function FolderFilterDialog({
                         }))
                       }
                       placeholder="Any"
-                      className="w-full rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs"
+                      className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs"
                     />
                   </label>
                 </fieldset>
@@ -792,7 +792,7 @@ export function FolderFilterDialog({
           {tab === "presets" && (
             <div className="space-y-4">
               <div className="space-y-1.5">
-                <h3 className="font-semibold uppercase tracking-wide text-bc-text-muted">
+                <h3 className="font-semibold uppercase tracking-wide text-dv-text-muted">
                   Built-in presets
                 </h3>
                 <div className="space-y-1.5">
@@ -803,22 +803,22 @@ export function FolderFilterDialog({
                         key={p.id}
                         className={clsx(
                           "flex items-center justify-between gap-2 rounded border px-3 py-2",
-                          active ? "border-bc-blue bg-bc-blue/10" : "border-bc-border bg-bc-bg/40"
+                          active ? "border-dv-blue bg-dv-blue/10" : "border-dv-border bg-dv-bg/40"
                         )}
                       >
                         <div>
-                          <div className="font-semibold text-bc-text">{p.name}</div>
+                          <div className="font-semibold text-dv-text">{p.name}</div>
                           {p.description && (
-                            <div className="text-[11px] text-bc-text-muted">{p.description}</div>
+                            <div className="text-[11px] text-dv-text-muted">{p.description}</div>
                           )}
                         </div>
                         <button
                           type="button"
                           data-testid={`apply-preset-${p.id}`}
                           onClick={() => handleSelectPreset(p)}
-                          className="toolbar-btn inline-flex items-center gap-1 rounded border border-bc-border px-2.5 py-1 text-xs font-medium text-bc-text hover:bg-bc-panel"
+                          className="toolbar-btn inline-flex items-center gap-1 rounded border border-dv-border px-2.5 py-1 text-xs font-medium text-dv-text hover:bg-dv-panel"
                         >
-                          {active && <Check size={12} className="text-bc-blue" />} Apply
+                          {active && <Check size={12} className="text-dv-blue" />} Apply
                         </button>
                       </div>
                     );
@@ -827,11 +827,11 @@ export function FolderFilterDialog({
               </div>
 
               <div className="space-y-1.5">
-                <h3 className="font-semibold uppercase tracking-wide text-bc-text-muted">
+                <h3 className="font-semibold uppercase tracking-wide text-dv-text-muted">
                   Workspace presets ({workspacePresets.length})
                 </h3>
                 {workspacePresets.length === 0 ? (
-                  <p className="text-bc-text-muted">
+                  <p className="text-dv-text-muted">
                     No saved workspace presets yet. Save your current filter configuration below.
                   </p>
                 ) : (
@@ -844,13 +844,13 @@ export function FolderFilterDialog({
                           data-testid={`workspace-preset-row-${p.name}`}
                           className={clsx(
                             "flex items-center justify-between gap-2 rounded border px-3 py-2",
-                            active ? "border-bc-blue bg-bc-blue/10" : "border-bc-border bg-bc-bg/40"
+                            active ? "border-dv-blue bg-dv-blue/10" : "border-dv-border bg-dv-bg/40"
                           )}
                         >
                           <div>
-                            <div className="font-semibold text-bc-text">{p.name}</div>
+                            <div className="font-semibold text-dv-text">{p.name}</div>
                             {p.description && (
-                              <div className="text-[11px] text-bc-text-muted">{p.description}</div>
+                              <div className="text-[11px] text-dv-text-muted">{p.description}</div>
                             )}
                           </div>
                           <div className="flex items-center gap-1.5">
@@ -858,7 +858,7 @@ export function FolderFilterDialog({
                               type="button"
                               data-testid={`apply-workspace-preset-${p.name}`}
                               onClick={() => handleSelectPreset(p)}
-                              className="toolbar-btn rounded border border-bc-border px-2.5 py-1 text-xs font-medium text-bc-text hover:bg-bc-panel"
+                              className="toolbar-btn rounded border border-dv-border px-2.5 py-1 text-xs font-medium text-dv-text hover:bg-dv-panel"
                             >
                               Apply
                             </button>
@@ -866,7 +866,7 @@ export function FolderFilterDialog({
                               type="button"
                               aria-label={`Delete preset ${p.name}`}
                               onClick={() => onDeletePreset(p.id)}
-                              className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-diff"
+                              className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-diff"
                             >
                               <Trash2 size={13} />
                             </button>
@@ -878,8 +878,8 @@ export function FolderFilterDialog({
                 )}
               </div>
 
-              <div className="space-y-2 rounded border border-bc-border p-3">
-                <div className="font-semibold text-bc-text">Save current filters as workspace preset</div>
+              <div className="space-y-2 rounded border border-dv-border p-3">
+                <div className="font-semibold text-dv-text">Save current filters as workspace preset</div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <input
                     type="text"
@@ -887,14 +887,14 @@ export function FolderFilterDialog({
                     value={presetName}
                     onChange={(e) => setPresetName(e.target.value)}
                     placeholder="Preset name (e.g. Review TS diffs)"
-                    className="rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs"
+                    className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs"
                   />
                   <input
                     type="text"
                     value={presetDesc}
                     onChange={(e) => setPresetDesc(e.target.value)}
                     placeholder="Optional description"
-                    className="rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs"
+                    className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs"
                   />
                 </div>
                 <button
@@ -902,7 +902,7 @@ export function FolderFilterDialog({
                   data-testid="filter-save-preset-btn"
                   disabled={!presetName.trim() || hasValidationError}
                   onClick={handleSavePreset}
-                  className="toolbar-btn inline-flex items-center gap-1.5 rounded border border-bc-blue/40 bg-bc-blue/10 px-3 py-1 text-xs font-medium text-bc-blue disabled:opacity-40"
+                  className="toolbar-btn inline-flex items-center gap-1.5 rounded border border-dv-blue/40 bg-dv-blue/10 px-3 py-1 text-xs font-medium text-dv-blue disabled:opacity-40"
                 >
                   <BookmarkPlus size={13} /> Save preset
                 </button>
@@ -912,11 +912,11 @@ export function FolderFilterDialog({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-bc-border px-4 py-3">
+        <div className="flex items-center justify-between border-t border-dv-border px-4 py-3">
           <button
             type="button"
             onClick={handleReset}
-            className="toolbar-btn inline-flex items-center gap-1.5 rounded-md border border-bc-border px-2.5 py-1.5 text-xs text-bc-text-muted hover:text-bc-text"
+            className="toolbar-btn inline-flex items-center gap-1.5 rounded-md border border-dv-border px-2.5 py-1.5 text-xs text-dv-text-muted hover:text-dv-text"
           >
             <RotateCcw size={13} /> Reset all
           </button>
@@ -924,7 +924,7 @@ export function FolderFilterDialog({
             <button
               type="button"
               onClick={onClose}
-              className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm"
+              className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
             >
               Cancel
             </button>

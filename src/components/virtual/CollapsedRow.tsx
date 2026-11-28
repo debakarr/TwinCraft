@@ -43,13 +43,13 @@ export const CollapsedRow = memo(function CollapsedRow({
       data-collapsed-count={count}
       onMouseDown={() => onSelectRow(index)}
       className={clsx(
-        "flex w-full h-full items-center justify-between gap-2 border-y border-bc-border/60 bg-bc-panel/80 px-3 text-xs text-bc-text-muted select-none",
-        isActive && "outline-1 -outline-offset-1 outline-bc-blue/70 bg-bc-blue/5"
+        "flex w-full h-full items-center justify-between gap-2 border-y border-dv-border/60 bg-dv-panel/80 px-3 text-xs text-dv-text-muted select-none",
+        isActive && "outline-1 -outline-offset-1 outline-dv-blue/70 bg-dv-blue/5"
       )}
       style={{ height, minHeight: height }}
     >
       <div className="flex items-center gap-1.5 min-w-0">
-        <ChevronsUpDown size={12} className="shrink-0 text-bc-blue" aria-hidden="true" />
+        <ChevronsUpDown size={12} className="shrink-0 text-dv-blue" aria-hidden="true" />
         <span className="truncate font-sans">{label}</span>
       </div>
       <div className="flex items-center gap-1 shrink-0 font-sans">
@@ -63,7 +63,7 @@ export const CollapsedRow = memo(function CollapsedRow({
               e.stopPropagation();
               onExpand(from, to, "down", index);
             }}
-            className="toolbar-btn inline-flex items-center gap-0.5 rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-[11px] text-bc-text hover:border-bc-blue hover:text-bc-blue"
+            className="toolbar-btn inline-flex items-center gap-0.5 rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-[11px] text-dv-text hover:border-dv-blue hover:text-dv-blue"
           >
             <ChevronDown size={11} /> +{DEFAULT_EXPAND_STEP}
           </button>
@@ -78,7 +78,7 @@ export const CollapsedRow = memo(function CollapsedRow({
               e.stopPropagation();
               onExpand(from, to, "up", index);
             }}
-            className="toolbar-btn inline-flex items-center gap-0.5 rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-[11px] text-bc-text hover:border-bc-blue hover:text-bc-blue"
+            className="toolbar-btn inline-flex items-center gap-0.5 rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-[11px] text-dv-text hover:border-dv-blue hover:text-dv-blue"
           >
             <ChevronUp size={11} /> +{DEFAULT_EXPAND_STEP}
           </button>
@@ -92,7 +92,7 @@ export const CollapsedRow = memo(function CollapsedRow({
             e.stopPropagation();
             onExpand(from, to, "all", index);
           }}
-          className="toolbar-btn inline-flex items-center gap-0.5 rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-[11px] font-medium text-bc-blue hover:border-bc-blue"
+          className="toolbar-btn inline-flex items-center gap-0.5 rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-[11px] font-medium text-dv-blue hover:border-dv-blue"
         >
           Expand all
         </button>

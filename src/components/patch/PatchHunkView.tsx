@@ -54,7 +54,7 @@ export function renderInlineSegments(
 function HunkStatusBadge({ result, skipped }: { result?: HunkResult; skipped: boolean }) {
   if (skipped) {
     return (
-      <span className="rounded bg-bc-border/60 px-1.5 py-0.5 text-[10px] font-medium text-bc-text-muted">
+      <span className="rounded bg-dv-border/60 px-1.5 py-0.5 text-[10px] font-medium text-dv-text-muted">
         Skipped
       </span>
     );
@@ -62,7 +62,7 @@ function HunkStatusBadge({ result, skipped }: { result?: HunkResult; skipped: bo
   if (!result) return null;
   if (result.status === "applied") {
     return (
-      <span className="rounded bg-bc-equal/15 px-1.5 py-0.5 text-[10px] font-medium text-bc-equal">
+      <span className="rounded bg-dv-equal/15 px-1.5 py-0.5 text-[10px] font-medium text-dv-equal">
         {result.fuzz ? `Applies (fuzz L${result.fuzz})` : "Applies cleanly"}
       </span>
     );
@@ -79,14 +79,14 @@ function HunkStatusBadge({ result, skipped }: { result?: HunkResult; skipped: bo
   }
   if (result.status === "already-applied") {
     return (
-      <span className="rounded bg-bc-blue/15 px-1.5 py-0.5 text-[10px] font-medium text-bc-blue">
+      <span className="rounded bg-dv-blue/15 px-1.5 py-0.5 text-[10px] font-medium text-dv-blue">
         Already applied
       </span>
     );
   }
   return (
     <span
-      className="rounded bg-bc-diff/15 px-1.5 py-0.5 text-[10px] font-medium text-bc-diff"
+      className="rounded bg-dv-diff/15 px-1.5 py-0.5 text-[10px] font-medium text-dv-diff"
       title={result.reason}
     >
       Rejected{result.reason ? `: ${result.reason}` : ""}
@@ -113,12 +113,12 @@ function SideBySideLine({ row }: { row: SideBySidePatchLineRow }) {
           : "diff-equal";
 
   return (
-    <div className="grid grid-cols-2 divide-x divide-bc-border/60 font-mono text-xs leading-5">
+    <div className="grid grid-cols-2 divide-x divide-dv-border/60 font-mono text-xs leading-5">
       <div className={clsx("flex min-w-0", leftCls)}>
-        <span className="w-11 shrink-0 select-none border-r border-bc-border/40 pr-2 text-right text-[11px] text-bc-text-muted tabular-nums">
+        <span className="w-11 shrink-0 select-none border-r border-dv-border/40 pr-2 text-right text-[11px] text-dv-text-muted tabular-nums">
           {row.oldLine ?? ""}
         </span>
-        <span className="w-4 shrink-0 select-none text-center text-bc-text-muted">
+        <span className="w-4 shrink-0 select-none text-center text-dv-text-muted">
           {row.change === "remove" || row.change === "modify" ? "-" : " "}
         </span>
         <span className="min-w-0 flex-1 whitespace-pre-wrap break-all pr-2">
@@ -126,10 +126,10 @@ function SideBySideLine({ row }: { row: SideBySidePatchLineRow }) {
         </span>
       </div>
       <div className={clsx("flex min-w-0", rightCls)}>
-        <span className="w-11 shrink-0 select-none border-r border-bc-border/40 pr-2 text-right text-[11px] text-bc-text-muted tabular-nums">
+        <span className="w-11 shrink-0 select-none border-r border-dv-border/40 pr-2 text-right text-[11px] text-dv-text-muted tabular-nums">
           {row.newLine ?? ""}
         </span>
-        <span className="w-4 shrink-0 select-none text-center text-bc-text-muted">
+        <span className="w-4 shrink-0 select-none text-center text-dv-text-muted">
           {row.change === "add" || row.change === "modify" ? "+" : " "}
         </span>
         <span className="min-w-0 flex-1 whitespace-pre-wrap break-all pr-2">
@@ -180,18 +180,18 @@ export function PatchHunkView({
       data-testid={`patch-hunk-${hunkIndex}`}
       data-hunk-status={skipped ? "skipped" : hunkResult?.status ?? "pending"}
       className={clsx(
-        "overflow-hidden rounded-lg border bg-bc-panel/40",
+        "overflow-hidden rounded-lg border bg-dv-panel/40",
         highlighted
-          ? "border-bc-blue ring-2 ring-bc-blue/30"
+          ? "border-dv-blue ring-2 ring-dv-blue/30"
           : hunkResult?.status === "rejected" && !skipped
-            ? "border-bc-diff/50"
-            : "border-bc-border",
+            ? "border-dv-diff/50"
+            : "border-dv-border",
         skipped && "opacity-60"
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-bc-border bg-bc-blue/5 px-3 py-1.5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-dv-border bg-dv-blue/5 px-3 py-1.5 text-xs">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate font-mono text-[11px] font-medium text-bc-blue">
+          <span className="truncate font-mono text-[11px] font-medium text-dv-blue">
             {headerText}
           </span>
           <HunkStatusBadge result={hunkResult} skipped={skipped} />
@@ -206,8 +206,8 @@ export function PatchHunkView({
             className={clsx(
               "toolbar-btn flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-medium",
               skipped
-                ? "border-bc-border text-bc-text-muted hover:text-bc-text"
-                : "border-bc-equal/40 bg-bc-equal/10 text-bc-equal"
+                ? "border-dv-border text-dv-text-muted hover:text-dv-text"
+                : "border-dv-equal/40 bg-dv-equal/10 text-dv-equal"
             )}
           >
             {skipped ? (
@@ -225,14 +225,14 @@ export function PatchHunkView({
             data-testid={`hunk-copy-${hunkIndex}`}
             onClick={handleCopy}
             title="Copy hunk as unified diff"
-            className="toolbar-btn flex items-center gap-1 rounded border border-bc-border px-2 py-0.5 text-[11px] text-bc-text-muted hover:text-bc-text"
+            className="toolbar-btn flex items-center gap-1 rounded border border-dv-border px-2 py-0.5 text-[11px] text-dv-text-muted hover:text-dv-text"
           >
             <Copy size={11} /> {copied ? "Copied" : "Copy"}
           </button>
         </div>
       </div>
 
-      <div className="divide-y divide-bc-border/20">
+      <div className="divide-y divide-dv-border/20">
         {rows.map((row, rIdx) => {
           if (row.kind === "collapsed") {
             return (
@@ -247,7 +247,7 @@ export function PatchHunkView({
                     return next;
                   })
                 }
-                className="flex w-full items-center justify-center gap-1.5 bg-bc-panel/80 py-1 text-[11px] text-bc-text-muted hover:bg-bc-blue/10 hover:text-bc-blue"
+                className="flex w-full items-center justify-center gap-1.5 bg-dv-panel/80 py-1 text-[11px] text-dv-text-muted hover:bg-dv-blue/10 hover:text-dv-blue"
               >
                 <ChevronDown size={12} /> Expand {row.count} unchanged line{row.count === 1 ? "" : "s"}
               </button>
@@ -258,7 +258,7 @@ export function PatchHunkView({
       </div>
 
       {(hunk.oldNoNewline || hunk.newNoNewline) && (
-        <div className="grid grid-cols-2 divide-x divide-bc-border/60 border-t border-bc-border/40 bg-bc-panel/50 px-3 py-0.5 font-mono text-[10px] italic text-bc-text-muted">
+        <div className="grid grid-cols-2 divide-x divide-dv-border/60 border-t border-dv-border/40 bg-dv-panel/50 px-3 py-0.5 font-mono text-[10px] italic text-dv-text-muted">
           <div>{hunk.oldNoNewline ? "\\ No newline at end of file" : ""}</div>
           <div className="pl-2">{hunk.newNoNewline ? "\\ No newline at end of file" : ""}</div>
         </div>

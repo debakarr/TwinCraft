@@ -139,12 +139,12 @@ export function LaunchHost() {
     <div
       data-testid="launch-drop-overlay"
       role="presentation"
-      className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-bc-blue/10 backdrop-blur-[1px]"
+      className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-dv-blue/10 backdrop-blur-[1px]"
     >
-      <div className="flex max-w-md flex-col items-center gap-2 rounded-xl border-2 border-dashed border-bc-blue bg-bc-panel px-8 py-6 text-center shadow-2xl">
-        <FilePlus2 size={28} className="text-bc-blue" />
+      <div className="flex max-w-md flex-col items-center gap-2 rounded-xl border-2 border-dashed border-dv-blue bg-dv-panel px-8 py-6 text-center shadow-2xl">
+        <FilePlus2 size={28} className="text-dv-blue" />
         <p className="text-sm font-semibold">{tr("launch.drop.title")}</p>
-        <p className="text-xs text-bc-text-muted">{tr("launch.drop.hint")}</p>
+        <p className="text-xs text-dv-text-muted">{tr("launch.drop.hint")}</p>
       </div>
     </div>
   );

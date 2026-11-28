@@ -45,14 +45,14 @@ function ModalFrame({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-lg border border-bc-border bg-bc-panel shadow-2xl text-bc-text">
-        <div className="flex items-center justify-between border-b border-bc-border px-4 py-2.5">
+      <div className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-lg border border-dv-border bg-dv-panel shadow-2xl text-dv-text">
+        <div className="flex items-center justify-between border-b border-dv-border px-4 py-2.5">
           <h2 className="text-sm font-semibold">{title}</h2>
           <button
             type="button"
             aria-label="Close dialog"
             onClick={onClose}
-            className="rounded p-1 text-bc-text-muted hover:bg-bc-bg hover:text-bc-text"
+            className="rounded p-1 text-dv-text-muted hover:bg-dv-bg hover:text-dv-text"
           >
             <X size={15} />
           </button>
@@ -106,8 +106,8 @@ export function BulkResolveConfirmDialog({
       onClose={onCancel}
     >
       <div className="space-y-3 text-xs">
-        <p className="text-bc-text-muted">
-          Scope: <strong className="text-bc-text">{scopeLabel}</strong> ({plan.totalCount}{" "}
+        <p className="text-dv-text-muted">
+          Scope: <strong className="text-dv-text">{scopeLabel}</strong> ({plan.totalCount}{" "}
           {plan.totalCount === 1 ? "segment" : "segments"}). This action is recorded as a single undo step.
         </p>
 
@@ -137,13 +137,13 @@ export function BulkResolveConfirmDialog({
         )}
 
         <div>
-          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-bc-text-muted">
+          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-dv-text-muted">
             Preview (first {plan.previews.length} of {plan.totalCount})
           </div>
-          <div className="divide-y divide-bc-border/60 rounded border border-bc-border bg-bc-bg">
+          <div className="divide-y divide-dv-border/60 rounded border border-dv-border bg-dv-bg">
             {plan.previews.map((p) => (
               <div key={p.segIdx} className="px-2.5 py-1.5">
-                <div className="flex items-center justify-between text-[11px] text-bc-text-muted">
+                <div className="flex items-center justify-between text-[11px] text-dv-text-muted">
                   <span>
                     Segment #{p.segIdx + 1} ({p.lineSummary})
                   </span>
@@ -151,7 +151,7 @@ export function BulkResolveConfirmDialog({
                     <span className="text-amber-600 dark:text-amber-400 font-medium">Custom edit</span>
                   )}
                 </div>
-                <div className="mt-0.5 truncate font-mono text-[11px] text-bc-text">{p.preview}</div>
+                <div className="mt-0.5 truncate font-mono text-[11px] text-dv-text">{p.preview}</div>
               </div>
             ))}
           </div>
@@ -161,7 +161,7 @@ export function BulkResolveConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded border border-bc-border px-3 py-1.5 text-xs hover:bg-bc-bg"
+            className="rounded border border-dv-border px-3 py-1.5 text-xs hover:bg-dv-bg"
           >
             Cancel
           </button>
@@ -170,7 +170,7 @@ export function BulkResolveConfirmDialog({
             data-testid="bulk-resolve-confirm-btn"
             disabled={!confirmOverwriteCustom || plan.totalCount === 0}
             onClick={onConfirm}
-            className="rounded bg-bc-blue px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-40"
+            className="rounded bg-dv-blue px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-40"
           >
             Resolve {plan.totalCount}
           </button>
@@ -291,7 +291,7 @@ export function SaveMergeDialog({
 
         {/* Save mode */}
         <div className="space-y-1">
-          <div className="font-medium text-bc-text">Destination</div>
+          <div className="font-medium text-dv-text">Destination</div>
           <div className="flex flex-wrap gap-2">
             <label className="inline-flex items-center gap-1.5">
               <input
@@ -335,12 +335,12 @@ export function SaveMergeDialog({
         {/* Encoding & Line Endings */}
         <div className="grid grid-cols-2 gap-3">
           <label className="space-y-1">
-            <span className="block font-medium text-bc-text">Encoding</span>
+            <span className="block font-medium text-dv-text">Encoding</span>
             <select
               data-testid="save-encoding-select"
               value={encoding}
               onChange={(e) => setEncoding(e.target.value as MergeEncoding)}
-              className="w-full rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs"
+              className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs"
             >
               <option value="utf-8">UTF-8</option>
               <option value="utf-8-bom">UTF-8 with BOM</option>
@@ -349,12 +349,12 @@ export function SaveMergeDialog({
             </select>
           </label>
           <label className="space-y-1">
-            <span className="block font-medium text-bc-text">Line endings</span>
+            <span className="block font-medium text-dv-text">Line endings</span>
             <select
               data-testid="save-eol-select"
               value={lineEnding}
               onChange={(e) => setLineEnding(e.target.value as MergeLineEnding)}
-              className="w-full rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs"
+              className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs"
             >
               <option value="lf">LF (\n)</option>
               <option value="crlf">CRLF (\r\n)</option>
@@ -371,7 +371,7 @@ export function SaveMergeDialog({
               data-testid="save-backup-checkbox"
               checked={backup}
               onChange={(e) => setBackup(e.target.checked)}
-              className="accent-bc-blue"
+              className="accent-dv-blue"
             />
             <span>Create backup before overwriting target</span>
           </label>
@@ -382,15 +382,15 @@ export function SaveMergeDialog({
           <div
             role="alert"
             data-testid="save-conflicts-warning"
-            className="space-y-2 rounded-md border border-red-400/60 bg-red-500/10 p-2.5 text-bc-text"
+            className="space-y-2 rounded-md border border-red-400/60 bg-red-500/10 p-2.5 text-dv-text"
           >
-            <div className="flex items-center gap-1.5 font-semibold text-bc-conflict">
+            <div className="flex items-center gap-1.5 font-semibold text-dv-conflict">
               <AlertTriangle size={14} />
               <span>
                 {unresolvedCount} unresolved conflict{unresolvedCount === 1 ? "" : "s"} remain.
               </span>
             </div>
-            <p className="text-[11px] text-bc-text-muted">
+            <p className="text-[11px] text-dv-text-muted">
               Saving is blocked by default until all conflicts are resolved. Check below only if you intentionally want conflict markers written into the file.
             </p>
             <label className="flex items-center gap-2 cursor-pointer font-medium">
@@ -406,23 +406,23 @@ export function SaveMergeDialog({
             {saveWithMarkers && (
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <label className="space-y-0.5">
-                  <span className="text-[10px] text-bc-text-muted">Left marker label</span>
+                  <span className="text-[10px] text-dv-text-muted">Left marker label</span>
                   <input
                     type="text"
                     data-testid="marker-label-left"
                     value={leftLabel}
                     onChange={(e) => setLeftLabel(e.target.value)}
-                    className="w-full rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs"
+                    className="w-full rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs"
                   />
                 </label>
                 <label className="space-y-0.5">
-                  <span className="text-[10px] text-bc-text-muted">Right marker label</span>
+                  <span className="text-[10px] text-dv-text-muted">Right marker label</span>
                   <input
                     type="text"
                     data-testid="marker-label-right"
                     value={rightLabel}
                     onChange={(e) => setRightLabel(e.target.value)}
-                    className="w-full rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs"
+                    className="w-full rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs"
                   />
                 </label>
                 <label className="col-span-2 flex items-center gap-1.5">
@@ -435,12 +435,12 @@ export function SaveMergeDialog({
                 </label>
                 {includeBaseMarker && (
                   <label className="col-span-2 space-y-0.5">
-                    <span className="text-[10px] text-bc-text-muted">Base marker label</span>
+                    <span className="text-[10px] text-dv-text-muted">Base marker label</span>
                     <input
                       type="text"
                       value={baseLabel}
                       onChange={(e) => setBaseLabel(e.target.value)}
-                      className="w-full rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs"
+                      className="w-full rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs"
                     />
                   </label>
                 )}
@@ -471,7 +471,7 @@ export function SaveMergeDialog({
         )}
 
         {localError && (
-          <div role="alert" className="rounded border border-bc-diff/50 bg-red-500/10 p-2 text-bc-diff">
+          <div role="alert" className="rounded border border-dv-diff/50 bg-red-500/10 p-2 text-dv-diff">
             {localError}
           </div>
         )}
@@ -509,7 +509,7 @@ export function SaveMergeDialog({
           <button
             type="button"
             onClick={onClose}
-            className="rounded border border-bc-border px-3 py-1.5 text-xs hover:bg-bc-bg"
+            className="rounded border border-dv-border px-3 py-1.5 text-xs hover:bg-dv-bg"
           >
             Close
           </button>
@@ -518,7 +518,7 @@ export function SaveMergeDialog({
             data-testid="save-merge-submit-btn"
             disabled={!canSubmit}
             onClick={() => void handleSubmit()}
-            className="inline-flex items-center gap-1.5 rounded bg-bc-blue px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded bg-dv-blue px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-40"
           >
             <Save size={13} />
             {busy
@@ -598,7 +598,7 @@ export function MergeReportDialog({ generateReport, onClose }: MergeReportDialog
         {reportData && (
           <div
             data-testid="merge-report-summary"
-            className="grid grid-cols-2 gap-2 rounded-md border border-bc-border bg-bc-bg p-2.5 text-[11px]"
+            className="grid grid-cols-2 gap-2 rounded-md border border-dv-border bg-dv-bg p-2.5 text-[11px]"
           >
             <div>
               <strong>Status:</strong>{" "}
@@ -616,7 +616,7 @@ export function MergeReportDialog({ generateReport, onClose }: MergeReportDialog
               <strong>Output:</strong> {reportData.output.lines} lines · {reportData.output.bytes} bytes
             </div>
             {reportData.output.sha256 && (
-              <div className="col-span-2 truncate font-mono text-[10px] text-bc-text-muted">
+              <div className="col-span-2 truncate font-mono text-[10px] text-dv-text-muted">
                 SHA-256: <span data-testid="report-sha256">{reportData.output.sha256}</span>
               </div>
             )}
@@ -656,7 +656,7 @@ export function MergeReportDialog({ generateReport, onClose }: MergeReportDialog
             data-testid="report-format-select"
             value={format}
             onChange={(e) => setFormat(e.target.value as MergeReportFormat)}
-            className="rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs"
+            className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs"
           >
             <option value="markdown">Markdown (.md)</option>
             <option value="html">HTML (.html)</option>
@@ -668,7 +668,7 @@ export function MergeReportDialog({ generateReport, onClose }: MergeReportDialog
         {/* Rendered Preview */}
         <pre
           data-testid="merge-report-preview"
-          className="max-h-64 overflow-auto rounded border border-bc-border bg-bc-bg p-2.5 font-mono text-[11px] whitespace-pre-wrap"
+          className="max-h-64 overflow-auto rounded border border-dv-border bg-dv-bg p-2.5 font-mono text-[11px] whitespace-pre-wrap"
         >
           {rendered || "Generating report..."}
         </pre>
@@ -677,7 +677,7 @@ export function MergeReportDialog({ generateReport, onClose }: MergeReportDialog
           <button
             type="button"
             onClick={() => void handleCopy()}
-            className="inline-flex items-center gap-1 rounded border border-bc-border px-2.5 py-1.5 text-xs hover:bg-bc-bg"
+            className="inline-flex items-center gap-1 rounded border border-dv-border px-2.5 py-1.5 text-xs hover:bg-dv-bg"
           >
             <Copy size={12} /> {copied ? "Copied" : "Copy"}
           </button>
@@ -685,7 +685,7 @@ export function MergeReportDialog({ generateReport, onClose }: MergeReportDialog
             type="button"
             data-testid="report-export-btn"
             onClick={handleDownload}
-            className="inline-flex items-center gap-1 rounded bg-bc-blue px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+            className="inline-flex items-center gap-1 rounded bg-dv-blue px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
           >
             <FileText size={12} /> Export {format.toUpperCase()}
           </button>
@@ -713,7 +713,7 @@ export function RestartMergeDialog({
   return (
     <ModalFrame title="Restart Merge" testId="restart-merge-dialog" onClose={onCancel}>
       <div className="space-y-3 text-xs">
-        <p className="text-bc-text">
+        <p className="text-dv-text">
           Re-running the merge engine will discard{" "}
           <strong>
             {manualCount} manual resolution{manualCount === 1 ? "" : "s"}
@@ -723,14 +723,14 @@ export function RestartMergeDialog({
             : ""}
           .
         </p>
-        <p className="text-bc-text-muted">
+        <p className="text-dv-text-muted">
           A one-step backup of your current review state will be kept in memory until your next edit.
         </p>
         <div className="flex justify-end gap-2 pt-2">
           <button
             type="button"
             onClick={onCancel}
-            className="rounded border border-bc-border px-3 py-1.5 text-xs hover:bg-bc-bg"
+            className="rounded border border-dv-border px-3 py-1.5 text-xs hover:bg-dv-bg"
           >
             Cancel
           </button>
@@ -738,7 +738,7 @@ export function RestartMergeDialog({
             type="button"
             data-testid="restart-merge-confirm-btn"
             onClick={onConfirm}
-            className="rounded bg-bc-diff px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+            className="rounded bg-dv-diff px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
           >
             Restart Merge
           </button>
