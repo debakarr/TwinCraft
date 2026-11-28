@@ -301,7 +301,9 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
     leftSheet,
     rightSheet,
     fileVersion,
-    job,
+    // `job` is a fresh object every render; depending on it would cancel and restart a
+    // running comparison on each progress update. `track` is stable.
+    job.track,
     sessionKey,
   ]);
 
