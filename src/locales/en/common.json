@@ -434,6 +434,11 @@
     "description": "Machine-readable JSON report format option",
     "context": "ReportDialog"
   },
+  "report.format.xml": {
+    "message": "XML (.xml)",
+    "description": "XML report format option",
+    "context": "ReportDialog"
+  },
   "report.include.label": {
     "message": "Include",
     "description": "Label for which comparison entries/lines to include",

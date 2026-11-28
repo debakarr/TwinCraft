@@ -12,7 +12,8 @@ import {
   type QuickOption,
 } from "./compare";
 
-export type ReportFormat = "html" | "md" | "txt" | "csv" | "json";
+import { escapeXml } from "@/lib/report/render/xml";
+export type ReportFormat = "html" | "md" | "txt" | "csv" | "json" | "xml";
 export type ReportInclude = "all" | "differences";
 
 export const VALID_REPORT_FORMATS: ReadonlySet<ReportFormat> = new Set([
@@ -21,6 +22,7 @@ export const VALID_REPORT_FORMATS: ReadonlySet<ReportFormat> = new Set([
   "txt",
   "csv",
   "json",
+  "xml",
 ]);
 
 export function isReportFormat(value: unknown): value is ReportFormat {
@@ -65,6 +67,7 @@ function inferReportFormat(outputPath?: string): ReportFormat {
   if (ext === ".md" || ext === ".markdown") return "md";
   if (ext === ".csv") return "csv";
   if (ext === ".json") return "json";
+  if (ext === ".xml") return "xml";
   return "txt";
 }
 
@@ -248,6 +251,25 @@ function renderCsvReport(payload: ReturnType<typeof buildReportPayload>): string
   return `${rows.join("\n")}\n`;
 }
 
+function renderXmlReport(payload: ReturnType<typeof buildReportPayload>): string {
+  const s = payload.summary;
+  const entries = payload.entries
+    .map((e) => {
+      const attrs = Object.entries(e)
+        .filter(([, v]) => v !== undefined && v !== null && v !== "")
+        .map(([k, v]) => ` ${k.replace(/[^A-Za-z0-9_]/g, "_")}="${escapeXml(v)}"`)
+        .join("");
+      return `    <entry${attrs}/>\n`;
+    })
+    .join("");
+  return (
+    `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<report mode="${escapeXml(payload.mode)}" left="${escapeXml(payload.left)}" right="${escapeXml(payload.right)}" include="${payload.include}"${payload.truncated ? ' truncated="true"' : ""}>\n` +
+    `  <summary equal="${s.equal}" different="${s.different}" added="${s.added}" removed="${s.removed}" errors="${s.errors}"/>\n` +
+    `  <entries>\n${entries}  </entries>\n</report>\n`
+  );
+}
+
 function escapeHtml(s: string): string {
   return s
     .replace(/&/g, "&amp;")
@@ -310,6 +332,8 @@ export function renderComparisonReport(
       return renderCsvReport(payload);
     case "json":
       return `${JSON.stringify(payload, null, 2)}\n`;
+    case "xml":
+      return renderXmlReport(payload);
     case "txt":
       return renderTextReport(payload);
   }
@@ -324,7 +348,7 @@ export async function runReportCommand(
     throw new CliError(
       ExitCode.USAGE,
       "ERR_USAGE",
-      `Unsupported report format "${String(format)}". Expected html, md, txt, csv, or json.`
+      `Unsupported report format "${String(format)}". Expected html, md, txt, csv, json, or xml.`
     );
   }
   const include: ReportInclude = opts.include ?? "all";

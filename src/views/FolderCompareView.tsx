@@ -174,6 +174,7 @@ import { useLocale, useT } from "@/lib/i18n";
 import { assertSessionUnlocked } from "@/lib/sessions";
 import { DEFAULT_RULES, mergeRules, pathToInputRef, resolveImportanceRules, resultCacheKey } from "@/lib/compare";
 import { resolveFolderContentMode } from "@/lib/folderScanCore";
+import { useCompareMarkStore } from "@/stores/compareMarkStore";
 import { resolveFormat, type FileFormat } from "@/lib/formats";
 import {
   createSession,
@@ -3128,6 +3129,80 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     return fullEntryByPath.map.get(primaryPath) ?? treeIndex?.entryByPath.get(primaryPath) ?? null;
   }, [result, selection.cursor, selection.selected, fullEntryByPath.map, treeIndex]);
 
+  /** Path of an entry on the focused pane's side, falling back to the side that has it. */
+  const entryPathForCompare = useCallback(
+    (entry: FolderEntry): string | null => {
+      const hasSide = (side: "left" | "right") =>
+        side === "left"
+          ? entry.status !== "right_only" && entry.status !== "folder_right_only"
+          : entry.status !== "left_only" && entry.status !== "folder_left_only";
+      const preferred = focusedPane === "right" ? "right" : "left";
+      const other = preferred === "left" ? "right" : "left";
+      const side = hasSide(preferred) ? preferred : hasSide(other) ? other : null;
+      const root = side === "left" ? leftPath : side === "right" ? rightPath : "";
+      return side && root ? joinFsPath(root, sideRel(entry, side)) : null;
+    },
+    [focusedPane, leftPath, rightPath]
+  );
+
+  const handleMarkForCompare = useCallback(
+    (entry: FolderEntry | null) => {
+      if (!entry) return;
+      const path = entryPathForCompare(entry);
+      if (!path) return;
+      useCompareMarkStore.getState().setMark({ path, name: entry.name, isDirectory: entry.is_directory });
+      setStatusMsg(tr("folder.compare.marked", { name: entry.name }));
+    },
+    [entryPathForCompare, setStatusMsg, tr]
+  );
+
+  const handleCompareWithMarked = useCallback(
+    async (entry: FolderEntry | null) => {
+      if (!entry) return;
+      const mark = useCompareMarkStore.getState().mark;
+      if (!mark) {
+        setStatusMsg(tr("folder.compare.noMark"));
+        return;
+      }
+      const path = entryPathForCompare(entry);
+      if (!path) return;
+      if (mark.isDirectory !== entry.is_directory) {
+        setStatusMsg(tr("folder.compare.markMismatch"));
+        return;
+      }
+      const title = `${mark.name} ↔ ${entry.name}`;
+      if (entry.is_directory) {
+        onOpen(
+          createSession(
+            {
+              left: makeSessionInput("left", mark.path, mark.name, "folder"),
+              right: makeSessionInput("right", path, entry.name, "folder"),
+            },
+            { view: "folder", title }
+          )
+        );
+        return;
+      }
+      let sample: Uint8Array = new Uint8Array(0);
+      try {
+        if (!isSnapshotPath(mark.path)) sample = await readEntrySample(mark.path);
+      } catch {
+        sample = new Uint8Array(0);
+      }
+      const format = resolveFormat({ path: entry.name, sample });
+      onOpen(
+        createSession(
+          {
+            left: makeSessionInput("left", mark.path, mark.name, "file"),
+            right: makeSessionInput("right", path, entry.name, "file"),
+          },
+          { formatId: format.id, sample, title }
+        )
+      );
+    },
+    [entryPathForCompare, onOpen, setStatusMsg, tr]
+  );
+
   const stats = result?.stats;
   const unsupportedMetadataFields = useMemo(() => {
     if (!result) return [];
@@ -3345,6 +3420,18 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       "folder.compareSelected": {
         enabled: () => (selection.selected.size === 0 ? "commands.reason.noSelection" : true),
         run: () => handleCompareSelected(),
+      },
+      "folder.markForCompare": {
+        enabled: () => (selection.selected.size === 0 ? "commands.reason.noSelection" : true),
+        run: (ctx) => handleMarkForCompare((ctx.args?.entry as FolderEntry | undefined) ?? findSelectedEntry()),
+      },
+      "folder.compareWithMarked": {
+        enabled: () => {
+          if (selection.selected.size === 0) return "commands.reason.noSelection";
+          return useCompareMarkStore.getState().mark ? true : "commands.reason.noMark";
+        },
+        run: (ctx) =>
+          void handleCompareWithMarked((ctx.args?.entry as FolderEntry | undefined) ?? findSelectedEntry()),
       },
       "folder.selectAll": {
         run: () =>

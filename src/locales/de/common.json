@@ -260,6 +260,9 @@
   "report.format.json": {
     "message": "JSON (Schema v1)"
   },
+  "report.format.xml": {
+    "message": "XML (.xml)"
+  },
   "report.include.label": {
     "message": "Inhalt"
   },

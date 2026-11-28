@@ -12,7 +12,7 @@ export const MAX_PICTURE_DATA_URL_CHARS = 512 * 1024;
 export const DEFAULT_APP_VERSION = "1.3.0";
 
 export type ReportViewKind = ViewKind | "snapshot";
-export type ReportFormat = "html" | "markdown" | "text" | "csv" | "json";
+export type ReportFormat = "html" | "markdown" | "text" | "csv" | "json" | "xml";
 export type ReportDestination = "save" | "download" | "clipboard" | "print";
 
 export interface ReportMeta {

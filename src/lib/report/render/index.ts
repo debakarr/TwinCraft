@@ -3,6 +3,7 @@ import { renderHtml, streamHtmlChunks } from "./html";
 import { renderJson, streamJsonChunks } from "./json";
 import { renderMarkdown, streamMarkdownChunks } from "./markdown";
 import { renderPlainText, streamPlainTextChunks } from "./text";
+import { renderXml, streamXmlChunks } from "./xml";
 import type {
   ReportDocument,
   ReportFormat,
@@ -15,6 +16,7 @@ export * from "./markdown";
 export * from "./text";
 export * from "./csv";
 export * from "./json";
+export * from "./xml";
 
 export function renderReport(
   doc: ReportDocument,
@@ -32,6 +34,8 @@ export function renderReport(
       return renderCsv(doc, opts);
     case "json":
       return renderJson(doc);
+    case "xml":
+      return renderXml(doc);
   }
 }
 
@@ -51,6 +55,8 @@ export function streamReportChunks(
       return streamCsvChunks(doc, opts);
     case "json":
       return streamJsonChunks(doc);
+    case "xml":
+      return streamXmlChunks(doc);
   }
 }
 

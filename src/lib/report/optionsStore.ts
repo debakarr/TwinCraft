@@ -18,7 +18,7 @@ export interface PersistedReportPrefs {
   options: ReportOptions;
 }
 
-const VALID_FORMATS = new Set<ReportFormat>(["html", "markdown", "text", "csv", "json"]);
+const VALID_FORMATS = new Set<ReportFormat>(["html", "markdown", "text", "csv", "json", "xml"]);
 const VALID_INCLUDES = new Set<ReportOptions["include"]>(["all", "differences", "same"]);
 
 function sanitizePrefs(raw: unknown): PersistedReportPrefs {

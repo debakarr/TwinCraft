@@ -92,6 +92,7 @@ const FORMAT_EXTENSIONS: Readonly<Record<ReportFormat, string>> = {
   text: "txt",
   csv: "csv",
   json: "json",
+  xml: "xml",
 };
 
 const FORMAT_MIMES: Readonly<Record<ReportFormat, string>> = {
@@ -100,6 +101,7 @@ const FORMAT_MIMES: Readonly<Record<ReportFormat, string>> = {
   text: "text/plain;charset=utf-8",
   csv: "text/csv;charset=utf-8",
   json: "application/json;charset=utf-8",
+  xml: "application/xml;charset=utf-8",
 };
 
 export function extensionForReportFormat(format: ReportFormat): string {

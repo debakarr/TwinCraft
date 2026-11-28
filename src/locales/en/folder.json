@@ -379,6 +379,21 @@
     "description": "Section heading for items that cannot be operated on",
     "context": "Folder confirmation dialog"
   },
+  "folder.compare.marked": {
+    "message": "Selected \"{name}\" for compare. Choose another item and use Compare with Selected.",
+    "description": "Status after Select for Compare",
+    "context": "Folder Compare status line"
+  },
+  "folder.compare.noMark": {
+    "message": "Nothing is selected for compare yet. Use Select for Compare on an item first.",
+    "description": "Shown when Compare with Selected has no marked item",
+    "context": "Folder Compare status line"
+  },
+  "folder.compare.markMismatch": {
+    "message": "Cannot compare a folder with a file. Pick two files or two folders.",
+    "description": "Shown when the marked item and the target differ in kind",
+    "context": "Folder Compare status line"
+  },
   "folder.compare.disabledLeftOnly": {
     "message": "This file exists only on the left",
     "description": "Reason Compare is disabled for a left-only file",
