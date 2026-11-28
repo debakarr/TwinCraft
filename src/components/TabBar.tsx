@@ -167,7 +167,7 @@ export function TabBar() {
 
   return (
     <div
-      className="flex items-center border-b border-bc-border bg-bc-panel/80 px-2 h-8 text-xs select-none"
+      className="flex items-center border-b border-dv-border bg-dv-panel/80 px-2 h-8 text-xs select-none"
       data-testid="tab-bar"
     >
       {/* Tabs */}
@@ -226,9 +226,9 @@ export function TabBar() {
               className={clsx(
                 "group flex max-w-[210px] shrink-0 items-center gap-1 rounded-t-md border pl-2 pr-1 transition-colors",
                 isActive
-                  ? "border-bc-border border-b-bc-bg bg-bc-bg text-bc-text font-medium shadow-xs"
-                  : "border-transparent text-bc-text-muted hover:bg-bc-bg/50 hover:text-bc-text",
-                dropIdx === idx && "ring-2 ring-bc-blue/60"
+                  ? "border-dv-border border-b-dv-bg bg-dv-bg text-dv-text font-medium shadow-xs"
+                  : "border-transparent text-dv-text-muted hover:bg-dv-bg/50 hover:text-dv-text",
+                dropIdx === idx && "ring-2 ring-dv-blue/60"
               )}
             >
               <div
@@ -259,12 +259,12 @@ export function TabBar() {
                 className="flex min-w-0 cursor-pointer items-center gap-1.5 py-1"
               >
                 {tab.pinned && (
-                  <Pin size={10} className="shrink-0 text-bc-blue" aria-label="Pinned" />
+                  <Pin size={10} className="shrink-0 text-dv-blue" aria-label="Pinned" />
                 )}
                 <ViewIcon
                   name={info.viewDef?.icon ?? "FileText"}
                   size={12}
-                  className={clsx("shrink-0", info.viewDef?.color ?? "text-bc-blue")}
+                  className={clsx("shrink-0", info.viewDef?.color ?? "text-dv-blue")}
                 />
                 <span className="truncate">{info.title}</span>
                 {info.locked && (
@@ -283,7 +283,7 @@ export function TabBar() {
                 )}
                 {tab.dirty && (
                   <span
-                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-bc-blue"
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-dv-blue"
                     title="Unsaved changes"
                     aria-label="Unsaved changes"
                   />
@@ -301,7 +301,7 @@ export function TabBar() {
                   requestCloseTab(tab.id);
                 }}
                 className={clsx(
-                  "inline-flex min-h-6 min-w-6 items-center justify-center rounded text-bc-text-muted hover:bg-bc-border/60 hover:text-bc-text",
+                  "inline-flex min-h-6 min-w-6 items-center justify-center rounded text-dv-text-muted hover:bg-dv-border/60 hover:text-dv-text",
                   !isActive && "opacity-60 group-hover:opacity-100"
                 )}
               >
@@ -319,8 +319,8 @@ export function TabBar() {
           title="New comparison tab"
           aria-label="New tab"
           className={clsx(
-            "toolbar-btn shrink-0 rounded p-1 text-bc-text-muted hover:text-bc-text",
-            activeTabId === null && "bg-bc-blue/10 text-bc-blue"
+            "toolbar-btn shrink-0 rounded p-1 text-dv-text-muted hover:text-dv-text",
+            activeTabId === null && "bg-dv-blue/10 text-dv-blue"
           )}
         >
           <Plus size={13} />
@@ -328,7 +328,7 @@ export function TabBar() {
       </div>
 
       {/* Right actions: Lock toggle, Save Session, Sessions, Workspaces, Overflow */}
-      <div className="flex shrink-0 items-center gap-1 border-l border-bc-border pl-2">
+      <div className="flex shrink-0 items-center gap-1 border-l border-dv-border pl-2">
         {activeTab && (
           <>
             <button
@@ -340,7 +340,7 @@ export function TabBar() {
                 "toolbar-btn flex items-center gap-1 rounded px-1.5 py-0.5",
                 activeLocked
                   ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 font-medium"
-                  : "text-bc-text-muted hover:text-bc-text"
+                  : "text-dv-text-muted hover:text-dv-text"
               )}
             >
               {activeLocked ? <Lock size={12} /> : <Unlock size={12} />}
@@ -350,7 +350,7 @@ export function TabBar() {
               type="button"
               onClick={handleSaveCurrent}
               title="Save current comparison as a named session"
-              className="toolbar-btn flex items-center gap-1 rounded px-1.5 py-0.5 text-bc-text-muted hover:text-bc-text"
+              className="toolbar-btn flex items-center gap-1 rounded px-1.5 py-0.5 text-dv-text-muted hover:text-dv-text"
             >
               <BookmarkPlus size={12} />
               <span>{savedToast ? "Saved" : "Save"}</span>
@@ -362,7 +362,7 @@ export function TabBar() {
           type="button"
           onClick={() => setActiveModal("sessions")}
           title="Open Session Manager"
-          className="toolbar-btn flex items-center gap-1 rounded px-1.5 py-0.5 text-bc-text-muted hover:text-bc-text"
+          className="toolbar-btn flex items-center gap-1 rounded px-1.5 py-0.5 text-dv-text-muted hover:text-dv-text"
         >
           <FolderKanban size={12} />
           <span>Sessions</span>
@@ -372,7 +372,7 @@ export function TabBar() {
           type="button"
           onClick={() => setActiveModal("workspaces")}
           title={activeWorkspace ? `Workspace: ${activeWorkspace.name}` : "Manage Workspaces"}
-          className="toolbar-btn flex items-center gap-1 rounded px-1.5 py-0.5 text-bc-text-muted hover:text-bc-text"
+          className="toolbar-btn flex items-center gap-1 rounded px-1.5 py-0.5 text-dv-text-muted hover:text-dv-text"
         >
           <Layers size={12} />
           <span className="max-w-[90px] truncate">
@@ -389,7 +389,7 @@ export function TabBar() {
               e.stopPropagation();
               setOverflowOpen((o) => !o);
             }}
-            className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-text"
+            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
           >
             <MoreHorizontal size={13} />
           </button>
@@ -397,7 +397,7 @@ export function TabBar() {
             <div
               role="menu"
               onClick={(e) => e.stopPropagation()}
-              className="absolute right-0 top-full z-50 mt-1 min-w-[190px] rounded-md border border-bc-border bg-bc-panel py-1 text-xs shadow-xl"
+              className="absolute right-0 top-full z-50 mt-1 min-w-[190px] rounded-md border border-dv-border bg-dv-panel py-1 text-xs shadow-xl"
             >
               {closedTabs.length > 0 && (
                 <button
@@ -407,7 +407,7 @@ export function TabBar() {
                     reopenClosedTab();
                     setOverflowOpen(false);
                   }}
-                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-bc-text hover:bg-bc-bg"
+                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-dv-text hover:bg-dv-bg"
                 >
                   <RotateCcw size={12} /> Reopen closed tab
                 </button>
@@ -421,7 +421,7 @@ export function TabBar() {
                       togglePinTab(activeTab.id);
                       setOverflowOpen(false);
                     }}
-                    className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-bc-text hover:bg-bc-bg"
+                    className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-dv-text hover:bg-dv-bg"
                   >
                     <Pin size={12} /> {activeTab.pinned ? "Unpin active tab" : "Pin active tab"}
                   </button>
@@ -432,7 +432,7 @@ export function TabBar() {
                       requestCloseOtherTabs(activeTab.id);
                       setOverflowOpen(false);
                     }}
-                    className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-bc-text hover:bg-bc-bg"
+                    className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-dv-text hover:bg-dv-bg"
                   >
                     Close other tabs
                   </button>
@@ -443,7 +443,7 @@ export function TabBar() {
                       requestCloseTabsToRight(activeTab.id);
                       setOverflowOpen(false);
                     }}
-                    className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-bc-text hover:bg-bc-bg"
+                    className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-dv-text hover:bg-dv-bg"
                   >
                     Close tabs to the right
                   </button>
@@ -461,13 +461,13 @@ export function TabBar() {
                     });
                     setOverflowOpen(false);
                   }}
-                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-bc-text hover:bg-bc-bg"
+                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-dv-text hover:bg-dv-bg"
                 >
                   <Settings size={12} /> Session settings…
                 </button>
               )}
-              <div className="my-1 border-t border-bc-border" />
-              <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-bc-text-muted">
+              <div className="my-1 border-t border-dv-border" />
+              <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-dv-text-muted">
                 Open Tabs ({tabs.length})
               </div>
               {tabs.map((t) => {
@@ -482,12 +482,12 @@ export function TabBar() {
                       setOverflowOpen(false);
                     }}
                     className={clsx(
-                      "flex w-full items-center gap-2 px-3 py-1 text-left hover:bg-bc-bg",
-                      t.id === activeTabId ? "font-semibold text-bc-blue" : "text-bc-text"
+                      "flex w-full items-center gap-2 px-3 py-1 text-left hover:bg-dv-bg",
+                      t.id === activeTabId ? "font-semibold text-dv-blue" : "text-dv-text"
                     )}
                   >
                     <span className="truncate flex-1">{info.title}</span>
-                    {t.dirty && <span className="text-bc-blue">•</span>}
+                    {t.dirty && <span className="text-dv-blue">•</span>}
                   </button>
                 );
               })}
@@ -506,7 +506,7 @@ export function TabBar() {
             role="menu"
             style={{ left: menu.x, top: menu.y }}
             onClick={(e) => e.stopPropagation()}
-            className="fixed z-50 min-w-[180px] rounded-md border border-bc-border bg-bc-panel py-1 text-xs shadow-xl"
+            className="fixed z-50 min-w-[180px] rounded-md border border-dv-border bg-dv-panel py-1 text-xs shadow-xl"
           >
             <button
               type="button"
@@ -515,7 +515,7 @@ export function TabBar() {
                 togglePinTab(target.id);
                 setMenu(null);
               }}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-bc-text hover:bg-bc-bg"
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-dv-text hover:bg-dv-bg"
             >
               <Pin size={12} /> {target.pinned ? "Unpin tab" : "Pin tab"}
             </button>
@@ -526,7 +526,7 @@ export function TabBar() {
                 handleToggleLockForTab(target);
                 setMenu(null);
               }}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-bc-text hover:bg-bc-bg"
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-dv-text hover:bg-dv-bg"
             >
               {info.locked ? <Unlock size={12} /> : <Lock size={12} />}
               {info.locked ? "Unlock session" : "Lock session (read-only)"}
@@ -542,11 +542,11 @@ export function TabBar() {
                 });
                 setMenu(null);
               }}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-bc-text hover:bg-bc-bg"
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-dv-text hover:bg-dv-bg"
             >
               <Settings size={12} /> Session settings…
             </button>
-            <div className="my-1 border-t border-bc-border" />
+            <div className="my-1 border-t border-dv-border" />
             <button
               type="button"
               role="menuitem"
@@ -554,7 +554,7 @@ export function TabBar() {
                 requestCloseTab(target.id);
                 setMenu(null);
               }}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-bc-text hover:bg-bc-bg"
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-dv-text hover:bg-dv-bg"
             >
               Close
             </button>
@@ -565,7 +565,7 @@ export function TabBar() {
                 requestCloseOtherTabs(target.id);
                 setMenu(null);
               }}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-bc-text hover:bg-bc-bg"
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-dv-text hover:bg-dv-bg"
             >
               Close others
             </button>
@@ -576,7 +576,7 @@ export function TabBar() {
                 requestCloseTabsToRight(target.id);
                 setMenu(null);
               }}
-              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-bc-text hover:bg-bc-bg"
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-dv-text hover:bg-dv-bg"
             >
               Close to the right
             </button>

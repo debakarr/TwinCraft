@@ -302,22 +302,22 @@ const FolderSideRow = memo(function FolderSideRow({
         transform: `translate3d(0, ${domY}px, 0)`,
       }}
       className={clsx(
-        "tree-row flex items-center border-b border-bc-border/30 outline-none",
+        "tree-row flex items-center border-b border-dv-border/30 outline-none",
         canSelectRow ? "cursor-pointer" : "cursor-default",
-        isDropTarget && "bg-bc-blue/15 ring-2 ring-inset ring-bc-blue",
-        isInvalidDropTarget && "bg-bc-diff/10 ring-2 ring-inset ring-bc-diff",
+        isDropTarget && "bg-dv-blue/15 ring-2 ring-inset ring-dv-blue",
+        isInvalidDropTarget && "bg-dv-diff/10 ring-2 ring-inset ring-dv-diff",
         !isDropTarget &&
           !isInvalidDropTarget &&
           (isSelected
-            ? "bg-bc-selected-bg border-l-2 border-l-bc-blue ring-1 ring-inset ring-bc-blue/40"
+            ? "bg-dv-selected-bg border-l-2 border-l-dv-blue ring-1 ring-inset ring-dv-blue/40"
             : isCursor
-              ? "ring-1 ring-inset ring-bc-text/45"
+              ? "ring-1 ring-inset ring-dv-text/45"
               : suppressed
                 ? "bg-teal-500/[0.06] text-teal-700 dark:text-teal-300 opacity-60"
                 : isHovered
-                  ? "bg-bc-text/[0.05]"
+                  ? "bg-dv-text/[0.05]"
                   : statusDef.rowTintClass),
-        isSelected && isCursor && "ring-2 ring-inset ring-bc-blue/70",
+        isSelected && isCursor && "ring-2 ring-inset ring-dv-blue/70",
         !suppressed && (ignored || isSessionIgnored) && present && "opacity-60"
       )}
       onMouseDown={(e) => {
@@ -353,8 +353,8 @@ const FolderSideRow = memo(function FolderSideRow({
                 ...(isFlexGrow ? { flex: "1 0 auto" } : { flex: "0 0 auto" }),
               }}
               className={clsx(
-                "sticky left-0 z-10 flex h-full items-center gap-1.5 overflow-hidden border-r border-bc-border/40 pr-2",
-                isSelected ? "bg-bc-selected-bg" : "bg-bc-bg"
+                "sticky left-0 z-10 flex h-full items-center gap-1.5 overflow-hidden border-r border-dv-border/40 pr-2",
+                isSelected ? "bg-dv-selected-bg" : "bg-dv-bg"
               )}
             >
               {entry.is_directory ? (
@@ -365,7 +365,7 @@ const FolderSideRow = memo(function FolderSideRow({
                     e.stopPropagation();
                     onToggleExpand(entry.relative_path);
                   }}
-                  className="shrink-0 rounded p-0.5 text-bc-text-muted hover:bg-bc-border/50 hover:text-bc-text"
+                  className="shrink-0 rounded p-0.5 text-dv-text-muted hover:bg-dv-border/50 hover:text-dv-text"
                   title={isExpanded ? "Collapse" : "Expand"}
                   aria-label={isExpanded ? `Collapse ${entry.name}` : `Expand ${entry.name}`}
                 >
@@ -401,12 +401,12 @@ const FolderSideRow = memo(function FolderSideRow({
                     }}
                     data-testid="folder-inline-rename-input"
                     aria-label={`Rename ${entry.name}`}
-                    className="min-w-0 flex-1 rounded border border-bc-blue bg-bc-bg px-1.5 py-0 font-mono text-xs text-bc-text outline-none"
+                    className="min-w-0 flex-1 rounded border border-dv-blue bg-dv-bg px-1.5 py-0 font-mono text-xs text-dv-text outline-none"
                   />
                   {inlineError && (
                     <span
                       data-testid="folder-inline-error"
-                      className="shrink-0 text-[10px] text-bc-diff"
+                      className="shrink-0 text-[10px] text-dv-diff"
                       title={inlineError}
                     >
                       {inlineError}
@@ -419,17 +419,17 @@ const FolderSideRow = memo(function FolderSideRow({
                     className={clsx(
                       "inline-flex min-w-0 items-center gap-1 truncate",
                       entry.is_directory && "font-medium",
-                      (ignored || isSessionIgnored) && "italic text-bc-text-muted",
+                      (ignored || isSessionIgnored) && "italic text-dv-text-muted",
                       isSessionIgnored && "line-through"
                     )}
                   >
                     {sideInfo?.kind === "symlink" && (
-                      <Link2 size={12} className="shrink-0 text-bc-link" aria-label="Symbolic link" />
+                      <Link2 size={12} className="shrink-0 text-dv-link" aria-label="Symbolic link" />
                     )}
                     <span className="truncate">{sideDisplayName}</span>
                     {entry.is_directory && childCount > 0 && (
                       <span
-                        className="shrink-0 rounded bg-bc-border/60 px-1 py-px font-mono text-[10px] leading-tight text-bc-text-muted tabular-nums"
+                        className="shrink-0 rounded bg-dv-border/60 px-1 py-px font-mono text-[10px] leading-tight text-dv-text-muted tabular-nums"
                         title={`${childCount} direct item${childCount === 1 ? "" : "s"}`}
                       >
                         {childCount}
@@ -441,7 +441,7 @@ const FolderSideRow = memo(function FolderSideRow({
               {present && entry.alignment && (
                 <span
                   data-testid="folder-aligned-badge"
-                  className="inline-flex shrink-0 items-center gap-0.5 rounded border border-bc-blue/30 bg-bc-blue/10 px-1 py-0 text-[10px] leading-3 text-bc-blue"
+                  className="inline-flex shrink-0 items-center gap-0.5 rounded border border-dv-blue/30 bg-dv-blue/10 px-1 py-0 text-[10px] leading-3 text-dv-blue"
                   title={`${entry.alignment.explicit ? "Manually aligned" : "Aligned by rule"}: ${entry.alignment.ruleLabel}`}
                 >
                   <Link2 size={9} />
@@ -468,7 +468,7 @@ const FolderSideRow = memo(function FolderSideRow({
               )}
               {present && ignored && (
                 <span
-                  className="flex shrink-0 items-center gap-0.5 rounded border border-bc-border bg-bc-panel px-1 py-0 text-[10px] leading-3 text-bc-text-muted"
+                  className="flex shrink-0 items-center gap-0.5 rounded border border-dv-border bg-dv-panel px-1 py-0 text-[10px] leading-3 text-dv-text-muted"
                   title="Matched .gitignore"
                 >
                   <GitBranch size={10} />
@@ -528,7 +528,7 @@ const FolderSideRow = memo(function FolderSideRow({
             data-col={col.def.id}
             style={{ width: col.state.width, flex: "0 0 auto" }}
             className={clsx(
-              "flex h-full items-center overflow-hidden px-2 text-xs text-bc-text-muted",
+              "flex h-full items-center overflow-hidden px-2 text-xs text-dv-text-muted",
               col.def.align === "right" && "justify-end text-right",
               col.def.align === "center" && "justify-center text-center",
               col.def.numeric && "font-mono tabular-nums",
@@ -544,7 +544,7 @@ const FolderSideRow = memo(function FolderSideRow({
       {showCaptureTime && (
         <div
           style={{ width: CAPTURE_TIME_COL_WIDTH, flex: "0 0 auto" }}
-          className="flex h-full items-center justify-end overflow-hidden border-r border-bc-border/20 px-2 text-xs text-bc-text-muted tabular-nums"
+          className="flex h-full items-center justify-end overflow-hidden border-r border-dv-border/20 px-2 text-xs text-dv-text-muted tabular-nums"
         >
           <span className="truncate">
             {present && sideCaptureTimeMs !== null && sideCaptureTimeMs !== undefined
@@ -571,7 +571,7 @@ const FolderSideRow = memo(function FolderSideRow({
             aria-label={isReviewed ? `Unmark ${entry.name} reviewed` : `Mark ${entry.name} reviewed`}
             className={clsx(
               "toolbar-btn rounded p-0.5",
-              isReviewed ? "text-bc-equal" : "text-bc-text-muted hover:text-bc-text"
+              isReviewed ? "text-dv-equal" : "text-dv-text-muted hover:text-dv-text"
             )}
           >
             <Check size={12} />
@@ -587,7 +587,7 @@ const FolderSideRow = memo(function FolderSideRow({
                   e.stopPropagation();
                   onCopy(entry, copyDir);
                 }}
-                className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-text"
+                className="toolbar-btn rounded p-0.5 text-dv-text-muted hover:text-dv-text"
                 title={side === "left" ? "Copy to right" : "Copy to left"}
               >
                 {side === "left" ? <ArrowRight size={12} /> : <ArrowLeft size={12} />}
@@ -600,7 +600,7 @@ const FolderSideRow = memo(function FolderSideRow({
                 e.stopPropagation();
                 onDelete(side, entry);
               }}
-              className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-diff"
+              className="toolbar-btn rounded p-0.5 text-dv-text-muted hover:text-dv-diff"
               title={side === "left" ? "Delete left" : "Delete right"}
             >
               <Trash2 size={12} />
@@ -665,18 +665,18 @@ const FolderGutterRow = memo(function FolderGutterRow({
         transform: `translate3d(0, ${domY}px, 0)`,
       }}
       className={clsx(
-        "flex items-center justify-center border-b border-bc-border/30 px-1",
+        "flex items-center justify-center border-b border-dv-border/30 px-1",
         canSelectRow ? "cursor-pointer" : "cursor-default",
         isSelected
-          ? "bg-bc-selected-bg ring-1 ring-inset ring-bc-blue/50"
+          ? "bg-dv-selected-bg ring-1 ring-inset ring-dv-blue/50"
           : isCursor
-            ? "ring-1 ring-inset ring-bc-text/45"
+            ? "ring-1 ring-inset ring-dv-text/45"
             : suppressed
               ? "bg-teal-500/[0.06] opacity-60"
               : isHovered
-                ? "bg-bc-text/[0.05]"
+                ? "bg-dv-text/[0.05]"
                 : statusDef.rowTintClass,
-        isSelected && isCursor && "ring-2 ring-inset ring-bc-blue/75"
+        isSelected && isCursor && "ring-2 ring-inset ring-dv-blue/75"
       )}
       onMouseDown={(e) => {
         if (e.shiftKey) e.preventDefault();
@@ -1498,7 +1498,7 @@ export function FolderVirtualTree({
         className={clsx(
           "relative flex min-w-0 min-h-0 flex-col",
           side === "left" ? "diff-pane-left" : "diff-pane-right",
-          isPaneFocused && "ring-1 ring-inset ring-bc-blue"
+          isPaneFocused && "ring-1 ring-inset ring-dv-blue"
         )}
       >
         {pathBar}
@@ -1506,7 +1506,7 @@ export function FolderVirtualTree({
         {/* Synchronized horizontal header */}
         <div
           ref={headerRef}
-          className="h-8 shrink-0 overflow-hidden border-b border-bc-border bg-bc-panel/95 select-none"
+          className="h-8 shrink-0 overflow-hidden border-b border-dv-border bg-dv-panel/95 select-none"
         >
           <div
             className="flex h-full items-center"
@@ -1528,8 +1528,8 @@ export function FolderVirtualTree({
                   className={clsx(
                     "relative flex h-full items-center px-2",
                     isName &&
-                      "sticky left-0 z-20 border-r border-bc-border/60 bg-bc-panel/95",
-                    colIdx > 0 && "border-r border-bc-border/30"
+                      "sticky left-0 z-20 border-r border-dv-border/60 bg-dv-panel/95",
+                    colIdx > 0 && "border-r border-dv-border/30"
                   )}
                 >
                   <button
@@ -1539,7 +1539,7 @@ export function FolderVirtualTree({
                     onClick={(e) => onSortClick(col.def.id, side, e.shiftKey)}
                     title={`Sort by ${col.def.label} (Shift+click for multi-key sort)`}
                     className={clsx(
-                      "flex w-full items-center gap-1 rounded px-0.5 py-0.5 text-xs font-medium text-bc-text-muted hover:text-bc-text",
+                      "flex w-full items-center gap-1 rounded px-0.5 py-0.5 text-xs font-medium text-dv-text-muted hover:text-dv-text",
                       col.def.align === "right" && "justify-end",
                       col.def.align === "center" && "justify-center"
                     )}
@@ -1548,13 +1548,13 @@ export function FolderVirtualTree({
                     {sortInfo && (
                       <span
                         data-testid={`folder-sort-indicator-${side}-${col.def.id}`}
-                        className="inline-flex shrink-0 items-center gap-0.5 text-bc-blue"
+                        className="inline-flex shrink-0 items-center gap-0.5 text-dv-blue"
                       >
                         <span>{sortInfo.direction === "asc" ? "↑" : "↓"}</span>
                         {sortInfo.priority !== null && (
                           <span
                             data-testid={`folder-sort-priority-${side}-${col.def.id}`}
-                            className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-bc-blue/15 font-mono text-[9px] font-bold"
+                            className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-dv-blue/15 font-mono text-[9px] font-bold"
                           >
                             {sortInfo.priority}
                           </span>
@@ -1582,7 +1582,7 @@ export function FolderVirtualTree({
                       onAutoFitColumn(col.def.id, side, visibleSlice);
                     }}
                     title="Drag to resize; double-click to auto-fit"
-                    className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-bc-blue/40"
+                    className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-dv-blue/40"
                   />
                 </div>
               );
@@ -1591,7 +1591,7 @@ export function FolderVirtualTree({
               <div
                 data-testid={`folder-capture-time-col-${side}`}
                 style={{ width: CAPTURE_TIME_COL_WIDTH, flex: "0 0 auto" }}
-                className="flex h-full items-center justify-end border-r border-bc-border/30 px-2 text-xs font-medium text-bc-text-muted select-none"
+                className="flex h-full items-center justify-end border-r border-dv-border/30 px-2 text-xs font-medium text-dv-text-muted select-none"
                 title="Snapshot capture timestamp"
               >
                 <span className="truncate">Capture time</span>
@@ -1605,9 +1605,9 @@ export function FolderVirtualTree({
         {inlineEdit?.mode === "mkdir" && inlineEdit.side === side && (
           <div
             data-testid="folder-inline-mkdir"
-            className="flex items-center gap-2 border-b border-bc-blue/40 bg-bc-blue/10 px-3 py-1.5 text-xs"
+            className="flex items-center gap-2 border-b border-dv-blue/40 bg-dv-blue/10 px-3 py-1.5 text-xs"
           >
-            <span className="shrink-0 font-medium text-bc-text">
+            <span className="shrink-0 font-medium text-dv-text">
               New folder{inlineEdit.targetPath ? ` in ${inlineEdit.targetPath}` : ""}:
             </span>
             <input
@@ -1626,7 +1626,7 @@ export function FolderVirtualTree({
               }}
               placeholder="Folder name"
               data-testid="folder-inline-mkdir-input"
-              className="min-w-0 flex-1 rounded border border-bc-blue bg-bc-bg px-2 py-0.5 font-mono text-xs text-bc-text outline-none"
+              className="min-w-0 flex-1 rounded border border-dv-blue bg-dv-bg px-2 py-0.5 font-mono text-xs text-dv-text outline-none"
             />
             <button
               type="button"
@@ -1639,12 +1639,12 @@ export function FolderVirtualTree({
             <button
               type="button"
               onClick={() => onCancelInlineEdit?.()}
-              className="toolbar-btn rounded border border-bc-border px-2 py-0.5 text-xs"
+              className="toolbar-btn rounded border border-dv-border px-2 py-0.5 text-xs"
             >
               Cancel
             </button>
             {inlineEdit.error && (
-              <span data-testid="folder-inline-error" className="text-bc-diff">
+              <span data-testid="folder-inline-error" className="text-dv-diff">
                 {inlineEdit.error}
               </span>
             )}
@@ -1701,15 +1701,15 @@ export function FolderVirtualTree({
           data-drop-root={paneRootDrop ? "true" : undefined}
           data-drop-valid={paneRootDrop ? String(dropIndicator.valid) : undefined}
           className={clsx(
-            "relative flex-1 overflow-auto outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-bc-blue",
+            "relative flex-1 overflow-auto outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-dv-blue",
             paneRootDrop &&
               (dropIndicator.valid
-                ? "ring-2 ring-inset ring-bc-blue/60 bg-bc-blue/5"
-                : "ring-2 ring-inset ring-bc-diff/60 bg-bc-diff/5")
+                ? "ring-2 ring-inset ring-dv-blue/60 bg-dv-blue/5"
+                : "ring-2 ring-inset ring-dv-diff/60 bg-dv-diff/5")
           )}
         >
           {rows.length === 0 ? (
-            (emptyState ?? <div className="px-3 py-8 text-center text-bc-text-muted">No items to display</div>)
+            (emptyState ?? <div className="px-3 py-8 text-center text-dv-text-muted">No items to display</div>)
           ) : (
             <div
               style={{
@@ -1807,7 +1807,7 @@ export function FolderVirtualTree({
         {isPaneFocused && typeAheadQuery && (
           <div
             data-testid="folder-typeahead-pill"
-            className="pointer-events-none absolute right-3 bottom-2 z-30 rounded border border-bc-blue/40 bg-bc-panel/95 px-2 py-0.5 font-mono text-[11px] text-bc-text shadow"
+            className="pointer-events-none absolute right-3 bottom-2 z-30 rounded border border-dv-blue/40 bg-dv-panel/95 px-2 py-0.5 font-mono text-[11px] text-dv-text shadow"
           >
             Jump: {typeAheadQuery}
           </div>
@@ -1859,14 +1859,14 @@ export function FolderVirtualTree({
             data-testid="folder-status-gutter"
             data-focused={focusedPane === "gutter" ? "true" : undefined}
             className={clsx(
-              "flex shrink-0 flex-col border-l border-r border-bc-border/60",
-              focusedPane === "gutter" && "ring-1 ring-inset ring-bc-blue"
+              "flex shrink-0 flex-col border-l border-r border-dv-border/60",
+              focusedPane === "gutter" && "ring-1 ring-inset ring-dv-blue"
             )}
           >
             <button
               type="button"
               onClick={(e) => onSortClick("status", "left", e.shiftKey)}
-              className="flex h-8 shrink-0 items-center justify-center gap-0.5 border-b border-bc-border bg-bc-panel/95 text-xs text-bc-text-muted hover:text-bc-text"
+              className="flex h-8 shrink-0 items-center justify-center gap-0.5 border-b border-dv-border bg-dv-panel/95 text-xs text-dv-text-muted hover:text-dv-text"
               title={
                 multiSelectionTooltip
                   ? `${multiSelectionTooltip} · Sort by comparison status`
@@ -1879,7 +1879,7 @@ export function FolderVirtualTree({
                 const s = getSortBadge("status", "left");
                 if (!s) return null;
                 return (
-                  <span className="text-[10px] font-bold text-bc-blue">
+                  <span className="text-[10px] font-bold text-dv-blue">
                     {s.direction === "asc" ? "↑" : "↓"}
                   </span>
                 );
@@ -1889,7 +1889,7 @@ export function FolderVirtualTree({
               <div
                 data-testid="folder-gutter-multi-summary"
                 title={multiSelectionTooltip}
-                className="flex shrink-0 flex-col items-center justify-center border-b border-bc-border/60 bg-bc-selected-bg/70 px-1 py-0.5 text-[10px] font-mono font-semibold text-bc-blue tabular-nums"
+                className="flex shrink-0 flex-col items-center justify-center border-b border-dv-border/60 bg-dv-selected-bg/70 px-1 py-0.5 text-[10px] font-mono font-semibold text-dv-blue tabular-nums"
               >
                 <span>{selectionStats.count}×</span>
                 {statusLabelMode === "icon-text" && multiSelectionTooltip && (

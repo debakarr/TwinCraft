@@ -871,12 +871,12 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
               placeholder="Offset (0x1F, d31)"
               aria-label="Go to offset"
               data-testid="hex-goto-input"
-              className="w-32 rounded border border-bc-border bg-bc-bg px-2 py-0.5 font-mono text-xs outline-none focus:border-bc-blue"
+              className="w-32 rounded border border-dv-border bg-dv-bg px-2 py-0.5 font-mono text-xs outline-none focus:border-dv-blue"
             />
             <button
               type="submit"
               data-testid="hex-goto-btn"
-              className="toolbar-btn rounded border border-bc-border px-2 py-0.5 text-xs font-medium text-bc-text"
+              className="toolbar-btn rounded border border-dv-border px-2 py-0.5 text-xs font-medium text-dv-text"
             >
               Go
             </button>
@@ -885,7 +885,7 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
           <ToolSeparator />
 
           {/* Bytes per row */}
-          <label className="flex items-center gap-1 text-xs text-bc-text-muted">
+          <label className="flex items-center gap-1 text-xs text-dv-text-muted">
             <span>Cols</span>
             <select
               aria-label="Bytes per row"
@@ -896,7 +896,7 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
                 setBytesPerRow(next);
                 persistOptions({ bytesPerRow: next });
               }}
-              className="rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs text-bc-text"
+              className="rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs text-dv-text"
             >
               {BYTES_PER_ROW_CHOICES.map((n) => (
                 <option key={n} value={n}>
@@ -907,7 +907,7 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
           </label>
 
           {/* Alignment */}
-          <label className="flex items-center gap-1 text-xs text-bc-text-muted">
+          <label className="flex items-center gap-1 text-xs text-dv-text-muted">
             <span>Align</span>
             <select
               aria-label="Hex alignment mode"
@@ -918,7 +918,7 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
                 setAlignment(next);
                 persistOptions({ alignment: next });
               }}
-              className="rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs text-bc-text"
+              className="rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs text-dv-text"
             >
               <option value="none">None</option>
               <option value="fast">Fast</option>
@@ -1065,7 +1065,7 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
                   <button
                     type="button"
                     onClick={() => void handleInsertOrDelete("delete")}
-                    className="rounded border border-bc-diff/40 bg-bc-diff-bg px-1.5 py-0.5 text-[11px] text-bc-diff"
+                    className="rounded border border-dv-diff/40 bg-dv-diff-bg px-1.5 py-0.5 text-[11px] text-dv-diff"
                   >
                     Del
                   </button>
@@ -1080,12 +1080,12 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
           {leftFile && rightFile ? (
             <>
               <span data-testid="hex-diff-count">
-                Differences: <strong className="text-bc-diff">{diffResult.differences.length}</strong>{" "}
+                Differences: <strong className="text-dv-diff">{diffResult.differences.length}</strong>{" "}
                 range(s) · {diffResult.differentBytes.toLocaleString()} diff /{" "}
                 {diffResult.identicalBytes.toLocaleString()} identical bytes
               </span>
               {diffResult.shifts.length > 0 && (
-                <span data-testid="hex-shift-count" className="text-bc-accent">
+                <span data-testid="hex-shift-count" className="text-dv-accent">
                   Shifts: {diffResult.shifts.length}
                 </span>
               )}
@@ -1103,9 +1103,9 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
               Unsaved: {leftPendingPatches.length + rightPendingPatches.length} byte(s)
             </span>
           )}
-          {statusMsg && <span className="text-bc-blue">{statusMsg}</span>}
-          {gotoError && <span role="alert" className="text-bc-diff">{gotoError}</span>}
-          {error && <span role="alert" className="text-bc-diff">Error: {error}</span>}
+          {statusMsg && <span className="text-dv-blue">{statusMsg}</span>}
+          {gotoError && <span role="alert" className="text-dv-diff">{gotoError}</span>}
+          {error && <span role="alert" className="text-dv-diff">Error: {error}</span>}
         </div>
       }
     >
@@ -1141,14 +1141,14 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
         {showSearch && (
           <div
             data-testid="hex-search-bar"
-            className="flex flex-wrap items-center gap-2 border-b border-bc-border bg-bc-panel/80 px-3 py-1.5 text-xs"
+            className="flex flex-wrap items-center gap-2 border-b border-dv-border bg-dv-panel/80 px-3 py-1.5 text-xs"
           >
             <select
               aria-label="Search mode"
               data-testid="hex-search-mode"
               value={searchMode}
               onChange={(e) => setSearchMode(e.target.value as HexSearchMode)}
-              className="rounded border border-bc-border bg-bc-bg px-1.5 py-1 text-xs"
+              className="rounded border border-dv-border bg-dv-bg px-1.5 py-1 text-xs"
             >
               <option value="hex">Hex (?? wildcard)</option>
               <option value="ascii">ASCII</option>
@@ -1172,10 +1172,10 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
               placeholder={searchMode === "hex" ? "e.g. DE AD ?? EF" : "Search text…"}
               aria-label="Search pattern"
               data-testid="hex-search-input"
-              className="w-56 rounded border border-bc-border bg-bc-bg px-2 py-1 font-mono text-xs outline-none focus:border-bc-blue"
+              className="w-56 rounded border border-dv-border bg-dv-bg px-2 py-1 font-mono text-xs outline-none focus:border-dv-blue"
             />
             {searchMode !== "hex" && (
-              <label className="flex items-center gap-1 text-bc-text-muted">
+              <label className="flex items-center gap-1 text-dv-text-muted">
                 <input
                   type="checkbox"
                   checked={searchCaseSensitive}
@@ -1184,7 +1184,7 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
                 Case
               </label>
             )}
-            <label className="flex items-center gap-1 text-bc-text-muted">
+            <label className="flex items-center gap-1 text-dv-text-muted">
               <input
                 type="checkbox"
                 checked={searchDiffsOnly}
@@ -1206,7 +1206,7 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
               onClick={() => stepSearchMatch(-1)}
               disabled={searchMatches.length === 0}
               aria-label="Previous search match"
-              className="toolbar-btn rounded border border-bc-border px-1.5 py-0.5"
+              className="toolbar-btn rounded border border-dv-border px-1.5 py-0.5"
             >
               Prev
             </button>
@@ -1215,13 +1215,13 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
               onClick={() => stepSearchMatch(1)}
               disabled={searchMatches.length === 0}
               aria-label="Next search match"
-              className="toolbar-btn rounded border border-bc-border px-1.5 py-0.5"
+              className="toolbar-btn rounded border border-dv-border px-1.5 py-0.5"
             >
               Next
             </button>
-            <span data-testid="hex-search-status" className="font-mono text-bc-text-muted">
+            <span data-testid="hex-search-status" className="font-mono text-dv-text-muted">
               {searchError ? (
-                <span className="text-bc-diff">{searchError}</span>
+                <span className="text-dv-diff">{searchError}</span>
               ) : searchMatches.length > 0 ? (
                 `${searchIdx + 1}/${searchMatches.length}${searchTruncated ? "+" : ""} · ${
                   activeMatch?.preview ?? ""
@@ -1239,7 +1239,7 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
                 setShowSearch(false);
               }}
               aria-label="Close search bar"
-              className="ml-auto rounded p-0.5 text-bc-text-muted hover:text-bc-text"
+              className="ml-auto rounded p-0.5 text-dv-text-muted hover:text-dv-text"
             >
               <X size={14} />
             </button>
@@ -1329,7 +1329,7 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
               role="menu"
               data-testid="hex-copy-menu"
               style={{ left: copyMenuPos.left, top: copyMenuPos.top }}
-              className="fixed z-50 w-44 rounded-lg border border-bc-border bg-bc-panel py-1 shadow-xl"
+              className="fixed z-50 w-44 rounded-lg border border-dv-border bg-dv-panel py-1 shadow-xl"
             >
               {COPY_FORMATS.map((fmt) => (
                 <button
@@ -1337,7 +1337,7 @@ export function HexCompareView({ session, onUpdateSession }: ViewProps) {
                   role="menuitem"
                   type="button"
                   onClick={() => void handleCopy(fmt.id)}
-                  className="block w-full px-3 py-1.5 text-left text-xs text-bc-text hover:bg-bc-blue/10 hover:text-bc-blue"
+                  className="block w-full px-3 py-1.5 text-left text-xs text-dv-text hover:bg-dv-blue/10 hover:text-dv-blue"
                 >
                   {fmt.label}
                 </button>

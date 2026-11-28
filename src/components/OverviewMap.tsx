@@ -247,7 +247,7 @@ export function OverviewMap({
       onPointerCancel={handlePointerUp}
       onKeyDown={handleKeyDown}
       title="Overview map — click or drag to jump"
-      className="relative shrink-0 h-full select-none cursor-pointer border-l border-bc-border bg-bc-panel/70"
+      className="relative shrink-0 h-full select-none cursor-pointer border-l border-dv-border bg-dv-panel/70"
       style={{ width: MAP_WIDTH }}
     >
       <canvas
@@ -259,7 +259,7 @@ export function OverviewMap({
       {height > 0 && (
         <div
           data-testid="overview-map-viewport"
-          className="pointer-events-none absolute left-0 right-0 border-y border-bc-blue bg-bc-blue/20"
+          className="pointer-events-none absolute left-0 right-0 border-y border-dv-blue bg-dv-blue/20"
           style={{
             transform: `translate3d(0, ${indicatorTop}px, 0)`,
             top: 0,

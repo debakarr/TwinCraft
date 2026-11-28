@@ -24,7 +24,7 @@ test.describe("Sessions, tabs, locking, and workspaces", () => {
     await expect(page.locator("text=/differences/")).toBeVisible({ timeout: 10000 });
 
     // Scroll Tab 1 down to 260px.
-    const leftPane = page.locator(".flex-1.overflow-auto.bg-bc-bg").first();
+    const leftPane = page.locator(".flex-1.overflow-auto.bg-dv-bg").first();
     await leftPane.evaluate((el) => {
       el.scrollTop = 260;
       el.dispatchEvent(new Event("scroll"));
@@ -64,7 +64,7 @@ test.describe("Sessions, tabs, locking, and workspaces", () => {
     // Wait for requestAnimationFrame scroll restoration.
     await page.waitForTimeout(200);
     const restoredScroll = await page
-      .locator(".flex-1.overflow-auto.bg-bc-bg")
+      .locator(".flex-1.overflow-auto.bg-dv-bg")
       .first()
       .evaluate((el) => el.scrollTop);
     expect(restoredScroll).toBeGreaterThanOrEqual(200);

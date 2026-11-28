@@ -43,7 +43,7 @@ describe("DiffRow display modes & whitespace rendering", () => {
     expect(html).toContain('data-layout="over-under"');
     expect(html).toContain('data-pane="left"');
     expect(html).toContain('data-pane="right"');
-    expect(html).toContain("ring-bc-blue/50");
+    expect(html).toContain("ring-dv-blue/50");
   });
 
   it("renders visible whitespace spans keeping authentic whitespace chars inside DOM text", () => {

@@ -240,7 +240,7 @@ export function CommandMenuBar({
       >
         {sec.items.map((item) => {
           if (item.kind === "separator") {
-            return <div key={item.id} role="separator" className="my-1 border-t border-bc-border" />;
+            return <div key={item.id} role="separator" className="my-1 border-t border-dv-border" />;
           }
           if (item.kind === "role") return null;
 
@@ -266,16 +266,16 @@ export function CommandMenuBar({
                   aria-expanded={subOpen}
                   tabIndex={idx === activeItemIdx ? 0 : -1}
                   onClick={() => setOpenSubmenuId(subOpen ? null : item.id)}
-                  className="flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-bc-text hover:bg-bc-bg focus:bg-bc-blue/10 focus:outline-none"
+                  className="flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-dv-text hover:bg-dv-bg focus:bg-dv-blue/10 focus:outline-none"
                 >
                   <span className="truncate">{item.label}</span>
-                  <ChevronRight size={12} className="shrink-0 text-bc-text-muted" aria-hidden="true" />
+                  <ChevronRight size={12} className="shrink-0 text-dv-text-muted" aria-hidden="true" />
                 </button>
                 {subOpen && (
                   <div
                     role="menu"
                     aria-label={item.label}
-                    className="absolute left-full top-0 z-50 ml-0.5 min-w-[200px] rounded-lg border border-bc-border bg-bc-panel py-1 shadow-xl"
+                    className="absolute left-full top-0 z-50 ml-0.5 min-w-[200px] rounded-lg border border-dv-border bg-dv-panel py-1 shadow-xl"
                   >
                     {item.items.map((sub) => {
                       if (sub.kind !== "command") return null;
@@ -289,12 +289,12 @@ export function CommandMenuBar({
                           disabled={!sub.enabled}
                           onClick={() => runMenuItem(sub)}
                           className={clsx(
-                            "flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left hover:bg-bc-bg focus:bg-bc-blue/10 focus:outline-none",
-                            sub.enabled ? "text-bc-text" : "cursor-not-allowed text-bc-text-muted opacity-50"
+                            "flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left hover:bg-dv-bg focus:bg-dv-blue/10 focus:outline-none",
+                            sub.enabled ? "text-dv-text" : "cursor-not-allowed text-dv-text-muted opacity-50"
                           )}
                         >
                           <span className="flex min-w-0 items-center gap-1.5">
-                            {sub.checked && <Check size={11} className="shrink-0 text-bc-blue" />}
+                            {sub.checked && <Check size={11} className="shrink-0 text-dv-blue" />}
                             <span className="truncate">{sub.label}</span>
                           </span>
                         </button>
@@ -324,22 +324,22 @@ export function CommandMenuBar({
               onFocus={() => setActiveItemIdx(idx)}
               onClick={() => runMenuItem(item)}
               className={clsx(
-                "flex w-full items-center justify-between gap-4 px-3 py-1.5 text-left transition-colors focus:bg-bc-blue/10 focus:outline-none",
+                "flex w-full items-center justify-between gap-4 px-3 py-1.5 text-left transition-colors focus:bg-dv-blue/10 focus:outline-none",
                 item.enabled
-                  ? "text-bc-text hover:bg-bc-bg"
-                  : "cursor-not-allowed text-bc-text-muted opacity-55"
+                  ? "text-dv-text hover:bg-dv-bg"
+                  : "cursor-not-allowed text-dv-text-muted opacity-55"
               )}
             >
               <span className="flex min-w-0 items-center gap-2">
                 <span className="flex w-3.5 shrink-0 items-center justify-center">
-                  {item.checked && <Check size={12} className="text-bc-blue" aria-hidden="true" />}
+                  {item.checked && <Check size={12} className="text-dv-blue" aria-hidden="true" />}
                 </span>
                 <span className="truncate">{item.label}</span>
               </span>
               {item.displayShortcut && (
                 <kbd
                   aria-label={item.screenReaderShortcut}
-                  className="shrink-0 font-mono text-[10px] text-bc-text-muted"
+                  className="shrink-0 font-mono text-[10px] text-dv-text-muted"
                 >
                   {item.displayShortcut}
                 </kbd>
@@ -406,14 +406,14 @@ export function CommandMenuBar({
                 className={clsx(
                   "rounded px-2 py-1 font-medium transition-colors",
                   isOpen
-                    ? "bg-bc-blue/15 text-bc-blue"
-                    : "text-bc-text-muted hover:bg-bc-bg hover:text-bc-text"
+                    ? "bg-dv-blue/15 text-dv-blue"
+                    : "text-dv-text-muted hover:bg-dv-bg hover:text-dv-text"
                 )}
               >
                 {sec.label}
               </button>
               {isOpen && (
-                <div className="absolute left-0 top-full z-50 mt-1 rounded-lg border border-bc-border bg-bc-panel shadow-2xl">
+                <div className="absolute left-0 top-full z-50 mt-1 rounded-lg border border-dv-border bg-dv-panel shadow-2xl">
                   {renderSectionItems(sec)}
                 </div>
               )}
@@ -446,8 +446,8 @@ export function CommandMenuBar({
           });
         }}
         className={clsx(
-          "toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text",
-          menuOpen && "bg-bc-blue/15 text-bc-blue"
+          "toolbar-btn rounded-md p-1.5 text-dv-text-muted hover:text-dv-text",
+          menuOpen && "bg-dv-blue/15 text-dv-blue"
         )}
       >
         <MenuIcon size={16} aria-hidden="true" />
@@ -456,14 +456,14 @@ export function CommandMenuBar({
       {menuOpen && currentSection && (
         <div
           data-testid="command-menu-popover"
-          className="absolute left-0 top-full z-50 mt-1 flex overflow-hidden rounded-lg border border-bc-border bg-bc-panel shadow-2xl"
+          className="absolute left-0 top-full z-50 mt-1 flex overflow-hidden rounded-lg border border-dv-border bg-dv-panel shadow-2xl"
         >
           {/* Section rail (roving menubar) */}
           <div
             role="menubar"
             aria-label="Menu sections"
             aria-orientation="vertical"
-            className="flex flex-col border-r border-bc-border bg-bc-bg/40 py-1 text-xs"
+            className="flex flex-col border-r border-dv-border bg-dv-bg/40 py-1 text-xs"
           >
             {sections.map((sec, idx) => {
               const active = idx === activeSectionIdx;
@@ -493,8 +493,8 @@ export function CommandMenuBar({
                   className={clsx(
                     "flex items-center justify-between gap-3 px-3 py-1.5 text-left font-medium transition-colors",
                     active
-                      ? "bg-bc-blue/15 text-bc-blue"
-                      : "text-bc-text-muted hover:bg-bc-bg hover:text-bc-text"
+                      ? "bg-dv-blue/15 text-dv-blue"
+                      : "text-dv-text-muted hover:bg-dv-bg hover:text-dv-text"
                   )}
                 >
                   <span>{sec.label}</span>

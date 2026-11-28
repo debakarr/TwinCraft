@@ -192,17 +192,17 @@ export function SlotInputRow({
       onDrop={handleDrop}
       className={clsx(
         "relative flex flex-col gap-1 rounded-lg transition-colors",
-        dragOver && "ring-2 ring-bc-blue/60 bg-bc-blue/5"
+        dragOver && "ring-2 ring-dv-blue/60 bg-dv-blue/5"
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label
           htmlFor={inputId}
-          className="flex items-center gap-1 text-xs font-medium text-bc-text select-none"
+          className="flex items-center gap-1 text-xs font-medium text-dv-text select-none"
         >
           <span>{label}</span>
           {required && (
-            <span aria-hidden="true" className="text-bc-diff">
+            <span aria-hidden="true" className="text-dv-diff">
               *
             </span>
           )}
@@ -217,7 +217,7 @@ export function SlotInputRow({
                 onClick={() => setFormatMenuOpen((o) => !o)}
                 aria-expanded={formatMenuOpen}
                 title="Detected format — click to override"
-                className="inline-flex items-center gap-1 rounded-full border border-bc-border bg-bc-bg px-2 py-0.5 text-[11px] font-medium text-bc-text-muted hover:border-bc-blue hover:text-bc-text"
+                className="inline-flex items-center gap-1 rounded-full border border-dv-border bg-dv-bg px-2 py-0.5 text-[11px] font-medium text-dv-text-muted hover:border-dv-blue hover:text-dv-text"
               >
                 <span className="max-w-[180px] truncate">{detection.badgeLabel}</span>
                 <ChevronDown size={11} />
@@ -225,7 +225,7 @@ export function SlotInputRow({
             ) : (
               <span
                 data-testid={`${testIdPrefix}-badge-${slot}`}
-                className="inline-flex items-center rounded-full border border-bc-border bg-bc-bg px-2 py-0.5 text-[11px] font-medium text-bc-text-muted"
+                className="inline-flex items-center rounded-full border border-dv-border bg-dv-bg px-2 py-0.5 text-[11px] font-medium text-dv-text-muted"
               >
                 {detection.badgeLabel}
               </span>
@@ -235,7 +235,7 @@ export function SlotInputRow({
               <div
                 role="menu"
                 data-testid={`${testIdPrefix}-format-menu-${slot}`}
-                className="absolute right-0 top-full z-30 mt-1 max-h-56 w-56 overflow-y-auto rounded-lg border border-bc-border bg-bc-panel py-1 shadow-xl"
+                className="absolute right-0 top-full z-30 mt-1 max-h-56 w-56 overflow-y-auto rounded-lg border border-dv-border bg-dv-panel py-1 shadow-xl"
               >
                 <button
                   type="button"
@@ -246,13 +246,13 @@ export function SlotInputRow({
                     setFormatMenuOpen(false);
                   }}
                   className={clsx(
-                    "flex w-full items-center justify-between px-3 py-1.5 text-left text-xs hover:bg-bc-bg",
-                    !selectedFormatId ? "font-semibold text-bc-blue" : "text-bc-text"
+                    "flex w-full items-center justify-between px-3 py-1.5 text-left text-xs hover:bg-dv-bg",
+                    !selectedFormatId ? "font-semibold text-dv-blue" : "text-dv-text"
                   )}
                 >
                   <span>Auto-detect</span>
                 </button>
-                <div className="my-1 border-t border-bc-border" />
+                <div className="my-1 border-t border-dv-border" />
                 {formats.map((fmt) => (
                   <button
                     key={fmt.id}
@@ -264,12 +264,12 @@ export function SlotInputRow({
                       setFormatMenuOpen(false);
                     }}
                     className={clsx(
-                      "flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs hover:bg-bc-bg",
-                      selectedFormatId === fmt.id ? "font-semibold text-bc-blue" : "text-bc-text"
+                      "flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs hover:bg-dv-bg",
+                      selectedFormatId === fmt.id ? "font-semibold text-dv-blue" : "text-dv-text"
                     )}
                   >
                     <span className="truncate">{fmt.label}</span>
-                    <span className="shrink-0 text-[10px] text-bc-text-muted">{fmt.view}</span>
+                    <span className="shrink-0 text-[10px] text-dv-text-muted">{fmt.view}</span>
                   </button>
                 ))}
               </div>
@@ -280,20 +280,20 @@ export function SlotInputRow({
 
       <div
         className={clsx(
-          "flex items-center gap-1 rounded-md border bg-bc-bg px-2 py-1.5 transition-colors",
+          "flex items-center gap-1 rounded-md border bg-dv-bg px-2 py-1.5 transition-colors",
           hasError
-            ? "border-bc-diff ring-1 ring-bc-diff/25"
+            ? "border-dv-diff ring-1 ring-dv-diff/25"
             : primaryWarning
               ? "border-amber-500/70"
               : focused
-                ? "border-bc-blue ring-1 ring-bc-blue/25"
-                : "border-bc-border"
+                ? "border-dv-blue ring-1 ring-dv-blue/25"
+                : "border-dv-border"
         )}
       >
         {expectedKind === "folder" ? (
-          <FolderOpen size={14} className="shrink-0 text-bc-text-muted" aria-hidden="true" />
+          <FolderOpen size={14} className="shrink-0 text-dv-text-muted" aria-hidden="true" />
         ) : (
-          <FileText size={14} className="shrink-0 text-bc-text-muted" aria-hidden="true" />
+          <FileText size={14} className="shrink-0 text-dv-text-muted" aria-hidden="true" />
         )}
 
         <input
@@ -333,7 +333,7 @@ export function SlotInputRow({
               ? `${listboxId}-opt-${activeIndex}`
               : undefined
           }
-          className="min-w-0 flex-1 bg-transparent text-sm text-bc-text outline-none placeholder:text-bc-text-muted"
+          className="min-w-0 flex-1 bg-transparent text-sm text-dv-text outline-none placeholder:text-dv-text-muted"
         />
 
         {recentEntries.length > 0 && (
@@ -345,7 +345,7 @@ export function SlotInputRow({
             aria-label={`Recent ${label.toLowerCase()} paths`}
             aria-expanded={recentOpen}
             title="Recent paths"
-            className="toolbar-btn shrink-0 rounded p-1 text-bc-text-muted hover:text-bc-text"
+            className="toolbar-btn shrink-0 rounded p-1 text-dv-text-muted hover:text-dv-text"
           >
             <History size={14} />
           </button>
@@ -358,7 +358,7 @@ export function SlotInputRow({
             onClick={onInspect}
             aria-label={`Inspect ${label.toLowerCase()} file info`}
             title="File Info"
-            className="toolbar-btn shrink-0 rounded p-1 text-bc-text-muted hover:text-bc-text"
+            className="toolbar-btn shrink-0 rounded p-1 text-dv-text-muted hover:text-dv-text"
           >
             <Info size={14} />
           </button>
@@ -368,7 +368,7 @@ export function SlotInputRow({
           type="button"
           data-testid={`${testIdPrefix}-browse-${slot}`}
           onClick={() => void handleBrowse()}
-          className="toolbar-btn shrink-0 rounded px-1.5 py-0.5 text-bc-text-muted hover:text-bc-text"
+          className="toolbar-btn shrink-0 rounded px-1.5 py-0.5 text-dv-text-muted hover:text-dv-text"
           title="Browse..."
         >
           <FolderOpen size={14} />
@@ -382,7 +382,7 @@ export function SlotInputRow({
           role="listbox"
           aria-label={`Recent ${label.toLowerCase()} paths`}
           data-testid={`${testIdPrefix}-recent-list-${slot}`}
-          className="absolute left-0 right-0 top-[58px] z-30 max-h-56 overflow-y-auto rounded-lg border border-bc-border bg-bc-panel py-1 shadow-xl"
+          className="absolute left-0 right-0 top-[58px] z-30 max-h-56 overflow-y-auto rounded-lg border border-dv-border bg-dv-panel py-1 shadow-xl"
         >
           {filteredRecent.map((entry, idx) => (
             <button
@@ -397,18 +397,18 @@ export function SlotInputRow({
               }}
               className={clsx(
                 "flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs",
-                idx === activeIndex ? "bg-bc-blue/15 text-bc-text" : "hover:bg-bc-bg text-bc-text"
+                idx === activeIndex ? "bg-dv-blue/15 text-dv-text" : "hover:bg-dv-bg text-dv-text"
               )}
             >
               <span dir="auto" className="truncate font-medium">
                 {entry.displayName}
               </span>
-              <span dir="auto" className="max-w-[55%] truncate font-mono text-[10px] text-bc-text-muted">
+              <span dir="auto" className="max-w-[55%] truncate font-mono text-[10px] text-dv-text-muted">
                 {entry.path}
               </span>
             </button>
           ))}
-          <div className="my-1 border-t border-bc-border" />
+          <div className="my-1 border-t border-dv-border" />
           <button
             type="button"
             data-testid={`${testIdPrefix}-recent-clear-${slot}`}
@@ -417,7 +417,7 @@ export function SlotInputRow({
               onClearRecent();
               setRecentOpen(false);
             }}
-            className="flex w-full items-center gap-1.5 px-3 py-1.5 text-left text-xs text-bc-text-muted hover:bg-bc-bg hover:text-bc-diff"
+            className="flex w-full items-center gap-1.5 px-3 py-1.5 text-left text-xs text-dv-text-muted hover:bg-dv-bg hover:text-dv-diff"
           >
             <Trash2 size={12} /> Clear recent {label.toLowerCase()} paths
           </button>
@@ -431,7 +431,7 @@ export function SlotInputRow({
             type="button"
             data-testid={`${testIdPrefix}-suggest-${slot}`}
             onClick={() => onAcceptSuggestion(suggestion.path, suggestion.displayName)}
-            className="inline-flex max-w-full items-center gap-1 rounded-md border border-bc-blue/30 bg-bc-blue/5 px-2 py-0.5 text-[11px] text-bc-blue hover:bg-bc-blue/10"
+            className="inline-flex max-w-full items-center gap-1 rounded-md border border-dv-blue/30 bg-dv-blue/5 px-2 py-0.5 text-[11px] text-dv-blue hover:bg-dv-blue/10"
           >
             <Sparkles size={11} className="shrink-0" />
             <span className="truncate">
@@ -450,7 +450,7 @@ export function SlotInputRow({
           data-validation-code={primaryIssue.code}
           className={clsx(
             "flex flex-wrap items-center gap-x-2 gap-y-1 text-xs",
-            hasError ? "text-bc-diff" : "text-amber-700 dark:text-amber-300"
+            hasError ? "text-dv-diff" : "text-amber-700 dark:text-amber-300"
           )}
         >
           <span className="inline-flex items-center gap-1">
@@ -467,7 +467,7 @@ export function SlotInputRow({
               type="button"
               data-testid={`${testIdPrefix}-switch-folders-btn`}
               onClick={onCompareFoldersInstead}
-              className="font-medium text-bc-blue underline hover:no-underline"
+              className="font-medium text-dv-blue underline hover:no-underline"
             >
               {formatCompareMessage("compare.action.compareFoldersInstead")}
             </button>
@@ -479,7 +479,7 @@ export function SlotInputRow({
               data-testid={`${testIdPrefix}-override-text-btn-${slot}`}
               onClick={onOverrideUnsupportedAsText}
               title={formatCompareMessage("compare.action.compareAsTextRisk")}
-              className="font-medium text-bc-blue underline hover:no-underline"
+              className="font-medium text-dv-blue underline hover:no-underline"
             >
               Compare as text (may not render cleanly)
             </button>
@@ -490,7 +490,7 @@ export function SlotInputRow({
               type="button"
               data-testid={`${testIdPrefix}-pick-again-btn-${slot}`}
               onClick={() => void handleBrowse()}
-              className="font-medium text-bc-blue underline hover:no-underline"
+              className="font-medium text-dv-blue underline hover:no-underline"
             >
               {formatCompareMessage("compare.action.pickAgain")}
             </button>
@@ -500,7 +500,7 @@ export function SlotInputRow({
             <button
               type="button"
               onClick={() => void handleBrowse()}
-              className="font-medium text-bc-blue underline hover:no-underline"
+              className="font-medium text-dv-blue underline hover:no-underline"
             >
               {formatCompareMessage("compare.action.chooseAnother")}
             </button>

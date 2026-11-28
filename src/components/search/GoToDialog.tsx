@@ -68,14 +68,14 @@ export function GoToDialog({
       role="dialog"
       aria-label="Go to line"
       data-testid="goto-dialog"
-      className="shrink-0 border-b border-bc-border bg-bc-panel px-3 py-2 text-xs shadow-xs"
+      className="shrink-0 border-b border-dv-border bg-dv-panel px-3 py-2 text-xs shadow-xs"
     >
       <form onSubmit={handleSubmit} className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold text-bc-text-muted">Go to</span>
+        <span className="font-semibold text-dv-text-muted">Go to</span>
 
         {availablePanes.length > 1 && (
           <div
-            className="flex items-center rounded border border-bc-border bg-bc-bg p-0.5"
+            className="flex items-center rounded border border-dv-border bg-dv-bg p-0.5"
             role="group"
             aria-label="Target pane"
           >
@@ -88,7 +88,7 @@ export function GoToDialog({
                 onClick={() => setPane(p)}
                 className={clsx(
                   "rounded px-1.5 py-0.5 text-[11px] font-medium",
-                  pane === p ? "bg-bc-blue text-white" : "text-bc-text-muted hover:text-bc-text"
+                  pane === p ? "bg-dv-blue text-white" : "text-dv-text-muted hover:text-dv-text"
                 )}
               >
                 {PANE_LABEL[p]}
@@ -108,10 +108,10 @@ export function GoToDialog({
           placeholder="line, line:col, L123, or 123,45"
           spellCheck={false}
           className={clsx(
-            "w-56 rounded border bg-bc-bg px-2 py-1 font-mono text-xs text-bc-text outline-none placeholder:font-sans placeholder:text-bc-text-muted",
+            "w-56 rounded border bg-dv-bg px-2 py-1 font-mono text-xs text-dv-text outline-none placeholder:font-sans placeholder:text-dv-text-muted",
             resolution && "error" in resolution
-              ? "border-bc-diff ring-1 ring-bc-diff"
-              : "border-bc-border focus:border-bc-blue"
+              ? "border-dv-diff ring-1 ring-dv-diff"
+              : "border-dv-border focus:border-dv-blue"
           )}
         />
 
@@ -128,19 +128,19 @@ export function GoToDialog({
         {resolution && "target" in resolution && resolution.target && (
           <div
             data-testid="goto-preview"
-            className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-[11px] text-bc-text-muted"
+            className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-[11px] text-dv-text-muted"
           >
-            <span className="shrink-0 font-mono text-bc-text">
+            <span className="shrink-0 font-mono text-dv-text">
               Ln {resolution.target.line}, Col {resolution.target.column} / {resolution.target.totalLines}
             </span>
-            <code className="truncate rounded bg-bc-bg px-1.5 py-0.5 font-mono text-bc-text">
+            <code className="truncate rounded bg-dv-bg px-1.5 py-0.5 font-mono text-dv-text">
               {resolution.target.lineText || "(empty line)"}
             </code>
           </div>
         )}
 
         {resolution && "error" in resolution && (
-          <span role="alert" data-testid="goto-error" className="text-[11px] text-bc-diff">
+          <span role="alert" data-testid="goto-error" className="text-[11px] text-dv-diff">
             {resolution.error}
           </span>
         )}
@@ -150,7 +150,7 @@ export function GoToDialog({
           onClick={onClose}
           aria-label="Close go to dialog"
           title="Close (Escape)"
-          className="toolbar-btn ml-auto rounded p-1 text-bc-text-muted hover:text-bc-text"
+          className="toolbar-btn ml-auto rounded p-1 text-dv-text-muted hover:text-dv-text"
         >
           <X size={14} />
         </button>
