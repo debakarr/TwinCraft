@@ -63,5 +63,7 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    // Shared CI runners are slower than a dev machine; the 1 GiB streaming test needs headroom.
+    testTimeout: process.env.CI ? 30_000 : 5_000,
   },
 });

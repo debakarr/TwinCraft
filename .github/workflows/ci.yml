@@ -46,11 +46,12 @@ jobs:
       - name: i18n catalog check
         run: pnpm i18n:check
 
-      - name: Unit tests
-        run: pnpm test:unit
-
       - name: Build
         run: pnpm build
+
+      # The CLI process tests spawn the built bundle, so run them after the build.
+      - name: Unit tests
+        run: pnpm test:unit
 
       - name: Check production bundle
         run: |

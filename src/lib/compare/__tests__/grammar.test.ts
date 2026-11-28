@@ -23,6 +23,7 @@ import {
 } from "../grammar";
 import { createStreamAdapter, tokenKindToClass, tokenKindToCmClass } from "../streamAdapter";
 import { DEFAULT_RULES, extractComparisonStream } from "../rules";
+import { perfBudget } from "@/test/perfBudget";
 
 function tokenText(line: string, span: TokenSpan): string {
   return line.slice(span.start, span.end);
@@ -421,7 +422,7 @@ describe("golden token tests: Issue #8 extended grammars", () => {
         state = res.state;
       }
     }
-    expect(performance.now() - t0).toBeLessThan(200);
+    expect(performance.now() - t0).toBeLessThan(perfBudget(200));
   });
 });
 
@@ -552,6 +553,6 @@ describe("performance budget: 100k lines of TypeScript classification", () => {
     const elapsed = performance.now() - t0;
 
     expect(stream.models.length).toBe(100_000);
-    expect(elapsed).toBeLessThan(300);
+    expect(elapsed).toBeLessThan(perfBudget(300));
   });
 });
