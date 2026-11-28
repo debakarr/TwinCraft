@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useLocale, useT } from "@/lib/i18n";
+import { REPO_URL } from "@/lib/product";
 import { useHelpStore } from "@/stores/helpStore";
 import { DialogFrame } from "./DialogFrame";
 
-export const REPO_URL = "https://github.com/debakarr/beyond-compare-clone";
+export { REPO_URL };
 
 /** Plain-text diagnostics. Never includes file paths or session contents. */
 export function buildDiagnostics(locale: string): string {

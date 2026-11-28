@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Playwright configuration for the Beyond Compare clone.
+ * Playwright configuration for Diverge.
  * Tests run against the Vite dev server on localhost:1420.
  */
 export default defineConfig({
