@@ -18,6 +18,28 @@ twincraft run recipe.json --list-steps
 twincraft run recipe.json --yes --json --set env=prod --set run.date=2026-05-01
 ```
 
+## Command scripts
+
+For quick chains of CLI commands, a script file is simpler than a recipe. It holds one command per line and runs them in order. Unlike recipes, scripts have no safety model of their own: each line is a normal CLI call, so the usual flags (`--yes`, `--dry-run`, `--fail-on`) apply to it.
+
+```text
+# nightly.txt
+compare "%1" "%2" --fail-on=different --quiet
+report "%1" "%2" --format html &
+  --output "${REPORT_DIR}/diff.html"
+```
+
+```sh
+twincraft script nightly.txt left/ right/ --stop-on-error
+twincraft @nightly.txt left/ right/        # same thing
+```
+
+- `#` starts a comment. A trailing ` &` continues the command on the next line.
+- `%1` to `%9` are the arguments after the script path (`%%` is a literal `%`). `${NAME}` is an environment variable. A missing parameter or variable is a usage error (exit `2`).
+- Quotes group words. Backslashes are literal, so Windows paths work.
+- The script exits with the highest exit code of its commands, so one difference gives `1` and any failure gives its own code. Without `--stop-on-error` it keeps going after a failure; with it, it stops at the first code above `1`.
+- A script that cannot be read exits `5`. Scripts cannot run other scripts.
+
 ## Safety Model
 
 - **No shell or `eval`:** Only declarative actions (`compare`, `filter`, `copy`, `move`, `delete`, `sync`, `merge`, `snapshot`, `patch`, `report`) are permitted. `exec`, `shell`, `script`, `eval`, and `plugin` actions are rejected at validation time.
