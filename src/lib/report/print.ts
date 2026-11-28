@@ -1,14 +1,14 @@
 /**
  * Print helper for reports (#25): renders self-contained HTML into a hidden
  * sandboxed iframe (never printing the live app UI) or delegates to Electron's
- * isolated print window (`window.bcDesktop.report.printHtml`).
+ * isolated print window (`window.divergeDesktop.report.printHtml`).
  */
 import { sanitizeClipboardHtml } from "./clipboard";
 import { renderHtml } from "./render/html";
 import type { ReportDocument, ReportOptions } from "./types";
 
 interface PrintDesktopWindow {
-  bcDesktop?: {
+  divergeDesktop?: {
     report?: {
       printHtml?: (html: string, title?: string) => Promise<{ ok: boolean; error?: string }>;
     };
@@ -23,7 +23,7 @@ export async function printReportDocument(
 
   const desktopPrint =
     typeof window !== "undefined"
-      ? (window as unknown as PrintDesktopWindow).bcDesktop?.report?.printHtml
+      ? (window as unknown as PrintDesktopWindow).divergeDesktop?.report?.printHtml
       : undefined;
 
   if (typeof desktopPrint === "function") {

@@ -189,7 +189,7 @@ export function useLauncherEntryPoints(): void {
       }
     };
 
-    const offMenu = window.bcDesktop?.onMenuAction?.((action) => {
+    const offMenu = window.divergeDesktop?.onMenuAction?.((action) => {
       if (action === "new-comparison") {
         useLauncherStore.getState().openCompareDialog();
       } else if (action === "compare-with") {

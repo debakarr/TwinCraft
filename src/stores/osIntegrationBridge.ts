@@ -9,7 +9,7 @@ let attached = false;
  * startup and is the only way it changes.
  */
 export function attachOsIntegrationBridge(): void {
-  const integration = window.bcDesktop?.integration;
+  const integration = window.divergeDesktop?.integration;
   if (attached || !integration) return;
   attached = true;
 
