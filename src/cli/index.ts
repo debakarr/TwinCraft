@@ -64,7 +64,7 @@ Global / Common Options:
   -h, --help                         Show help text and exit 0
   -V, --version                      Print version and exit 0
   --view <type>                      View: text|hex|table|picture|folder|merge|patch|auto
-  --format <id>                      Format override (compare) or html|md|txt|csv|json (report)
+  --format <id>                      Format override (compare) or html|md|txt|csv|json|xml (report)
   --rules <file.json>                Comparison rules JSON (validated against #1)
   --ignore <pattern>                 Exclude glob pattern (repeatable)
   --exclude <pattern>                Exclude glob pattern (repeatable)
@@ -118,7 +118,7 @@ Snapshot Options:
   --empty-dirs                       Include empty directories
 
 Report Options:
-  --format <html|md|txt|csv|json>    Report output format (default: inferred or txt)
+  --format <html|md|txt|csv|json|xml> Report output format (default: inferred or txt)
   --include <all|differences>        Entries to include (default: all)
   --context <n>                      Context lines around text differences (default: 3)
   -o, --output <file>                Write report to file instead of stdout
@@ -819,7 +819,7 @@ export async function runCli(
           throw new CliError(
             ExitCode.USAGE,
             "ERR_USAGE",
-            "Usage: twincraft report <left> <right> [--format html|md|txt|csv|json] [--output <file>]"
+            "Usage: twincraft report <left> <right> [--format html|md|txt|csv|json|xml] [--output <file>]"
           );
         }
         let reportFormat: ReportFormat | undefined;
@@ -828,7 +828,7 @@ export async function runCli(
             throw new CliError(
               ExitCode.USAGE,
               "ERR_USAGE",
-              `Invalid report --format "${parsed.format}". Expected html|md|txt|csv|json.`
+              `Invalid report --format "${parsed.format}". Expected html|md|txt|csv|json|xml.`
             );
           }
           reportFormat = parsed.format;

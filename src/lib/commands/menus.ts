@@ -304,6 +304,8 @@ export function buildMenuModel(
     separator("actions:2"),
     ...pick([
       "folder.compareSelected",
+      "folder.markForCompare",
+      "folder.compareWithMarked",
       "folder.copyLeftToRight",
       "folder.copyRightToLeft",
       "folder.moveLeftToRight",

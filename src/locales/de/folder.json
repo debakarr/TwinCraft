@@ -227,6 +227,15 @@
   "folder.ops.skippedItems": {
     "message": "Übersprungen ({count})"
   },
+  "folder.compare.marked": {
+    "message": "„{name}“ zum Vergleichen ausgewählt. Wählen Sie ein weiteres Element und verwenden Sie „Mit Auswahl vergleichen“."
+  },
+  "folder.compare.noMark": {
+    "message": "Noch nichts zum Vergleichen ausgewählt. Verwenden Sie zuerst „Zum Vergleichen auswählen“."
+  },
+  "folder.compare.markMismatch": {
+    "message": "Ein Ordner kann nicht mit einer Datei verglichen werden. Wählen Sie zwei Dateien oder zwei Ordner."
+  },
   "folder.compare.disabledLeftOnly": {
     "message": "Diese Datei existiert nur links"
   },

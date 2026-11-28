@@ -388,6 +388,7 @@ export function ReportDialog({
               <option value="text">{tr("report.format.text")}</option>
               <option value="csv">{tr("report.format.csv")}</option>
               <option value="json">{tr("report.format.json")}</option>
+              <option value="xml">{tr("report.format.xml")}</option>
             </select>
           </label>
 
