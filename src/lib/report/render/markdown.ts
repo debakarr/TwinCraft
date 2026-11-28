@@ -27,7 +27,7 @@ function renderHeaderMarkdown(doc: Pick<ReportDocument, "meta" | "summary">): st
   out.push("");
   out.push(`- **View**: ${escapeMarkdownText(meta.view)}`);
   out.push(`- **Generated**: ${escapeMarkdownText(meta.generatedAt)}`);
-  out.push(`- **App Version**: Diverge ${escapeMarkdownText(meta.appVersion)}`);
+  out.push(`- **App Version**: TwinCraft ${escapeMarkdownText(meta.appVersion)}`);
   if (meta.sessionName) out.push(`- **Session**: ${escapeMarkdownText(meta.sessionName)}`);
   if (meta.base) out.push(`- **Base**: \`${escapeMarkdownText(meta.base)}\``);
   if (meta.left) out.push(`- **Left**: \`${escapeMarkdownText(meta.left)}\``);

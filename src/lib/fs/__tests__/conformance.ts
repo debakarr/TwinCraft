@@ -81,20 +81,20 @@ export function runProviderConformanceSuite(harness: ConformanceHarness): void {
     it("writes, stats, reads full and ranged bytes, and overwrites files", async () => {
       if (!provider.capabilities.has("write") || !provider.write) return;
       const p = joinFsPath(root, "hello.txt");
-      await provider.write(p, enc("Hello, Diverge!"));
+      await provider.write(p, enc("Hello, TwinCraft!"));
 
       const st = await provider.stat(p);
       expect(st.kind).toBe("file");
       expect(st.name).toBe("hello.txt");
-      expect(st.size).toBe(15);
+      expect(st.size).toBe(17);
       expect(st.readable).toBe(true);
 
       const full = await readStreamText(await provider.read(p));
-      expect(full).toBe("Hello, Diverge!");
+      expect(full).toBe("Hello, TwinCraft!");
 
       // Ranged read
-      const slice = await readStreamBytes(await provider.read(p, { offset: 7, length: 7 }));
-      expect(new TextDecoder().decode(slice)).toBe("Diverge");
+      const slice = await readStreamBytes(await provider.read(p, { offset: 7, length: 9 }));
+      expect(new TextDecoder().decode(slice)).toBe("TwinCraft");
 
       // Stream write overwrite
       await provider.write(p, streamFromChunks([enc("stream-"), enc("written")]));

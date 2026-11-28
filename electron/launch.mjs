@@ -1,6 +1,6 @@
 /**
  * OS launch integration (#28): turns untrusted argv, `open-file` paths, dropped
- * files and `diverge://` URLs into a small renderer payload.
+ * files and `twincraft://` URLs into a small renderer payload.
  *
  * Every input is treated as hostile: no shell is involved, NUL bytes are
  * rejected, only an allowlist of flags is read, and each path is registered as
@@ -10,7 +10,7 @@
 import path from "node:path";
 
 export const MAX_LAUNCH_INPUTS = 4;
-export const PROTOCOL = "diverge";
+export const PROTOCOL = "twincraft";
 const MAX_URL_LENGTH = 8192;
 const URL_ACTIONS = new Set(["open", "compare"]);
 const VIEWS = new Set([
@@ -46,7 +46,7 @@ function hasControlChars(value) {
 }
 
 /**
- * Split raw argv into candidate paths, `diverge://` URLs and allowlisted flags.
+ * Split raw argv into candidate paths, `twincraft://` URLs and allowlisted flags.
  * Electron/Chromium switches (`--inspect`, `--no-sandbox`, ...) are ignored.
  *
  * @param {readonly string[]} argv
@@ -106,7 +106,7 @@ export function parseLaunchArgv(argv, opts = {}) {
 }
 
 /**
- * Parse a `diverge://` URL. Only `open`, `compare`, `session/<id>` and
+ * Parse a `twincraft://` URL. Only `open`, `compare`, `session/<id>` and
  * `help[/<topic>]` exist; anything else is rejected.
  *
  * @param {string} raw
@@ -115,7 +115,7 @@ export function parseLaunchArgv(argv, opts = {}) {
  *   | { ok: true; action: "help"; topic?: string; view?: string }
  *   | { ok: false; error: string }}
  */
-export function parseDivergeUrl(raw) {
+export function parseTwinCraftUrl(raw) {
   if (typeof raw !== "string" || raw.length > MAX_URL_LENGTH || hasControlChars(raw)) {
     return { ok: false, error: "Malformed link." };
   }
@@ -128,7 +128,7 @@ export function parseDivergeUrl(raw) {
   if (url.protocol !== `${PROTOCOL}:`) return { ok: false, error: "Unsupported link scheme." };
 
   const segments = url.pathname.split("/").filter(Boolean);
-  // `diverge://session/<id>` has a host; `diverge:///session/<id>` does not.
+  // `twincraft://session/<id>` has a host; `twincraft:///session/<id>` does not.
   const action = (url.hostname || segments.shift() || "").toLowerCase();
   if (action === "session") {
     let id = "";
@@ -233,7 +233,7 @@ export async function buildLaunchPayload(args) {
   const urls = args.urls ?? [];
   if (urls.length > 0) {
     // A link carries its own paths and options; only the first one is honoured.
-    const parsed = parseDivergeUrl(urls[0]);
+    const parsed = parseTwinCraftUrl(urls[0]);
     if (!parsed.ok) {
       errors.push(parsed.error);
     } else if (parsed.action === "session") {

@@ -256,5 +256,5 @@ export class DefaultProviderRegistry implements ProviderRegistry {
   }
 }
 
-/** Shared singleton registry used by Diverge's comparison engines and views. */
+/** Shared singleton registry used by TwinCraft's comparison engines and views. */
 export const fsRegistry = new DefaultProviderRegistry();

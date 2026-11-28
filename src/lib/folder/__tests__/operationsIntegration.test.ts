@@ -5,7 +5,7 @@
  * on disk to verify:
  * - 1,000-file batch copy, mid-batch cancellation with zero temp files left behind,
  *   full 1,000-file copy, and complete undo restoring exact disk state.
- * - Real `utimes`, `chmod`, `statfs`, `trash` (OS trash callback & `.diverge-trash/`
+ * - Real `utimes`, `chmod`, `statfs`, `trash` (OS trash callback & `.twincraft-trash/`
  *   fallback), case-only rename, and symlink escape protection.
  */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
@@ -22,8 +22,8 @@ import {
   type FsIpcResponse,
 } from "@/lib/fs";
 import {
-  DIVERGE_TEMP_PREFIX,
-  DIVERGE_TRASH_DIR,
+  TWINCRAFT_TEMP_PREFIX,
+  TWINCRAFT_TRASH_DIR,
   UndoJournal,
   executeOperations,
   undoJournalBatch,
@@ -42,7 +42,7 @@ describe("Folder operations — real desktop tree integration (1,000 files, canc
   let rightRoot: string;
 
   beforeEach(async () => {
-    baseTmp = await fsp.mkdtemp(path.join(os.tmpdir(), "diverge-ops-int-"));
+    baseTmp = await fsp.mkdtemp(path.join(os.tmpdir(), "twincraft-ops-int-"));
     leftDir = path.join(baseTmp, "left");
     rightDir = path.join(baseTmp, "right");
     await fsp.mkdir(leftDir, { recursive: true });
@@ -114,7 +114,7 @@ describe("Folder operations — real desktop tree integration (1,000 files, canc
     // Zero temp staging files left on disk after cancel
     for (let d = 0; d < SUBDIRS; d++) {
       const names = await fsp.readdir(path.join(rightDir, `dir-${d}`)).catch(() => [] as string[]);
-      expect(names.some((n) => n.startsWith(DIVERGE_TEMP_PREFIX))).toBe(false);
+      expect(names.some((n) => n.startsWith(TWINCRAFT_TEMP_PREFIX))).toBe(false);
     }
 
     // Undo partial cancelled batch cleans up everything copied so far
@@ -193,13 +193,13 @@ describe("Folder operations — real desktop tree integration (1,000 files, canc
       {
         roots: [leftRoot, rightRoot],
         caseSensitive: false,
-        trashMode: "os", // OS trash not configured on handler -> falls back cleanly to `.diverge-trash/`
+        trashMode: "os", // OS trash not configured on handler -> falls back cleanly to `.twincraft-trash/`
         registry: reg,
         journal,
       }
     );
     expect(res.summary.done).toBe(4);
-    expect(res.results[3].trashPath).toContain(DIVERGE_TRASH_DIR);
+    expect(res.results[3].trashPath).toContain(TWINCRAFT_TRASH_DIR);
 
     // Undo restores file, renames back to Note.txt, restores mode & mtime!
     const undoRes = await undoJournalBatch(journal, {
@@ -210,7 +210,7 @@ describe("Folder operations — real desktop tree integration (1,000 files, canc
     expect(undoRes?.completed).toBe(true);
     const names = await fsp.readdir(leftDir);
     expect(names).toContain("Note.txt");
-    expect(names).not.toContain(DIVERGE_TRASH_DIR);
+    expect(names).not.toContain(TWINCRAFT_TRASH_DIR);
     const st = await fsp.stat(filePath);
     expect(st.mode & 0o777).toBe(0o644);
   });

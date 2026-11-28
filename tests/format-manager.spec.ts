@@ -80,7 +80,7 @@ test.describe("File-format and rules manager (#38)", () => {
     await expect(page.getByTestId("format-import-apply")).toBeDisabled();
 
     const pack = {
-      format: "diverge-format-pack",
+      format: "twincraft-format-pack",
       version: 1,
       createdAt: new Date().toISOString(),
       formats: [

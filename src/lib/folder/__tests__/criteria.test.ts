@@ -475,8 +475,8 @@ describe("PE VS_VERSIONINFO and macOS Info.plist version extraction", () => {
         strings: {
           FileVersion: "2.5.1.9",
           ProductVersion: "2.5.0",
-          CompanyName: "Diverge Labs",
-          ProductName: "Diverge Tool",
+          CompanyName: "TwinCraft Labs",
+          ProductName: "TwinCraft Tool",
           LegalCopyright: "Copyright 2026",
         },
       });
@@ -500,8 +500,8 @@ describe("PE VS_VERSIONINFO and macOS Info.plist version extraction", () => {
       expect(info).toMatchObject({
         fileVersion: "2.5.1.9",
         productVersion: "2.5.0",
-        company: "Diverge Labs",
-        product: "Diverge Tool",
+        company: "TwinCraft Labs",
+        product: "TwinCraft Tool",
         copyright: "Copyright 2026",
       });
     }
@@ -513,7 +513,7 @@ describe("PE VS_VERSIONINFO and macOS Info.plist version extraction", () => {
 <plist version="1.0"><dict>
   <key>CFBundleVersion</key><string>420</string>
   <key>CFBundleShortVersionString</key><string>3.1.0</string>
-  <key>CFBundleName</key><string>Diverge</string>
+  <key>CFBundleName</key><string>TwinCraft</string>
 </dict></plist>`);
 
     const info = await extractVersionInfo(
@@ -530,7 +530,7 @@ describe("PE VS_VERSIONINFO and macOS Info.plist version extraction", () => {
     );
     expect(info?.fileVersion).toBe("420");
     expect(info?.productVersion).toBe("3.1.0");
-    expect(info?.product).toBe("Diverge");
+    expect(info?.product).toBe("TwinCraft");
 
     // Missing version info yields "unknown", not "different"
     expect(compareVersionInfo(null, null).result).toBe("unknown");

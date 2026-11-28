@@ -311,7 +311,7 @@ describe("deep-link URL serialization and parsing", () => {
 
     const url = serializeSessionUrl(original);
     expect(isSessionUrl(url)).toBe(true);
-    expect(url).toContain("diverge://open?");
+    expect(url).toContain("twincraft://open?");
     expect(url).toContain("view=text");
     expect(url).toContain("format=text.typescript");
 
@@ -326,7 +326,7 @@ describe("deep-link URL serialization and parsing", () => {
 
   it("parses format-detected URLs when view param is omitted", () => {
     const parsed = parseSessionUrl(
-      "diverge://open?left=local:///tmp/data.csv&right=local:///tmp/data2.csv"
+      "twincraft://open?left=local:///tmp/data.csv&right=local:///tmp/data2.csv"
     );
     expect(parsed.view).toBe("table");
     expect(parsed.formatId).toBe("table.csv");
@@ -336,11 +336,11 @@ describe("deep-link URL serialization and parsing", () => {
     expect(isSessionUrl("https://example.com")).toBe(false);
     expect(() => parseSessionUrl("not a url")).toThrow(InvalidSessionUrlError);
     expect(() => parseSessionUrl("https://open?left=/a")).toThrow(InvalidSessionUrlError);
-    expect(() => parseSessionUrl("diverge://delete?left=/a")).toThrow(InvalidSessionUrlError);
-    expect(() => parseSessionUrl("diverge://open?view=bogus&left=/a")).toThrow(
+    expect(() => parseSessionUrl("twincraft://delete?left=/a")).toThrow(InvalidSessionUrlError);
+    expect(() => parseSessionUrl("twincraft://open?view=bogus&left=/a")).toThrow(
       InvalidSessionUrlError
     );
-    expect(() => parseSessionUrl("diverge://open?view=text&left=/a%00b")).toThrow(
+    expect(() => parseSessionUrl("twincraft://open?view=text&left=/a%00b")).toThrow(
       InvalidSessionUrlError
     );
   });

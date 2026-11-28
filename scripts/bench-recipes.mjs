@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 const CLI_BUNDLE = path.resolve(process.cwd(), "dist-cli/index.mjs");
 const { runCli } = await import(pathToFileURL(CLI_BUNDLE).href);
 
-const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "diverge-bench-recipe-"));
+const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "twincraft-bench-recipe-"));
 try {
   const leftDir = path.join(tmpDir, "left");
   const rightDir = path.join(tmpDir, "right");

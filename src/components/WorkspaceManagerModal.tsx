@@ -83,12 +83,12 @@ export function WorkspaceManagerModal() {
         aria-labelledby="workspace-manager-title"
         data-testid="workspace-manager-modal"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full flex-col overflow-hidden bg-dv-bg text-dv-text shadow-2xl min-[601px]:h-auto min-[601px]:max-h-[82vh] min-[601px]:max-w-2xl min-[601px]:rounded-xl min-[601px]:border min-[601px]:border-dv-border"
+        className="flex h-full w-full flex-col overflow-hidden bg-tc-bg text-tc-text shadow-2xl min-[601px]:h-auto min-[601px]:max-h-[82vh] min-[601px]:max-w-2xl min-[601px]:rounded-xl min-[601px]:border min-[601px]:border-tc-border"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-dv-border bg-dv-panel px-4 py-3">
+        <div className="flex items-center justify-between border-b border-tc-border bg-tc-panel px-4 py-3">
           <div className="flex items-center gap-2">
-            <Layers size={15} className="text-dv-blue" />
+            <Layers size={15} className="text-tc-blue" />
             <h2 id="workspace-manager-title" className="text-sm font-semibold">
               Workspaces ({workspaces.length})
             </h2>
@@ -97,15 +97,15 @@ export function WorkspaceManagerModal() {
             type="button"
             aria-label="Close Workspaces"
             onClick={() => setActiveModal(null)}
-            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
+            className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text"
           >
             <X size={16} />
           </button>
         </div>
 
         {/* Save current tabs */}
-        <div className="border-b border-dv-border bg-dv-panel/40 p-4">
-          <div className="mb-2 text-xs font-medium text-dv-text-muted">
+        <div className="border-b border-tc-border bg-tc-panel/40 p-4">
+          <div className="mb-2 text-xs font-medium text-tc-text-muted">
             Save current {tabs.length} open tab(s) as a workspace
           </div>
           <form
@@ -122,7 +122,7 @@ export function WorkspaceManagerModal() {
               onChange={(e) => setNewName(e.target.value)}
               placeholder="Workspace name…"
               aria-label="Workspace name"
-              className="min-w-0 flex-1 rounded-md border border-dv-border bg-dv-bg px-2.5 py-1.5 text-xs outline-none focus:border-dv-blue"
+              className="min-w-0 flex-1 rounded-md border border-tc-border bg-tc-bg px-2.5 py-1.5 text-xs outline-none focus:border-tc-blue"
             />
             <button
               type="submit"
@@ -138,7 +138,7 @@ export function WorkspaceManagerModal() {
                 onClick={() =>
                   saveWorkspace(activeWorkspace.name, { replaceId: activeWorkspace.id })
                 }
-                className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-dv-border px-2.5 py-1.5 text-xs disabled:opacity-50"
+                className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-tc-border px-2.5 py-1.5 text-xs disabled:opacity-50"
               >
                 Update &ldquo;{activeWorkspace.name}&rdquo;
               </button>
@@ -149,7 +149,7 @@ export function WorkspaceManagerModal() {
         {/* Workspace list */}
         <div className="flex-1 space-y-2 overflow-auto p-4">
           {workspaces.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-dv-border py-10 text-center text-xs text-dv-text-muted">
+            <div className="rounded-lg border border-dashed border-tc-border py-10 text-center text-xs text-tc-text-muted">
               No saved workspaces yet. Open some tabs and save them above.
             </div>
           ) : (
@@ -160,7 +160,7 @@ export function WorkspaceManagerModal() {
                 <div
                   key={ws.id}
                   data-testid={`workspace-item-${ws.id}`}
-                  className="rounded-lg border border-dv-border bg-dv-panel/50 p-3"
+                  className="rounded-lg border border-tc-border bg-tc-panel/50 p-3"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0 flex-1">
@@ -181,17 +181,17 @@ export function WorkspaceManagerModal() {
                               setRenamingId(null);
                             }
                           }}
-                          className="rounded border border-dv-blue bg-dv-bg px-1.5 py-0.5 text-xs outline-none"
+                          className="rounded border border-tc-blue bg-tc-bg px-1.5 py-0.5 text-xs outline-none"
                         />
                       ) : (
                         <div className="flex items-center gap-2">
                           <span className="truncate text-sm font-semibold">{ws.name}</span>
                           {isCurrent && (
-                            <span className="rounded-full bg-dv-blue/10 px-1.5 py-0.5 text-[10px] font-medium text-dv-blue">
+                            <span className="rounded-full bg-tc-blue/10 px-1.5 py-0.5 text-[10px] font-medium text-tc-blue">
                               Active
                             </span>
                           )}
-                          <span className="text-[11px] text-dv-text-muted">
+                          <span className="text-[11px] text-tc-text-muted">
                             {ws.tabs.length} tab{ws.tabs.length === 1 ? "" : "s"}
                           </span>
                         </div>
@@ -216,7 +216,7 @@ export function WorkspaceManagerModal() {
                           loadWorkspace(ws.id, "append");
                           setActiveModal(null);
                         }}
-                        className="toolbar-btn inline-flex items-center gap-1 rounded border border-dv-border px-2 py-1 text-[11px]"
+                        className="toolbar-btn inline-flex items-center gap-1 rounded border border-tc-border px-2 py-1 text-[11px]"
                         title="Open workspace tabs alongside current tabs"
                       >
                         <Plus size={11} /> Add
@@ -226,7 +226,7 @@ export function WorkspaceManagerModal() {
                         disabled={idx === 0}
                         title="Move up"
                         onClick={() => reorderWorkspaces(idx, idx - 1)}
-                        className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text disabled:opacity-30"
+                        className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text disabled:opacity-30"
                       >
                         <ArrowUp size={12} />
                       </button>
@@ -235,7 +235,7 @@ export function WorkspaceManagerModal() {
                         disabled={idx === workspaces.length - 1}
                         title="Move down"
                         onClick={() => reorderWorkspaces(idx, idx + 1)}
-                        className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text disabled:opacity-30"
+                        className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text disabled:opacity-30"
                       >
                         <ArrowDown size={12} />
                       </button>
@@ -246,7 +246,7 @@ export function WorkspaceManagerModal() {
                           setRenamingId(ws.id);
                           setRenameDraft(ws.name);
                         }}
-                        className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
+                        className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text"
                       >
                         <Pencil size={12} />
                       </button>
@@ -254,7 +254,7 @@ export function WorkspaceManagerModal() {
                         type="button"
                         title="Duplicate workspace"
                         onClick={() => duplicateWorkspace(ws.id)}
-                        className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
+                        className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text"
                       >
                         <Copy size={12} />
                       </button>
@@ -274,7 +274,7 @@ export function WorkspaceManagerModal() {
                           type="button"
                           title="Delete workspace"
                           onClick={() => setConfirmDeleteId(ws.id)}
-                          className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-diff"
+                          className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-diff"
                         >
                           <Trash2 size={12} />
                         </button>
@@ -284,11 +284,11 @@ export function WorkspaceManagerModal() {
 
                   {/* Tabs preview with missing-file re-pick rows */}
                   {tabRows.length > 0 && (
-                    <div className="mt-2 space-y-1 border-t border-dv-border/50 pt-2">
+                    <div className="mt-2 space-y-1 border-t border-tc-border/50 pt-2">
                       {tabRows.map((row) => (
                         <div
                           key={row.id}
-                          className="flex items-center justify-between gap-2 text-xs text-dv-text-muted"
+                          className="flex items-center justify-between gap-2 text-xs text-tc-text-muted"
                         >
                           <span className="truncate">{row.title}</span>
                           {!row.alive && (
@@ -313,7 +313,7 @@ export function WorkspaceManagerModal() {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-dv-border bg-dv-panel/60 px-4 py-2 text-xs text-dv-text-muted">
+        <div className="flex items-center justify-between border-t border-tc-border bg-tc-panel/60 px-4 py-2 text-xs text-tc-text-muted">
           <label className="flex cursor-pointer items-center gap-2">
             <input
               type="checkbox"

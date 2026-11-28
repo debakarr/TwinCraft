@@ -1,8 +1,7 @@
-// Rasterizes the Diverge brand icon to PNGs for electron-builder, without
+// Rasterizes the TwinCraft brand icon to PNGs for electron-builder, without
 // requiring any native image tooling.
-// Design: dark indigo→violet gradient squircle; a white beam enters from the
-// left, hits a prism, and exits right as a fan of diff-status colored rays
-// (red / orange / yellow / green / blue).
+// Design: ink→teal gradient squircle; two overlapping panes (coral and cyan)
+// meet in a white seam, the merged result.
 // Usage: node scripts/make-icons.mjs
 import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -119,23 +118,12 @@ function shapeColor(shape, x, y) {
 function render(size) {
   const s = size / 64;
 
-  // Spectrum fan: exits the prism's right face and spreads to the right edge.
-  const rayColors = ["#f87171", "#fb923c", "#facc15", "#4ade80", "#38bdf8"];
-  const rayYs = [15, 23.5, 32, 40.5, 49];
-  const rays = rayColors.map((c, i) => ({
-    kind: "line",
-    ax: 34.5,
-    ay: 29 + i * 1.4,
-    bx: 61,
-    by: rayYs[i],
-    w: 1.5,
-    color: hex(c),
-    alpha: 0.95,
-  }));
-  const rayGlows = rays.map((r) => ({ ...r, w: 3.4, alpha: 0.22 }));
+  // Two panes (left = coral, right = cyan) overlap in a white seam: two versions, one result.
+  const pane = (cx, c) => ({ kind: "rect", cx, cy: 32, hw: 12, hh: 18, r: 4, color: hex(c), alpha: 0.96 });
+  const textLine = (x0, y, c) => ({ kind: "line", ax: x0, ay: y, bx: x0 + 7, by: y, w: 1.1, color: hex(c), alpha: 0.6 });
 
   const shapes = [
-    // Gradient squircle background (indigo → violet)
+    // Gradient squircle background (ink → deep teal)
     {
       kind: "rect",
       cx: 32,
@@ -143,27 +131,19 @@ function render(size) {
       hw: 32,
       hh: 32,
       r: 14.5,
-      grad: { x0: 6, y0: 6, c0: hex("#312e81"), x1: 58, y1: 58, c1: hex("#8b5cf6") },
+      grad: { x0: 6, y0: 6, c0: hex("#0f172a"), x1: 58, y1: 58, c1: hex("#0e7490") },
     },
-    // Incoming white beam (glow + core) — ends behind the prism
-    { kind: "line", ax: 4, ay: 32, bx: 27, by: 32, w: 4.6, color: hex("#ffffff"), alpha: 0.2 },
-    { kind: "line", ax: 4, ay: 32, bx: 27, by: 32, w: 2.1, color: hex("#ffffff"), alpha: 0.95 },
-    // Spectrum rays (glow + core) — start hidden behind the prism
-    ...rayGlows,
-    ...rays,
-    // The prism (apex up), white → ice-blue gradient
-    {
-      kind: "poly",
-      verts: [
-        [32, 13.5],
-        [45.5, 46.5],
-        [18.5, 46.5],
-      ],
-      grad: { x0: 32, y0: 13, c0: hex("#ffffff"), x1: 32, y1: 47, c1: hex("#bfdbfe") },
-      alpha: 0.96,
-    },
-    // Prism edge highlight
-    { kind: "line", ax: 32, ay: 15, bx: 43.5, by: 45, w: 0.7, color: hex("#ffffff"), alpha: 0.85 },
+    pane(24, "#fb923c"),
+    pane(40, "#22d3ee"),
+    // Overlap seam
+    { kind: "rect", cx: 32, cy: 32, hw: 4, hh: 18, r: 0, color: hex("#ffffff"), alpha: 0.95 },
+    // Text lines inside each pane (outside the seam)
+    textLine(15, 24, "#7c2d12"),
+    textLine(15, 32, "#7c2d12"),
+    textLine(15, 40, "#7c2d12"),
+    textLine(42, 24, "#164e63"),
+    textLine(42, 32, "#164e63"),
+    textLine(42, 40, "#164e63"),
   ];
 
   const dist = (shape, X, Y) => {

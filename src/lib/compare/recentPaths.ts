@@ -8,7 +8,7 @@ import { normalizeComparablePath, type CompareMode, type CompareSlot } from "./r
  * Never store file contents, FileSystemHandles, blobs, or hashes.
  */
 export const MAX_RECENT_PATHS_PER_SLOT = 10;
-export const RECENT_PATHS_STORAGE_KEY = "diverge.recentPaths.v1";
+export const RECENT_PATHS_STORAGE_KEY = "twincraft.recentPaths.v1";
 
 export interface RecentPathEntry {
   path: string;

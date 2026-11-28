@@ -334,7 +334,7 @@ describe("built-in document text extractors", () => {
 
 describe("Electron external converter runner (shell: false, timeout, cleanup)", () => {
   it("succeeds, substitutes %s/%t/%o safely without shell, and cleans up temp dir", async () => {
-    const tempBase = await fs.mkdtemp(path.join(os.tmpdir(), "diverge-ext-test-"));
+    const tempBase = await fs.mkdtemp(path.join(os.tmpdir(), "twincraft-ext-test-"));
     try {
       const res = await runExternalConverterProcess({
         converter: {
@@ -364,7 +364,7 @@ describe("Electron external converter runner (shell: false, timeout, cleanup)", 
   });
 
   it("reports non-zero exit code with stderr and cleans up temp dir", async () => {
-    const tempBase = await fs.mkdtemp(path.join(os.tmpdir(), "diverge-ext-err-"));
+    const tempBase = await fs.mkdtemp(path.join(os.tmpdir(), "twincraft-ext-err-"));
     try {
       const res = await runExternalConverterProcess({
         converter: {
@@ -387,7 +387,7 @@ describe("Electron external converter runner (shell: false, timeout, cleanup)", 
   });
 
   it("kills on timeout and cleans up temp dir", async () => {
-    const tempBase = await fs.mkdtemp(path.join(os.tmpdir(), "diverge-ext-to-"));
+    const tempBase = await fs.mkdtemp(path.join(os.tmpdir(), "twincraft-ext-to-"));
     try {
       const res = await runExternalConverterProcess({
         converter: {

@@ -1,17 +1,17 @@
 {
-  "name": "diverge",
+  "name": "twincraft",
   "private": true,
   "version": "1.3.0",
   "license": "MIT",
   "type": "module",
-  "description": "Diverge — a modern cross-platform file and folder comparison & three-way merge tool",
+  "description": "TwinCraft — a modern cross-platform file and folder comparison & three-way merge tool",
   "author": {
-    "name": "Diverge Contributors",
-    "email": "diverge@example.com"
+    "name": "TwinCraft Contributors",
+    "email": "twincraft@example.com"
   },
   "main": "electron/main.mjs",
   "bin": {
-    "diverge": "./bin/diverge.mjs"
+    "twincraft": "./bin/twincraft.mjs"
   },
   "scripts": {
     "dev": "vite",
@@ -20,7 +20,7 @@
     "icons": "node scripts/make-icons.mjs",
     "build": "pnpm typecheck && vite build && vite build --config vite.cli.config.ts",
     "build:cli": "vite build --config vite.cli.config.ts",
-    "diverge": "node ./bin/diverge.mjs",
+    "twincraft": "node ./bin/twincraft.mjs",
     "dist": "pnpm build && electron-builder --publish never",
     "dist:linux": "pnpm build && electron-builder --linux AppImage deb --publish never",
     "dist:mac": "pnpm build && electron-builder --mac dmg --publish never",

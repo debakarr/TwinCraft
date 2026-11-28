@@ -195,7 +195,7 @@ export interface FolderMergeExecuteOptions {
   dryRun?: boolean;
   /** Allow executing with unresolved conflicts (writes conflict markers for text, skips binary). */
   writeWithConflicts?: boolean;
-  /** Write `.diverge-conflicts.json` when `writeWithConflicts` leaves unresolved conflicts. */
+  /** Write `.twincraft-conflicts.json` when `writeWithConflicts` leaves unresolved conflicts. */
   writeConflictManifest?: boolean;
   /** Delete files in `outputRoot` that are not part of the merged tree (default false). */
   mirrorOutput?: boolean;
@@ -2049,7 +2049,7 @@ export async function executeFolderMergePlan(
     }
   }
 
-  // Write `.diverge-conflicts.json` manifest when requested and conflicts remain
+  // Write `.twincraft-conflicts.json` manifest when requested and conflicts remain
   if (opts.writeWithConflicts && opts.writeConflictManifest && conflictManifestItems.length > 0) {
     const manifestBytes = new TextEncoder().encode(
       JSON.stringify(
@@ -2064,7 +2064,7 @@ export async function executeFolderMergePlan(
     );
     writeOps.push({
       kind: "write",
-      path: joinFsPath(outResolved.path, ".diverge-conflicts.json"),
+      path: joinFsPath(outResolved.path, ".twincraft-conflicts.json"),
       data: manifestBytes,
       overwrite: "replace",
     });
@@ -2090,7 +2090,7 @@ export async function executeFolderMergePlan(
       signal: opts.signal,
     });
     for (const f of outWalk.files) {
-      if (f.relPath === ".diverge-conflicts.json") continue;
+      if (f.relPath === ".twincraft-conflicts.json") continue;
       if (!survivingPaths.has(keyFor(f.relPath, caseSensitive))) {
         deleteOps.push({
           kind: "delete",
@@ -2188,14 +2188,14 @@ export async function executeFolderMergePlan(
       followSymlinks: criteria.followSymlinks !== "never",
       includeEmptyDirs: true,
       includeHidden: true,
-      tool: "diverge-folder-merge-backup",
+      tool: "twincraft-folder-merge-backup",
       registry,
       signal: opts.signal,
     });
     let snapPath: FsPath | undefined;
     if (outProvider.write && outProvider.capabilities.has("write")) {
-      const trashBatchDir = joinFsPath(outResolved.path, ".diverge-trash", batchId);
-      snapPath = joinFsPath(trashBatchDir, "pre-merge-backup.diverge-snap.json.gz");
+      const trashBatchDir = joinFsPath(outResolved.path, ".twincraft-trash", batchId);
+      snapPath = joinFsPath(trashBatchDir, "pre-merge-backup.twincraft-snap.json.gz");
       if (outProvider.mkdir && outProvider.capabilities.has("mkdir")) {
         await outProvider.mkdir(trashBatchDir, { recursive: true, signal: opts.signal }).catch(() => {});
       }
@@ -2316,12 +2316,12 @@ export async function executeFolderMergePlan(
     for (const r of mkdirRes.results) if (r) recordOutcome(r);
   }
 
-  // Phase 3: Write/Copy files (staged via `.diverge-merge-<id>` for separate output when supported)
+  // Phase 3: Write/Copy files (staged via `.twincraft-merge-<id>` for separate output when supported)
   const fileOps = [...copyOps, ...writeOps];
   if (fileOps.length > 0 && !stopped && !anyCancelled && !opts.signal?.aborted) {
     if (canStageSeparate) {
       stagedUsed = true;
-      const stagingRoot = joinFsPath(outResolved.path, `.diverge-merge-${batchId}`);
+      const stagingRoot = joinFsPath(outResolved.path, `.twincraft-merge-${batchId}`);
       await outProvider.mkdir!(stagingRoot, { recursive: true, signal: opts.signal });
 
       const outPrefix = outResolved.path.endsWith("/") ? outResolved.path : `${outResolved.path}/`;
@@ -2560,7 +2560,7 @@ export function renderFolderMergeReport(
   }
   if (format === "text") {
     const lines: string[] = [
-      "Diverge Three-Way Folder Merge Report",
+      "TwinCraft Three-Way Folder Merge Report",
       `Generated: ${data.generatedAt}`,
       `Left: ${data.leftRoot}`,
       `Base: ${data.baseRoot}`,
@@ -2604,7 +2604,7 @@ export function renderFolderMergeReport(
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>Diverge Folder Merge Report</title>
+<title>TwinCraft Folder Merge Report</title>
 <style>
   body { font-family: system-ui, -apple-system, sans-serif; margin: 24px; color: #1f2937; }
   table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 13px; }
@@ -2613,7 +2613,7 @@ export function renderFolderMergeReport(
 </style>
 </head>
 <body>
-<h1>Diverge Three-Way Folder Merge Report</h1>
+<h1>TwinCraft Three-Way Folder Merge Report</h1>
 <p><strong>Generated:</strong> ${escapeHtml(data.generatedAt)} · <strong>Mode:</strong> ${escapeHtml(data.outputMode)}${data.dryRun ? " (Dry Run)" : ""}</p>
 <p><strong>Left:</strong> <code>${escapeHtml(data.leftRoot)}</code><br/><strong>Base:</strong> <code>${escapeHtml(data.baseRoot)}</code><br/><strong>Right:</strong> <code>${escapeHtml(data.rightRoot)}</code><br/><strong>Output:</strong> <code>${escapeHtml(data.outputRoot)}</code></p>
 <ul>

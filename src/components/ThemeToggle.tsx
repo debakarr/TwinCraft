@@ -21,7 +21,7 @@ export function ThemeToggle({ size = 16, className }: { size?: number; className
       title={tr("common.theme.toggle")}
       aria-label={tr("common.theme.toggle")}
       className={clsx(
-        "app-no-drag toolbar-btn relative rounded-md p-1.5 text-dv-text-muted transition-colors hover:text-dv-text",
+        "app-no-drag toolbar-btn relative rounded-md p-1.5 text-tc-text-muted transition-colors hover:text-tc-text",
         className
       )}
     >

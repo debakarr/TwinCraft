@@ -6,7 +6,7 @@
  * consistent across locales rather than translated inconsistently.
  */
 export const UNTRANSLATED_TERMS: readonly string[] = Object.freeze([
-  "Diverge",
+  "TwinCraft",
   "UTF-8",
   "UTF-16",
   "UTF-16LE",

@@ -138,7 +138,7 @@ describe("security & escaping", () => {
     expect(sanitizeReportFilename(`../../evil/<script>:con.html`, "html")).toBe(
       "evil-script-con.html"
     );
-    expect(sanitizeReportFilename("CON", "csv")).toBe("diverge-CON.csv");
+    expect(sanitizeReportFilename("CON", "csv")).toBe("twincraft-CON.csv");
   });
 
   it("blocks script injection from file names and file contents in HTML reports and clipboard", async () => {
@@ -198,7 +198,7 @@ describe("golden reports & all 9 view adapters", () => {
 
       - **View**: text
       - **Generated**: 2026-11-27T10:00:00.000Z
-      - **App Version**: Diverge 1.3.0
+      - **App Version**: TwinCraft 1.3.0
       - **Left**: \`a.txt\`
       - **Right**: \`b.txt\`
       - **Rules**: whitespace: exact; case: sensitive; algorithm: patience
@@ -512,7 +512,7 @@ describe("golden reports & all 9 view adapters", () => {
           },
           diffs: [{ path: "new.txt", status: "added", reasons: ["added"] }],
         },
-        snapshotPath: "snap.dvgsnap",
+        snapshotPath: "snap.tcsnap",
         livePath: "live-dir",
       },
       { generatedAt: FIXED_TS }

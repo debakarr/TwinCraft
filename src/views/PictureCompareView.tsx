@@ -503,7 +503,7 @@ export function PictureCompareView({ session, onUpdateSession }: ViewProps) {
   const summary = describeDiff(diff);
   const hasImage = imageSize.w > 0;
   const btn = "toolbar-btn rounded px-1.5 py-0.5 text-xs";
-  const field = "rounded border border-dv-border bg-dv-panel px-1 py-0.5 text-xs text-dv-text";
+  const field = "rounded border border-tc-border bg-tc-panel px-1 py-0.5 text-xs text-tc-text";
 
   return (
     <ComparisonShell
@@ -621,25 +621,25 @@ export function PictureCompareView({ session, onUpdateSession }: ViewProps) {
             {summary}
           </span>
           {diff && (
-            <span data-testid="picture-metrics" className="text-dv-text-muted">
+            <span data-testid="picture-metrics" className="text-tc-text-muted">
               SSIM {diff.ssim.toFixed(4)} · max Δ {diff.maxChannelDelta} · {diff.regions.length} region
               {diff.regions.length === 1 ? "" : "s"}
               {diff.bounds &&
                 ` · bounds ${diff.bounds.x},${diff.bounds.y} ${diff.bounds.width}×${diff.bounds.height}`}
             </span>
           )}
-          <span data-testid="pixel-inspector" data-status={sample?.status ?? "none"} className="font-mono text-dv-text-muted">
+          <span data-testid="pixel-inspector" data-status={sample?.status ?? "none"} className="font-mono text-tc-text-muted">
             {sample && sample.status !== "outside"
               ? `(${sample.x}, ${sample.y}) L ${formatRgba(sample.left)} R ${formatRgba(sample.right)} Δ ${sample.delta ? sample.delta.join(",") : "—"}`
               : "Hover over the picture to inspect pixels"}
           </span>
           {statusMsg && (
-            <span role="status" data-testid="picture-status" className="text-dv-blue">
+            <span role="status" data-testid="picture-status" className="text-tc-blue">
               {statusMsg}
             </span>
           )}
           {diffError && (
-            <span role="alert" className="text-dv-diff">
+            <span role="alert" className="text-tc-diff">
               Error: {diffError}
             </span>
           )}
@@ -649,7 +649,7 @@ export function PictureCompareView({ session, onUpdateSession }: ViewProps) {
       <div className="flex h-full flex-col" data-view-kind="picture">
         <RestoreBanner names={unrestorable} />
         {errors.map((m) => (
-          <div key={m} role="alert" data-testid="picture-error" className="border-b border-dv-diff/40 bg-dv-diff-bg px-3 py-1.5 text-xs text-dv-diff">
+          <div key={m} role="alert" data-testid="picture-error" className="border-b border-tc-diff/40 bg-tc-diff-bg px-3 py-1.5 text-xs text-tc-diff">
             {m}
           </div>
         ))}
@@ -665,7 +665,7 @@ export function PictureCompareView({ session, onUpdateSession }: ViewProps) {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-dv-border bg-dv-panel px-3 py-1.5 text-xs text-dv-text">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-tc-border bg-tc-panel px-3 py-1.5 text-xs text-tc-text">
           <label className="flex items-center gap-1">
             Tolerance
             <input
@@ -780,13 +780,13 @@ export function PictureCompareView({ session, onUpdateSession }: ViewProps) {
               </label>
             </>
           )}
-          <button type="button" className={clsx(btn, "border border-dv-border hover:text-dv-blue")} onClick={autoAlign} disabled={!leftImage || !rightImage} data-testid="auto-align">
+          <button type="button" className={clsx(btn, "border border-tc-border hover:text-tc-blue")} onClick={autoAlign} disabled={!leftImage || !rightImage} data-testid="auto-align">
             Auto-align
           </button>
           {(offset.x !== 0 || offset.y !== 0) && (
             <span className="font-mono" data-testid="offset">
               offset {offset.x},{offset.y}{" "}
-              <button type="button" className={clsx(btn, "border border-dv-border")} onClick={() => setOffset({ x: 0, y: 0 })}>
+              <button type="button" className={clsx(btn, "border border-tc-border")} onClick={() => setOffset({ x: 0, y: 0 })}>
                 Clear
               </button>
             </span>
@@ -794,9 +794,9 @@ export function PictureCompareView({ session, onUpdateSession }: ViewProps) {
         </div>
 
         <div className="flex min-h-0 flex-1">
-          <div className="flex min-h-0 min-w-0 flex-1 gap-px bg-dv-border">
+          <div className="flex min-h-0 min-w-0 flex-1 gap-px bg-tc-border">
             {!hasImage ? (
-              <div className="flex flex-1 items-center justify-center bg-dv-bg text-sm text-dv-text-muted" data-testid="picture-empty">
+              <div className="flex flex-1 items-center justify-center bg-tc-bg text-sm text-tc-text-muted" data-testid="picture-empty">
                 {left.status === "loading" || right.status === "loading"
                   ? "Decoding…"
                   : "Pick two images with Browse above"}
@@ -847,10 +847,10 @@ export function PictureCompareView({ session, onUpdateSession }: ViewProps) {
             )}
           </div>
           {showMeta && (
-            <aside className="w-72 shrink-0 overflow-auto border-l border-dv-border bg-dv-panel text-xs" data-testid="picture-meta" aria-label="Image metadata">
-              <div className="flex items-center justify-between border-b border-dv-border px-2 py-1">
-                <span className="font-semibold text-dv-text">Metadata</span>
-                <label className="flex items-center gap-1 text-[11px] text-dv-text-muted">
+            <aside className="w-72 shrink-0 overflow-auto border-l border-tc-border bg-tc-panel text-xs" data-testid="picture-meta" aria-label="Image metadata">
+              <div className="flex items-center justify-between border-b border-tc-border px-2 py-1">
+                <span className="font-semibold text-tc-text">Metadata</span>
+                <label className="flex items-center gap-1 text-[11px] text-tc-text-muted">
                   <input
                     type="checkbox"
                     checked={compareMeta}
@@ -862,7 +862,7 @@ export function PictureCompareView({ session, onUpdateSession }: ViewProps) {
               </div>
               <table className="w-full">
                 <thead>
-                  <tr className="text-left text-dv-text-muted">
+                  <tr className="text-left text-tc-text-muted">
                     <th className="px-2 py-1 font-medium">Property</th>
                     <th className="px-2 py-1 font-medium">Left</th>
                     <th className="px-2 py-1 font-medium">Right</th>
@@ -872,7 +872,7 @@ export function PictureCompareView({ session, onUpdateSession }: ViewProps) {
                   {metaRows.map((r) => {
                     const highlight = compareMeta && r.differs;
                     return (
-                      <tr key={r.key} data-differs={highlight} className={clsx(highlight && "bg-dv-diff-bg text-dv-diff")}>
+                      <tr key={r.key} data-differs={highlight} className={clsx(highlight && "bg-tc-diff-bg text-tc-diff")}>
                         <td className="px-2 py-0.5">{r.label}</td>
                         <td className="break-all px-2 py-0.5 font-mono">{r.leftValue}</td>
                         <td className="break-all px-2 py-0.5 font-mono">{r.rightValue}</td>

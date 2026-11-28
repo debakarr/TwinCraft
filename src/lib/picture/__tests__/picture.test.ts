@@ -157,7 +157,7 @@ function makeAnimatedGifHeader(width: number, height: number, frameCount: number
   return new Uint8Array(bytes);
 }
 
-function makeSyntheticTiffHeader(width: number, height: number, compression = 5, camera = "DivergeCam"): Uint8Array {
+function makeSyntheticTiffHeader(width: number, height: number, compression = 5, camera = "TwinCraftCam"): Uint8Array {
   const camBytes = new TextEncoder().encode(camera + "\0");
   const entryCount = 5;
   const ifdOffset = 8;

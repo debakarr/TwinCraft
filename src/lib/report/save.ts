@@ -74,7 +74,7 @@ function downloadBlob(filename: string, blob: Blob): void {
 }
 
 interface DesktopSaveBridgeWindow {
-  divergeDesktop?: {
+  twincraftDesktop?: {
     fs?: {
       pickSave?: (opts?: {
         title?: string;
@@ -143,7 +143,7 @@ async function writeStagedViaOperationLayer(params: {
   }
 
   const parent = parentFsPath(targetPath);
-  const tmpName = `.diverge-tmp-report-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const tmpName = `.twincraft-tmp-report-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   const tmpPath = joinFsPath(parent, tmpName);
   const bytes = new Uint8Array(await blob.arrayBuffer());
 
@@ -190,7 +190,7 @@ async function writeStagedViaOperationLayer(params: {
 }
 
 /**
- * Render and save a report safely through Diverge's provider / operation layer
+ * Render and save a report safely through TwinCraft's provider / operation layer
  * with session lock guard, root confinement, and overwrite protection.
  */
 export async function saveReportToFile(
@@ -203,7 +203,7 @@ export async function saveReportToFile(
   const registry = opts.registry ?? fsRegistry;
   const mime = mimeForReportFormat(format);
   const suggestedName = sanitizeReportFilename(
-    opts.suggestedName ?? doc.meta.title ?? "diverge-report",
+    opts.suggestedName ?? doc.meta.title ?? "twincraft-report",
     format
   );
   const blob = await renderReportToBlob(doc, format, opts.reportOptions, mime);
@@ -251,7 +251,7 @@ export async function saveReportToFile(
   // 3. Electron desktop native save dialog -> writes into confined registered directory via #20 operation layer.
   const desktopBridge =
     typeof window !== "undefined"
-      ? (window as unknown as DesktopSaveBridgeWindow).divergeDesktop?.fs
+      ? (window as unknown as DesktopSaveBridgeWindow).twincraftDesktop?.fs
       : undefined;
   if (desktopBridge && typeof desktopBridge.pickSave === "function") {
     const ext = suggestedName.split(".").pop() ?? format;

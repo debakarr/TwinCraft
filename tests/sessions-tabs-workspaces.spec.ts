@@ -24,7 +24,7 @@ test.describe("Sessions, tabs, locking, and workspaces", () => {
     await expect(page.locator("text=/differences/")).toBeVisible({ timeout: 10000 });
 
     // Scroll Tab 1 down to 260px.
-    const leftPane = page.locator(".flex-1.overflow-auto.bg-dv-bg").first();
+    const leftPane = page.locator(".flex-1.overflow-auto.bg-tc-bg").first();
     await leftPane.evaluate((el) => {
       el.scrollTop = 260;
       el.dispatchEvent(new Event("scroll"));
@@ -64,7 +64,7 @@ test.describe("Sessions, tabs, locking, and workspaces", () => {
     // Wait for requestAnimationFrame scroll restoration.
     await page.waitForTimeout(200);
     const restoredScroll = await page
-      .locator(".flex-1.overflow-auto.bg-dv-bg")
+      .locator(".flex-1.overflow-auto.bg-tc-bg")
       .first()
       .evaluate((el) => el.scrollTop);
     expect(restoredScroll).toBeGreaterThanOrEqual(200);
@@ -189,7 +189,7 @@ test.describe("Sessions, tabs, locking, and workspaces", () => {
 
     // Seed a workspace referencing missing mem:// files and reload.
     await page.evaluate(() => {
-      const raw = window.localStorage.getItem("diverge.app.v1");
+      const raw = window.localStorage.getItem("twincraft.app.v1");
       if (!raw) return;
       const parsed = JSON.parse(raw);
       parsed.state.workspaces.push({
@@ -223,7 +223,7 @@ test.describe("Sessions, tabs, locking, and workspaces", () => {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       });
-      window.localStorage.setItem("diverge.app.v1", JSON.stringify(parsed));
+      window.localStorage.setItem("twincraft.app.v1", JSON.stringify(parsed));
     });
 
     await page.reload();

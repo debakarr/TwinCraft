@@ -179,7 +179,7 @@ function buildReportPayload(
 
 function renderTextReport(payload: ReturnType<typeof buildReportPayload>): string {
   const lines: string[] = [
-    `Diverge Comparison Report (${payload.mode})`,
+    `TwinCraft Comparison Report (${payload.mode})`,
     `Left:  ${payload.left}`,
     `Right: ${payload.right}`,
     `Summary: equal=${payload.summary.equal} different=${payload.summary.different} added=${payload.summary.added} removed=${payload.summary.removed} errors=${payload.summary.errors}`,
@@ -211,7 +211,7 @@ function renderTextReport(payload: ReturnType<typeof buildReportPayload>): strin
 
 function renderMarkdownReport(payload: ReturnType<typeof buildReportPayload>): string {
   const out: string[] = [
-    `# Diverge Comparison Report (${payload.mode})`,
+    `# TwinCraft Comparison Report (${payload.mode})`,
     "",
     `- **Left:** \`${payload.left}\``,
     `- **Right:** \`${payload.right}\``,
@@ -271,7 +271,7 @@ function renderHtmlReport(payload: ReturnType<typeof buildReportPayload>): strin
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Diverge Report (${escapeHtml(payload.mode)})</title>
+<title>TwinCraft Report (${escapeHtml(payload.mode)})</title>
 <style>
   body { font-family: system-ui, -apple-system, sans-serif; margin: 24px; color: #1f2937; }
   h1 { font-size: 1.25rem; margin-bottom: 8px; }
@@ -282,7 +282,7 @@ function renderHtmlReport(payload: ReturnType<typeof buildReportPayload>): strin
 </style>
 </head>
 <body>
-  <h1>Diverge Comparison Report (${escapeHtml(payload.mode)})</h1>
+  <h1>TwinCraft Comparison Report (${escapeHtml(payload.mode)})</h1>
   <div class="meta">
     <div><strong>Left:</strong> ${escapeHtml(payload.left)}</div>
     <div><strong>Right:</strong> ${escapeHtml(payload.right)}</div>

@@ -81,11 +81,11 @@ export function ConfirmDialog() {
         aria-labelledby="command-confirm-title"
         aria-describedby="command-confirm-desc"
         data-testid="command-confirm-dialog"
-        className="w-full max-w-md rounded-xl border border-dv-border bg-dv-panel p-5 text-dv-text shadow-2xl"
+        className="w-full max-w-md rounded-xl border border-tc-border bg-tc-panel p-5 text-tc-text shadow-2xl"
       >
         <div className="flex items-start gap-3">
           {request.destructive && (
-            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-dv-diff/15 text-dv-diff">
+            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-tc-diff/15 text-tc-diff">
               <TriangleAlert size={16} aria-hidden="true" />
             </div>
           )}
@@ -93,7 +93,7 @@ export function ConfirmDialog() {
             <h2 id="command-confirm-title" className="text-sm font-semibold">
               {request.title}
             </h2>
-            <p id="command-confirm-desc" className="mt-1.5 text-xs leading-relaxed text-dv-text-muted">
+            <p id="command-confirm-desc" className="mt-1.5 text-xs leading-relaxed text-tc-text-muted">
               {request.message}
             </p>
           </div>
@@ -104,7 +104,7 @@ export function ConfirmDialog() {
             type="button"
             data-testid="command-confirm-cancel"
             onClick={() => finish(false)}
-            className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-xs font-medium text-dv-text"
+            className="toolbar-btn rounded-md border border-tc-border px-3 py-1.5 text-xs font-medium text-tc-text"
           >
             {request.cancelLabel ?? tc("commands.confirm.cancel", "Cancel")}
           </button>
@@ -116,8 +116,8 @@ export function ConfirmDialog() {
             className={clsx(
               "rounded-md px-3 py-1.5 text-xs font-semibold text-white transition-colors",
               request.destructive
-                ? "bg-dv-diff hover:bg-dv-diff/90"
-                : "bg-dv-blue hover:bg-dv-blue/90"
+                ? "bg-tc-diff hover:bg-tc-diff/90"
+                : "bg-tc-blue hover:bg-tc-blue/90"
             )}
           >
             {request.confirmLabel ?? tc("commands.confirm.ok", "Confirm")}

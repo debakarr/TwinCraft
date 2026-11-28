@@ -50,7 +50,7 @@
     "context": "Command Palette"
   },
   "commands.menu.app": {
-    "message": "Diverge",
+    "message": "TwinCraft",
     "description": "Application menu bar top-level label",
     "context": "Menu bar"
   },
@@ -455,7 +455,7 @@
     "context": "Commands"
   },
   "commands.help.about.title": {
-    "message": "About Diverge",
+    "message": "About TwinCraft",
     "description": "Help command title (#34)",
     "context": "Commands"
   },

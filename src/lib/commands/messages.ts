@@ -19,7 +19,7 @@ export const DEFAULT_COMMAND_MESSAGES: Readonly<Record<string, string>> = {
   "commands.category.help": "Help",
 
   // Menu sections
-  "commands.menu.app": "Diverge",
+  "commands.menu.app": "TwinCraft",
   "commands.menu.file": "File",
   "commands.menu.edit": "Edit",
   "commands.menu.session": "Session",
@@ -35,12 +35,12 @@ export const DEFAULT_COMMAND_MESSAGES: Readonly<Record<string, string>> = {
   "commands.menu.searchCommands": "Search Commands…",
 
   // Standard Electron role labels (for browser menu fallback)
-  "commands.role.about": "About Diverge",
+  "commands.role.about": "About TwinCraft",
   "commands.role.services": "Services",
-  "commands.role.hide": "Hide Diverge",
+  "commands.role.hide": "Hide TwinCraft",
   "commands.role.hideOthers": "Hide Others",
   "commands.role.unhide": "Show All",
-  "commands.role.quit": "Quit Diverge",
+  "commands.role.quit": "Quit TwinCraft",
   "commands.role.undo": "Undo",
   "commands.role.redo": "Redo",
   "commands.role.cut": "Cut",

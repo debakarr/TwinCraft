@@ -7,7 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 const execFileAsync = promisify(execFile);
 const REPO_ROOT = path.resolve(__dirname, "../../..");
-const BIN_PATH = path.join(REPO_ROOT, "bin", "diverge.mjs");
+const BIN_PATH = path.join(REPO_ROOT, "bin", "twincraft.mjs");
 const BUNDLE_PATH = path.join(REPO_ROOT, "dist-cli", "index.mjs");
 
 async function runProcess(args: string[]): Promise<{
@@ -39,7 +39,7 @@ describe("Built CLI process tests (dist-cli/index.mjs)", () => {
   });
 
   beforeEach(async () => {
-    tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "diverge-cli-proc-"));
+    tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "twincraft-cli-proc-"));
   });
 
   afterEach(async () => {
@@ -57,7 +57,7 @@ describe("Built CLI process tests (dist-cli/index.mjs)", () => {
   it("prints version and help documenting commands and exit codes", async () => {
     const ver = await runProcess(["--version"]);
     expect(ver.exitCode).toBe(0);
-    expect(ver.stdout.trim()).toMatch(/^diverge \d+\.\d+\.\d+/);
+    expect(ver.stdout.trim()).toMatch(/^twincraft \d+\.\d+\.\d+/);
 
     const help = await runProcess(["--help"]);
     expect(help.exitCode).toBe(0);
@@ -97,7 +97,7 @@ describe("Built CLI process tests (dist-cli/index.mjs)", () => {
     for (let i = 0; i < 300; i++) {
       await fsp.writeFile(path.join(srcDir, `f_${String(i).padStart(3, "0")}.bin`), chunk);
     }
-    const snapOut = path.join(tmpDir, "aborted.diverge-snap");
+    const snapOut = path.join(tmpDir, "aborted.twincraft-snap");
 
     const child = spawn(
       process.execPath,
@@ -133,7 +133,7 @@ describe("Built CLI process tests (dist-cli/index.mjs)", () => {
 
     expect(exitCode).toBe(4);
     await expect(fsp.stat(snapOut)).rejects.toThrow();
-    const leftovers = (await fsp.readdir(tmpDir)).filter((n) => n.startsWith(".diverge-tmp-"));
+    const leftovers = (await fsp.readdir(tmpDir)).filter((n) => n.startsWith(".twincraft-tmp-"));
     expect(leftovers).toEqual([]);
     if (stdout.trim()) {
       const env = JSON.parse(stdout);

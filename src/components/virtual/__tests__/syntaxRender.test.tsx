@@ -240,18 +240,18 @@ describe("theme token contrast (WCAG AA >= 4.5:1)", () => {
       "other",
     ];
     const lightBgs = [
-      "--color-dv-bg",
-      "--color-dv-diff-bg",
-      "--color-dv-add-bg",
-      "--color-dv-del-bg",
-      "--color-dv-unimportant-bg",
+      "--color-tc-bg",
+      "--color-tc-diff-bg",
+      "--color-tc-add-bg",
+      "--color-tc-del-bg",
+      "--color-tc-unimportant-bg",
     ];
     const darkBgs = [
-      "--color-dv-bg-dark",
-      "--color-dv-diff-bg-dark",
-      "--color-dv-add-bg-dark",
-      "--color-dv-del-bg-dark",
-      "--color-dv-unimportant-bg-dark",
+      "--color-tc-bg-dark",
+      "--color-tc-diff-bg-dark",
+      "--color-tc-add-bg-dark",
+      "--color-tc-del-bg-dark",
+      "--color-tc-unimportant-bg-dark",
     ];
 
     for (const tok of tokenNames) {

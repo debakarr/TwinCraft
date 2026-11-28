@@ -208,7 +208,7 @@ export async function exportActivityToFile(opts?: {
     opts?.includeFullPaths !== undefined ? opts.includeFullPaths : !redactSetting;
 
   const json = buildActivityExportJson(activityStore.events, { includeFullPaths });
-  const ok = await saveTextWithProviderOrDownload("diverge-activity.json", json);
+  const ok = await saveTextWithProviderOrDownload("twincraft-activity.json", json);
   if (ok) {
     appLogger.info("activity.export", {
       message: `Exported ${activityStore.events.length} events`,
@@ -362,7 +362,7 @@ export function attachFeedbackIntegrations(): () => void {
             id: "export-broken-activity",
             labelKey: "feedback.action.exportBrokenState",
             kind: "primary",
-            handler: () => exportBrokenStateBackup(ACTIVITY_BACKUP_KEY, "diverge-activity-backup.json"),
+            handler: () => exportBrokenStateBackup(ACTIVITY_BACKUP_KEY, "twincraft-activity-backup.json"),
           },
           {
             id: "recovery:open-settings",
@@ -547,7 +547,7 @@ export function attachFeedbackIntegrations(): () => void {
           id: "layout-export-backup",
           labelKey: "feedback.action.exportBrokenState",
           kind: "secondary",
-          handler: () => exportBrokenStateBackup(LAYOUT_BACKUP_KEY, "diverge-layout-backup.json"),
+          handler: () => exportBrokenStateBackup(LAYOUT_BACKUP_KEY, "twincraft-layout-backup.json"),
         },
       ],
     });
@@ -610,7 +610,7 @@ export function attachFeedbackIntegrations(): () => void {
           labelKey: "feedback.action.exportBrokenState",
           kind: "secondary",
           handler: () =>
-            exportBrokenStateBackup(SETTINGS_BACKUP_KEY, "diverge-settings-backup.json"),
+            exportBrokenStateBackup(SETTINGS_BACKUP_KEY, "twincraft-settings-backup.json"),
         });
       }
       activityStore.push({
@@ -671,7 +671,7 @@ export function attachFeedbackIntegrations(): () => void {
             id: "session-export-backup",
             labelKey: "feedback.action.exportBrokenState",
             kind: "secondary",
-            handler: () => exportBrokenStateBackup(APP_BACKUP_KEY, "diverge-session-backup.json"),
+            handler: () => exportBrokenStateBackup(APP_BACKUP_KEY, "twincraft-session-backup.json"),
           },
           {
             id: "session-open-settings",

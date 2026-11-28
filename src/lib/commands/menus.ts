@@ -212,7 +212,7 @@ export function buildMenuModel(
   if (isMac) {
     menus.push({
       id: "app",
-      label: tc("commands.menu.app", "Diverge"),
+      label: tc("commands.menu.app", "TwinCraft"),
       items: cleanSeparators([
         roleItem("about"),
         separator("app:1"),

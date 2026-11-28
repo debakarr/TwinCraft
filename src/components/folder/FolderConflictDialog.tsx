@@ -91,9 +91,9 @@ export function FolderConflictDialog({
         aria-modal="true"
         aria-labelledby="folder-conflict-dialog-title"
         data-testid="folder-conflict-dialog"
-        className="flex max-h-[82vh] w-full max-w-3xl flex-col rounded-lg border border-dv-border bg-dv-panel shadow-xl"
+        className="flex max-h-[82vh] w-full max-w-3xl flex-col rounded-lg border border-tc-border bg-tc-panel shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-dv-border px-4 py-3">
+        <div className="flex items-center justify-between border-b border-tc-border px-4 py-3">
           <div className="flex items-center gap-2">
             <AlertTriangle size={16} className="text-amber-500" />
             <h3 id="folder-conflict-dialog-title" className="font-semibold text-sm">
@@ -104,20 +104,20 @@ export function FolderConflictDialog({
             type="button"
             onClick={onCancel}
             aria-label={tr("folder.conflict.close")}
-            className="rounded p-1 text-dv-text-muted hover:bg-dv-border/40 hover:text-dv-text"
+            className="rounded p-1 text-tc-text-muted hover:bg-tc-border/40 hover:text-tc-text"
           >
             <X size={15} />
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-dv-border/60 bg-dv-bg/40 px-4 py-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-tc-border/60 bg-tc-bg/40 px-4 py-2 text-xs">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-dv-text-muted">{tr("folder.conflict.quickPolicy")}</span>
+            <span className="text-tc-text-muted">{tr("folder.conflict.quickPolicy")}</span>
             <button
               type="button"
               data-testid="conflict-policy-replace"
               onClick={() => applyPolicyPreview("replace")}
-              className="rounded border border-dv-border px-2 py-0.5 hover:bg-dv-border/40"
+              className="rounded border border-tc-border px-2 py-0.5 hover:bg-tc-border/40"
             >
               {tr("folder.conflict.replaceAll")}
             </button>
@@ -125,7 +125,7 @@ export function FolderConflictDialog({
               type="button"
               data-testid="conflict-policy-skip"
               onClick={() => applyPolicyPreview("skip")}
-              className="rounded border border-dv-border px-2 py-0.5 hover:bg-dv-border/40"
+              className="rounded border border-tc-border px-2 py-0.5 hover:bg-tc-border/40"
             >
               {tr("folder.conflict.skipAll")}
             </button>
@@ -133,7 +133,7 @@ export function FolderConflictDialog({
               type="button"
               data-testid="conflict-policy-if-newer"
               onClick={() => applyPolicyPreview("if-newer")}
-              className="rounded border border-dv-border px-2 py-0.5 hover:bg-dv-border/40"
+              className="rounded border border-tc-border px-2 py-0.5 hover:bg-tc-border/40"
             >
               {tr("folder.conflict.ifNewer")}
             </button>
@@ -141,12 +141,12 @@ export function FolderConflictDialog({
               type="button"
               data-testid="conflict-policy-if-different"
               onClick={() => applyPolicyPreview("if-different")}
-              className="rounded border border-dv-border px-2 py-0.5 hover:bg-dv-border/40"
+              className="rounded border border-tc-border px-2 py-0.5 hover:bg-tc-border/40"
             >
               {tr("folder.conflict.ifDifferent")}
             </button>
           </div>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 text-dv-text-muted">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 text-tc-text-muted">
             <input
               type="checkbox"
               checked={applyToAll}
@@ -159,7 +159,7 @@ export function FolderConflictDialog({
 
         <div className="flex-1 overflow-auto">
           <table className="w-full border-collapse text-xs">
-            <thead className="sticky top-0 bg-dv-panel text-left text-dv-text-muted border-b border-dv-border">
+            <thead className="sticky top-0 bg-tc-panel text-left text-tc-text-muted border-b border-tc-border">
               <tr>
                 <th className="px-3 py-2 font-medium">{tr("folder.conflict.colFile")}</th>
                 <th className="px-3 py-2 font-medium">{tr("folder.conflict.colSource")}</th>
@@ -176,9 +176,9 @@ export function FolderConflictDialog({
                   <tr
                     key={`${c.opIndex}:${c.to}`}
                     data-testid={`conflict-row-${name}`}
-                    className="border-b border-dv-border/40 hover:bg-dv-text/[0.03]"
+                    className="border-b border-tc-border/40 hover:bg-tc-text/[0.03]"
                   >
-                    <td className="px-3 py-2 font-mono text-dv-text">
+                    <td className="px-3 py-2 font-mono text-tc-text">
                       <div>{name}</div>
                       {c.isDestNewer && (
                         <span className="inline-block mt-0.5 rounded bg-amber-500/15 px-1 py-px text-[10px] text-amber-700 dark:text-amber-300">
@@ -186,19 +186,19 @@ export function FolderConflictDialog({
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-2 font-mono tabular-nums text-dv-text-muted">
+                    <td className="px-3 py-2 font-mono tabular-nums text-tc-text-muted">
                       <div>{formatBytes(c.sourceStat.size)}</div>
                       <div className="text-[10px]">{formatTimestamp(c.sourceStat.mtimeMs)}</div>
                     </td>
-                    <td className="px-3 py-2 font-mono tabular-nums text-dv-text-muted">
+                    <td className="px-3 py-2 font-mono tabular-nums text-tc-text-muted">
                       <div>{formatBytes(c.destStat.size)}</div>
                       <div className="text-[10px]">{formatTimestamp(c.destStat.mtimeMs)}</div>
                     </td>
-                    <td className="px-3 py-2 text-dv-text-muted">
+                    <td className="px-3 py-2 text-tc-text-muted">
                       {statusLabel(c.comparisonStatus)}
                     </td>
                     <td className="px-3 py-2 text-right">
-                      <div className="inline-flex rounded border border-dv-border overflow-hidden">
+                      <div className="inline-flex rounded border border-tc-border overflow-hidden">
                         <button
                           type="button"
                           onClick={() => {
@@ -211,8 +211,8 @@ export function FolderConflictDialog({
                           }}
                           className={`px-2 py-0.5 text-[11px] ${
                             decision === "replace"
-                              ? "bg-dv-blue text-white font-medium"
-                              : "text-dv-text-muted hover:text-dv-text"
+                              ? "bg-tc-blue text-white font-medium"
+                              : "text-tc-text-muted hover:text-tc-text"
                           }`}
                         >
                           {tr("folder.conflict.replace")}
@@ -227,10 +227,10 @@ export function FolderConflictDialog({
                               setDecisions((prev) => new Map(prev).set(c.opIndex, "skip"));
                             }
                           }}
-                          className={`px-2 py-0.5 text-[11px] border-l border-dv-border ${
+                          className={`px-2 py-0.5 text-[11px] border-l border-tc-border ${
                             decision === "skip"
-                              ? "bg-dv-border/70 text-dv-text font-medium"
-                              : "text-dv-text-muted hover:text-dv-text"
+                              ? "bg-tc-border/70 text-tc-text font-medium"
+                              : "text-tc-text-muted hover:text-tc-text"
                           }`}
                         >
                           {tr("folder.conflict.skip")}
@@ -244,15 +244,15 @@ export function FolderConflictDialog({
           </table>
         </div>
 
-        <div className="flex items-center justify-between border-t border-dv-border px-4 py-3 text-xs">
-          <span className="text-dv-text-muted">
+        <div className="flex items-center justify-between border-t border-tc-border px-4 py-3 text-xs">
+          <span className="text-tc-text-muted">
             {tr("folder.conflict.summary", { replace: replaceCount, skip: skipCount })}
           </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onCancel}
-              className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
+              className="toolbar-btn rounded-md border border-tc-border px-3 py-1.5 text-sm"
             >
               {tr("common.action.cancel")}
             </button>

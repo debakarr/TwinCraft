@@ -454,7 +454,7 @@ describe("StructuredLogger, diagnostics export, and recovery helpers", () => {
       activeView: "text",
       logs: logger.getEntries(),
     });
-    expect(md).toContain("Diverge Diagnostics");
+    expect(md).toContain("TwinCraft Diagnostics");
     expect(md).toContain("excluded");
 
     const exportJson = buildActivityExportJson([

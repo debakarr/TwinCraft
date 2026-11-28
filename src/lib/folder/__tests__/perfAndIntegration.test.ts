@@ -50,7 +50,7 @@ describe("DesktopFsProvider criteria integration (Unix metadata, symlinks, prote
   });
 
   it("compares real Unix modes, handles symlinks, and skips protected OS files on DesktopFsProvider", async () => {
-    const tmpBase = await fsp.mkdtemp(path.join(os.tmpdir(), "diverge-criteria-desktop-"));
+    const tmpBase = await fsp.mkdtemp(path.join(os.tmpdir(), "twincraft-criteria-desktop-"));
     const leftDir = path.join(tmpBase, "left");
     const rightDir = path.join(tmpBase, "right");
     await fsp.mkdir(leftDir, { recursive: true });

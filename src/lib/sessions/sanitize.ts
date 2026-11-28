@@ -255,7 +255,7 @@ export function exportSessionsPayload(
   folders: SessionFolder[]
 ): ExportedSessionsPayload {
   return {
-    schema: "diverge.sessions",
+    schema: "twincraft.sessions",
     version: 2,
     exportedAt: Date.now(),
     sessions: sessions.map((s) => ({
@@ -279,7 +279,7 @@ export function validateImportPayload(
     result.rejected.push({ reason: "Import payload must be a JSON object." });
     return result;
   }
-  if (raw.schema !== undefined && raw.schema !== "diverge.sessions") {
+  if (raw.schema !== undefined && raw.schema !== "twincraft.sessions") {
     result.rejected.push({ reason: `Unsupported export schema "${String(raw.schema)}".` });
     return result;
   }

@@ -1989,7 +1989,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
           </ToolButton>
           <span
             data-testid="merge-toolbar-counter"
-            className="text-xs text-dv-text-muted px-1 tabular-nums"
+            className="text-xs text-tc-text-muted px-1 tabular-nums"
           >
             {counters.unresolvedCount > 0
               ? `${counters.currentConflictNumber}/${counters.unresolvedCount} unresolved`
@@ -2015,7 +2015,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
             data-testid="merge-visibility-select"
             value={mergeVisibility}
             onChange={(e) => updateMergeVisibility(e.target.value as MergeVisibility)}
-            className="rounded-md border border-dv-border bg-dv-bg px-1.5 py-1 text-xs text-dv-text"
+            className="rounded-md border border-tc-border bg-tc-bg px-1.5 py-1 text-xs text-tc-text"
           >
             <option value="all">All segments</option>
             <option value="changes">Changes only</option>
@@ -2045,7 +2045,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
                 setLayoutPresetStore("merge", layoutPreset, session.id);
               }
             }}
-            className="rounded-md border border-dv-border bg-dv-bg px-1.5 py-1 text-xs text-dv-text"
+            className="rounded-md border border-tc-border bg-tc-bg px-1.5 py-1 text-xs text-tc-text"
           >
             <option value="four-pane">4-pane</option>
             <option value="three-pane">3-pane (no Base)</option>
@@ -2065,7 +2065,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
             <FoldVertical size={14} /> Collapse
           </ToolButton>
           {reviewState?.collapseStable && (
-            <label className="inline-flex items-center gap-1 text-xs text-dv-text-muted px-1">
+            <label className="inline-flex items-center gap-1 text-xs text-tc-text-muted px-1">
               <span>Ctx</span>
               <input
                 type="number"
@@ -2078,7 +2078,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
                   const val = Math.max(0, Math.min(20, Number(e.target.value) || 0));
                   setReviewState((prev) => (prev ? { ...prev, contextLines: val } : prev));
                 }}
-                className="w-11 rounded border border-dv-border bg-dv-bg px-1 py-0.5 text-xs text-dv-text tabular-nums"
+                className="w-11 rounded border border-tc-border bg-tc-bg px-1 py-0.5 text-xs text-tc-text tabular-nums"
               />
             </label>
           )}
@@ -2226,7 +2226,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
           {baseResult && (
             <>
               <span>Segments: {counters.totalSegments}</span>
-              <span className={clsx(counters.unresolvedCount > 0 ? "text-dv-diff" : "text-dv-equal")}>
+              <span className={clsx(counters.unresolvedCount > 0 ? "text-tc-diff" : "text-tc-equal")}>
                 Unresolved: {counters.unresolvedCount}
               </span>
               <span>Auto: {counters.autoResolvedCount}</span>
@@ -2246,8 +2246,8 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
               )}
             </>
           )}
-          {statusMsg && <span className="text-dv-equal">{statusMsg}</span>}
-          {error && <span className="text-dv-diff">Error: {error}</span>}
+          {statusMsg && <span className="text-tc-equal">{statusMsg}</span>}
+          {error && <span className="text-tc-diff">Error: {error}</span>}
         </div>
       }
     >
@@ -2302,7 +2302,7 @@ export function TextMergeView({ session, onUpdateSession }: ViewProps) {
         )}
         <div className="flex-1 overflow-hidden">
           {error && !baseResult ? (
-            <div className="flex items-center justify-center h-full text-dv-diff p-4 text-center">
+            <div className="flex items-center justify-center h-full text-tc-diff p-4 text-center">
               {error}
             </div>
           ) : !baseResult || !reviewState ? (

@@ -1,5 +1,5 @@
 /**
- * Stable filesystem provider contract for Diverge (issue #15).
+ * Stable filesystem provider contract for TwinCraft (issue #15).
  *
  * This module is the foundational I/O boundary shared by Folder Compare,
  * Text Compare, Merge, Archives (#16), Encoding/Extraction (#17), Folder
@@ -297,7 +297,7 @@ export interface DesktopFsSavePickResult {
   fileName: string;
 }
 
-/** Preload bridge surface exposed on `window.divergeDesktop.fs`. */
+/** Preload bridge surface exposed on `window.twincraftDesktop.fs`. */
 export interface DesktopFsBridge {
   pickFile(title?: string): Promise<DesktopFsPickResult | null>;
   pickFolder(title?: string): Promise<DesktopFsPickResult | null>;

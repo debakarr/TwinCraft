@@ -147,7 +147,7 @@ describe("inspectFileInfo", () => {
   it("extracts image dimensions, archive summary, and macOS Info.plist version metadata", async () => {
     const plistXml = `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>DivergeApp</string>
+  <key>CFBundleName</key><string>TwinCraftApp</string>
   <key>CFBundleShortVersionString</key><string>2.4.1</string>
 </dict></plist>`;
 
@@ -166,7 +166,7 @@ describe("inspectFileInfo", () => {
     expect(zipInfo.archive).toMatchObject({ entries: 0, uncompressedBytes: 0, format: "ZIP" });
 
     const plistInfo = await inspectFileInfo(pathToInputRef("memory://Info.plist")!, { registry });
-    expect(plistInfo.version).toMatchObject({ product: "DivergeApp", version: "2.4.1" });
+    expect(plistInfo.version).toMatchObject({ product: "TwinCraftApp", version: "2.4.1" });
 
     const dirInfo = await inspectFileInfo(pathToInputRef("memory://folder")!, { registry });
     expect(dirInfo.kind).toBe("folder");

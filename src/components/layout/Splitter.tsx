@@ -424,10 +424,10 @@ export function Splitter({
       }}
       style={style}
       className={clsx(
-        "group relative shrink-0 select-none touch-none focus-visible:outline-2 focus-visible:outline-dv-blue focus-visible:outline-offset-0",
+        "group relative shrink-0 select-none touch-none focus-visible:outline-2 focus-visible:outline-tc-blue focus-visible:outline-offset-0",
         isVertical
-          ? "w-px cursor-col-resize bg-dv-border"
-          : "h-px cursor-row-resize bg-dv-border",
+          ? "w-px cursor-col-resize bg-tc-border"
+          : "h-px cursor-row-resize bg-tc-border",
         className
       )}
     >
@@ -446,8 +446,8 @@ export function Splitter({
           "pointer-events-none absolute z-10 transition-colors",
           isVertical ? "inset-y-0 -left-px w-[3px]" : "inset-x-0 -top-px h-[3px]",
           dragging
-            ? "bg-dv-blue"
-            : "bg-transparent group-hover:bg-dv-blue/70 group-focus-visible:bg-dv-blue"
+            ? "bg-tc-blue"
+            : "bg-transparent group-hover:bg-tc-blue/70 group-focus-visible:bg-tc-blue"
         )}
       />
     </div>

@@ -152,8 +152,8 @@ export function PathBar({
       data-testid={`folder-pathbar-${side}`}
       onMouseDown={() => onFocusPane?.()}
       className={clsx(
-        "flex flex-col border-b bg-dv-panel/80 text-xs",
-        focused ? "border-b-dv-blue" : "border-b-dv-border"
+        "flex flex-col border-b bg-tc-panel/80 text-xs",
+        focused ? "border-b-tc-blue" : "border-b-tc-border"
       )}
     >
       <div className="flex h-7 items-center gap-1 px-1.5">
@@ -164,7 +164,7 @@ export function PathBar({
           onClick={onBack}
           title={`${tr("folder.nav.back")} (Mod+[)`}
           aria-label={tr("folder.nav.back")}
-          className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text disabled:opacity-35"
+          className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text disabled:opacity-35"
         >
           <ArrowLeft size={13} className="rtl-flip" />
         </button>
@@ -175,7 +175,7 @@ export function PathBar({
           onClick={onForward}
           title={`${tr("folder.nav.forward")} (Mod+])`}
           aria-label={tr("folder.nav.forward")}
-          className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text disabled:opacity-35"
+          className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text disabled:opacity-35"
         >
           <ArrowRight size={13} className="rtl-flip" />
         </button>
@@ -186,7 +186,7 @@ export function PathBar({
           onClick={onUp}
           title={`${tr("folder.nav.up")} (Mod+Up)`}
           aria-label={tr("folder.nav.up")}
-          className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text disabled:opacity-35"
+          className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text disabled:opacity-35"
         >
           <ArrowUp size={13} />
         </button>
@@ -197,7 +197,7 @@ export function PathBar({
           onClick={onRefresh}
           title={tr("folder.nav.refresh")}
           aria-label={tr("folder.nav.refresh")}
-          className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text disabled:opacity-35"
+          className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text disabled:opacity-35"
         >
           <RefreshCw size={12} className={loading ? "animate-spin" : undefined} />
         </button>
@@ -232,7 +232,7 @@ export function PathBar({
               onBlur={() => {
                 if (!inlineError && !validating) setEditing(false);
               }}
-              className="min-w-0 flex-1 rounded border border-dv-blue bg-dv-bg px-2 py-0.5 font-mono text-xs text-dv-text outline-none"
+              className="min-w-0 flex-1 rounded border border-tc-blue bg-tc-bg px-2 py-0.5 font-mono text-xs text-tc-text outline-none"
               spellCheck={false}
             />
           </form>
@@ -245,7 +245,7 @@ export function PathBar({
                 enterEdit();
               }
             }}
-            className="flex min-w-0 flex-1 cursor-text items-center gap-0.5 overflow-hidden rounded border border-transparent px-1 py-0.5 hover:border-dv-border/70 hover:bg-dv-bg/60"
+            className="flex min-w-0 flex-1 cursor-text items-center gap-0.5 overflow-hidden rounded border border-transparent px-1 py-0.5 hover:border-tc-border/70 hover:bg-tc-bg/60"
           >
             {first && (
               <>
@@ -253,9 +253,9 @@ export function PathBar({
                   <span
                     aria-current="location"
                     data-testid={`folder-breadcrumb-current-${side}`}
-                    className="inline-flex min-w-0 items-center gap-1 rounded px-1 py-0.5 font-medium text-dv-text"
+                    className="inline-flex min-w-0 items-center gap-1 rounded px-1 py-0.5 font-medium text-tc-text"
                   >
-                    <Folder size={12} className="shrink-0 text-dv-blue" />
+                    <Folder size={12} className="shrink-0 text-tc-blue" />
                     <BidiText className="truncate">{first.label}</BidiText>
                   </span>
                 ) : (
@@ -266,9 +266,9 @@ export function PathBar({
                       e.stopPropagation();
                       void onNavigate(first.path);
                     }}
-                    className="inline-flex min-w-0 shrink-0 items-center gap-1 rounded px-1 py-0.5 text-dv-text-muted hover:bg-dv-border/40 hover:text-dv-text"
+                    className="inline-flex min-w-0 shrink-0 items-center gap-1 rounded px-1 py-0.5 text-tc-text-muted hover:bg-tc-border/40 hover:text-tc-text"
                   >
-                    <Folder size={12} className="shrink-0 text-dv-blue" />
+                    <Folder size={12} className="shrink-0 text-tc-blue" />
                     <BidiText className="truncate max-w-[140px]">{first.label}</BidiText>
                   </button>
                 )}
@@ -277,7 +277,7 @@ export function PathBar({
 
             {collapsed.length > 0 && (
               <>
-                <ChevronRight size={12} className="shrink-0 text-dv-text-muted" aria-hidden="true" />
+                <ChevronRight size={12} className="shrink-0 text-tc-text-muted" aria-hidden="true" />
                 <div ref={ellipsisRef} className="relative shrink-0">
                   <button
                     type="button"
@@ -288,7 +288,7 @@ export function PathBar({
                       e.stopPropagation();
                       setEllipsisOpen((o) => !o);
                     }}
-                    className="inline-flex items-center rounded px-1 py-0.5 text-dv-text-muted hover:bg-dv-border/40 hover:text-dv-text"
+                    className="inline-flex items-center rounded px-1 py-0.5 text-tc-text-muted hover:bg-tc-border/40 hover:text-tc-text"
                   >
                     <MoreHorizontal size={12} />
                   </button>
@@ -296,7 +296,7 @@ export function PathBar({
                     <div
                       role="menu"
                       data-testid={`folder-breadcrumb-menu-${side}`}
-                      className="absolute left-0 top-full z-40 mt-1 min-w-[160px] rounded-md border border-dv-border bg-dv-panel py-1 shadow-lg"
+                      className="absolute left-0 top-full z-40 mt-1 min-w-[160px] rounded-md border border-tc-border bg-tc-panel py-1 shadow-lg"
                     >
                       {collapsed.map((seg) => (
                         <button
@@ -308,9 +308,9 @@ export function PathBar({
                             setEllipsisOpen(false);
                             void onNavigate(seg.path);
                           }}
-                          className="flex w-full items-center gap-1.5 px-2.5 py-1 text-left text-xs text-dv-text hover:bg-dv-bg"
+                          className="flex w-full items-center gap-1.5 px-2.5 py-1 text-left text-xs text-tc-text hover:bg-tc-bg"
                         >
-                          <Folder size={12} className="shrink-0 text-dv-text-muted" />
+                          <Folder size={12} className="shrink-0 text-tc-text-muted" />
                           <BidiText className="truncate">{seg.label}</BidiText>
                         </button>
                       ))}
@@ -322,12 +322,12 @@ export function PathBar({
 
             {tail.map((seg) => (
               <span key={seg.path} className="inline-flex min-w-0 items-center gap-0.5">
-                <ChevronRight size={12} className="shrink-0 text-dv-text-muted" aria-hidden="true" />
+                <ChevronRight size={12} className="shrink-0 text-tc-text-muted" aria-hidden="true" />
                 {seg.isCurrent ? (
                   <span
                     aria-current="location"
                     data-testid={`folder-breadcrumb-current-${side}`}
-                    className="truncate rounded px-1 py-0.5 font-medium text-dv-text"
+                    className="truncate rounded px-1 py-0.5 font-medium text-tc-text"
                   >
                     <BidiText>{seg.label}</BidiText>
                   </span>
@@ -339,7 +339,7 @@ export function PathBar({
                       e.stopPropagation();
                       void onNavigate(seg.path);
                     }}
-                    className="truncate rounded px-1 py-0.5 text-dv-text-muted hover:bg-dv-border/40 hover:text-dv-text"
+                    className="truncate rounded px-1 py-0.5 text-tc-text-muted hover:bg-tc-border/40 hover:text-tc-text"
                   >
                     <BidiText>{seg.label}</BidiText>
                   </button>
@@ -356,7 +356,7 @@ export function PathBar({
             onClick={enterEdit}
             title={`${tr("folder.nav.editPath")} (Mod+L)`}
             aria-label={tr("folder.nav.editPath")}
-            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
+            className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text"
           >
             <Pencil size={11} />
           </button>
@@ -367,7 +367,7 @@ export function PathBar({
         <div
           role="alert"
           data-testid={`folder-pathbar-error-${side}`}
-          className="border-t border-dv-diff/30 bg-dv-diff/10 px-2.5 py-1 text-[11px] text-dv-diff"
+          className="border-t border-tc-diff/30 bg-tc-diff/10 px-2.5 py-1 text-[11px] text-tc-diff"
         >
           {inlineError}
         </div>

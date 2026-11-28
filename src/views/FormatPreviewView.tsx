@@ -225,7 +225,7 @@ export function FormatPreviewView({ session, onUpdateSession, onOpen }: ViewProp
   const renderSideBody = (side: "left" | "right", data: LoadedSide | null) => {
     if (!data) {
       return (
-        <div className="flex flex-1 items-center justify-center p-6 text-sm text-dv-text-muted">
+        <div className="flex flex-1 items-center justify-center p-6 text-sm text-tc-text-muted">
           No {side} file loaded
         </div>
       );
@@ -238,10 +238,10 @@ export function FormatPreviewView({ session, onUpdateSession, onOpen }: ViewProp
             <img
               src={data.objectUrl}
               alt={data.name}
-              className="max-h-[60vh] max-w-full rounded border border-dv-border object-contain bg-dv-panel/40"
+              className="max-h-[60vh] max-w-full rounded border border-tc-border object-contain bg-tc-panel/40"
             />
           )}
-          <div className="text-xs text-dv-text-muted">
+          <div className="text-xs text-tc-text-muted">
             {data.name} · {formatBytes(data.size)}
           </div>
         </div>
@@ -252,7 +252,7 @@ export function FormatPreviewView({ session, onUpdateSession, onOpen }: ViewProp
       const rows = parseTableRows(data.text);
       return (
         <div className="flex-1 overflow-auto p-3">
-          <div className="mb-2 text-xs text-dv-text-muted">
+          <div className="mb-2 text-xs text-tc-text-muted">
             {data.name} · {rows.length} row(s) · {formatBytes(data.size)}
           </div>
           <table className="w-full border-collapse text-xs font-mono">
@@ -260,13 +260,13 @@ export function FormatPreviewView({ session, onUpdateSession, onOpen }: ViewProp
               {rows.map((cells, rIdx) => (
                 <tr
                   key={rIdx}
-                  className={rIdx === 0 ? "bg-dv-panel font-semibold" : "border-t border-dv-border/40"}
+                  className={rIdx === 0 ? "bg-tc-panel font-semibold" : "border-t border-tc-border/40"}
                 >
-                  <td className="px-2 py-1 text-right text-dv-text-muted select-none border-r border-dv-border/40">
+                  <td className="px-2 py-1 text-right text-tc-text-muted select-none border-r border-tc-border/40">
                     {rIdx + 1}
                   </td>
                   {cells.map((cell, cIdx) => (
-                    <td key={cIdx} className="px-2 py-1 border-r border-dv-border/30 whitespace-pre">
+                    <td key={cIdx} className="px-2 py-1 border-r border-tc-border/30 whitespace-pre">
                       {cell}
                     </td>
                   ))}
@@ -282,7 +282,7 @@ export function FormatPreviewView({ session, onUpdateSession, onOpen }: ViewProp
       const lines = data.text.replace(/\r\n/g, "\n").split("\n");
       return (
         <div className="flex-1 overflow-auto p-3 font-mono text-xs">
-          <div className="mb-2 font-sans text-xs text-dv-text-muted">
+          <div className="mb-2 font-sans text-xs text-tc-text-muted">
             {data.name} · {lines.length} lines · {formatBytes(data.size)}
           </div>
           {lines.map((line, idx) => (
@@ -294,7 +294,7 @@ export function FormatPreviewView({ session, onUpdateSession, onOpen }: ViewProp
                   : line.startsWith("-") && !line.startsWith("---")
                     ? "diff-deleted-left whitespace-pre px-2"
                     : line.startsWith("@@")
-                      ? "bg-dv-blue/10 text-dv-blue whitespace-pre px-2"
+                      ? "bg-tc-blue/10 text-tc-blue whitespace-pre px-2"
                       : "whitespace-pre px-2"
               }
             >
@@ -309,10 +309,10 @@ export function FormatPreviewView({ session, onUpdateSession, onOpen }: ViewProp
       return (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
           <div className="text-sm font-semibold">{data.name}</div>
-          <div className="text-xs text-dv-text-muted">
+          <div className="text-xs text-tc-text-muted">
             Archive · {formatBytes(data.size)}
           </div>
-          <p className="max-w-sm text-xs text-dv-text-muted">
+          <p className="max-w-sm text-xs text-tc-text-muted">
             Archive contents are never decoded as plain text. Full archive browsing lands with the Archive provider.
           </p>
         </div>
@@ -323,12 +323,12 @@ export function FormatPreviewView({ session, onUpdateSession, onOpen }: ViewProp
       const lines = data.text.replace(/\r\n/g, "\n").split("\n");
       return (
         <div className="flex-1 overflow-auto p-3 font-mono text-xs">
-          <div className="mb-2 font-sans text-xs text-dv-text-muted">
+          <div className="mb-2 font-sans text-xs text-tc-text-muted">
             {data.name} · {lines.length} lines · {formatBytes(data.size)} (single-side preview)
           </div>
           {lines.map((line, idx) => (
             <div key={idx} className="flex">
-              <span className="w-10 shrink-0 select-none pr-2 text-right text-dv-text-muted">
+              <span className="w-10 shrink-0 select-none pr-2 text-right text-tc-text-muted">
                 {idx + 1}
               </span>
               <span className="whitespace-pre">{line || "\u00a0"}</span>
@@ -342,12 +342,12 @@ export function FormatPreviewView({ session, onUpdateSession, onOpen }: ViewProp
     const hexRows = formatHexRows(data.bytes);
     return (
       <div className="flex-1 overflow-auto p-3 font-mono text-xs">
-        <div className="mb-2 font-sans text-xs text-dv-text-muted">
+        <div className="mb-2 font-sans text-xs text-tc-text-muted">
           {data.name} · {formatBytes(data.size)}
           {data.size > HEX_PREVIEW_BYTES ? ` (showing first ${formatBytes(HEX_PREVIEW_BYTES)})` : ""}
         </div>
         {hexRows.length === 0 ? (
-          <div className="text-dv-text-muted italic">Empty file (0 bytes)</div>
+          <div className="text-tc-text-muted italic">Empty file (0 bytes)</div>
         ) : (
           <pre className="leading-5">{hexRows.join("\n")}</pre>
         )}
@@ -385,7 +385,7 @@ export function FormatPreviewView({ session, onUpdateSession, onOpen }: ViewProp
           {format && <span>Format: {format.label}</span>}
           {leftPath && <span>Left: {displayName(leftPath)}</span>}
           {rightPath && <span>Right: {displayName(rightPath)}</span>}
-          {error && <span className="text-dv-diff">Error: {error}</span>}
+          {error && <span className="text-tc-diff">Error: {error}</span>}
         </div>
       }
     >
@@ -398,13 +398,13 @@ export function FormatPreviewView({ session, onUpdateSession, onOpen }: ViewProp
               onUpdateSession({ options: { scrollTop: scrollRef.current.scrollTop } });
             }
           }}
-          className="flex flex-1 overflow-auto divide-x divide-dv-border"
+          className="flex flex-1 overflow-auto divide-x divide-tc-border"
           data-view-kind={session.view}
         >
           {error ? (
-            <div className="flex flex-1 items-center justify-center p-4 text-dv-diff">{error}</div>
+            <div className="flex flex-1 items-center justify-center p-4 text-tc-diff">{error}</div>
           ) : loading ? (
-            <div className="flex flex-1 items-center justify-center text-dv-text-muted">Loading…</div>
+            <div className="flex flex-1 items-center justify-center text-tc-text-muted">Loading…</div>
           ) : isSingleSide ? (
             leftData
               ? renderSideBody("left", leftData)

@@ -8,7 +8,7 @@ version: 1
 ---
 # Getting started
 
-Diverge shows exactly where two files or two folders differ, and lets you copy or merge changes.
+TwinCraft shows exactly where two files or two folders differ, and lets you copy or merge changes.
 
 ## Your first comparison
 
@@ -21,7 +21,7 @@ Not sure where to begin? Choose **Try sample** on the welcome panel. Samples liv
 ## Other ways to start
 
 - Drop two files or two folders on the window. Drop one to choose the other side.
-- Desktop app: run `diverge <left> <right>`, or use **Open With**.
+- Desktop app: run `twincraft <left> <right>`, or use **Open With**.
 - Press `Mod+Shift+P` for the command palette.
 
 ## Next steps

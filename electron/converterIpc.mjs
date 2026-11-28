@@ -118,7 +118,7 @@ export async function runExternalConverterProcess(req) {
   );
 
   const baseTemp = req.tempBaseDir || os.tmpdir();
-  const tempDir = await fs.mkdtemp(path.join(baseTemp, "diverge-conv-"));
+  const tempDir = await fs.mkdtemp(path.join(baseTemp, "twincraft-conv-"));
   const sourcePath = path.join(tempDir, safeInputFilename(req.inputName));
   const outputPath = path.join(tempDir, "output.txt");
 

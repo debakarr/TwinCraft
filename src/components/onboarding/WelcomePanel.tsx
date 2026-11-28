@@ -22,7 +22,7 @@ export function WelcomePanel({ onChooseFiles, onChooseFolders, onTrySample }: We
   if (dismissed || skipped) return null;
 
   const action =
-    "inline-flex items-center gap-2 rounded-lg border border-dv-border bg-dv-panel px-3 py-2 text-sm font-medium hover:border-dv-blue/60";
+    "inline-flex items-center gap-2 rounded-lg border border-tc-border bg-tc-panel px-3 py-2 text-sm font-medium hover:border-tc-blue/60";
 
   return (
     <section
@@ -31,12 +31,12 @@ export function WelcomePanel({ onChooseFiles, onChooseFolders, onTrySample }: We
       onKeyDown={(e) => {
         if (e.key === "Escape") skip();
       }}
-      className="mt-4 rounded-xl border border-dv-blue/30 bg-dv-blue/5 p-4"
+      className="mt-4 rounded-xl border border-tc-blue/30 bg-tc-blue/5 p-4"
     >
       <h2 id="welcome-title" className="text-sm font-semibold">
         {tr("onboarding.welcome.title")}
       </h2>
-      <p className="mt-1 text-xs text-dv-text-muted">{tr("onboarding.welcome.tagline")}</p>
+      <p className="mt-1 text-xs text-tc-text-muted">{tr("onboarding.welcome.tagline")}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" autoFocus={false} data-testid="welcome-files" onClick={onChooseFiles} className={action}>
           <FileText size={15} /> {tr("onboarding.welcome.files")}
@@ -48,26 +48,26 @@ export function WelcomePanel({ onChooseFiles, onChooseFolders, onTrySample }: We
           type="button"
           data-testid="welcome-sample"
           onClick={() => onTrySample("text")}
-          className={`${action} border-dv-blue/50 text-dv-blue`}
+          className={`${action} border-tc-blue/50 text-tc-blue`}
         >
           <PlayCircle size={15} /> {tr("onboarding.welcome.sample")}
         </button>
       </div>
-      <p className="mt-2 text-xs text-dv-text-muted">
+      <p className="mt-2 text-xs text-tc-text-muted">
         {tr("onboarding.welcome.moreSamples")}{" "}
-        <button type="button" data-testid="welcome-sample-folder" onClick={() => onTrySample("folder")} className="text-dv-blue underline">
+        <button type="button" data-testid="welcome-sample-folder" onClick={() => onTrySample("folder")} className="text-tc-blue underline">
           {tr("onboarding.welcome.sampleFolder")}
         </button>
         {" · "}
-        <button type="button" data-testid="welcome-sample-merge" onClick={() => onTrySample("merge")} className="text-dv-blue underline">
+        <button type="button" data-testid="welcome-sample-merge" onClick={() => onTrySample("merge")} className="text-tc-blue underline">
           {tr("onboarding.welcome.sampleMerge")}
         </button>
       </p>
       <div className="mt-3 flex gap-3 text-xs">
-        <button type="button" data-testid="welcome-skip" onClick={skip} className="text-dv-text-muted underline hover:text-dv-text">
+        <button type="button" data-testid="welcome-skip" onClick={skip} className="text-tc-text-muted underline hover:text-tc-text">
           {tr("onboarding.welcome.skip")}
         </button>
-        <button type="button" data-testid="welcome-never" onClick={never} className="text-dv-text-muted underline hover:text-dv-text">
+        <button type="button" data-testid="welcome-never" onClick={never} className="text-tc-text-muted underline hover:text-tc-text">
           {tr("onboarding.welcome.never")}
         </button>
       </div>

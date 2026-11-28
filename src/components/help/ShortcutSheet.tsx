@@ -53,7 +53,7 @@ function ShortcutSheetDialog() {
 
   return (
     <DialogFrame titleId="shortcut-sheet-title" title={tr("help.shortcuts.title")} testId="shortcut-sheet" onClose={close} wide>
-      <div className="flex flex-wrap items-center gap-3 border-b border-dv-border px-5 py-2 text-xs">
+      <div className="flex flex-wrap items-center gap-3 border-b border-tc-border px-5 py-2 text-xs">
         <input
           ref={searchRef}
           type="search"
@@ -62,13 +62,13 @@ function ShortcutSheetDialog() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder={tr("help.shortcuts.searchPlaceholder")}
           aria-label={tr("help.shortcuts.searchPlaceholder")}
-          className="min-w-[14rem] flex-1 rounded border border-dv-border bg-dv-bg px-2 py-1"
+          className="min-w-[14rem] flex-1 rounded border border-tc-border bg-tc-bg px-2 py-1"
         />
         <label className="flex items-center gap-1">
           <input type="checkbox" checked={thisView} onChange={(e) => setThisView(e.target.checked)} />
           {tr("help.shortcuts.thisViewOnly")}
         </label>
-        <button type="button" data-testid="shortcut-copy" onClick={copy} className="toolbar-btn inline-flex items-center gap-1 rounded border border-dv-border px-2 py-1">
+        <button type="button" data-testid="shortcut-copy" onClick={copy} className="toolbar-btn inline-flex items-center gap-1 rounded border border-tc-border px-2 py-1">
           <Copy size={12} /> {copied ? tr("help.shortcuts.copied") : tr("help.shortcuts.copyMarkdown")}
         </button>
         <button
@@ -78,20 +78,20 @@ function ShortcutSheetDialog() {
             close();
             useSettingsStore.getState().openSettings({ section: "commands" });
           }}
-          className="rounded border border-dv-border px-2 py-1 text-dv-blue"
+          className="rounded border border-tc-border px-2 py-1 text-tc-blue"
         >
           {tr("help.shortcuts.customize")}
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-5 text-sm" tabIndex={0} role="region" aria-label={tr("help.shortcuts.title")}>
-        {grouped.length === 0 && <p className="text-dv-text-muted">{tr("help.shortcuts.none")}</p>}
+        {grouped.length === 0 && <p className="text-tc-text-muted">{tr("help.shortcuts.none")}</p>}
         {grouped.map(([category, items]) => (
           <section key={category} className="mb-4">
-            <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-dv-text-muted">{category}</h3>
+            <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-tc-text-muted">{category}</h3>
             <table className="w-full text-start">
               <tbody>
                 {items.map((r) => (
-                  <tr key={r.id} data-testid={`shortcut-row-${r.id}`} className="border-t border-dv-border/50">
+                  <tr key={r.id} data-testid={`shortcut-row-${r.id}`} className="border-t border-tc-border/50">
                     <th scope="row" className="py-1 pe-3 text-start font-normal">
                       {r.title}
                       {r.conflictsWith.length > 0 && (
@@ -102,10 +102,10 @@ function ShortcutSheetDialog() {
                     </th>
                     <td className="py-1 text-end">
                       {r.chords.length === 0 ? (
-                        <span className="text-xs text-dv-text-muted">{tr("help.shortcuts.unbound")}</span>
+                        <span className="text-xs text-tc-text-muted">{tr("help.shortcuts.unbound")}</span>
                       ) : (
                         r.chords.map((c) => (
-                          <kbd key={c} className="ms-1 rounded border border-dv-border px-1.5 py-0.5 font-mono text-xs">
+                          <kbd key={c} className="ms-1 rounded border border-tc-border px-1.5 py-0.5 font-mono text-xs">
                             {c}
                           </kbd>
                         ))

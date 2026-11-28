@@ -47,7 +47,7 @@ function hasFiles(e: DragEvent): boolean {
 }
 
 /**
- * Receives OS launch requests (argv, Finder open, `diverge://`, second
+ * Receives OS launch requests (argv, Finder open, `twincraft://`, second
  * instance) and file drops (#28). Renders a drop overlay while files are dragged
  * over the window.
  */
@@ -56,7 +56,7 @@ export function LaunchHost() {
   const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
-    const launch = window.divergeDesktop?.launch;
+    const launch = window.twincraftDesktop?.launch;
     if (!launch) return;
     void launch.drain().then((pending) => pending.forEach(handlePayload));
     return launch.onRequest(handlePayload);
@@ -64,7 +64,7 @@ export function LaunchHost() {
 
   const onDrop = useCallback(
     async (files: File[], hasFolder: boolean) => {
-      const launch = window.divergeDesktop?.launch;
+      const launch = window.twincraftDesktop?.launch;
       if (files.length === 0) return;
       if (files.length > MAX_DROP_ITEMS) {
         report(tr("launch.drop.tooMany"));
@@ -139,12 +139,12 @@ export function LaunchHost() {
     <div
       data-testid="launch-drop-overlay"
       role="presentation"
-      className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-dv-blue/10 backdrop-blur-[1px]"
+      className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-tc-blue/10 backdrop-blur-[1px]"
     >
-      <div className="flex max-w-md flex-col items-center gap-2 rounded-xl border-2 border-dashed border-dv-blue bg-dv-panel px-8 py-6 text-center shadow-2xl">
-        <FilePlus2 size={28} className="text-dv-blue" />
+      <div className="flex max-w-md flex-col items-center gap-2 rounded-xl border-2 border-dashed border-tc-blue bg-tc-panel px-8 py-6 text-center shadow-2xl">
+        <FilePlus2 size={28} className="text-tc-blue" />
         <p className="text-sm font-semibold">{tr("launch.drop.title")}</p>
-        <p className="text-xs text-dv-text-muted">{tr("launch.drop.hint")}</p>
+        <p className="text-xs text-tc-text-muted">{tr("launch.drop.hint")}</p>
       </div>
     </div>
   );

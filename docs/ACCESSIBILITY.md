@@ -1,6 +1,6 @@
 # Accessibility
 
-Diverge targets WCAG 2.2 AA for the application chrome and the core workflows. This page records what is built, how it is tested, what is not done, and the manual checks to run before each release. It does not claim full conformance.
+TwinCraft targets WCAG 2.2 AA for the application chrome and the core workflows. This page records what is built, how it is tested, what is not done, and the manual checks to run before each release. It does not claim full conformance.
 
 ## What is in place
 

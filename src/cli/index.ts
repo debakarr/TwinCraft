@@ -46,19 +46,19 @@ const VALID_QUICK = new Set<QuickOption>(["size", "crc32", "binary", "rules", "a
 const VALID_CONTENT = new Set<ContentOption>(["always", "if-quick-same", "never"]);
 const VALID_COLORS = new Set<ColorMode>(["auto", "always", "never"]);
 
-export const HELP_TEXT = `Diverge CLI v${CLI_APP_VERSION} — headless comparison, merge, sync, patch, snapshot & report tool
+export const HELP_TEXT = `TwinCraft CLI v${CLI_APP_VERSION} — headless comparison, merge, sync, patch, snapshot & report tool
 
 Usage:
-  diverge compare <left> <right> [options]
-  diverge merge <left> <base> <right> --output <path> [options]
-  diverge sync <left> <right> --mode <preset> [options]
-  diverge patch <patch-file> --root <dir> [options]
-  diverge snapshot create <root> --output <file> [options]
-  diverge snapshot verify <snapshot> --root <dir> [options]
-  diverge report <left> <right> [options]
-  diverge rules validate <file>
-  diverge run <recipe-file> [options]
-  diverge validate <recipe-file>
+  twincraft compare <left> <right> [options]
+  twincraft merge <left> <base> <right> --output <path> [options]
+  twincraft sync <left> <right> --mode <preset> [options]
+  twincraft patch <patch-file> --root <dir> [options]
+  twincraft snapshot create <root> --output <file> [options]
+  twincraft snapshot verify <snapshot> --root <dir> [options]
+  twincraft report <left> <right> [options]
+  twincraft rules validate <file>
+  twincraft run <recipe-file> [options]
+  twincraft validate <recipe-file>
 
 Global / Common Options:
   -h, --help                         Show help text and exit 0
@@ -98,7 +98,7 @@ Sync Options:
   --mode <preset>                    update-left|update-right|update-both|mirror-left|mirror-right
   --dry-run                          Preview operations without modifying disk
   --yes                              Confirm destructive overwrites/deletes (non-TTY safe)
-  --delete-to-trash                  Move deletions to .diverge-trash instead of permanent delete
+  --delete-to-trash                  Move deletions to .twincraft-trash instead of permanent delete
   --verify                           Re-scan after sync to confirm convergence
 
 Patch Options:
@@ -111,7 +111,7 @@ Patch Options:
   --keep-going / --no-keep-going     Continue after rejected hunk (default: on)
 
 Snapshot Options:
-  -o, --output <file>                Snapshot output file (.diverge-snap) for create
+  -o, --output <file>                Snapshot output file (.twincraft-snap) for create
   --root <dir>                       Target live directory for verify
   --crc32                            Compute/verify CRC-32 content digests
   --follow-symlinks                  Follow symlinks (strictly confined within root)
@@ -527,7 +527,7 @@ export async function runCli(
         durationMs: Math.max(0, Date.now() - startedAt),
       });
     } else {
-      output.writeRawStdout(`diverge ${CLI_APP_VERSION}\n`);
+      output.writeRawStdout(`twincraft ${CLI_APP_VERSION}\n`);
     }
     return ExitCode.OK;
   }
@@ -543,7 +543,7 @@ export async function runCli(
           summary: { errors: 1 },
           result: {},
           warnings: [],
-          error: { code: "ERR_USAGE", message: "No command specified. Run `diverge --help` for usage." },
+          error: { code: "ERR_USAGE", message: "No command specified. Run `twincraft --help` for usage." },
           durationMs: Math.max(0, Date.now() - startedAt),
         });
       } else {
@@ -632,7 +632,7 @@ export async function runCli(
           throw new CliError(
             ExitCode.USAGE,
             "ERR_USAGE",
-            "Usage: diverge compare <left> <right> [options]"
+            "Usage: twincraft compare <left> <right> [options]"
           );
         }
         outcome = await runCompareCommand(
@@ -664,7 +664,7 @@ export async function runCli(
           throw new CliError(
             ExitCode.USAGE,
             "ERR_USAGE",
-            "Usage: diverge merge <left> <base> <right> --output <path> [options]"
+            "Usage: twincraft merge <left> <base> <right> --output <path> [options]"
           );
         }
         outcome = await runMergeCommand(
@@ -690,7 +690,7 @@ export async function runCli(
           throw new CliError(
             ExitCode.USAGE,
             "ERR_USAGE",
-            "Usage: diverge sync <left> <right> --mode <preset> [options]"
+            "Usage: twincraft sync <left> <right> --mode <preset> [options]"
           );
         }
         if (!parsed.mode || !isSyncModePreset(parsed.mode)) {
@@ -731,7 +731,7 @@ export async function runCli(
           throw new CliError(
             ExitCode.USAGE,
             "ERR_USAGE",
-            "Usage: diverge patch <patch-file> --root <dir> [options]"
+            "Usage: twincraft patch <patch-file> --root <dir> [options]"
           );
         }
         if (!parsed.root) {
@@ -759,7 +759,7 @@ export async function runCli(
             throw new CliError(
               ExitCode.USAGE,
               "ERR_USAGE",
-              "Usage: diverge snapshot create <root> --output <file> [options]"
+              "Usage: twincraft snapshot create <root> --output <file> [options]"
             );
           }
           if (!parsed.output) {
@@ -784,7 +784,7 @@ export async function runCli(
             throw new CliError(
               ExitCode.USAGE,
               "ERR_USAGE",
-              "Usage: diverge snapshot verify <snapshot> --root <dir> [options]"
+              "Usage: twincraft snapshot verify <snapshot> --root <dir> [options]"
             );
           }
           if (!parsed.root) {
@@ -819,7 +819,7 @@ export async function runCli(
           throw new CliError(
             ExitCode.USAGE,
             "ERR_USAGE",
-            "Usage: diverge report <left> <right> [--format html|md|txt|csv|json] [--output <file>]"
+            "Usage: twincraft report <left> <right> [--format html|md|txt|csv|json] [--output <file>]"
           );
         }
         let reportFormat: ReportFormat | undefined;
@@ -876,7 +876,7 @@ export async function runCli(
           throw new CliError(
             ExitCode.USAGE,
             "ERR_USAGE",
-            "Usage: diverge validate <recipe-file> [--json]"
+            "Usage: twincraft validate <recipe-file> [--json]"
           );
         }
         outcome = await runValidateRecipeCommand(parsed.positionals[0], runtime);
@@ -888,7 +888,7 @@ export async function runCli(
           throw new CliError(
             ExitCode.USAGE,
             "ERR_USAGE",
-            "Usage: diverge run <recipe-file> [--dry-run] [--yes] [--json] [--set key=value] [--list-steps]"
+            "Usage: twincraft run <recipe-file> [--dry-run] [--yes] [--json] [--set key=value] [--list-steps]"
           );
         }
         outcome = await runRecipeCommand(
@@ -909,7 +909,7 @@ export async function runCli(
         throw new CliError(
           ExitCode.USAGE,
           "ERR_UNKNOWN_COMMAND",
-          `Unknown command "${parsed.command}". Run \`diverge --help\` for available commands.`
+          `Unknown command "${parsed.command}". Run \`twincraft --help\` for available commands.`
         );
     }
 

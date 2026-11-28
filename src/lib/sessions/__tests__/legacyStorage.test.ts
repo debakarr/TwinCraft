@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LEGACY_APP_BACKUP_KEY, LEGACY_APP_STORAGE_KEY } from "@/lib/legacyNames";
 import {
   BACKUP_KEY,
   importLegacyAppStorage,
@@ -13,6 +14,10 @@ function memory(seed: Record<string, string> = {}) {
     map,
     getItem: (k: string) => map.get(k) ?? null,
     setItem: (k: string, v: string) => void map.set(k, v),
+    get length() {
+      return map.size;
+    },
+    key: (i: number) => [...map.keys()][i] ?? null,
   };
 }
 
@@ -92,5 +97,39 @@ describe("importLegacyAppStorage (#83)", () => {
       },
     };
     expect(importLegacyAppStorage(s).imported).toBe(false);
+  });
+
+  it("previous-name app state wins over the oldest key", () => {
+    const prev = JSON.stringify({ state: { theme: "dark" }, version: 4 });
+    const s = memory({ [LEGACY_APP_STORAGE_KEY]: prev, [LEGACY_STORAGE_KEY]: LEGACY });
+    importLegacyAppStorage(s);
+    expect(s.map.get(STORAGE_KEY)).toBe(prev);
+    expect(s.map.get(LEGACY_APP_STORAGE_KEY)).toBe(prev);
+  });
+
+  it("previous-name backup is imported when no backup exists", () => {
+    const s = memory({ [LEGACY_APP_BACKUP_KEY]: "{\"b\":1}" });
+    expect(importLegacyAppStorage(s).importedBackup).toBe(true);
+    expect(s.map.get(BACKUP_KEY)).toBe("{\"b\":1}");
+  });
+
+  it("copies other previous-prefix keys and never overwrites existing ones", () => {
+    const s = memory({
+      "diverge.settings": "old-settings",
+      "diverge.layout": "old-layout",
+      "twincraft.layout": "new-layout",
+    });
+    const r = importLegacyAppStorage(s);
+    expect(r.importedOther).toBe(1);
+    expect(s.map.get("twincraft.settings")).toBe("old-settings");
+    expect(s.map.get("twincraft.layout")).toBe("new-layout");
+    expect(s.map.get("diverge.settings")).toBe("old-settings");
+  });
+
+  it("is a no-op on the second run", () => {
+    const s = memory({ "diverge.settings": "x" });
+    importLegacyAppStorage(s);
+    const r = importLegacyAppStorage(s);
+    expect(r).toEqual({ imported: false, preservedCorrupt: false, importedBackup: false, importedOther: 0 });
   });
 });

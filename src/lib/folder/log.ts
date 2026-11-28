@@ -159,7 +159,7 @@ export function formatLogAsText(entries: readonly LogEntry[]): string {
 export function formatLogAsJson(entries: readonly LogEntry[]): string {
   return JSON.stringify(
     {
-      schema: "diverge.folder-log",
+      schema: "twincraft.folder-log",
       version: 1,
       exportedAt: Date.now(),
       count: entries.length,

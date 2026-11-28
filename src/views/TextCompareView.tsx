@@ -3163,7 +3163,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
             title="Copy whole file left to right"
             onClick={() => handleCopyAll("left-to-right")}
             disabled={!result}
-            className="toolbar-btn rounded-md p-1.5 text-dv-text-muted hover:text-dv-text disabled:cursor-not-allowed disabled:opacity-40"
+            className="toolbar-btn rounded-md p-1.5 text-tc-text-muted hover:text-tc-text disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ArrowRightToLine size={16} />
           </button>
@@ -3171,7 +3171,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
             title="Copy whole file right to left"
             onClick={() => handleCopyAll("right-to-left")}
             disabled={!result}
-            className="toolbar-btn rounded-md p-1.5 text-dv-text-muted hover:text-dv-text disabled:cursor-not-allowed disabled:opacity-40"
+            className="toolbar-btn rounded-md p-1.5 text-tc-text-muted hover:text-tc-text disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ArrowLeftToLine size={16} />
           </button>
@@ -3185,7 +3185,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           <ToolButton title="Next difference (Alt+↓)" onClick={() => goToDiff("next")}>
             <ChevronDown size={16} />
           </ToolButton>
-          <span className="text-xs text-dv-text-muted px-1">
+          <span className="text-xs text-tc-text-muted px-1">
             {diffGroups.length > 0
               ? `${currentGroupIdx >= 0 ? currentGroupIdx + 1 : "–"}/${diffGroups.length} differences`
               : "No differences"}
@@ -3370,11 +3370,11 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           {stats && (
             <>
               <span>Equal: {stats.equal_lines}</span>
-              <span className="text-dv-diff">Modified: {stats.modified_lines}</span>
-              <span className="text-dv-equal">Added: {stats.inserted_lines}</span>
-              <span className="text-dv-left">Deleted: {stats.deleted_lines}</span>
+              <span className="text-tc-diff">Modified: {stats.modified_lines}</span>
+              <span className="text-tc-equal">Added: {stats.inserted_lines}</span>
+              <span className="text-tc-left">Deleted: {stats.deleted_lines}</span>
               {stats.unimportant_lines !== undefined && stats.unimportant_lines > 0 && (
-                <span data-testid="unimportant-lines-count" className="text-dv-blue">
+                <span data-testid="unimportant-lines-count" className="text-tc-blue">
                   Minor: {stats.unimportant_lines}
                 </span>
               )}
@@ -3382,7 +3382,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
                 Lines: {stats.total_left} / {stats.total_right}
               </span>
               {result?.meta && (
-                <span data-testid="diff-algorithm-used" className="text-dv-text-muted">
+                <span data-testid="diff-algorithm-used" className="text-tc-text-muted">
                   Strategy: {result.meta.algorithmUsed}
                 </span>
               )}
@@ -3404,8 +3404,8 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
               )}
             </>
           )}
-          {statusMsg && <span className="text-dv-equal">{statusMsg}</span>}
-          {error && <span className="text-dv-diff">Error: {error}</span>}
+          {statusMsg && <span className="text-tc-equal">{statusMsg}</span>}
+          {error && <span className="text-tc-diff">Error: {error}</span>}
         </div>
       }
     >
@@ -3515,7 +3515,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
               <button
                 type="button"
                 onClick={() => void handleKeepEditorContents()}
-                className="rounded border border-dv-border px-2 py-0.5 hover:bg-dv-panel"
+                className="rounded border border-tc-border px-2 py-0.5 hover:bg-tc-panel"
               >
                 Keep editor contents
               </button>
@@ -3524,7 +3524,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         )}
         <div className="flex-1 overflow-hidden">
           {error && !result ? (
-            <div className="flex flex-col items-center justify-center gap-3 h-full text-dv-diff p-4 text-center">
+            <div className="flex flex-col items-center justify-center gap-3 h-full text-tc-diff p-4 text-center">
               <div>{error}</div>
               {binaryBlocked && (
                 <button
@@ -3548,8 +3548,8 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
               ref={detailsContainerRef}
               className={
                 detailsOpen && detailsDock === "right"
-                  ? "flex h-full flex-row overflow-hidden bg-dv-bg"
-                  : "flex h-full flex-col overflow-hidden bg-dv-bg"
+                  ? "flex h-full flex-row overflow-hidden bg-tc-bg"
+                  : "flex h-full flex-col overflow-hidden bg-tc-bg"
               }
             >
               <div
@@ -3557,7 +3557,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
                 onWheel={handleGridWheel}
                 data-effective-layout={effectiveLayout}
                 data-layout-preset={textLayout.preset}
-                className="flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden bg-dv-bg"
+                className="flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden bg-tc-bg"
                 style={
                   {
                     fontFamily: displaySettings.fontFamily,
@@ -3586,7 +3586,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
                       activeIndex={activeRow}
                       onActiveIndexChange={setActiveRow}
                       onActivateRow={handleActivateRow}
-                      className="flex-1 overflow-auto bg-dv-bg"
+                      className="flex-1 overflow-auto bg-tc-bg"
                       testId="text-compare-grid"
                     />
                     {effectiveLayout !== "over-under" && (
@@ -3637,7 +3637,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
                             )
                           }
                           title="Switch focused pane"
-                          className={`absolute top-2 z-20 rounded border border-dv-border bg-dv-panel/95 px-2 py-0.5 text-[11px] font-medium text-dv-text shadow-sm hover:border-dv-blue ${
+                          className={`absolute top-2 z-20 rounded border border-tc-border bg-tc-panel/95 px-2 py-0.5 text-[11px] font-medium text-tc-text shadow-sm hover:border-tc-blue ${
                             textLayout.preset === "focus-left" ? "right-2" : "left-2"
                           }`}
                         >
@@ -3659,7 +3659,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
                 </div>
                 {!wordWrap && rows.length > 0 && (
                   isSharedOverUnderHScroll ? (
-                    <div className="flex shrink-0 border-t border-dv-border/40 bg-dv-panel/30">
+                    <div className="flex shrink-0 border-t border-tc-border/40 bg-tc-panel/30">
                       <div
                         ref={sharedHScrollRef}
                         data-testid="shared-hscroll"
@@ -3670,7 +3670,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
                       </div>
                     </div>
                   ) : (
-                    <div className="flex shrink-0 border-t border-dv-border/40 bg-dv-panel/30">
+                    <div className="flex shrink-0 border-t border-tc-border/40 bg-tc-panel/30">
                       <div
                         ref={leftHScrollRef}
                         data-testid="left-hscroll"
@@ -3679,7 +3679,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
                       >
                         <div style={{ width: leftContentWidth, height: 1 }} />
                       </div>
-                      <div className="w-12 shrink-0 border-x border-dv-border/40" />
+                      <div className="w-12 shrink-0 border-x border-tc-border/40" />
                       <div
                         ref={rightHScrollRef}
                         data-testid="right-hscroll"

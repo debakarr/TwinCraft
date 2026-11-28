@@ -114,7 +114,7 @@ export function renderSyncReport(data: SyncReportData, format: SyncReportFormat)
 
   if (format === "text") {
     const lines: string[] = [];
-    lines.push("Diverge Sync Report");
+    lines.push("TwinCraft Sync Report");
     lines.push(`Generated: ${data.generatedAt}`);
     lines.push(`Preset: ${data.preset}${data.dryRun ? " (Dry Run)" : ""}${data.cancelled ? " [CANCELLED]" : ""}`);
     lines.push(`Left: ${data.leftPath}`);
@@ -185,7 +185,7 @@ export function renderSyncReport(data: SyncReportData, format: SyncReportFormat)
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>Diverge Sync Report</title>
+<title>TwinCraft Sync Report</title>
 <style>
   body { font-family: system-ui, -apple-system, sans-serif; margin: 24px; color: #1f2937; }
   table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 13px; }
@@ -194,7 +194,7 @@ export function renderSyncReport(data: SyncReportData, format: SyncReportFormat)
 </style>
 </head>
 <body>
-<h1>Diverge Sync Report</h1>
+<h1>TwinCraft Sync Report</h1>
 <p><strong>Generated:</strong> ${escapeHtml(data.generatedAt)} · <strong>Preset:</strong> ${escapeHtml(data.preset)}${data.dryRun ? " (Dry Run)" : ""}${data.cancelled ? " · <strong>CANCELLED</strong>" : ""}</p>
 <p><strong>Left:</strong> <code>${escapeHtml(data.leftPath)}</code><br/><strong>Right:</strong> <code>${escapeHtml(data.rightPath)}</code></p>
 <ul>

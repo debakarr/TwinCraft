@@ -172,7 +172,7 @@ export function CommandToolbar({
         return (
           <div key={item.commandId} className="flex shrink-0 items-center gap-1">
             {item.separatorBefore && idx > 0 && (
-              <div className="mx-1 h-5 w-px bg-dv-border" role="separator" />
+              <div className="mx-1 h-5 w-px bg-tc-border" role="separator" />
             )}
             <button
               type="button"
@@ -191,8 +191,8 @@ export function CommandToolbar({
                 "toolbar-btn flex items-center gap-1.5 rounded-md font-medium transition-colors",
                 largeButtons ? "px-3 py-1.5 text-sm" : "px-2 py-1 text-xs",
                 item.checked
-                  ? "bg-dv-blue/10 text-dv-blue ring-1 ring-dv-blue/25"
-                  : "text-dv-text-muted hover:text-dv-text",
+                  ? "bg-tc-blue/10 text-tc-blue ring-1 ring-tc-blue/25"
+                  : "text-tc-text-muted hover:text-tc-text",
                 !item.enabled && "cursor-not-allowed opacity-40"
               )}
             >
@@ -219,7 +219,7 @@ export function CommandToolbar({
               setOverflowOpen((o) => !o);
             }}
             className={clsx(
-              "toolbar-btn flex items-center gap-0.5 rounded-md border border-dv-border text-dv-text-muted hover:text-dv-text",
+              "toolbar-btn flex items-center gap-0.5 rounded-md border border-tc-border text-tc-text-muted hover:text-tc-text",
               largeButtons ? "px-2 py-1.5 text-sm" : "px-1.5 py-1 text-xs"
             )}
           >
@@ -231,7 +231,7 @@ export function CommandToolbar({
               role="menu"
               data-testid="toolbar-overflow-menu"
               onClick={(e) => e.stopPropagation()}
-              className="absolute right-0 top-full z-50 mt-1 min-w-[210px] rounded-lg border border-dv-border bg-dv-panel py-1 text-xs shadow-xl"
+              className="absolute right-0 top-full z-50 mt-1 min-w-[210px] rounded-lg border border-tc-border bg-tc-panel py-1 text-xs shadow-xl"
             >
               {overflowItems.map((item) => (
                 <button
@@ -249,8 +249,8 @@ export function CommandToolbar({
                     void executeAppCommand(item.commandId);
                   }}
                   className={clsx(
-                    "flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left hover:bg-dv-bg",
-                    item.enabled ? "text-dv-text" : "cursor-not-allowed text-dv-text-muted opacity-55"
+                    "flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left hover:bg-tc-bg",
+                    item.enabled ? "text-tc-text" : "cursor-not-allowed text-tc-text-muted opacity-55"
                   )}
                 >
                   <span className="flex items-center gap-2">
@@ -260,7 +260,7 @@ export function CommandToolbar({
                   {item.shortcutDisplay && (
                     <kbd
                       aria-label={item.shortcutScreenReader}
-                      className="font-mono text-[10px] text-dv-text-muted"
+                      className="font-mono text-[10px] text-tc-text-muted"
                     >
                       {item.shortcutDisplay}
                     </kbd>
@@ -280,7 +280,7 @@ export function CommandToolbar({
           data-testid="toolbar-customize-menu"
           style={{ left: customizeMenu.x, top: customizeMenu.y }}
           onClick={(e) => e.stopPropagation()}
-          className="fixed z-50 min-w-[190px] rounded-lg border border-dv-border bg-dv-panel py-1 text-xs shadow-xl"
+          className="fixed z-50 min-w-[190px] rounded-lg border border-tc-border bg-tc-panel py-1 text-xs shadow-xl"
         >
           <button
             type="button"
@@ -289,7 +289,7 @@ export function CommandToolbar({
               setCustomizeMenu(null);
               useSettingsStore.getState().openSettings({ section: "commands" });
             }}
-            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-dv-text hover:bg-dv-bg"
+            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-tc-text hover:bg-tc-bg"
           >
             <Sliders size={12} aria-hidden="true" />
             {tc("commands.toolbar.customize", "Customize toolbar…")}
@@ -298,7 +298,7 @@ export function CommandToolbar({
             type="button"
             role="menuitem"
             onClick={handleResetToolbar}
-            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-dv-text hover:bg-dv-bg"
+            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-tc-text hover:bg-tc-bg"
           >
             <RotateCcw size={12} aria-hidden="true" />
             {tc("commands.toolbar.reset", "Reset toolbar to default")}

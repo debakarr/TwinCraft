@@ -43,7 +43,7 @@ export function VirtualSessionList({
 
   if (sessions.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-dv-border px-3 py-4 text-center text-xs italic text-dv-text-muted">
+      <p className="rounded-lg border border-dashed border-tc-border px-3 py-4 text-center text-xs italic text-tc-text-muted">
         No saved sessions yet
       </p>
     );
@@ -69,7 +69,7 @@ export function VirtualSessionList({
                 key={s.id}
                 style={{ height: rowHeight }}
                 className={clsx(
-                  "group flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 transition-colors hover:border-dv-border hover:bg-dv-panel",
+                  "group flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 transition-colors hover:border-tc-border hover:bg-tc-panel",
                   !alive && "opacity-60"
                 )}
                 onClick={() => onOpen(s)}
@@ -105,10 +105,10 @@ export function VirtualSessionList({
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5 truncate text-[10px] text-dv-text-muted">
+                  <div className="flex items-center gap-1.5 truncate text-[10px] text-tc-text-muted">
                     <span className="truncate">{subtitle}</span>
                     {s.tags.length > 0 && (
-                      <span className="shrink-0 rounded bg-dv-border/50 px-1 text-[9px]">
+                      <span className="shrink-0 rounded bg-tc-border/50 px-1 text-[9px]">
                         {s.tags[0]}
                       </span>
                     )}
@@ -121,7 +121,7 @@ export function VirtualSessionList({
                     e.stopPropagation();
                     onRemove(s.id);
                   }}
-                  className="rounded p-0.5 text-dv-text-muted opacity-0 transition-opacity hover:text-dv-diff group-hover:opacity-100"
+                  className="rounded p-0.5 text-tc-text-muted opacity-0 transition-opacity hover:text-tc-diff group-hover:opacity-100"
                 >
                   <X size={12} />
                 </button>

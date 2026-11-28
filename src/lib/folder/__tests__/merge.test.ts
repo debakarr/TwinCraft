@@ -360,7 +360,7 @@ describe("Three-way folder merge engine & executor (#23)", () => {
     expect(mergedWithMarkers).toContain(">>>>>>> RIGHT");
 
     const manifest = JSON.parse(
-      await readPathText(joinFsPath(outRoot, ".diverge-conflicts.json"), undefined, registry)
+      await readPathText(joinFsPath(outRoot, ".twincraft-conflicts.json"), undefined, registry)
     );
     expect(manifest.conflicts).toHaveLength(2);
   });
@@ -514,7 +514,7 @@ describe("Three-way folder merge engine & executor (#23)", () => {
       outputMode: "separate",
     });
     expect(renderFolderMergeReport(reportData, "json")).toContain("folder-merge-report");
-    expect(renderFolderMergeReport(reportData, "text")).toContain("Diverge Three-Way Folder Merge Report");
+    expect(renderFolderMergeReport(reportData, "text")).toContain("TwinCraft Three-Way Folder Merge Report");
     expect(renderFolderMergeReport(reportData, "html")).toContain("<table>");
   });
 

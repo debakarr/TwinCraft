@@ -65,9 +65,9 @@ test.describe("Workspace layout (#37)", () => {
     const afterDrag = Number(await splitter.getAttribute("aria-valuenow"));
     expect(afterDrag).toBeGreaterThan(55);
 
-    // Wait for debounced persist to localStorage (separate key diverge.layout)
+    // Wait for debounced persist to localStorage (separate key twincraft.layout)
     await page.waitForTimeout(450);
-    const savedLayoutRaw = await page.evaluate(() => localStorage.getItem("diverge.layout"));
+    const savedLayoutRaw = await page.evaluate(() => localStorage.getItem("twincraft.layout"));
     expect(savedLayoutRaw).toBeTruthy();
     const savedLayout = JSON.parse(savedLayoutRaw!);
     expect(savedLayout.version).toBe(1);
@@ -265,14 +265,14 @@ test.describe("Workspace layout (#37)", () => {
     await expect(page.getByTestId("merge-output-splitter")).toHaveAttribute("aria-valuenow", "60");
   });
 
-  test("corrupt diverge.layout payload recovers cleanly without blocking boot", async ({ page }) => {
+  test("corrupt twincraft.layout payload recovers cleanly without blocking boot", async ({ page }) => {
     await page.addInitScript(() => {
-      localStorage.setItem("diverge.layout", "{corrupt layout json");
+      localStorage.setItem("twincraft.layout", "{corrupt layout json");
     });
     await page.goto("/");
     await expect(page.getByTestId("home-view")).toBeVisible();
     await expect(page.getByTestId("storage-notice-banner")).toBeVisible();
-    const backup = await page.evaluate(() => localStorage.getItem("diverge.layout.backup"));
+    const backup = await page.evaluate(() => localStorage.getItem("twincraft.layout.backup"));
     expect(backup).toBe("{corrupt layout json");
   });
 

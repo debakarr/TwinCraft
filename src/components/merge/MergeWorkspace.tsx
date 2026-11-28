@@ -264,14 +264,14 @@ export function MergeWorkspace({
         <div
           role="status"
           data-testid="restart-backup-banner"
-          className="flex items-center justify-between gap-2 border-b border-dv-border bg-dv-panel px-3 py-1 text-xs text-dv-text-muted shrink-0"
+          className="flex items-center justify-between gap-2 border-b border-tc-border bg-tc-panel px-3 py-1 text-xs text-tc-text-muted shrink-0"
         >
           <span>Merge restarted. Previous resolutions are backed up in memory for one step.</span>
           <button
             type="button"
             data-testid="restore-restart-backup-btn"
             onClick={onRestoreRestartBackup}
-            className="inline-flex items-center gap-1 rounded border border-dv-border px-2 py-0.5 text-dv-text hover:border-dv-blue"
+            className="inline-flex items-center gap-1 rounded border border-tc-border px-2 py-0.5 text-tc-text hover:border-tc-blue"
           >
             <Undo2 size={11} /> Restore previous resolutions
           </button>
@@ -322,7 +322,7 @@ export function MergeWorkspace({
               <div
                 ref={headerRef}
                 data-testid="merge-pane-headers"
-                className="flex border-b border-dv-border bg-dv-panel shrink-0 text-xs font-semibold text-dv-text-muted uppercase tracking-wide"
+                className="flex border-b border-tc-border bg-tc-panel shrink-0 text-xs font-semibold text-tc-text-muted uppercase tracking-wide"
               >
                 <div
                   className={clsx(
@@ -462,7 +462,7 @@ export function MergeWorkspace({
                   data-testid="merge-shared-hscroll"
                   aria-label="Horizontal scroll for merge panes"
                   onScroll={(e) => setHScrollLeft(e.currentTarget.scrollLeft)}
-                  className="h-3.5 overflow-x-auto overflow-y-hidden border-t border-dv-border/50 bg-dv-panel/50 shrink-0"
+                  className="h-3.5 overflow-x-auto overflow-y-hidden border-t border-tc-border/50 bg-tc-panel/50 shrink-0"
                 >
                   <div style={{ width: estimatedContentWidth, height: 1 }} />
                 </div>
@@ -500,11 +500,11 @@ export function MergeWorkspace({
                 : { flex: "var(--merge-output-grow, 40) 1 0%" }
             }
             className={clsx(
-              "flex flex-col border-t border-dv-border overflow-hidden",
+              "flex flex-col border-t border-tc-border overflow-hidden",
               layoutPreset === "focus-output" ? "flex-1 min-h-0" : "min-h-[120px]"
             )}
           >
-            <div className="flex items-center justify-between border-b border-dv-border/60 bg-dv-panel px-2.5 py-1 text-xs text-dv-text-muted shrink-0">
+            <div className="flex items-center justify-between border-b border-tc-border/60 bg-tc-panel px-2.5 py-1 text-xs text-tc-text-muted shrink-0">
               <span className="font-semibold uppercase tracking-wide">
                 Merged Output {readOnly ? "(Read-only)" : "(Editable)"}
                 {dirty ? " •" : ""}

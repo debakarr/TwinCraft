@@ -661,7 +661,7 @@ export function VirtualRows<T extends VirtualRowItem>({
       }}
     >
       {rows.length === 0 ? (
-        emptyState ?? <div className="p-4 text-sm text-dv-text-muted">Empty file</div>
+        emptyState ?? <div className="p-4 text-sm text-tc-text-muted">Empty file</div>
       ) : (
         <div
           ref={spacerRef}

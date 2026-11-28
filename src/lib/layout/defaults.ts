@@ -9,8 +9,8 @@ import type {
 } from "./types";
 
 export const LAYOUT_STORE_VERSION = 1 as const;
-export const LAYOUT_STORAGE_KEY = "diverge.layout";
-export const LAYOUT_BACKUP_KEY = "diverge.layout.backup";
+export const LAYOUT_STORAGE_KEY = "twincraft.layout";
+export const LAYOUT_BACKUP_KEY = "twincraft.layout.backup";
 
 export const BREAKPOINT_NARROW = 900;
 export const BREAKPOINT_COMPACT = 600;

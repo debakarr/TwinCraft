@@ -20,13 +20,13 @@ import { settingsRegistry } from "@/lib/settings";
 import { activeSessionOf, useAppStore } from "@/stores/appStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 
-const RECENT_STORAGE_KEY = "diverge.commands.recent";
+const RECENT_STORAGE_KEY = "twincraft.commands.recent";
 const MAX_RECENT = 12;
 const SAFE_COMMAND_ID_RE = /^[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9_-]+)+$/;
 
 export function detectCommandPlatform(): CommandPlatform {
   if (typeof window === "undefined") return "web";
-  const desktopPlatform = window.divergeDesktop?.platform;
+  const desktopPlatform = window.twincraftDesktop?.platform;
   if (desktopPlatform === "darwin") return "mac";
   if (desktopPlatform === "win32") return "win";
   if (desktopPlatform === "linux") return "linux";

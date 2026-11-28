@@ -33,7 +33,7 @@ function makeMemoryStreams() {
   };
 }
 
-const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "diverge-cli-bench-"));
+const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "twincraft-cli-bench-"));
 try {
   // 1. 100k-line text diff
   const leftLines = [];
@@ -86,7 +86,7 @@ try {
   const folderMs = Number((performance.now() - t1).toFixed(1));
   const folderEnv = JSON.parse(ioFolder.getStdout());
 
-  const snapPath = path.join(tmpDir, "bench.diverge-snap");
+  const snapPath = path.join(tmpDir, "bench.twincraft-snap");
   const t2 = performance.now();
   const ioSnap = makeMemoryStreams();
   const snapCode = await runCli(

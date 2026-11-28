@@ -32,7 +32,7 @@ function SeverityIcon({ severity, size = 15 }: { severity: EventSeverity; size?:
     case "critical":
       return <OctagonAlert size={size} className="shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />;
     default:
-      return <Info size={size} className="shrink-0 text-dv-blue" aria-hidden="true" />;
+      return <Info size={size} className="shrink-0 text-tc-blue" aria-hidden="true" />;
   }
 }
 
@@ -47,7 +47,7 @@ function borderAccentFor(severity: EventSeverity): string {
     case "critical":
       return "border-l-red-600";
     default:
-      return "border-l-dv-blue";
+      return "border-l-tc-blue";
   }
 }
 
@@ -134,7 +134,7 @@ function ToastCard({ toast, event }: ToastCardProps) {
       onBlur={resumeTimer}
       onKeyDown={handleKeyDown}
       className={clsx(
-        "pointer-events-auto flex flex-col gap-1.5 rounded-lg border border-dv-border border-l-4 bg-dv-panel p-3 text-xs text-dv-text shadow-lg motion-safe:animate-slide-in",
+        "pointer-events-auto flex flex-col gap-1.5 rounded-lg border border-tc-border border-l-4 bg-tc-panel p-3 text-xs text-tc-text shadow-lg motion-safe:animate-slide-in",
         borderAccentFor(event.severity)
       )}
     >
@@ -148,14 +148,14 @@ function ToastCard({ toast, event }: ToastCardProps) {
             {event.occurrences && event.occurrences > 1 && (
               <span
                 data-testid="toast-occurrences"
-                className="shrink-0 rounded-full bg-dv-border px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-dv-text"
+                className="shrink-0 rounded-full bg-tc-border px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-tc-text"
               >
                 ×{event.occurrences}
               </span>
             )}
           </div>
           {message && (
-            <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-dv-text-muted">
+            <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-tc-text-muted">
               {message}
             </p>
           )}
@@ -165,7 +165,7 @@ function ToastCard({ toast, event }: ToastCardProps) {
           onClick={() => activityStore.dismissToast(event.id)}
           aria-label={tf("feedback.action.dismiss")}
           data-testid="toast-dismiss-btn"
-          className="toolbar-btn -mr-1 -mt-1 rounded p-1 text-dv-text-muted hover:text-dv-text"
+          className="toolbar-btn -mr-1 -mt-1 rounded p-1 text-tc-text-muted hover:text-tc-text"
         >
           <X size={13} aria-hidden="true" />
         </button>
@@ -186,7 +186,7 @@ function ToastCard({ toast, event }: ToastCardProps) {
               "rounded px-2 py-0.5 text-[11px] font-medium transition-colors",
               primaryAction.kind === "destructive"
                 ? "bg-red-600 text-white hover:bg-red-700"
-                : "bg-dv-blue text-white hover:bg-dv-blue-dark"
+                : "bg-tc-blue text-white hover:bg-tc-blue-dark"
             )}
           >
             {tf(primaryAction.labelKey)}
@@ -202,7 +202,7 @@ function ToastCard({ toast, event }: ToastCardProps) {
                 eventId: event.id,
               })
             }
-            className="rounded border border-dv-border px-2 py-0.5 text-[11px] font-medium text-dv-text hover:bg-dv-bg"
+            className="rounded border border-tc-border px-2 py-0.5 text-[11px] font-medium text-tc-text hover:bg-tc-bg"
           >
             {tf(secondaryAction.labelKey)}
           </button>
@@ -214,7 +214,7 @@ function ToastCard({ toast, event }: ToastCardProps) {
             activityStore.dismissToast(event.id);
             activityStore.openEventDetails(event.id);
           }}
-          className="rounded border border-dv-border px-2 py-0.5 text-[11px] font-medium text-dv-text-muted hover:bg-dv-bg hover:text-dv-text"
+          className="rounded border border-tc-border px-2 py-0.5 text-[11px] font-medium text-tc-text-muted hover:bg-tc-bg hover:text-tc-text"
         >
           {tf("feedback.action.showDetails")}
         </button>
@@ -255,7 +255,7 @@ export function ToastHost() {
           type="button"
           data-testid="toast-overflow-btn"
           onClick={() => activityStore.setPanelOpen(true)}
-          className="pointer-events-auto self-end rounded-full border border-dv-border bg-dv-panel px-3 py-1 text-[11px] font-medium text-dv-text shadow-md hover:border-dv-blue hover:text-dv-blue"
+          className="pointer-events-auto self-end rounded-full border border-tc-border bg-tc-panel px-3 py-1 text-[11px] font-medium text-tc-text shadow-md hover:border-tc-blue hover:text-tc-blue"
         >
           {tf("feedback.panel.moreToasts", { count: overflowToastCount })}
         </button>

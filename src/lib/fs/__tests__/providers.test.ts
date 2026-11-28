@@ -171,7 +171,7 @@ runProviderConformanceSuite({
 runProviderConformanceSuite({
   name: "DesktopFsProvider (Electron IPC handler)",
   async setup() {
-    const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "diverge-fs-conf-"));
+    const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "twincraft-fs-conf-"));
     const handler = createDesktopFsHandler();
     const pick = await handler.registerRoot(tmpDir, "dir");
     const bridge: DesktopFsBridge = {

@@ -326,7 +326,7 @@ describe("Overrides, counts, hash stability, and reports", () => {
     expect(json.unresolvedConflicts).toBe(1);
 
     const text = renderSyncReport(report, "text");
-    expect(text).toContain("Diverge Sync Report");
+    expect(text).toContain("TwinCraft Sync Report");
     expect(text).toContain("a.txt");
     expect(text).toContain("Unresolved conflicts: 1");
 

@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="public/diverge.svg" alt="Diverge" width="128" height="128">
+  <img src="public/twincraft.svg" alt="TwinCraft" width="128" height="128">
 </p>
 
-<h1 align="center">Diverge</h1>
+<h1 align="center">TwinCraft</h1>
 
 <p align="center">
-  <b>See exactly where your files diverge.</b><br>
+  <b>Put two versions side by side. Craft the merge.</b><br>
   Compare and merge files, folders, tables, pictures and archives — in the browser or as a native desktop app.
 </p>
 
@@ -26,7 +26,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/text-compare-light.png" alt="Diverge comparing two text files side by side with word-level highlights" width="100%">
+  <img src="docs/images/text-compare-light.png" alt="TwinCraft comparing two text files side by side with word-level highlights" width="100%">
 </p>
 
 <table>
@@ -40,7 +40,7 @@ One TypeScript implementation per operation, shared by every view, the CLI and a
 <td width="25%" valign="top">
 
 ### Truthful
-Diverge never claims a comparison or an operation happened when it did not. It shows the method, the error and what was skipped.
+TwinCraft never claims a comparison or an operation happened when it did not. It shows the method, the error and what was skipped.
 
 </td>
 <td width="25%" valign="top">
@@ -128,7 +128,7 @@ HTML reports from any comparison, and recipes that chain compare, merge, sync an
 <td width="33%" valign="top">
 
 #### Desktop
-Native menus, drag and drop, `diverge://` links, and an Electron shell with context isolation, a sandbox and a strict CSP.
+Native menus, drag and drop, `twincraft://` links, and an Electron shell with context isolation, a sandbox and a strict CSP.
 
 </td>
 <td width="33%" valign="top">
@@ -143,7 +143,7 @@ English and German, with locale-aware dates, numbers and sizes. Message catalogs
 New here? The home screen has a **Try a sample** button that opens a ready-made comparison, and **Help** has a topic for every view.
 
 <p align="center">
-  <img src="docs/images/home-light.png" alt="Diverge home screen" width="80%">
+  <img src="docs/images/home-light.png" alt="TwinCraft home screen" width="80%">
 </p>
 
 ## Built for automation
@@ -153,13 +153,13 @@ The same engine ships as a headless Node 22+ CLI.
 ```bash
 pnpm build:cli
 
-diverge compare left/ right/ --json --fail-on=different
-diverge merge left.txt base.txt right.txt --output merged.txt
-diverge sync left/ right/ --mode mirror-right --dry-run
-diverge patch changes.patch --root ./project
-diverge snapshot create ./dist --output baseline.diverge-snap
-diverge snapshot verify baseline.diverge-snap --root ./dist
-diverge report left/ right/ --format html --output report.html
+twincraft compare left/ right/ --json --fail-on=different
+twincraft merge left.txt base.txt right.txt --output merged.txt
+twincraft sync left/ right/ --mode mirror-right --dry-run
+twincraft patch changes.patch --root ./project
+twincraft snapshot create ./dist --output baseline.twincraft-snap
+twincraft snapshot verify baseline.twincraft-snap --root ./dist
+twincraft report left/ right/ --format html --output report.html
 ```
 
 | Exit code | Meaning |
@@ -172,7 +172,7 @@ diverge report left/ right/ --format html --output report.html
 | `5` | Filesystem or permission error |
 | `6` | Malformed rules, patch or snapshot file |
 
-Run `diverge --help` for every option, and see [docs/automation.md](docs/automation.md) for recipes.
+Run `twincraft --help` for every option, and see [docs/automation.md](docs/automation.md) for recipes.
 
 ## Under the hood
 
@@ -223,7 +223,7 @@ pnpm dist:linux   # AppImage + deb
 pnpm dist:mac     # dmg + zip (unsigned unless you set CSC_LINK / APPLE_ID)
 ```
 
-On macOS, if Gatekeeper blocks an unsigned build, run `xattr -cr /path/to/Diverge.app` or right-click and choose Open.
+On macOS, if Gatekeeper blocks an unsigned build, run `xattr -cr /path/to/TwinCraft.app` or right-click and choose Open.
 
 ## Security and privacy
 

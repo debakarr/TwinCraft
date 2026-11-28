@@ -1,5 +1,5 @@
 /**
- * Public barrel export for Diverge Automation Recipes (`@/lib/automation`, #27).
+ * Public barrel export for TwinCraft Automation Recipes (`@/lib/automation`, #27).
  */
 export {
   DEFAULT_EXPRESSION_BUDGET_MS,

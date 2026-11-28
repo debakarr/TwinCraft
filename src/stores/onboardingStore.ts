@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-const STORAGE_KEY = "diverge.onboarding";
+const STORAGE_KEY = "twincraft.onboarding";
 
 interface PersistedOnboarding {
   welcomeDismissed: boolean;

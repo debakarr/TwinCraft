@@ -369,7 +369,7 @@ export function TableGrid({
     } else if (change === "right-only") {
       cellBg = "bg-emerald-500/10 dark:bg-emerald-500/15";
     } else if (change === "unimportant") {
-      cellBg = "bg-dv-panel/40 text-dv-text-muted";
+      cellBg = "bg-tc-panel/40 text-tc-text-muted";
     }
 
     const renderContent = () => {
@@ -393,7 +393,7 @@ export function TableGrid({
                 setEditing(null);
               }
             }}
-            className="h-full w-full bg-dv-bg px-1.5 font-mono text-xs text-dv-text outline-none ring-2 ring-dv-blue"
+            className="h-full w-full bg-tc-bg px-1.5 font-mono text-xs text-tc-text outline-none ring-2 ring-tc-blue"
           />
         );
       }
@@ -417,7 +417,7 @@ export function TableGrid({
                 "bg-rose-500/30 font-semibold"
               )}
             </span>
-            <span className="shrink-0 text-[10px] text-dv-text-muted">/</span>
+            <span className="shrink-0 text-[10px] text-tc-text-muted">/</span>
             <span className="truncate text-emerald-700 dark:text-emerald-300">
               {renderInlineHighlighted(
                 rDisp,
@@ -458,13 +458,13 @@ export function TableGrid({
         onClick={(e) => onSelectCell({ viewRowIndex, colIndex }, e.shiftKey)}
         onDoubleClick={() => startEditingCell(viewRowIndex, colIndex)}
         className={clsx(
-          "flex h-full shrink-0 items-center justify-between gap-1 overflow-hidden border-r border-dv-border/50 px-2 select-none",
+          "flex h-full shrink-0 items-center justify-between gap-1 overflow-hidden border-r border-tc-border/50 px-2 select-none",
           cellBg,
-          stickyLeftPx !== null && "sticky z-10 bg-dv-bg shadow-[1px_0_0_var(--color-dv-border)]",
-          inRange && "bg-dv-blue/10",
+          stickyLeftPx !== null && "sticky z-10 bg-tc-bg shadow-[1px_0_0_var(--color-tc-border)]",
+          inRange && "bg-tc-blue/10",
           isMatch && "ring-1 ring-inset ring-amber-500/70",
           isCurMatch && "ring-2 ring-inset ring-amber-500",
-          isSelected && "ring-2 ring-inset ring-dv-blue"
+          isSelected && "ring-2 ring-inset ring-tc-blue"
         )}
         style={{
           width: DEFAULT_COL_WIDTH,
@@ -507,11 +507,11 @@ export function TableGrid({
           isSorted ? (sort.direction === "asc" ? "ascending" : "descending") : "none"
         }
         className={clsx(
-          "flex h-8 shrink-0 items-center justify-between gap-1 border-r border-dv-border bg-dv-panel px-2 text-xs font-semibold",
-          stickyLeftPx !== null && "sticky z-30 shadow-[1px_0_0_var(--color-dv-border)]",
+          "flex h-8 shrink-0 items-center justify-between gap-1 border-r border-tc-border bg-tc-panel px-2 text-xs font-semibold",
+          stickyLeftPx !== null && "sticky z-30 shadow-[1px_0_0_var(--color-tc-border)]",
           col.change === "left-only" && "bg-rose-500/10",
           col.change === "right-only" && "bg-emerald-500/10",
-          col.importance === "unimportant" && "text-dv-text-muted"
+          col.importance === "unimportant" && "text-tc-text-muted"
         )}
         style={{
           width: DEFAULT_COL_WIDTH,
@@ -521,16 +521,16 @@ export function TableGrid({
         <button
           type="button"
           onClick={() => onToggleSort(colIndex)}
-          className="flex min-w-0 flex-1 items-center gap-1 text-left hover:text-dv-blue"
+          className="flex min-w-0 flex-1 items-center gap-1 text-left hover:text-tc-blue"
           title={`${col.label} (${col.type}, ${col.importance}) — Click to sort`}
         >
-          {isKey && <KeyRound size={11} className="shrink-0 text-dv-blue" aria-label="Key column" />}
+          {isKey && <KeyRound size={11} className="shrink-0 text-tc-blue" aria-label="Key column" />}
           <span className="truncate">{col.label}</span>
           {isSorted &&
             (sort.direction === "asc" ? (
-              <ArrowUp size={11} className="shrink-0 text-dv-blue" />
+              <ArrowUp size={11} className="shrink-0 text-tc-blue" />
             ) : (
-              <ArrowDown size={11} className="shrink-0 text-dv-blue" />
+              <ArrowDown size={11} className="shrink-0 text-tc-blue" />
             ))}
         </button>
         <div className="flex shrink-0 items-center gap-1">
@@ -544,7 +544,7 @@ export function TableGrid({
               R
             </span>
           )}
-          <span className="rounded bg-dv-bg/80 px-1 font-mono text-[10px] font-normal text-dv-text-muted">
+          <span className="rounded bg-tc-bg/80 px-1 font-mono text-[10px] font-normal text-tc-text-muted">
             {TYPE_BADGE[col.type]}
           </span>
           <button
@@ -556,7 +556,7 @@ export function TableGrid({
             aria-label={`Configure column ${col.label}`}
             title={`Configure column ${col.label}`}
             data-testid={`table-col-config-${colIndex}`}
-            className="rounded p-0.5 text-dv-text-muted hover:bg-dv-bg hover:text-dv-text"
+            className="rounded p-0.5 text-tc-text-muted hover:bg-tc-bg hover:text-tc-text"
           >
             <SlidersHorizontal size={11} />
           </button>
@@ -573,8 +573,8 @@ export function TableGrid({
       <div
         key={`f-${colIndex}`}
         className={clsx(
-          "flex h-7 shrink-0 items-center gap-1 border-r border-dv-border bg-dv-panel/80 px-1",
-          stickyLeftPx !== null && "sticky z-30 shadow-[1px_0_0_var(--color-dv-border)]"
+          "flex h-7 shrink-0 items-center gap-1 border-r border-tc-border bg-tc-panel/80 px-1",
+          stickyLeftPx !== null && "sticky z-30 shadow-[1px_0_0_var(--color-tc-border)]"
         )}
         style={{
           width: DEFAULT_COL_WIDTH,
@@ -590,7 +590,7 @@ export function TableGrid({
               operator: e.target.value as TableFilterOperator,
             })
           }
-          className="h-5 rounded border border-dv-border bg-dv-bg px-0.5 text-[10px] text-dv-text"
+          className="h-5 rounded border border-tc-border bg-tc-bg px-0.5 text-[10px] text-tc-text"
         >
           <option value="contains">~</option>
           <option value="equals">=</option>
@@ -607,7 +607,7 @@ export function TableGrid({
             const val = e.target.value;
             onColumnFilterChange(colIndex, val ? { ...current, value: val } : null);
           }}
-          className="h-5 min-w-0 flex-1 rounded border border-dv-border bg-dv-bg px-1 font-mono text-[11px] text-dv-text outline-none focus:border-dv-blue"
+          className="h-5 min-w-0 flex-1 rounded border border-tc-border bg-tc-bg px-1 font-mono text-[11px] text-tc-text outline-none focus:border-tc-blue"
         />
       </div>
     );
@@ -624,11 +624,11 @@ export function TableGrid({
         {/* Sticky column header row */}
         <div
           role="row"
-          className="flex shrink-0 border-b border-dv-border bg-dv-panel select-none"
+          className="flex shrink-0 border-b border-tc-border bg-tc-panel select-none"
         >
           <div
             role="columnheader"
-            className="sticky left-0 z-30 flex h-8 shrink-0 items-center justify-end border-r border-dv-border bg-dv-panel px-2 font-mono text-[11px] font-semibold text-dv-text-muted"
+            className="sticky left-0 z-30 flex h-8 shrink-0 items-center justify-end border-r border-tc-border bg-tc-panel px-2 font-mono text-[11px] font-semibold text-tc-text-muted"
             style={{ width: GUTTER_WIDTH }}
           >
             #
@@ -646,10 +646,10 @@ export function TableGrid({
           <div
             role="row"
             data-testid="table-filter-row"
-            className="flex shrink-0 border-b border-dv-border bg-dv-panel/80"
+            className="flex shrink-0 border-b border-tc-border bg-tc-panel/80"
           >
             <div
-              className="sticky left-0 z-30 flex h-7 shrink-0 items-center justify-end border-r border-dv-border bg-dv-panel/80 px-2 text-[10px] text-dv-text-muted"
+              className="sticky left-0 z-30 flex h-7 shrink-0 items-center justify-end border-r border-tc-border bg-tc-panel/80 px-2 text-[10px] text-tc-text-muted"
               style={{ width: GUTTER_WIDTH }}
             >
               Filter
@@ -682,7 +682,7 @@ export function TableGrid({
               )
             }
             emptyState={
-              <div className="flex h-full items-center justify-center p-8 text-sm text-dv-text-muted">
+              <div className="flex h-full items-center justify-center p-8 text-sm text-tc-text-muted">
                 No matching rows to display.
               </div>
             }
@@ -713,13 +713,13 @@ export function TableGrid({
                   data-testid={`table-row-${viewRowIndex}`}
                   data-row-kind={diffRow.kind}
                   className={clsx(
-                    "flex h-full items-center border-b border-dv-border/40 hover:bg-dv-panel/40",
+                    "flex h-full items-center border-b border-tc-border/40 hover:bg-tc-panel/40",
                     rowTint
                   )}
                 >
                   <div
                     role="rowheader"
-                    className="sticky left-0 z-20 flex h-full shrink-0 items-center justify-end border-r border-dv-border bg-dv-panel/90 px-2 font-mono text-[11px] tabular-nums text-dv-text-muted select-none"
+                    className="sticky left-0 z-20 flex h-full shrink-0 items-center justify-end border-r border-tc-border bg-tc-panel/90 px-2 font-mono text-[11px] tabular-nums text-tc-text-muted select-none"
                     style={{ width: GUTTER_WIDTH }}
                   >
                     {gutterLabel}

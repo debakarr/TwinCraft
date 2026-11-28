@@ -1,5 +1,5 @@
 /**
- * Public entrypoint for Diverge's filesystem provider layer (`@/lib/fs`).
+ * Public entrypoint for TwinCraft's filesystem provider layer (`@/lib/fs`).
  *
  * Registers the default providers (`browser`, `input`, `desktop`, `mem`) into
  * the shared `fsRegistry` and exports provider-agnostic convenience helpers.

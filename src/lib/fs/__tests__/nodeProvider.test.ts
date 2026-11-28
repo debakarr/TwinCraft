@@ -9,7 +9,7 @@ import { runProviderConformanceSuite } from "./conformance";
 runProviderConformanceSuite({
   name: "NodeFsProvider",
   async setup() {
-    const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "diverge-node-conformance-"));
+    const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "twincraft-node-conformance-"));
     const provider = new NodeFsProvider();
     const reg = await provider.registerRoot(tmpDir, "dir");
     return {
@@ -30,7 +30,7 @@ describe("NodeFsProvider security, symlinks, and NodeHexSource", () => {
   let provider: NodeFsProvider;
 
   beforeEach(async () => {
-    tmpBase = await fsp.mkdtemp(path.join(os.tmpdir(), "diverge-node-sec-"));
+    tmpBase = await fsp.mkdtemp(path.join(os.tmpdir(), "twincraft-node-sec-"));
     insideDir = path.join(tmpBase, "inside");
     outsideDir = path.join(tmpBase, "outside");
     await fsp.mkdir(insideDir, { recursive: true });

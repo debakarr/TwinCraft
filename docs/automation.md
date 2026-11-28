@@ -1,21 +1,21 @@
-# Diverge Automation Recipes
+# TwinCraft Automation Recipes
 
-Declarative, versioned JSON/YAML pipelines (`version: 1`) that chain Diverge comparisons, filters, safe folder operations, sync plans, merges, snapshots, patches, and reports without arbitrary shell or code execution.
+Declarative, versioned JSON/YAML pipelines (`version: 1`) that chain TwinCraft comparisons, filters, safe folder operations, sync plans, merges, snapshots, patches, and reports without arbitrary shell or code execution.
 
 ## CLI Usage
 
 ```sh
 # Validate recipe schema, step DAG, and expressions (exit 0 valid, 6 invalid)
-diverge validate recipe.json [--json]
+twincraft validate recipe.json [--json]
 
 # Simulate without touching disk
-diverge run recipe.json --dry-run [--json]
+twincraft run recipe.json --dry-run [--json]
 
 # Print resolved step plan without running
-diverge run recipe.json --list-steps
+twincraft run recipe.json --list-steps
 
 # Execute mutating steps in non-interactive mode
-diverge run recipe.json --yes --json --set env=prod --set run.date=2026-05-01
+twincraft run recipe.json --yes --json --set env=prod --set run.date=2026-05-01
 ```
 
 ## Safety Model
@@ -24,7 +24,7 @@ diverge run recipe.json --yes --json --set env=prod --set run.date=2026-05-01
 - **Two-key destructive confirmations:** Mutating/destructive steps require explicit confirmation flags in the recipe (`confirmMove`, `confirmOverwrite`, `confirmDelete`, `confirmPermanent`, `confirmSync`, `confirmPatch`) **and** runtime confirmation (`--yes` in CLI or explicit confirmation in UI). `sync` defaults to plan-only (`execute: false`). `delete` defaults to reversible trash (`toTrash: true`).
 - **Path confinement:** Relative paths resolve against the recipe file's directory and cannot escape (`..`) unless `allowOutsideRoot: true`. All filesystem mutations execute through the `#20` operation layer (lock guard, root confinement, atomic staging, undo journal).
 - **Allowlisted env & redacted logs:** Environment variables are only accessible via `env.<NAME>` when listed in `envAllowlist`. Secret-like env values are redacted from logs and errors.
-- **Concurrent run lock:** Live CLI runs create `.diverge/run.lock` with TTL expiry to prevent concurrent runs on the same root.
+- **Concurrent run lock:** Live CLI runs create `.twincraft/run.lock` with TTL expiry to prevent concurrent runs on the same root.
 
 ## Exit Codes
 
@@ -40,7 +40,7 @@ diverge run recipe.json --yes --json --set env=prod --set run.date=2026-05-01
 
 ### macOS (`launchd`)
 
-Save to `~/Library/LaunchAgents/com.diverge.nightly-sync.plist`:
+Save to `~/Library/LaunchAgents/com.twincraft.nightly-sync.plist`:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -48,10 +48,10 @@ Save to `~/Library/LaunchAgents/com.diverge.nightly-sync.plist`:
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.diverge.nightly-sync</string>
+  <string>com.twincraft.nightly-sync</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/usr/local/bin/diverge</string>
+    <string>/usr/local/bin/twincraft</string>
     <string>run</string>
     <string>/Users/alice/recipes/nightly-docs.json</string>
     <string>--yes</string>
@@ -63,31 +63,31 @@ Save to `~/Library/LaunchAgents/com.diverge.nightly-sync.plist`:
     <key>Minute</key><integer>0</integer>
   </dict>
   <key>StandardOutPath</key>
-  <string>/tmp/diverge-nightly.log</string>
+  <string>/tmp/twincraft-nightly.log</string>
   <key>StandardErrorPath</key>
-  <string>/tmp/diverge-nightly.err</string>
+  <string>/tmp/twincraft-nightly.err</string>
 </dict>
 </plist>
 ```
 
 ### Linux (`systemd` timer)
 
-`~/.config/systemd/user/diverge-nightly.service`:
+`~/.config/systemd/user/twincraft-nightly.service`:
 
 ```ini
 [Unit]
-Description=Diverge nightly docs recipe
+Description=TwinCraft nightly docs recipe
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/diverge run /home/alice/recipes/nightly-docs.json --yes --json
+ExecStart=/usr/local/bin/twincraft run /home/alice/recipes/nightly-docs.json --yes --json
 ```
 
-`~/.config/systemd/user/diverge-nightly.timer`:
+`~/.config/systemd/user/twincraft-nightly.timer`:
 
 ```ini
 [Unit]
-Description=Run Diverge nightly docs recipe at 02:00
+Description=Run TwinCraft nightly docs recipe at 02:00
 
 [Timer]
 OnCalendar=*-*-* 02:00:00
@@ -100,7 +100,7 @@ WantedBy=timers.target
 ### Windows Task Scheduler
 
 ```powershell
-$action = New-ScheduledTaskAction -Execute "diverge.exe" -Argument "run C:\recipes\nightly-docs.json --yes --json"
+$action = New-ScheduledTaskAction -Execute "twincraft.exe" -Argument "run C:\recipes\nightly-docs.json --yes --json"
 $trigger = New-ScheduledTaskTrigger -Daily -At 2:00AM
-Register-ScheduledTask -TaskName "DivergeNightlyDocs" -Action $action -Trigger $trigger
+Register-ScheduledTask -TaskName "TwinCraftNightlyDocs" -Action $action -Trigger $trigger
 ```

@@ -179,7 +179,7 @@ function renderHtmlHeader(doc: Pick<ReportDocument, "meta" | "summary">, opts: R
   const metaItems: string[] = [
     `<div class="meta-item"><strong>View:</strong> ${escapeHtml(meta.view)}</div>`,
     `<div class="meta-item"><strong>Generated:</strong> ${escapeHtml(meta.generatedAt)}</div>`,
-    `<div class="meta-item"><strong>App Version:</strong> Diverge ${escapeHtml(meta.appVersion)}</div>`,
+    `<div class="meta-item"><strong>App Version:</strong> TwinCraft ${escapeHtml(meta.appVersion)}</div>`,
   ];
   if (meta.sessionName) {
     metaItems.push(`<div class="meta-item"><strong>Session:</strong> ${escapeHtml(meta.sessionName)}</div>`);

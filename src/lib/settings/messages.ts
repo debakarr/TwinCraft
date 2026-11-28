@@ -96,15 +96,15 @@ export const DEFAULT_SETTINGS_MESSAGES: Readonly<Record<string, string>> = {
 
   // Setting items
   "settings.item.startup.restoreLastWorkspace.label": "Restore last workspace on launch",
-  "settings.item.startup.restoreLastWorkspace.description": "Reopen your previous tabs and navigation stack when Diverge starts.",
+  "settings.item.startup.restoreLastWorkspace.description": "Reopen your previous tabs and navigation stack when TwinCraft starts.",
   "settings.item.startup.initialView.label": "Start screen",
   "settings.item.startup.initialView.description": "Choose whether to land on the Home screen or jump straight to the last active session.",
   "settings.item.startup.quickCompareOnDrop.label": "Quick compare on file drop",
   "settings.item.startup.quickCompareOnDrop.description": "Automatically launch a comparison when dropping files or folders onto the window.",
-  "settings.item.startup.registerProtocol.label": "Open diverge:// links",
-  "settings.item.startup.registerProtocol.description": "Desktop app only. Let Diverge handle diverge:// links. Links show the launcher first and open files read-only.",
+  "settings.item.startup.registerProtocol.label": "Open twincraft:// links",
+  "settings.item.startup.registerProtocol.description": "Desktop app only. Let TwinCraft handle twincraft:// links. Links show the launcher first and open files read-only.",
   "settings.item.startup.checkUpdates.label": "Check for updates on startup",
-  "settings.item.startup.checkUpdates.description": "Periodically check whether a newer Diverge release is available.",
+  "settings.item.startup.checkUpdates.description": "Periodically check whether a newer TwinCraft release is available.",
 
   "settings.item.tabs.openIn.label": "Open new sessions in",
   "settings.item.tabs.openIn.description": "Open newly launched comparisons in a tab or a separate window.",
@@ -385,7 +385,7 @@ export const DEFAULT_SETTINGS_MESSAGES: Readonly<Record<string, string>> = {
   "settings.validation.invalidListItem": "List contains an invalid entry.",
   "settings.migration.corruptValue": "Reset invalid setting \"{settingId}\" to its default value.",
   "settings.migration.corruptPayload": "Stored settings were corrupted and backed up. Loaded defaults instead.",
-  "settings.import.invalidFormat": "File is not a valid Diverge settings package.",
+  "settings.import.invalidFormat": "File is not a valid TwinCraft settings package.",
   "settings.import.unsupportedVersion": "Unsupported settings package version.",
   "settings.import.secretRejected": "Sensitive field \"{settingId}\" was blocked from import.",
   "settings.import.externalCommandSkipped": "External command setting \"{settingId}\" was skipped for safety.",

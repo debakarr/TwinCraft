@@ -96,7 +96,7 @@ export interface StorageHealth {
 }
 
 export interface ExportedSessionsPayload {
-  schema: "diverge.sessions";
+  schema: "twincraft.sessions";
   version: 2;
   exportedAt: number;
   sessions: SessionRecord[];

@@ -270,7 +270,7 @@
     "message": "Unerwarteter Anwendungsfehler"
   },
   "feedback.error.internal.message": {
-    "message": "In Diverge ist ein unerwarteter interner Fehler aufgetreten. Ihre Dateien auf dem Datenträger wurden nicht verändert."
+    "message": "In TwinCraft ist ein unerwarteter interner Fehler aufgetreten. Ihre Dateien auf dem Datenträger wurden nicht verändert."
   },
   "feedback.error.unknown.title": {
     "message": "Vorgang konnte nicht abgeschlossen werden"
@@ -351,7 +351,7 @@
     "message": "Update verfügbar: v{version}"
   },
   "feedback.update.availableMessage": {
-    "message": "Eine neuere Version von Diverge ist verfügbar. Lesen Sie die Versionshinweise oder passen Sie die Update-Einstellungen in den Einstellungen an."
+    "message": "Eine neuere Version von TwinCraft ist verfügbar. Lesen Sie die Versionshinweise oder passen Sie die Update-Einstellungen in den Einstellungen an."
   },
   "feedback.draft.recovered": {
     "message": "Nicht gespeicherten Entwurf wiederhergestellt"
@@ -363,7 +363,7 @@
     "message": "Etwas ist schiefgelaufen"
   },
   "feedback.boundary.message": {
-    "message": "In Diverge ist ein unerwarteter Fehler aufgetreten. Ihre Dateien auf dem Datenträger wurden nicht verändert."
+    "message": "In TwinCraft ist ein unerwarteter Fehler aufgetreten. Ihre Dateien auf dem Datenträger wurden nicht verändert."
   },
   "feedback.action.closeSession": {
     "message": "Sitzung schließen"

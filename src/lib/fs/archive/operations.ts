@@ -98,7 +98,7 @@ function makeTempSiblingPath(targetPath: FsPath): FsPath {
   tempSeq += 1;
   const parent = parentFsPath(targetPath);
   const token = `${Date.now().toString(36)}-${tempSeq.toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-  return joinFsPath(parent, `.diverge-tmp-${token}`);
+  return joinFsPath(parent, `.twincraft-tmp-${token}`);
 }
 
 async function pathExists(

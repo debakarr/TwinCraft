@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Playwright configuration for Diverge.
+ * Playwright configuration for TwinCraft.
  * Tests run against the Vite dev server on localhost:1420.
  */
 export default defineConfig({

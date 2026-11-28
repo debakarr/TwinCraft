@@ -38,7 +38,7 @@ afterEach(() => {
 
 describe("check-legacy-names guard (#83)", () => {
   it("passes on a clean tree", () => {
-    const dir = tempRepo({ "src/a.ts": 'export const x = "dv-bg";\n' });
+    const dir = tempRepo({ "src/a.ts": 'export const x = "tc-bg";\n' });
     expect(run(dir).code).toBe(0);
   });
 
@@ -55,7 +55,7 @@ describe("check-legacy-names guard (#83)", () => {
   });
 
   it("does not flag lookalikes such as abc-123", () => {
-    const dir = tempRepo({ "src/c.ts": 'parse("diverge://session/abc-123");\n' });
+    const dir = tempRepo({ "src/c.ts": 'parse("twincraft://session/abc-123");\n' });
     expect(run(dir).code).toBe(0);
   });
 

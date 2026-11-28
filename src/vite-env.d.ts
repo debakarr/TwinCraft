@@ -50,5 +50,5 @@ interface DesktopBridge {
 }
 
 interface Window {
-  divergeDesktop?: DesktopBridge;
+  twincraftDesktop?: DesktopBridge;
 }

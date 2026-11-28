@@ -1,5 +1,5 @@
 /**
- * Public API surface for Diverge internationalization and localization (#33).
+ * Public API surface for TwinCraft internationalization and localization (#33).
  */
 
 export type {

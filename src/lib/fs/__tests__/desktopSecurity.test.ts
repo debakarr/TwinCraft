@@ -28,7 +28,7 @@ describe("DesktopFsProvider Electron IPC security", () => {
   let rootPath: string;
 
   beforeEach(async () => {
-    baseTmp = await fsp.mkdtemp(path.join(os.tmpdir(), "diverge-ipc-sec-"));
+    baseTmp = await fsp.mkdtemp(path.join(os.tmpdir(), "twincraft-ipc-sec-"));
     rootDir = path.join(baseTmp, "authorized-root");
     outsideDir = path.join(baseTmp, "outside-secret");
     await fsp.mkdir(rootDir, { recursive: true });
@@ -212,9 +212,9 @@ describe("DesktopFsProvider Electron IPC security", () => {
       provider.write(joinFsPath(rootPath, "inside.txt"), stream, { signal: ctrl.signal })
     ).rejects.toBeInstanceOf(FsError);
 
-    // Original file untouched and no `.diverge-tmp-*` staging file left behind.
+    // Original file untouched and no `.twincraft-tmp-*` staging file left behind.
     expect(await fsp.readFile(path.join(rootDir, "inside.txt"), "utf8")).toBe("safe-inside");
     const filesOnDisk = await fsp.readdir(rootDir);
-    expect(filesOnDisk.some((f) => f.startsWith(".diverge-tmp-"))).toBe(false);
+    expect(filesOnDisk.some((f) => f.startsWith(".twincraft-tmp-"))).toBe(false);
   });
 });

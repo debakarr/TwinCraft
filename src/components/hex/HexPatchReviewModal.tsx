@@ -32,13 +32,13 @@ export function HexPatchReviewModal({
       data-testid="hex-patch-review-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
     >
-      <div className="flex max-h-[80vh] w-full max-w-lg flex-col rounded-xl border border-dv-border bg-dv-panel shadow-2xl">
-        <div className="flex items-center justify-between border-b border-dv-border px-4 py-3">
+      <div className="flex max-h-[80vh] w-full max-w-lg flex-col rounded-xl border border-tc-border bg-tc-panel shadow-2xl">
+        <div className="flex items-center justify-between border-b border-tc-border px-4 py-3">
           <div>
             <h2 className="text-sm font-semibold">
               Review Pending Byte Edits ({side === "left" ? "Left" : "Right"})
             </h2>
-            <p className="text-xs text-dv-text-muted">
+            <p className="text-xs text-tc-text-muted">
               {fileName} · {patches.length} modified {patches.length === 1 ? "byte" : "bytes"}
             </p>
           </div>
@@ -46,7 +46,7 @@ export function HexPatchReviewModal({
             type="button"
             onClick={onClose}
             aria-label="Close review dialog"
-            className="rounded p-1 text-dv-text-muted hover:text-dv-text"
+            className="rounded p-1 text-tc-text-muted hover:text-tc-text"
           >
             <X size={16} />
           </button>
@@ -65,7 +65,7 @@ export function HexPatchReviewModal({
         {error && (
           <div
             role="alert"
-            className="border-b border-dv-diff/40 bg-dv-diff-bg px-4 py-2 text-xs text-dv-diff"
+            className="border-b border-tc-diff/40 bg-tc-diff-bg px-4 py-2 text-xs text-tc-diff"
           >
             {error}
           </div>
@@ -74,7 +74,7 @@ export function HexPatchReviewModal({
         <div className="flex-1 overflow-auto p-3">
           <table className="w-full border-collapse font-mono text-xs">
             <thead>
-              <tr className="border-b border-dv-border text-left text-[11px] text-dv-text-muted">
+              <tr className="border-b border-tc-border text-left text-[11px] text-tc-text-muted">
                 <th className="py-1 pr-3">Offset</th>
                 <th className="py-1 pr-3">Original</th>
                 <th className="py-1">New</th>
@@ -82,14 +82,14 @@ export function HexPatchReviewModal({
             </thead>
             <tbody>
               {patches.slice(0, 500).map((p) => (
-                <tr key={p.offset} className="border-b border-dv-border/40">
-                  <td className="py-1 pr-3 text-dv-text-muted">
+                <tr key={p.offset} className="border-b border-tc-border/40">
+                  <td className="py-1 pr-3 text-tc-text-muted">
                     0x{formatOffset(p.offset, 8, "hex")}
                   </td>
-                  <td className="py-1 pr-3 text-dv-diff">
+                  <td className="py-1 pr-3 text-tc-diff">
                     {byteToHexUpper(p.oldByte)} ({byteToChar(p.oldByte, false)})
                   </td>
-                  <td className="py-1 font-semibold text-dv-equal">
+                  <td className="py-1 font-semibold text-tc-equal">
                     {byteToHexUpper(p.newByte)} ({byteToChar(p.newByte, false)})
                   </td>
                 </tr>
@@ -97,18 +97,18 @@ export function HexPatchReviewModal({
             </tbody>
           </table>
           {patches.length > 500 && (
-            <p className="mt-2 text-xs text-dv-text-muted">
+            <p className="mt-2 text-xs text-tc-text-muted">
               Showing first 500 of {patches.length} modified bytes.
             </p>
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-dv-border px-4 py-3">
+        <div className="flex items-center justify-between border-t border-tc-border px-4 py-3">
           <button
             type="button"
             onClick={onDiscardAll}
             disabled={saving}
-            className="flex items-center gap-1.5 rounded-md border border-dv-border px-2.5 py-1.5 text-xs text-dv-diff hover:bg-dv-diff-bg disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-md border border-tc-border px-2.5 py-1.5 text-xs text-tc-diff hover:bg-tc-diff-bg disabled:opacity-50"
           >
             <Trash2 size={13} /> Discard edits
           </button>
@@ -117,7 +117,7 @@ export function HexPatchReviewModal({
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="rounded-md border border-dv-border px-3 py-1.5 text-xs text-dv-text-muted hover:text-dv-text"
+              className="rounded-md border border-tc-border px-3 py-1.5 text-xs text-tc-text-muted hover:text-tc-text"
             >
               Cancel
             </button>

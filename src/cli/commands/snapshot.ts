@@ -56,7 +56,7 @@ export async function runSnapshotCreateCommand(
       followSymlinks: Boolean(opts.followSymlinks),
       includeEmptyDirs: Boolean(opts.emptyDirs),
       includeHidden: opts.includeHidden ?? true,
-      tool: "diverge-cli",
+      tool: "twincraft-cli",
       locked: false,
       registry: runtime.registry,
       signal: runtime.signal,

@@ -49,9 +49,9 @@ interface FormatEditorProps {
   onDuplicate: (format: FileFormat) => void;
 }
 
-const inputCls = "w-full rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs disabled:opacity-60";
+const inputCls = "w-full rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs disabled:opacity-60";
 const labelCls = "block text-xs";
-const captionCls = "mb-1 block font-medium text-dv-text-muted";
+const captionCls = "mb-1 block font-medium text-tc-text-muted";
 
 /** Tabbed format editor with live validation and detection preview (#38). */
 export function FormatEditor({ initial, isNew, onSave, onCancel, onDuplicate }: FormatEditorProps) {
@@ -130,7 +130,7 @@ export function FormatEditor({ initial, isNew, onSave, onCancel, onDuplicate }: 
 
   const issueList = (list: FormatValidationIssue[]) =>
     list.length === 0 ? (
-      <p className="text-dv-text-muted">{tr("formats.ui.editor.noIssues")}</p>
+      <p className="text-tc-text-muted">{tr("formats.ui.editor.noIssues")}</p>
     ) : (
       <ul className="space-y-0.5" data-testid="format-editor-issues">
         {list.map((i, n) => (
@@ -148,12 +148,12 @@ export function FormatEditor({ initial, isNew, onSave, onCancel, onDuplicate }: 
 
   return (
     <div data-testid="format-editor" className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center justify-between gap-2 border-b border-dv-border px-4 py-2">
+      <div className="flex items-center justify-between gap-2 border-b border-tc-border px-4 py-2">
         <h3 className="text-sm font-semibold">
           {isNew ? tr("formats.ui.editor.title.new") : tr("formats.ui.editor.title.edit")}: {draft.label}
         </h3>
         <div className="flex gap-2">
-          <button type="button" data-testid="format-editor-cancel" onClick={onCancel} className="toolbar-btn rounded border border-dv-border px-3 py-1 text-xs">
+          <button type="button" data-testid="format-editor-cancel" onClick={onCancel} className="toolbar-btn rounded border border-tc-border px-3 py-1 text-xs">
             {tr("formats.ui.back")}
           </button>
           {!readOnly && (
@@ -163,7 +163,7 @@ export function FormatEditor({ initial, isNew, onSave, onCancel, onDuplicate }: 
               disabled={errors.length > 0}
               title={errors.length > 0 ? tr("formats.ui.editor.saveError") : undefined}
               onClick={() => onSave({ ...draft, label: draft.label.trim(), updatedAt: Date.now() })}
-              className="rounded bg-dv-blue px-3 py-1 text-xs font-medium text-white disabled:opacity-40"
+              className="rounded bg-tc-blue px-3 py-1 text-xs font-medium text-white disabled:opacity-40"
             >
               {tr("formats.ui.save")}
             </button>
@@ -172,15 +172,15 @@ export function FormatEditor({ initial, isNew, onSave, onCancel, onDuplicate }: 
       </div>
 
       {readOnly && (
-        <div className="flex items-center justify-between gap-2 border-b border-dv-border bg-dv-bg px-4 py-2 text-xs">
+        <div className="flex items-center justify-between gap-2 border-b border-tc-border bg-tc-bg px-4 py-2 text-xs">
           <span>{tr("formats.manager.builtinReadOnly")}</span>
-          <button type="button" data-testid="format-editor-duplicate" onClick={() => onDuplicate(draft)} className="rounded border border-dv-blue px-2 py-1 text-dv-blue">
+          <button type="button" data-testid="format-editor-duplicate" onClick={() => onDuplicate(draft)} className="rounded border border-tc-blue px-2 py-1 text-tc-blue">
             {tr("formats.manager.duplicateToCustomize")}
           </button>
         </div>
       )}
 
-      <div role="tablist" className="flex gap-1 border-b border-dv-border px-3 pt-2">
+      <div role="tablist" className="flex gap-1 border-b border-tc-border px-3 pt-2">
         {TABS.map((id) => (
           <button
             key={id}
@@ -191,7 +191,7 @@ export function FormatEditor({ initial, isNew, onSave, onCancel, onDuplicate }: 
             onClick={() => setTab(id)}
             className={clsx(
               "rounded-t px-3 py-1.5 text-xs font-medium",
-              tab === id ? "bg-dv-bg text-dv-blue" : "text-dv-text-muted hover:text-dv-text"
+              tab === id ? "bg-tc-bg text-tc-blue" : "text-tc-text-muted hover:text-tc-text"
             )}
           >
             {tr(`formats.editor.tab.${id}`)}
@@ -275,30 +275,30 @@ export function FormatEditor({ initial, isNew, onSave, onCancel, onDuplicate }: 
               <div className="flex items-center justify-between">
                 <h4 className="font-semibold">{tr("formats.ui.detection.rules")}</h4>
                 {!readOnly && (
-                  <button type="button" data-testid="format-add-rule" onClick={() => setDetection([...detectionRules, newRule("filename")])} className="inline-flex items-center gap-1 rounded border border-dv-border px-2 py-1">
+                  <button type="button" data-testid="format-add-rule" onClick={() => setDetection([...detectionRules, newRule("filename")])} className="inline-flex items-center gap-1 rounded border border-tc-border px-2 py-1">
                     <Plus size={12} /> {tr("formats.ui.detection.add")}
                   </button>
                 )}
               </div>
-              {detectionRules.length === 0 && <p className="text-dv-text-muted">{tr("formats.ui.detection.none")}</p>}
+              {detectionRules.length === 0 && <p className="text-tc-text-muted">{tr("formats.ui.detection.none")}</p>}
               <ol className="space-y-2">
                 {detectionRules.map((rule, idx) => (
-                  <li key={rule.id} data-testid="format-rule" className="space-y-1.5 rounded border border-dv-border p-2">
+                  <li key={rule.id} data-testid="format-rule" className="space-y-1.5 rounded border border-tc-border p-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <select aria-label={tr("formats.ui.detection.kind")} disabled={readOnly} value={rule.kind} onChange={(e) => updateRule(idx, { kind: e.target.value as DetectionRuleKind })} className="rounded border border-dv-border bg-dv-bg px-1 py-0.5">
+                      <select aria-label={tr("formats.ui.detection.kind")} disabled={readOnly} value={rule.kind} onChange={(e) => updateRule(idx, { kind: e.target.value as DetectionRuleKind })} className="rounded border border-tc-border bg-tc-bg px-1 py-0.5">
                         {DETECTION_RULE_KINDS.map((k) => (
                           <option key={k} value={k}>
                             {tr(`formats.ui.kind.${k}`)}
                           </option>
                         ))}
                       </select>
-                      <select aria-label={tr("formats.ui.detection.include")} disabled={readOnly} value={rule.include ? "include" : "exclude"} onChange={(e) => updateRule(idx, { include: e.target.value === "include" })} className="rounded border border-dv-border bg-dv-bg px-1 py-0.5">
+                      <select aria-label={tr("formats.ui.detection.include")} disabled={readOnly} value={rule.include ? "include" : "exclude"} onChange={(e) => updateRule(idx, { include: e.target.value === "include" })} className="rounded border border-tc-border bg-tc-bg px-1 py-0.5">
                         <option value="include">{tr("formats.ui.detection.include")}</option>
                         <option value="exclude">{tr("formats.ui.detection.exclude")}</option>
                       </select>
                       <label className="flex items-center gap-1">
                         {tr("formats.ui.detection.score")}
-                        <input type="number" disabled={readOnly} value={rule.score} onChange={(e) => updateRule(idx, { score: Number(e.target.value) || 0 })} className="w-16 rounded border border-dv-border bg-dv-bg px-1 py-0.5" />
+                        <input type="number" disabled={readOnly} value={rule.score} onChange={(e) => updateRule(idx, { score: Number(e.target.value) || 0 })} className="w-16 rounded border border-tc-border bg-tc-bg px-1 py-0.5" />
                       </label>
                       {!readOnly && (
                         <span className="ml-auto flex gap-1">
@@ -311,7 +311,7 @@ export function FormatEditor({ initial, isNew, onSave, onCancel, onDuplicate }: 
                     {rule.kind === "magic" ? (
                       <div className="flex gap-2">
                         <input aria-label={tr("formats.ui.detection.signature")} placeholder={tr("formats.ui.detection.signature")} disabled={readOnly} value={rule.signature ?? ""} onChange={(e) => updateRule(idx, { signature: e.target.value, signatureEncoding: "hex" })} className={clsx(inputCls, "font-mono")} />
-                        <input type="number" aria-label={tr("formats.ui.detection.offset")} placeholder={tr("formats.ui.detection.offset")} disabled={readOnly} value={rule.offset ?? 0} onChange={(e) => updateRule(idx, { offset: Number(e.target.value) || 0 })} className="w-24 rounded border border-dv-border bg-dv-bg px-1 py-0.5" />
+                        <input type="number" aria-label={tr("formats.ui.detection.offset")} placeholder={tr("formats.ui.detection.offset")} disabled={readOnly} value={rule.offset ?? 0} onChange={(e) => updateRule(idx, { offset: Number(e.target.value) || 0 })} className="w-24 rounded border border-tc-border bg-tc-bg px-1 py-0.5" />
                       </div>
                     ) : rule.kind === "size" ? (
                       <div className="flex gap-2">
@@ -357,13 +357,13 @@ export function FormatEditor({ initial, isNew, onSave, onCancel, onDuplicate }: 
               </label>
               {rulesError && <p role="alert" className="text-red-500">{tr("formats.ui.comparison.jsonInvalid", { message: rulesError })}</p>}
               {!readOnly && (
-                <button type="button" data-testid="format-apply-rules-json" onClick={applyRulesJson} className="rounded border border-dv-border px-2 py-1">
+                <button type="button" data-testid="format-apply-rules-json" onClick={applyRulesJson} className="rounded border border-tc-border px-2 py-1">
                   {tr("formats.ui.comparison.apply")}
                 </button>
               )}
               <details>
                 <summary className="cursor-pointer font-medium">{tr("formats.ui.comparison.effective")}</summary>
-                <pre className="mt-1 max-h-48 overflow-auto rounded border border-dv-border bg-dv-bg p-2 font-mono">{JSON.stringify(effectiveRules, null, 2)}</pre>
+                <pre className="mt-1 max-h-48 overflow-auto rounded border border-tc-border bg-tc-bg p-2 font-mono">{JSON.stringify(effectiveRules, null, 2)}</pre>
               </details>
             </>
           )}
@@ -396,11 +396,11 @@ export function FormatEditor({ initial, isNew, onSave, onCancel, onDuplicate }: 
           {tab === "conversion" && (
             <>
               {!draft.conversion ? (
-                <p className="text-dv-text-muted">{tr("formats.ui.conversion.none")}</p>
+                <p className="text-tc-text-muted">{tr("formats.ui.conversion.none")}</p>
               ) : (
                 <>
                   <p>
-                    <span className="text-dv-text-muted">{tr("formats.ui.conversion.kind")}: </span>
+                    <span className="text-tc-text-muted">{tr("formats.ui.conversion.kind")}: </span>
                     <span className="font-mono">{draft.conversion.kind}{draft.conversion.id ? `:${draft.conversion.id}` : ""}</span>
                   </p>
                   <label className={labelCls}>
@@ -419,13 +419,13 @@ export function FormatEditor({ initial, isNew, onSave, onCancel, onDuplicate }: 
                   </label>
                 </>
               )}
-              <p className="text-dv-text-muted">{tr("formats.ui.conversion.externalNote")}</p>
+              <p className="text-tc-text-muted">{tr("formats.ui.conversion.externalNote")}</p>
             </>
           )}
 
           {tab === "advanced" && (
             <>
-              <p className="text-dv-text-muted">
+              <p className="text-tc-text-muted">
                 {tr("formats.ui.advanced.version")}: {draft.version ?? 1}
               </p>
               <label className={labelCls}>
@@ -435,7 +435,7 @@ export function FormatEditor({ initial, isNew, onSave, onCancel, onDuplicate }: 
               {defError && <p role="alert" className="text-red-500">{tr("formats.ui.comparison.jsonInvalid", { message: defError })}</p>}
               <div className="flex gap-2">
                 {!readOnly && (
-                  <button type="button" onClick={applyDefinitionJson} className="rounded border border-dv-border px-2 py-1">
+                  <button type="button" onClick={applyDefinitionJson} className="rounded border border-tc-border px-2 py-1">
                     {tr("formats.ui.advanced.editJson")}
                   </button>
                 )}
@@ -447,7 +447,7 @@ export function FormatEditor({ initial, isNew, onSave, onCancel, onDuplicate }: 
                       setTimeout(() => setCopied(false), 1500);
                     }, () => {});
                   }}
-                  className="rounded border border-dv-border px-2 py-1"
+                  className="rounded border border-tc-border px-2 py-1"
                 >
                   {copied ? tr("formats.ui.advanced.copied") : tr("formats.ui.advanced.copy")}
                 </button>

@@ -80,8 +80,8 @@ export function FolderLogPanel({
   };
 
   return (
-    <div data-testid="folder-log-panel" className="flex h-full min-h-0 flex-col bg-dv-panel text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-dv-border bg-dv-bg/40 px-2.5 py-1.5">
+    <div data-testid="folder-log-panel" className="flex h-full min-h-0 flex-col bg-tc-panel text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-tc-border bg-tc-bg/40 px-2.5 py-1.5">
         <div className="flex items-center gap-1" role="group" aria-label="Filter log by level">
           {(["all", "info", "warn", "error"] as const).map((lvl) => (
             <button
@@ -93,8 +93,8 @@ export function FolderLogPanel({
               className={clsx(
                 "rounded px-2 py-0.5 text-[11px] font-medium capitalize transition-colors",
                 levelFilter === lvl
-                  ? "bg-dv-blue/15 text-dv-blue"
-                  : "text-dv-text-muted hover:text-dv-text"
+                  ? "bg-tc-blue/15 text-tc-blue"
+                  : "text-tc-text-muted hover:text-tc-text"
               )}
             >
               {lvl} ({counts[lvl]})
@@ -102,8 +102,8 @@ export function FolderLogPanel({
           ))}
         </div>
 
-        <div className="flex min-w-[160px] flex-1 max-w-xs items-center gap-1 rounded border border-dv-border bg-dv-bg px-2 py-0.5">
-          <Search size={12} className="shrink-0 text-dv-text-muted" />
+        <div className="flex min-w-[160px] flex-1 max-w-xs items-center gap-1 rounded border border-tc-border bg-tc-bg px-2 py-0.5">
+          <Search size={12} className="shrink-0 text-tc-text-muted" />
           <input
             type="text"
             value={query}
@@ -111,13 +111,13 @@ export function FolderLogPanel({
             placeholder="Filter log…"
             aria-label="Filter comparison log"
             data-testid="folder-log-search"
-            className="w-full bg-transparent text-xs text-dv-text outline-none placeholder:text-dv-text-muted"
+            className="w-full bg-transparent text-xs text-tc-text outline-none placeholder:text-tc-text-muted"
           />
         </div>
 
         <div className="flex items-center gap-1">
           {droppedCount > 0 && (
-            <span className="text-[10px] text-dv-text-muted" title="Ring buffer evicted oldest entries">
+            <span className="text-[10px] text-tc-text-muted" title="Ring buffer evicted oldest entries">
               ({droppedCount} older dropped)
             </span>
           )}
@@ -127,9 +127,9 @@ export function FolderLogPanel({
             disabled={filtered.length === 0}
             onClick={() => void handleCopyAll()}
             title="Copy visible log entries"
-            className="toolbar-btn inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-dv-text-muted hover:text-dv-text disabled:opacity-40"
+            className="toolbar-btn inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-tc-text-muted hover:text-tc-text disabled:opacity-40"
           >
-            {copied ? <Check size={12} className="text-dv-equal" /> : <Copy size={12} />}
+            {copied ? <Check size={12} className="text-tc-equal" /> : <Copy size={12} />}
             {copied ? "Copied" : "Copy"}
           </button>
           <button
@@ -140,7 +140,7 @@ export function FolderLogPanel({
               downloadBlob("folder-compare-log.txt", formatLogAsText(filtered), "text/plain;charset=utf-8")
             }
             title="Export log as plain text"
-            className="toolbar-btn inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-dv-text-muted hover:text-dv-text disabled:opacity-40"
+            className="toolbar-btn inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-tc-text-muted hover:text-tc-text disabled:opacity-40"
           >
             <Download size={12} /> TXT
           </button>
@@ -152,7 +152,7 @@ export function FolderLogPanel({
               downloadBlob("folder-compare-log.json", formatLogAsJson(filtered), "application/json;charset=utf-8")
             }
             title="Export log as JSON"
-            className="toolbar-btn inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-dv-text-muted hover:text-dv-text disabled:opacity-40"
+            className="toolbar-btn inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-tc-text-muted hover:text-tc-text disabled:opacity-40"
           >
             <Download size={12} /> JSON
           </button>
@@ -162,7 +162,7 @@ export function FolderLogPanel({
             disabled={entries.length === 0}
             onClick={onClear}
             title="Clear comparison log"
-            className="toolbar-btn inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-dv-text-muted hover:text-dv-diff disabled:opacity-40"
+            className="toolbar-btn inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-tc-text-muted hover:text-tc-diff disabled:opacity-40"
           >
             <Trash2 size={12} /> Clear
           </button>
@@ -178,7 +178,7 @@ export function FolderLogPanel({
           ariaLabel="Comparison log entries"
           testId="folder-log-rows"
           emptyState={
-            <div className="flex h-full items-center justify-center p-4 text-xs text-dv-text-muted">
+            <div className="flex h-full items-center justify-center p-4 text-xs text-tc-text-muted">
               {entries.length === 0
                 ? "No log entries yet. Run a comparison or folder operation to record events."
                 : "No log entries match the active filter."}
@@ -189,20 +189,20 @@ export function FolderLogPanel({
               data-testid="folder-log-entry"
               data-level={entry.level}
               className={clsx(
-                "flex h-6 items-center gap-2 border-b border-dv-border/30 px-2.5 font-mono text-[11px]",
-                entry.level === "error" && "bg-dv-error/[0.06]",
-                entry.level === "warn" && "bg-dv-newer/[0.05]"
+                "flex h-6 items-center gap-2 border-b border-tc-border/30 px-2.5 font-mono text-[11px]",
+                entry.level === "error" && "bg-tc-error/[0.06]",
+                entry.level === "warn" && "bg-tc-newer/[0.05]"
               )}
             >
-              <span className="shrink-0 text-dv-text-muted tabular-nums">
+              <span className="shrink-0 text-tc-text-muted tabular-nums">
                 {formatLogTimestamp(entry.at).slice(11)}
               </span>
               <span
                 className={clsx(
                   "inline-flex shrink-0 items-center gap-0.5 uppercase font-semibold w-12",
-                  entry.level === "error" && "text-dv-error",
-                  entry.level === "warn" && "text-dv-newer",
-                  entry.level === "info" && "text-dv-blue"
+                  entry.level === "error" && "text-tc-error",
+                  entry.level === "warn" && "text-tc-newer",
+                  entry.level === "info" && "text-tc-blue"
                 )}
               >
                 {entry.level === "error" ? (
@@ -214,7 +214,7 @@ export function FolderLogPanel({
                 )}
                 {entry.level}
               </span>
-              <span className="shrink-0 rounded bg-dv-bg px-1 text-[10px] text-dv-text-muted">
+              <span className="shrink-0 rounded bg-tc-bg px-1 text-[10px] text-tc-text-muted">
                 {entry.scope}
               </span>
               {entry.path && (
@@ -223,16 +223,16 @@ export function FolderLogPanel({
                   data-testid="folder-log-path-link"
                   onClick={() => onSelectPath(entry.path!)}
                   title={`Select ${entry.path}`}
-                  className="shrink-0 max-w-[260px] truncate text-dv-link underline decoration-dv-link/40 hover:decoration-dv-link"
+                  className="shrink-0 max-w-[260px] truncate text-tc-link underline decoration-tc-link/40 hover:decoration-tc-link"
                 >
                   {entry.path}
                 </button>
               )}
-              <span className="min-w-0 flex-1 truncate text-dv-text" title={entry.message}>
+              <span className="min-w-0 flex-1 truncate text-tc-text" title={entry.message}>
                 {entry.message}
               </span>
               {entry.detail && (
-                <span className="shrink-0 max-w-[340px] truncate text-dv-text-muted" title={entry.detail}>
+                <span className="shrink-0 max-w-[340px] truncate text-tc-text-muted" title={entry.detail}>
                   {entry.detail}
                 </span>
               )}

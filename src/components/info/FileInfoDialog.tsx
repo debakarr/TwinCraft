@@ -322,17 +322,17 @@ export function FileInfoDialog() {
         aria-modal="true"
         aria-labelledby="file-info-dialog-title"
         data-testid="file-info-dialog"
-        className="flex h-full w-full flex-col bg-dv-panel text-dv-text shadow-2xl sm:h-auto sm:max-h-[88vh] sm:max-w-3xl sm:rounded-xl sm:border sm:border-dv-border"
+        className="flex h-full w-full flex-col bg-tc-panel text-tc-text shadow-2xl sm:h-auto sm:max-h-[88vh] sm:max-w-3xl sm:rounded-xl sm:border sm:border-tc-border"
       >
         {/* Header */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-dv-border px-5 py-3.5">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-tc-border px-5 py-3.5">
           <div className="flex min-w-0 items-center gap-2">
-            <Info size={18} className="shrink-0 text-dv-blue" aria-hidden="true" />
+            <Info size={18} className="shrink-0 text-tc-blue" aria-hidden="true" />
             <div className="min-w-0">
               <h2 id="file-info-dialog-title" className="truncate text-base font-semibold">
                 {isPair ? "Comparison File Info" : `File Info — ${leftInfo?.displayName ?? ""}`}
               </h2>
-              <p className="text-xs text-dv-text-muted">
+              <p className="text-xs text-tc-text-muted">
                 {isPair
                   ? `${diffCount} metadata difference${diffCount === 1 ? "" : "s"} · read-only`
                   : "Read-only metadata inspector"}
@@ -347,7 +347,7 @@ export function FileInfoDialog() {
               onClick={() => setRefreshCount((c) => c + 1)}
               disabled={loading}
               title="Refresh metadata"
-              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-dv-border px-2 py-1 text-xs text-dv-text-muted hover:text-dv-text"
+              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-tc-border px-2 py-1 text-xs text-tc-text-muted hover:text-tc-text"
             >
               <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
               <span>Refresh</span>
@@ -356,9 +356,9 @@ export function FileInfoDialog() {
               type="button"
               data-testid="file-info-copy-all-btn"
               onClick={() => void handleCopy("__all__", formatFileInfoForCopy(leftInfo, rightInfo))}
-              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-dv-border px-2 py-1 text-xs text-dv-text-muted hover:text-dv-text"
+              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-tc-border px-2 py-1 text-xs text-tc-text-muted hover:text-tc-text"
             >
-              {copiedKey === "__all__" ? <Check size={13} className="text-dv-equal" /> : <Copy size={13} />}
+              {copiedKey === "__all__" ? <Check size={13} className="text-tc-equal" /> : <Copy size={13} />}
               <span>{copiedKey === "__all__" ? "Copied" : "Copy all"}</span>
             </button>
             <button
@@ -366,7 +366,7 @@ export function FileInfoDialog() {
               type="button"
               onClick={closeFileInfo}
               aria-label="Close File Info"
-              className="toolbar-btn rounded-md p-1.5 text-dv-text-muted hover:text-dv-text"
+              className="toolbar-btn rounded-md p-1.5 text-tc-text-muted hover:text-tc-text"
             >
               <X size={16} />
             </button>
@@ -378,17 +378,17 @@ export function FileInfoDialog() {
           {leftInfo?.error && (
             <div
               role="alert"
-              className="mb-3 rounded-md border border-dv-diff/40 bg-dv-diff/10 px-3 py-2 text-xs text-dv-diff"
+              className="mb-3 rounded-md border border-tc-diff/40 bg-tc-diff/10 px-3 py-2 text-xs text-tc-diff"
             >
               {leftInfo.error}
             </div>
           )}
 
           {/* Metadata table */}
-          <div className="overflow-x-auto rounded-lg border border-dv-border">
+          <div className="overflow-x-auto rounded-lg border border-tc-border">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-dv-border bg-dv-bg/80 text-[11px] uppercase tracking-wider text-dv-text-muted">
+                <tr className="border-b border-tc-border bg-tc-bg/80 text-[11px] uppercase tracking-wider text-tc-text-muted">
                   <th className="w-36 px-3 py-2 font-semibold">Property</th>
                   <th className="px-3 py-2 font-semibold">
                     {isPair ? `Left (${leftInfo?.displayName ?? "—"})` : "Value"}
@@ -400,7 +400,7 @@ export function FileInfoDialog() {
                   )}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-dv-border/60">
+              <tbody className="divide-y divide-tc-border/60">
                 {rows.map((row) => (
                   <tr
                     key={row.key}
@@ -410,7 +410,7 @@ export function FileInfoDialog() {
                       row.differs && "bg-amber-500/10"
                     )}
                   >
-                    <td className="px-3 py-2 align-top font-medium text-dv-text-muted">
+                    <td className="px-3 py-2 align-top font-medium text-tc-text-muted">
                       <div className="flex flex-col gap-0.5">
                         <span>{row.label}</span>
                         {row.differs && row.diffNote && (
@@ -454,10 +454,10 @@ export function FileInfoDialog() {
           </div>
 
           {/* On-demand hashes & large-file text stats */}
-          <div className="mt-4 flex flex-col gap-2 rounded-lg border border-dv-border bg-dv-bg/60 p-3">
+          <div className="mt-4 flex flex-col gap-2 rounded-lg border border-tc-border bg-tc-bg/60 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-dv-text">
-                <Hash size={14} className="text-dv-blue" />
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-tc-text">
+                <Hash size={14} className="text-tc-blue" />
                 <span>Checksums (computed on demand)</span>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -467,7 +467,7 @@ export function FileInfoDialog() {
                       type="button"
                       data-testid="file-info-compute-crc32-btn"
                       onClick={() => void handleComputeHashes(["crc32"])}
-                      className="toolbar-btn rounded-md border border-dv-border bg-dv-panel px-2.5 py-1 text-xs font-medium text-dv-text hover:border-dv-blue"
+                      className="toolbar-btn rounded-md border border-tc-border bg-tc-panel px-2.5 py-1 text-xs font-medium text-tc-text hover:border-tc-blue"
                     >
                       Compute CRC-32
                     </button>
@@ -475,7 +475,7 @@ export function FileInfoDialog() {
                       type="button"
                       data-testid="file-info-compute-sha256-btn"
                       onClick={() => void handleComputeHashes(["sha256"])}
-                      className="toolbar-btn rounded-md border border-dv-border bg-dv-panel px-2.5 py-1 text-xs font-medium text-dv-text hover:border-dv-blue"
+                      className="toolbar-btn rounded-md border border-tc-border bg-tc-panel px-2.5 py-1 text-xs font-medium text-tc-text hover:border-tc-blue"
                     >
                       Compute SHA-256
                     </button>
@@ -483,7 +483,7 @@ export function FileInfoDialog() {
                       type="button"
                       data-testid="file-info-compute-all-hashes-btn"
                       onClick={() => void handleComputeHashes(["crc32", "sha256"])}
-                      className="toolbar-btn rounded-md border border-dv-blue/40 bg-dv-blue/10 px-2.5 py-1 text-xs font-medium text-dv-blue hover:bg-dv-blue/20"
+                      className="toolbar-btn rounded-md border border-tc-blue/40 bg-tc-blue/10 px-2.5 py-1 text-xs font-medium text-tc-blue hover:bg-tc-blue/20"
                     >
                       Compute both
                     </button>
@@ -494,7 +494,7 @@ export function FileInfoDialog() {
                     type="button"
                     data-testid="file-info-cancel-hash-btn"
                     onClick={handleCancelHashes}
-                    className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-dv-diff/50 px-2.5 py-1 text-xs font-medium text-dv-diff"
+                    className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-tc-diff/50 px-2.5 py-1 text-xs font-medium text-tc-diff"
                   >
                     <Square size={11} /> Cancel
                   </button>
@@ -503,17 +503,17 @@ export function FileInfoDialog() {
             </div>
 
             {hashing && hashProgress && (
-              <div className="flex items-center gap-2 text-xs text-dv-text-muted">
+              <div className="flex items-center gap-2 text-xs text-tc-text-muted">
                 <div
                   role="progressbar"
                   aria-label="Hash computation progress"
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={hashProgress.percent ?? 0}
-                  className="h-1.5 flex-1 overflow-hidden rounded-full bg-dv-border"
+                  className="h-1.5 flex-1 overflow-hidden rounded-full bg-tc-border"
                 >
                   <div
-                    className="h-full bg-dv-blue transition-all"
+                    className="h-full bg-tc-blue transition-all"
                     style={{ width: `${hashProgress.percent ?? 50}%` }}
                   />
                 </div>
@@ -524,14 +524,14 @@ export function FileInfoDialog() {
             )}
 
             {hashError && (
-              <p role="alert" className="text-xs text-dv-diff">
+              <p role="alert" className="text-xs text-tc-diff">
                 {hashError}
               </p>
             )}
 
             {hasDeferredStats && (
-              <div className="mt-1 flex items-center justify-between gap-2 border-t border-dv-border/60 pt-2">
-                <span className="inline-flex items-center gap-1.5 text-xs text-dv-text-muted">
+              <div className="mt-1 flex items-center justify-between gap-2 border-t border-tc-border/60 pt-2">
+                <span className="inline-flex items-center gap-1.5 text-xs text-tc-text-muted">
                   <FileText size={13} /> Large file — text statistics are deferred to keep File Info instant.
                 </span>
                 <button
@@ -539,7 +539,7 @@ export function FileInfoDialog() {
                   data-testid="file-info-compute-stats-btn"
                   disabled={statsLoading}
                   onClick={() => void handleComputeTextStats()}
-                  className="toolbar-btn rounded-md border border-dv-border bg-dv-panel px-2.5 py-1 text-xs text-dv-text hover:border-dv-blue"
+                  className="toolbar-btn rounded-md border border-tc-border bg-tc-panel px-2.5 py-1 text-xs text-tc-text hover:border-tc-blue"
                 >
                   {statsLoading ? "Counting…" : "Count lines & words"}
                 </button>
@@ -549,13 +549,13 @@ export function FileInfoDialog() {
         </div>
 
         {/* Footer */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-dv-border px-5 py-3">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-tc-border px-5 py-3">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               data-testid="file-info-use-left-btn"
               onClick={() => useInCompare("left")}
-              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-dv-border px-2.5 py-1 text-xs font-medium text-dv-text hover:border-dv-blue"
+              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-tc-border px-2.5 py-1 text-xs font-medium text-tc-text hover:border-tc-blue"
             >
               <ArrowLeftRight size={12} /> Use as Left
             </button>
@@ -563,7 +563,7 @@ export function FileInfoDialog() {
               type="button"
               data-testid="file-info-use-right-btn"
               onClick={() => useInCompare("right")}
-              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-dv-border px-2.5 py-1 text-xs font-medium text-dv-text hover:border-dv-blue"
+              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-tc-border px-2.5 py-1 text-xs font-medium text-tc-text hover:border-tc-blue"
             >
               <ArrowLeftRight size={12} /> Use as Right
             </button>
@@ -573,7 +573,7 @@ export function FileInfoDialog() {
             type="button"
             data-testid="file-info-close-btn"
             onClick={closeFileInfo}
-            className="toolbar-btn rounded-lg border border-dv-border px-3 py-1.5 text-sm font-medium text-dv-text"
+            className="toolbar-btn rounded-lg border border-tc-border px-3 py-1.5 text-sm font-medium text-tc-text"
           >
             Close
           </button>
@@ -600,7 +600,7 @@ function MetadataCell({
 }) {
   if (value === null) {
     return (
-      <div data-testid={testId} className="flex flex-col gap-0.5 text-dv-text-muted">
+      <div data-testid={testId} className="flex flex-col gap-0.5 text-tc-text-muted">
         <span className="italic">Not available</span>
         {unavailableReason && (
           <span className="text-[11px] opacity-80">{unavailableReason}</span>
@@ -612,7 +612,7 @@ function MetadataCell({
   const copied = copiedKey === copyKey;
   return (
     <div data-testid={testId} className="group flex items-start justify-between gap-2">
-      <span dir="auto" className="break-all font-mono text-[11px] text-dv-text">
+      <span dir="auto" className="break-all font-mono text-[11px] text-tc-text">
         {value}
       </span>
       <button
@@ -621,9 +621,9 @@ function MetadataCell({
         onClick={() => void onCopy(copyKey, value)}
         aria-label={copied ? "Copied" : "Copy value"}
         title={copied ? "Copied" : "Copy"}
-        className="toolbar-btn shrink-0 rounded p-0.5 text-dv-text-muted opacity-70 hover:text-dv-text group-hover:opacity-100"
+        className="toolbar-btn shrink-0 rounded p-0.5 text-tc-text-muted opacity-70 hover:text-tc-text group-hover:opacity-100"
       >
-        {copied ? <Check size={12} className="text-dv-equal" /> : <Copy size={12} />}
+        {copied ? <Check size={12} className="text-tc-equal" /> : <Copy size={12} />}
       </button>
     </div>
   );

@@ -189,7 +189,7 @@ function loadInitialSettings(
         shouldPersistInitial: res.failed || res.warnings.length > 0,
       };
     } catch {
-      // Corrupt JSON in diverge.settings: back up raw payload and boot cleanly.
+      // Corrupt JSON in twincraft.settings: back up raw payload and boot cleanly.
       writeBoundedBackup(rawStorage, rawSettings);
       try {
         rawStorage.removeItem(SETTINGS_STORAGE_KEY);

@@ -98,7 +98,7 @@ function openExternalSafely(url) {
   }
 }
 
-/** File extensions the report exporter writes; the only ones `bc:report:openSaved` may open. */
+/** File extensions the report exporter writes; the only ones `tc:report:openSaved` may open. */
 const REPORT_OPEN_EXTENSIONS = new Set([".html", ".htm", ".txt", ".md", ".csv", ".json"]);
 
 /** @type {BrowserWindow | null} */
@@ -108,7 +108,7 @@ const desktopFs = createDesktopFsHandler({
 });
 
 /**
- * Launch requests (argv, `open-file`, `diverge://`, second instance) wait here
+ * Launch requests (argv, `open-file`, `twincraft://`, second instance) wait here
  * until the renderer has mounted and drained them (#28).
  * @type {Array<import("./launch.mjs").LaunchPayload>}
  */
@@ -197,7 +197,7 @@ function registerLaunchIpc() {
 }
 
 function registerFsIpc() {
-  ipcMain.handle("bc:fs:pickFile", async (event, opts) => {
+  ipcMain.handle("tc:fs:pickFile", async (event, opts) => {
     assertAuthorizedIpcSender(event, isAppUrl);
     const title = typeof opts?.title === "string" ? opts.title : "Select file";
     const res = mainWindow
@@ -207,7 +207,7 @@ function registerFsIpc() {
     return desktopFs.registerRoot(res.filePaths[0], "file");
   });
 
-  ipcMain.handle("bc:fs:pickFolder", async (event, opts) => {
+  ipcMain.handle("tc:fs:pickFolder", async (event, opts) => {
     assertAuthorizedIpcSender(event, isAppUrl);
     const title = typeof opts?.title === "string" ? opts.title : "Select folder";
     const res = mainWindow
@@ -217,7 +217,7 @@ function registerFsIpc() {
     return desktopFs.registerRoot(res.filePaths[0], "dir");
   });
 
-  ipcMain.handle("bc:fs:pickSave", async (event, opts) => {
+  ipcMain.handle("tc:fs:pickSave", async (event, opts) => {
     assertAuthorizedIpcSender(event, isAppUrl);
     const title = typeof opts?.title === "string" ? opts.title : "Save file";
     const defaultPath =
@@ -248,12 +248,12 @@ function registerFsIpc() {
     return desktopFs.registerSaveDirectory(res.filePath);
   });
 
-  ipcMain.handle("bc:fs:request", async (event, req) => {
+  ipcMain.handle("tc:fs:request", async (event, req) => {
     assertAuthorizedIpcSender(event, isAppUrl);
     return desktopFs.handleRequest(req);
   });
 
-  ipcMain.handle("bc:report:openSaved", async (event, payload) => {
+  ipcMain.handle("tc:report:openSaved", async (event, payload) => {
     assertAuthorizedIpcSender(event, isAppUrl);
     const rootId = typeof payload?.rootId === "string" ? payload.rootId : "";
     const fileName = typeof payload?.fileName === "string" ? payload.fileName : "";
@@ -267,7 +267,7 @@ function registerFsIpc() {
     return errMsg ? { ok: false, error: errMsg } : { ok: true };
   });
 
-  ipcMain.handle("bc:report:printHtml", async (event, payload) => {
+  ipcMain.handle("tc:report:printHtml", async (event, payload) => {
     assertAuthorizedIpcSender(event, isAppUrl);
     const html = typeof payload?.html === "string" ? payload.html : "";
     if (!html || html.length > 10 * 1024 * 1024) {
@@ -569,7 +569,7 @@ if (!hasInstanceLock) {
     handleArgv(argv, workingDirectory);
   });
 
-  // macOS: Finder "Open With", dock drops and `open -a Diverge file1 file2`.
+  // macOS: Finder "Open With", dock drops and `open -a TwinCraft file1 file2`.
   // Registered before `ready` so early events are not lost; paths are queued.
   app.on("open-file", (event, filePath) => {
     event.preventDefault();

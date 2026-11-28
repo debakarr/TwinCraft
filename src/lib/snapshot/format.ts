@@ -1,8 +1,8 @@
 /**
- * Versioned folder snapshot format (`diverge-snapshot` v1) and strict
+ * Versioned folder snapshot format (`twincraft-snapshot` v1) and strict
  * untrusted-input validation (issue #24).
  *
- * Wire format: UTF-8 JSON Lines compressed with GZIP (`.dvgsnap` / `.jsonl.gz`).
+ * Wire format: UTF-8 JSON Lines compressed with GZIP (`.tcsnap` / `.jsonl.gz`).
  *   Line 1: SnapshotHeader
  *   Lines 2..N+1: SnapshotEntry (sorted strictly in UTF-8 byte order, no duplicates)
  *   Final line (recommended): SnapshotFooter (`end: true`, entry count, entry-stream SHA-256)
@@ -10,9 +10,11 @@
  * Pure, worker-safe: zero React, DOM, or Electron dependencies.
  */
 
-export const SNAPSHOT_FORMAT_ID = "diverge-snapshot" as const;
+import { LEGACY_SNAPSHOT_FORMAT_ID } from "@/lib/legacyNames";
+
+export const SNAPSHOT_FORMAT_ID = "twincraft-snapshot" as const;
 export const SNAPSHOT_FORMAT_VERSION = 1 as const;
-export const SNAPSHOT_FILE_EXTENSION = ".dvgsnap" as const;
+export const SNAPSHOT_FILE_EXTENSION = ".tcsnap" as const;
 
 export interface SnapshotAnnotations {
   label?: string;
@@ -322,6 +324,10 @@ export function parseSnapshotHeaderLine(rawLine: string): SnapshotHeader {
       line: 1,
     });
   }
+  if (parsed.format === LEGACY_SNAPSHOT_FORMAT_ID) {
+    // Snapshots written under the previous product name are read as-is and re-labelled.
+    parsed.format = SNAPSHOT_FORMAT_ID;
+  }
   if (parsed.format !== SNAPSHOT_FORMAT_ID) {
     throw new SnapshotError(
       "INVALID_FORMAT",
@@ -597,7 +603,7 @@ export function serializeSnapshotFooter(footer: SnapshotFooter): string {
   return `${JSON.stringify(obj)}\n`;
 }
 
-/** Build default snapshot filename: `<root>-YYYYMMDD-HHmmss.dvgsnap`. */
+/** Build default snapshot filename: `<root>-YYYYMMDD-HHmmss.tcsnap`. */
 export function defaultSnapshotFilename(rootDisplayName: string, now: Date = new Date()): string {
   const clean = rootDisplayName
     .replace(/\\/g, "/")

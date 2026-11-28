@@ -30,7 +30,7 @@
     "message": "Hilfe"
   },
   "commands.menu.app": {
-    "message": "Diverge"
+    "message": "TwinCraft"
   },
   "commands.menu.file": {
     "message": "Datei"
@@ -273,7 +273,7 @@
     "message": "Issue-Tracker in Ihrem Browser öffnen"
   },
   "commands.help.about.title": {
-    "message": "Info zu Diverge"
+    "message": "Info zu TwinCraft"
   },
   "commands.help.about.description": {
     "message": "Versionsdetails anzeigen und Diagnosedaten kopieren"

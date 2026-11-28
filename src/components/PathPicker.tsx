@@ -43,20 +43,20 @@ export function PathPicker({ label, value, onChange, type, placeholder }: PathPi
   return (
     <div className="flex items-center gap-1.5 flex-1 min-w-0">
       {label && (
-        <label htmlFor={inputId} className="text-xs text-dv-text-muted whitespace-nowrap select-none">
+        <label htmlFor={inputId} className="text-xs text-tc-text-muted whitespace-nowrap select-none">
           {label}:
         </label>
       )}
       <div
         className={clsx(
-          "flex items-center gap-1 flex-1 min-w-0 rounded border bg-dv-bg px-2 py-1",
-          focused ? "border-dv-blue" : "border-dv-border"
+          "flex items-center gap-1 flex-1 min-w-0 rounded border bg-tc-bg px-2 py-1",
+          focused ? "border-tc-blue" : "border-tc-border"
         )}
       >
         {type === "folder" ? (
-          <FolderOpen size={14} className="text-dv-text-muted shrink-0" />
+          <FolderOpen size={14} className="text-tc-text-muted shrink-0" />
         ) : (
-          <FileText size={14} className="text-dv-text-muted shrink-0" />
+          <FileText size={14} className="text-tc-text-muted shrink-0" />
         )}
         <input
           id={inputId}
@@ -67,12 +67,12 @@ export function PathPicker({ label, value, onChange, type, placeholder }: PathPi
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           placeholder={resolvedPlaceholder}
-          className="bidi-ltr-isolate flex-1 min-w-0 bg-transparent text-sm text-dv-text outline-none placeholder:text-dv-text-muted"
+          className="bidi-ltr-isolate flex-1 min-w-0 bg-transparent text-sm text-tc-text outline-none placeholder:text-tc-text-muted"
           spellCheck={false}
         />
         <button
           onClick={handleBrowse}
-          className="toolbar-btn shrink-0 rounded px-1.5 py-0.5 text-dv-text-muted hover:text-dv-text"
+          className="toolbar-btn shrink-0 rounded px-1.5 py-0.5 text-tc-text-muted hover:text-tc-text"
           title={tr("common.action.browse")}
           aria-label={label ? `${tr("common.action.browse")}: ${label}` : tr("common.action.browse")}
         >

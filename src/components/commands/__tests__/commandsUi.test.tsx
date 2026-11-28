@@ -180,12 +180,12 @@ describe("Command System UI components", () => {
 
     const onCommand = vi.fn();
     const template = buildElectronMenuTemplate(model, {
-      appName: "Diverge",
+      appName: "TwinCraft",
       isPackaged: true,
       onCommand,
     }) as Array<Record<string, unknown>> | null;
     expect(template).not.toBeNull();
-    expect(template![0].label).toBe("Diverge");
+    expect(template![0].label).toBe("TwinCraft");
 
     // In packaged mode toggleDevTools must be stripped
     const viewMenu = template!.find((m) => m.label === "View")!;

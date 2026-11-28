@@ -181,8 +181,8 @@ export {
 } from "./log";
 
 export {
-  DIVERGE_TEMP_PREFIX,
-  DIVERGE_TRASH_DIR,
+  TWINCRAFT_TEMP_PREFIX,
+  TWINCRAFT_TRASH_DIR,
   PERMANENT_DELETE_TYPED_THRESHOLD,
   assertWithinRoots,
   computeDuplicatePath,
