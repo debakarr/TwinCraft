@@ -3,6 +3,7 @@ import { AlertTriangle, X } from "lucide-react";
 import { basenameFsPath } from "@/lib/fs";
 import { formatBytes, formatTimestamp } from "@/lib/format";
 import type { OperationConflict, OverwritePolicy } from "@/lib/folder";
+import { useT } from "@/lib/i18n";
 
 export type ConflictRowDecision = "replace" | "skip";
 
@@ -24,6 +25,21 @@ export function FolderConflictDialog({
   onResolve,
   onCancel,
 }: FolderConflictDialogProps) {
+  const tr = useT();
+  const statusLabel = (status: string | undefined): string => {
+    switch (status) {
+      case "equal":
+        return tr("folder.status.equal");
+      case "different":
+        return tr("folder.status.different");
+      case "left_newer":
+        return tr("folder.status.leftNewer");
+      case "right_newer":
+        return tr("folder.status.rightNewer");
+      default:
+        return tr("folder.conflict.exists");
+    }
+  };
   const [decisions, setDecisions] = useState<Map<number, ConflictRowDecision>>(() => {
     const map = new Map<number, ConflictRowDecision>();
     for (const c of conflicts) {
@@ -81,13 +97,13 @@ export function FolderConflictDialog({
           <div className="flex items-center gap-2">
             <AlertTriangle size={16} className="text-amber-500" />
             <h3 id="folder-conflict-dialog-title" className="font-semibold text-sm">
-              Resolve {conflicts.length} file conflict{conflicts.length === 1 ? "" : "s"}
+              {tr("folder.conflict.title", { count: conflicts.length })}
             </h3>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            aria-label="Close conflict dialog"
+            aria-label={tr("folder.conflict.close")}
             className="rounded p-1 text-bc-text-muted hover:bg-bc-border/40 hover:text-bc-text"
           >
             <X size={15} />
@@ -96,14 +112,14 @@ export function FolderConflictDialog({
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-bc-border/60 bg-bc-bg/40 px-4 py-2 text-xs">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-bc-text-muted">Quick policy:</span>
+            <span className="text-bc-text-muted">{tr("folder.conflict.quickPolicy")}</span>
             <button
               type="button"
               data-testid="conflict-policy-replace"
               onClick={() => applyPolicyPreview("replace")}
               className="rounded border border-bc-border px-2 py-0.5 hover:bg-bc-border/40"
             >
-              Replace all
+              {tr("folder.conflict.replaceAll")}
             </button>
             <button
               type="button"
@@ -111,7 +127,7 @@ export function FolderConflictDialog({
               onClick={() => applyPolicyPreview("skip")}
               className="rounded border border-bc-border px-2 py-0.5 hover:bg-bc-border/40"
             >
-              Skip all
+              {tr("folder.conflict.skipAll")}
             </button>
             <button
               type="button"
@@ -119,7 +135,7 @@ export function FolderConflictDialog({
               onClick={() => applyPolicyPreview("if-newer")}
               className="rounded border border-bc-border px-2 py-0.5 hover:bg-bc-border/40"
             >
-              Overwrite if newer
+              {tr("folder.conflict.ifNewer")}
             </button>
             <button
               type="button"
@@ -127,7 +143,7 @@ export function FolderConflictDialog({
               onClick={() => applyPolicyPreview("if-different")}
               className="rounded border border-bc-border px-2 py-0.5 hover:bg-bc-border/40"
             >
-              Overwrite if different
+              {tr("folder.conflict.ifDifferent")}
             </button>
           </div>
           <label className="inline-flex cursor-pointer items-center gap-1.5 text-bc-text-muted">
@@ -137,7 +153,7 @@ export function FolderConflictDialog({
               onChange={(e) => setApplyToAll(e.target.checked)}
               data-testid="conflict-apply-all"
             />
-            Apply to all
+            {tr("folder.conflict.applyAll")}
           </label>
         </div>
 
@@ -145,11 +161,11 @@ export function FolderConflictDialog({
           <table className="w-full border-collapse text-xs">
             <thead className="sticky top-0 bg-bc-panel text-left text-bc-text-muted border-b border-bc-border">
               <tr>
-                <th className="px-3 py-2 font-medium">File</th>
-                <th className="px-3 py-2 font-medium">Source</th>
-                <th className="px-3 py-2 font-medium">Destination</th>
-                <th className="px-3 py-2 font-medium">Status</th>
-                <th className="px-3 py-2 font-medium text-right">Action</th>
+                <th className="px-3 py-2 font-medium">{tr("folder.conflict.colFile")}</th>
+                <th className="px-3 py-2 font-medium">{tr("folder.conflict.colSource")}</th>
+                <th className="px-3 py-2 font-medium">{tr("folder.conflict.colDestination")}</th>
+                <th className="px-3 py-2 font-medium">{tr("folder.conflict.colStatus")}</th>
+                <th className="px-3 py-2 font-medium text-right">{tr("folder.conflict.colAction")}</th>
               </tr>
             </thead>
             <tbody>
@@ -166,7 +182,7 @@ export function FolderConflictDialog({
                       <div>{name}</div>
                       {c.isDestNewer && (
                         <span className="inline-block mt-0.5 rounded bg-amber-500/15 px-1 py-px text-[10px] text-amber-700 dark:text-amber-300">
-                          Destination is newer
+                          {tr("folder.conflict.destNewer")}
                         </span>
                       )}
                     </td>
@@ -179,7 +195,7 @@ export function FolderConflictDialog({
                       <div className="text-[10px]">{formatTimestamp(c.destStat.mtimeMs)}</div>
                     </td>
                     <td className="px-3 py-2 text-bc-text-muted">
-                      {c.comparisonStatus ?? "exists"}
+                      {statusLabel(c.comparisonStatus)}
                     </td>
                     <td className="px-3 py-2 text-right">
                       <div className="inline-flex rounded border border-bc-border overflow-hidden">
@@ -199,7 +215,7 @@ export function FolderConflictDialog({
                               : "text-bc-text-muted hover:text-bc-text"
                           }`}
                         >
-                          Replace
+                          {tr("folder.conflict.replace")}
                         </button>
                         <button
                           type="button"
@@ -217,7 +233,7 @@ export function FolderConflictDialog({
                               : "text-bc-text-muted hover:text-bc-text"
                           }`}
                         >
-                          Skip
+                          {tr("folder.conflict.skip")}
                         </button>
                       </div>
                     </td>
@@ -230,8 +246,7 @@ export function FolderConflictDialog({
 
         <div className="flex items-center justify-between border-t border-bc-border px-4 py-3 text-xs">
           <span className="text-bc-text-muted">
-            Replace: <span className="font-mono text-bc-text">{replaceCount}</span> · Skip:{" "}
-            <span className="font-mono text-bc-text">{skipCount}</span>
+            {tr("folder.conflict.summary", { replace: replaceCount, skip: skipCount })}
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -239,7 +254,7 @@ export function FolderConflictDialog({
               onClick={onCancel}
               className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm"
             >
-              Cancel
+              {tr("common.action.cancel")}
             </button>
             <button
               type="button"
@@ -252,7 +267,7 @@ export function FolderConflictDialog({
               }
               className="btn-primary rounded-md px-3 py-1.5 text-sm font-medium text-white"
             >
-              Continue
+              {tr("folder.conflict.continue")}
             </button>
           </div>
         </div>

@@ -397,5 +397,266 @@
   },
   "folderMerge.report.tab": {
     "message": "Merge-Bericht"
+  },
+  "folder.delete.titleTrash": {
+    "message": "Ins Papierkorb verschieben?"
+  },
+  "folder.delete.titlePermanent": {
+    "message": "Endgültig löschen?"
+  },
+  "folder.delete.introTrash": {
+    "message": "Von {side} in den Papierkorb verschieben:"
+  },
+  "folder.delete.introPermanent": {
+    "message": "Von {side} endgültig löschen:"
+  },
+  "folder.delete.files": {
+    "message": "Dateien:"
+  },
+  "folder.delete.folders": {
+    "message": "Ordner:"
+  },
+  "folder.delete.totalSize": {
+    "message": "Gesamtgröße:"
+  },
+  "folder.delete.showFewer": {
+    "message": "Weniger anzeigen"
+  },
+  "folder.delete.showAll": {
+    "message": "Alle anzeigen ({count})"
+  },
+  "folder.delete.skipped": {
+    "message": "{count} Element(e) übersprungen, da sie auf {side} nicht vorhanden sind"
+  },
+  "folder.delete.modeTrash": {
+    "message": "In den wiederherstellbaren Papierkorb verschieben"
+  },
+  "folder.delete.modeTrashHint": {
+    "message": "(Rückgängig möglich)"
+  },
+  "folder.delete.modePermanent": {
+    "message": "Endgültig löschen (nicht rückgängig zu machen)"
+  },
+  "folder.delete.typeToConfirm": {
+    "message": "Geben Sie <code>DELETE</code> ein, um {target} endgültig zu löschen:"
+  },
+  "folder.delete.targetFolders": {
+    "message": "Ordner"
+  },
+  "folder.delete.targetFiles": {
+    "message": "{count} Dateien"
+  },
+  "folder.delete.confirmTrash": {
+    "message": "In den Papierkorb verschieben"
+  },
+  "folder.delete.confirmPermanent": {
+    "message": "Endgültig löschen"
+  },
+  "folder.side.left": {
+    "message": "LINKS"
+  },
+  "folder.side.right": {
+    "message": "RECHTS"
+  },
+  "folder.conflict.title": {
+    "message": "{count, plural, one {# Dateikonflikt} other {# Dateikonflikte}} lösen"
+  },
+  "folder.conflict.close": {
+    "message": "Konfliktdialog schließen"
+  },
+  "folder.conflict.quickPolicy": {
+    "message": "Schnellrichtlinie:"
+  },
+  "folder.conflict.replaceAll": {
+    "message": "Alle ersetzen"
+  },
+  "folder.conflict.skipAll": {
+    "message": "Alle überspringen"
+  },
+  "folder.conflict.ifNewer": {
+    "message": "Überschreiben, wenn neuer"
+  },
+  "folder.conflict.ifDifferent": {
+    "message": "Überschreiben, wenn unterschiedlich"
+  },
+  "folder.conflict.applyAll": {
+    "message": "Auf alle anwenden"
+  },
+  "folder.conflict.colFile": {
+    "message": "Datei"
+  },
+  "folder.conflict.colSource": {
+    "message": "Quelle"
+  },
+  "folder.conflict.colDestination": {
+    "message": "Ziel"
+  },
+  "folder.conflict.colStatus": {
+    "message": "Status"
+  },
+  "folder.conflict.colAction": {
+    "message": "Aktion"
+  },
+  "folder.conflict.destNewer": {
+    "message": "Ziel ist neuer"
+  },
+  "folder.conflict.exists": {
+    "message": "Vorhanden"
+  },
+  "folder.conflict.replace": {
+    "message": "Ersetzen"
+  },
+  "folder.conflict.skip": {
+    "message": "Überspringen"
+  },
+  "folder.conflict.summary": {
+    "message": "Ersetzen: {replace} · Überspringen: {skip}"
+  },
+  "folder.conflict.continue": {
+    "message": "Weiter"
+  },
+  "folder.progress.cancel": {
+    "message": "Abbrechen"
+  },
+  "folder.progress.count": {
+    "message": "{done}/{total} · {size} · {seconds}s"
+  },
+  "folder.progress.completed": {
+    "message": "{count} abgeschlossen"
+  },
+  "folder.progress.skipped": {
+    "message": "{count} übersprungen"
+  },
+  "folder.progress.failed": {
+    "message": "{count} fehlgeschlagen"
+  },
+  "folder.progress.cancelled": {
+    "message": "{count} abgebrochen"
+  },
+  "folder.progress.complete": {
+    "message": "Vorgang abgeschlossen"
+  },
+  "folder.progress.noChanges": {
+    "message": "keine Änderungen"
+  },
+  "folder.progress.transferred": {
+    "message": "({size} in {seconds}s)"
+  },
+  "folder.progress.undo": {
+    "message": "Rückgängig"
+  },
+  "folder.progress.dismiss": {
+    "message": "Vorgangszusammenfassung schließen"
+  },
+  "folder.history.empty": {
+    "message": "In dieser Sitzung wurden noch keine Ordnervorgänge aufgezeichnet."
+  },
+  "folder.history.batches": {
+    "message": "{count, plural, one {# Stapel} other {# Stapel}} aufgezeichnet (begrenzt, nur Metadaten)"
+  },
+  "folder.history.clear": {
+    "message": "Leeren"
+  },
+  "folder.history.items": {
+    "message": "({count, plural, one {# Element} other {# Elemente}})"
+  },
+  "folder.history.undone": {
+    "message": "Rückgängig gemacht"
+  },
+  "folder.history.undoBatch": {
+    "message": "Stapel rückgängig machen"
+  },
+  "folder.history.undoItem": {
+    "message": "Element rückgängig machen"
+  },
+  "folder.history.failed": {
+    "message": "[fehlgeschlagen]"
+  },
+  "folder.history.nonReversible": {
+    "message": "[nicht umkehrbar]"
+  },
+  "folder.history.op.copy": {
+    "message": "Kopieren {from} → {to}"
+  },
+  "folder.history.op.move": {
+    "message": "Verschieben {from} → {to}"
+  },
+  "folder.history.op.trash": {
+    "message": "{name} in den Papierkorb"
+  },
+  "folder.history.op.delete": {
+    "message": "Löschen {name}"
+  },
+  "folder.history.op.mkdir": {
+    "message": "Neuer Ordner {name}"
+  },
+  "folder.history.op.rename": {
+    "message": "Umbenennen {from} → {to}"
+  },
+  "folder.history.op.touch": {
+    "message": "Zeitstempel setzen {name}"
+  },
+  "folder.history.op.chmod": {
+    "message": "Chmod {name} ({mode})"
+  },
+  "folder.history.op.duplicate": {
+    "message": "Duplizieren {name}"
+  },
+  "folder.history.op.write": {
+    "message": "Schreiben {name}"
+  },
+  "folder.batch.policyAsk": {
+    "message": "Pro Konflikt nachfragen"
+  },
+  "folder.batch.policyReplace": {
+    "message": "Vorhandene ersetzen"
+  },
+  "folder.batch.policySkip": {
+    "message": "Vorhandene überspringen"
+  },
+  "folder.batch.policyIfNewer": {
+    "message": "Überschreiben, wenn neuer"
+  },
+  "folder.batch.policyIfDifferent": {
+    "message": "Überschreiben, wenn unterschiedlich"
+  },
+  "folder.batch.confirmMove": {
+    "message": "Verschieben ({count})"
+  },
+  "folder.batch.confirmCopy": {
+    "message": "Kopieren ({count})"
+  },
+  "folder.mergeConfirm.copyWrite": {
+    "message": "<code>{count}</code> {count, plural, one {Element} other {Elemente}} kopieren / schreiben ({size})"
+  },
+  "folder.mergeConfirm.contentMerged": {
+    "message": "<code>{count}</code> inhaltlich zusammengeführte {count, plural, one {Textdatei} other {Textdateien}} schreiben"
+  },
+  "folder.mergeConfirm.deleteTrash": {
+    "message": "In den Papierkorb verschieben / <code>{count}</code> {count, plural, one {Element} other {Elemente}} löschen"
+  },
+  "folder.mergeConfirm.deletePermanent": {
+    "message": "<code>{count}</code> {count, plural, one {Element} other {Elemente}} endgültig löschen"
+  },
+  "folder.mergeConfirm.withMarkers": {
+    "message": "<code>{count}</code> {count, plural, one {Textdatei} other {Textdateien}} mit Konfliktmarkierungen schreiben"
+  },
+  "folder.mergeConfirm.skipUnresolved": {
+    "message": "<code>{count}</code> ungelöste binäre/strukturelle {count, plural, one {Konflikt} other {Konflikte}} überspringen"
+  },
+  "folder.mergeConfirm.mirror": {
+    "message": "Ausgabe spiegeln aktiviert: Zusätzliche Dateien in der Ausgabe werden entfernt"
+  },
+  "folder.mergeConfirm.backupNote": {
+    "message": "Vor der Zusammenführung wird zuerst ein Sicherungs-Snapshot erstellt."
+  },
+  "folder.mergeConfirm.andMore": {
+    "message": "…und {count} weitere"
+  },
+  "folder.mergeConfirm.modeTrash": {
+    "message": "In den wiederherstellbaren Papierkorb verschieben (unterstützt Merge rückgängig)"
+  },
+  "folder.mergeConfirm.modePermanent": {
+    "message": "Endgültig löschen"
   }
 }

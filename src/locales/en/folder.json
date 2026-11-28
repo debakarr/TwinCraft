@@ -663,5 +663,440 @@
     "message": "Merge Report",
     "description": "Report tab label in Folder Merge bottom panel",
     "context": "Folder Merge bottom panel"
+  },
+  "folder.delete.titleTrash": {
+    "message": "Move to Trash?",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.delete.titlePermanent": {
+    "message": "Permanently delete?",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.delete.introTrash": {
+    "message": "Move from {side}:",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.delete.introPermanent": {
+    "message": "Permanently delete from {side}:",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.delete.files": {
+    "message": "Files:",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.delete.folders": {
+    "message": "Folders:",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.delete.totalSize": {
+    "message": "Total size:",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.delete.showFewer": {
+    "message": "Show fewer",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.delete.showAll": {
+    "message": "Show all ({count})",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.delete.skipped": {
+    "message": "Skipped {count} item(s) not present on {side}",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.delete.modeTrash": {
+    "message": "Move to reversible Trash",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.delete.modeTrashHint": {
+    "message": "(can Undo)",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.delete.modePermanent": {
+    "message": "Permanently delete (cannot be undone)",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.delete.typeToConfirm": {
+    "message": "Type <code>DELETE</code> to permanently delete {target}:",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.delete.targetFolders": {
+    "message": "folder(s)",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.delete.targetFiles": {
+    "message": "{count} files",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.delete.confirmTrash": {
+    "message": "Move to Trash",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.delete.confirmPermanent": {
+    "message": "Delete permanently",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.side.left": {
+    "message": "LEFT",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.side.right": {
+    "message": "RIGHT",
+    "description": "Folder delete dialog (#33)",
+    "context": "Folder delete dialog"
+  },
+  "folder.conflict.title": {
+    "message": "Resolve {count, plural, one {# file conflict} other {# file conflicts}}",
+    "description": "Folder conflict dialog (#33)",
+    "context": "Folder conflict dialog"
+  },
+  "folder.conflict.close": {
+    "message": "Close conflict dialog",
+    "description": "Folder conflict dialog (#33)",
+    "context": "Folder conflict dialog"
+  },
+  "folder.conflict.quickPolicy": {
+    "message": "Quick policy:",
+    "description": "Folder conflict dialog (#33)",
+    "context": "Folder conflict dialog"
+  },
+  "folder.conflict.replaceAll": {
+    "message": "Replace all",
+    "description": "Folder conflict dialog (#33)",
+    "context": "Folder conflict dialog"
+  },
+  "folder.conflict.skipAll": {
+    "message": "Skip all",
+    "description": "Folder conflict dialog (#33)",
+    "context": "Folder conflict dialog"
+  },
+  "folder.conflict.ifNewer": {
+    "message": "Overwrite if newer",
+    "description": "Folder conflict dialog (#33)",
+    "context": "Folder conflict dialog"
+  },
+  "folder.conflict.ifDifferent": {
+    "message": "Overwrite if different",
+    "description": "Folder conflict dialog (#33)",
+    "context": "Folder conflict dialog"
+  },
+  "folder.conflict.applyAll": {
+    "message": "Apply to all",
+    "description": "Folder conflict dialog (#33)",
+    "context": "Folder conflict dialog"
+  },
+  "folder.conflict.colFile": {
+    "message": "File",
+    "description": "Folder conflict dialog (#33)",
+    "context": "Folder conflict dialog"
+  },
+  "folder.conflict.colSource": {
+    "message": "Source",
+    "description": "Folder conflict dialog (#33)",
+    "context": "Folder conflict dialog"
+  },
+  "folder.conflict.colDestination": {
+    "message": "Destination",
+    "description": "Folder conflict dialog (#33)",
+    "context": "Folder conflict dialog"
+  },
+  "folder.conflict.colStatus": {
+    "message": "Status",
+    "description": "Folder conflict dialog (#33)",
+    "context": "Folder conflict dialog"
+  },
+  "folder.conflict.colAction": {
+    "message": "Action",
+    "description": "Folder conflict dialog (#33)",
+    "context": "Folder conflict dialog"
+  },
+  "folder.conflict.destNewer": {
+    "message": "Destination is newer",
+    "description": "Folder conflict dialog (#33)",
+    "context": "Folder conflict dialog"
+  },
+  "folder.conflict.exists": {
+    "message": "Exists",
+    "description": "Folder conflict dialog (#33)",
+    "context": "Folder conflict dialog"
+  },
+  "folder.conflict.replace": {
+    "message": "Replace",
+    "description": "Folder conflict dialog (#33)",
+    "context": "Folder conflict dialog"
+  },
+  "folder.conflict.skip": {
+    "message": "Skip",
+    "description": "Folder conflict dialog (#33)",
+    "context": "Folder conflict dialog"
+  },
+  "folder.conflict.summary": {
+    "message": "Replace: {replace} · Skip: {skip}",
+    "description": "Folder conflict dialog (#33)",
+    "context": "Folder conflict dialog"
+  },
+  "folder.conflict.continue": {
+    "message": "Continue",
+    "description": "Folder conflict dialog (#33)",
+    "context": "Folder conflict dialog"
+  },
+  "folder.progress.cancel": {
+    "message": "Cancel",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.progress.count": {
+    "message": "{done}/{total} · {size} · {seconds}s",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.progress.completed": {
+    "message": "{count} completed",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.progress.skipped": {
+    "message": "{count} skipped",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.progress.failed": {
+    "message": "{count} failed",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.progress.cancelled": {
+    "message": "{count} cancelled",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.progress.complete": {
+    "message": "Operation complete",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.progress.noChanges": {
+    "message": "no changes",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.progress.transferred": {
+    "message": "({size} in {seconds}s)",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.progress.undo": {
+    "message": "Undo",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.progress.dismiss": {
+    "message": "Dismiss operation summary",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.history.empty": {
+    "message": "No folder operations recorded in this session yet.",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.history.batches": {
+    "message": "{count, plural, one {# batch} other {# batches}} recorded (bounded, metadata only)",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.history.clear": {
+    "message": "Clear",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.history.items": {
+    "message": "({count, plural, one {# item} other {# items}})",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.history.undone": {
+    "message": "Undone",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.history.undoBatch": {
+    "message": "Undo batch",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.history.undoItem": {
+    "message": "Undo item",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.history.failed": {
+    "message": "[failed]",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.history.nonReversible": {
+    "message": "[non-reversible]",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.history.op.copy": {
+    "message": "Copy {from} → {to}",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.history.op.move": {
+    "message": "Move {from} → {to}",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.history.op.trash": {
+    "message": "Trash {name}",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.history.op.delete": {
+    "message": "Delete {name}",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.history.op.mkdir": {
+    "message": "New folder {name}",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.history.op.rename": {
+    "message": "Rename {from} → {to}",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.history.op.touch": {
+    "message": "Touch {name}",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.history.op.chmod": {
+    "message": "Chmod {name} ({mode})",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.history.op.duplicate": {
+    "message": "Duplicate {name}",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.history.op.write": {
+    "message": "Write {name}",
+    "description": "Folder operation progress and history (#33)",
+    "context": "Folder operation progress and history"
+  },
+  "folder.batch.policyAsk": {
+    "message": "Ask per conflict",
+    "description": "Folder confirm dialogs (#33)",
+    "context": "Folder confirm dialogs"
+  },
+  "folder.batch.policyReplace": {
+    "message": "Replace existing",
+    "description": "Folder confirm dialogs (#33)",
+    "context": "Folder confirm dialogs"
+  },
+  "folder.batch.policySkip": {
+    "message": "Skip existing",
+    "description": "Folder confirm dialogs (#33)",
+    "context": "Folder confirm dialogs"
+  },
+  "folder.batch.policyIfNewer": {
+    "message": "Overwrite if newer",
+    "description": "Folder confirm dialogs (#33)",
+    "context": "Folder confirm dialogs"
+  },
+  "folder.batch.policyIfDifferent": {
+    "message": "Overwrite if different",
+    "description": "Folder confirm dialogs (#33)",
+    "context": "Folder confirm dialogs"
+  },
+  "folder.batch.confirmMove": {
+    "message": "Move ({count})",
+    "description": "Folder confirm dialogs (#33)",
+    "context": "Folder confirm dialogs"
+  },
+  "folder.batch.confirmCopy": {
+    "message": "Copy ({count})",
+    "description": "Folder confirm dialogs (#33)",
+    "context": "Folder confirm dialogs"
+  },
+  "folder.mergeConfirm.copyWrite": {
+    "message": "Copy / write <code>{count}</code> {count, plural, one {item} other {items}} ({size})",
+    "description": "Folder confirm dialogs (#33)",
+    "context": "Folder confirm dialogs"
+  },
+  "folder.mergeConfirm.contentMerged": {
+    "message": "Write <code>{count}</code> content-merged text {count, plural, one {file} other {files}}",
+    "description": "Folder confirm dialogs (#33)",
+    "context": "Folder confirm dialogs"
+  },
+  "folder.mergeConfirm.deleteTrash": {
+    "message": "Move to Trash / delete <code>{count}</code> {count, plural, one {item} other {items}}",
+    "description": "Folder confirm dialogs (#33)",
+    "context": "Folder confirm dialogs"
+  },
+  "folder.mergeConfirm.deletePermanent": {
+    "message": "Permanently delete <code>{count}</code> {count, plural, one {item} other {items}}",
+    "description": "Folder confirm dialogs (#33)",
+    "context": "Folder confirm dialogs"
+  },
+  "folder.mergeConfirm.withMarkers": {
+    "message": "Write <code>{count}</code> text {count, plural, one {file} other {files}} with conflict markers",
+    "description": "Folder confirm dialogs (#33)",
+    "context": "Folder confirm dialogs"
+  },
+  "folder.mergeConfirm.skipUnresolved": {
+    "message": "Skip <code>{count}</code> unresolved binary/structural {count, plural, one {conflict} other {conflicts}}",
+    "description": "Folder confirm dialogs (#33)",
+    "context": "Folder confirm dialogs"
+  },
+  "folder.mergeConfirm.mirror": {
+    "message": "Mirror output enabled: extra files in output will be removed",
+    "description": "Folder confirm dialogs (#33)",
+    "context": "Folder confirm dialogs"
+  },
+  "folder.mergeConfirm.backupNote": {
+    "message": "A pre-merge backup snapshot will be captured first.",
+    "description": "Folder confirm dialogs (#33)",
+    "context": "Folder confirm dialogs"
+  },
+  "folder.mergeConfirm.andMore": {
+    "message": "…and {count} more",
+    "description": "Folder confirm dialogs (#33)",
+    "context": "Folder confirm dialogs"
+  },
+  "folder.mergeConfirm.modeTrash": {
+    "message": "Move to reversible Trash (supports Undo Merge)",
+    "description": "Folder confirm dialogs (#33)",
+    "context": "Folder confirm dialogs"
+  },
+  "folder.mergeConfirm.modePermanent": {
+    "message": "Permanently delete",
+    "description": "Folder confirm dialogs (#33)",
+    "context": "Folder confirm dialogs"
   }
 }

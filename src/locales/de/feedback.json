@@ -1,0 +1,371 @@
+{
+  "feedback.raw": {
+    "message": "{text}"
+  },
+  "feedback.category.comparison": {
+    "message": "Vergleich"
+  },
+  "feedback.category.scan": {
+    "message": "Scan"
+  },
+  "feedback.category.copy": {
+    "message": "Kopieren"
+  },
+  "feedback.category.delete": {
+    "message": "Löschen"
+  },
+  "feedback.category.sync": {
+    "message": "Synchronisierung"
+  },
+  "feedback.category.merge": {
+    "message": "Zusammenführung"
+  },
+  "feedback.category.save": {
+    "message": "Speichern"
+  },
+  "feedback.category.session": {
+    "message": "Sitzung"
+  },
+  "feedback.category.settings": {
+    "message": "Einstellungen"
+  },
+  "feedback.category.update": {
+    "message": "Aktualisierung"
+  },
+  "feedback.category.system": {
+    "message": "System"
+  },
+  "feedback.severity.info": {
+    "message": "Info"
+  },
+  "feedback.severity.success": {
+    "message": "Erfolg"
+  },
+  "feedback.severity.warning": {
+    "message": "Warnung"
+  },
+  "feedback.severity.error": {
+    "message": "Fehler"
+  },
+  "feedback.severity.critical": {
+    "message": "Kritisch"
+  },
+  "feedback.panel.title": {
+    "message": "Aktivität"
+  },
+  "feedback.panel.ariaLabel": {
+    "message": "Aktivitätszentrum"
+  },
+  "feedback.panel.empty": {
+    "message": "Noch keine Aktivität. Vergleiche, Kopien, Speichervorgänge und Fehler werden hier angezeigt."
+  },
+  "feedback.panel.emptyFiltered": {
+    "message": "Keine Aktivität entspricht den aktuellen Filtern."
+  },
+  "feedback.panel.searchPlaceholder": {
+    "message": "Aktivität filtern…"
+  },
+  "feedback.panel.markAllRead": {
+    "message": "Alle als gelesen markieren"
+  },
+  "feedback.panel.clear": {
+    "message": "Leeren"
+  },
+  "feedback.panel.export": {
+    "message": "Aktivität exportieren"
+  },
+  "feedback.panel.copyDiagnostics": {
+    "message": "Diagnosedaten kopieren"
+  },
+  "feedback.panel.diagnosticsCopied": {
+    "message": "Diagnosedaten in die Zwischenablage kopiert"
+  },
+  "feedback.panel.detailsCopied": {
+    "message": "Details in die Zwischenablage kopiert"
+  },
+  "feedback.panel.includeFullPaths": {
+    "message": "Vollständige Pfade einschließen"
+  },
+  "feedback.panel.activeJobs": {
+    "message": "Aktive Aufgaben"
+  },
+  "feedback.panel.history": {
+    "message": "Verlauf"
+  },
+  "feedback.panel.detailsHeading": {
+    "message": "Ereignisdetails"
+  },
+  "feedback.panel.technicalDetail": {
+    "message": "Technische Details"
+  },
+  "feedback.panel.failedItems": {
+    "message": "Fehlgeschlagene Elemente ({count})"
+  },
+  "feedback.panel.moreToasts": {
+    "message": "+{count} weitere"
+  },
+  "feedback.panel.dismissedUndo": {
+    "message": "Ereignis ausgeblendet."
+  },
+  "feedback.panel.today": {
+    "message": "Heute"
+  },
+  "feedback.panel.yesterday": {
+    "message": "Gestern"
+  },
+  "feedback.panel.earlier": {
+    "message": "Früher"
+  },
+  "feedback.panel.allSeverities": {
+    "message": "Alle Stufen"
+  },
+  "feedback.panel.allCategories": {
+    "message": "Alle Kategorien"
+  },
+  "feedback.panel.unreadCount": {
+    "message": "{count} ungelesen"
+  },
+  "feedback.action.retry": {
+    "message": "Erneut versuchen"
+  },
+  "feedback.action.rePick": {
+    "message": "Neu auswählen"
+  },
+  "feedback.action.reload": {
+    "message": "Neu laden"
+  },
+  "feedback.action.openSettings": {
+    "message": "Einstellungen öffnen"
+  },
+  "feedback.action.resetView": {
+    "message": "Ansicht zurücksetzen"
+  },
+  "feedback.action.contactSupport": {
+    "message": "Diagnosedaten kopieren"
+  },
+  "feedback.action.showDetails": {
+    "message": "Details anzeigen"
+  },
+  "feedback.action.copyDetails": {
+    "message": "Details kopieren"
+  },
+  "feedback.action.copyDiagnostics": {
+    "message": "Diagnosedaten kopieren"
+  },
+  "feedback.action.dismiss": {
+    "message": "Schließen"
+  },
+  "feedback.action.undo": {
+    "message": "Rückgängig"
+  },
+  "feedback.action.cancel": {
+    "message": "Abbrechen"
+  },
+  "feedback.action.openLocation": {
+    "message": "Speicherort öffnen"
+  },
+  "feedback.action.openSession": {
+    "message": "Sitzung öffnen"
+  },
+  "feedback.action.restoreBackup": {
+    "message": "Sicherung wiederherstellen"
+  },
+  "feedback.action.exportBrokenState": {
+    "message": "Fehlerhaften Zustand exportieren"
+  },
+  "feedback.action.viewReleaseNotes": {
+    "message": "Versionshinweise anzeigen"
+  },
+  "feedback.action.goHome": {
+    "message": "Zur Startseite"
+  },
+  "feedback.action.resetSession": {
+    "message": "Sitzungsstatus zurücksetzen"
+  },
+  "feedback.action.openActivity": {
+    "message": "Aktivität öffnen"
+  },
+  "feedback.error.validation.title": {
+    "message": "Ungültige Eingabe"
+  },
+  "feedback.error.validation.message": {
+    "message": "{detail}"
+  },
+  "feedback.error.notFound.title": {
+    "message": "Element nicht gefunden"
+  },
+  "feedback.error.notFound.message": {
+    "message": "Die Datei oder der Ordner konnte nicht gefunden werden. Möglicherweise wurde sie bzw. er verschoben oder gelöscht."
+  },
+  "feedback.error.permission.title": {
+    "message": "Berechtigung erforderlich"
+  },
+  "feedback.error.permission.message": {
+    "message": "Schreib- oder Lesezugriff wurde verweigert. Wählen Sie mit Schreibberechtigung erneut aus, prüfen Sie die Einstellungen oder wählen Sie einen anderen Anbieter."
+  },
+  "feedback.error.readOnly.title": {
+    "message": "Schreibgeschützte Sitzung oder schreibgeschütztes Ziel"
+  },
+  "feedback.error.readOnly.message": {
+    "message": "Heben Sie die Sperre der Sitzung auf oder wählen Sie ein beschreibbares Ziel, um Änderungen vorzunehmen."
+  },
+  "feedback.error.conflict.title": {
+    "message": "Konflikt am Ziel"
+  },
+  "feedback.error.conflict.message": {
+    "message": "Am Ziel existiert bereits ein Element oder es wurde extern geändert."
+  },
+  "feedback.error.unsupported.title": {
+    "message": "Nicht unterstütztes Format oder nicht unterstützter Vorgang"
+  },
+  "feedback.error.unsupported.message": {
+    "message": "Das erkannte Format ({format}) wird für diese Aktion nicht unterstützt. Versuchen Sie die Hex- oder Textansicht."
+  },
+  "feedback.error.unsupported.messageNoFormat": {
+    "message": "Dieses Dateiformat oder dieser Vorgang wird in der aktuellen Ansicht nicht unterstützt."
+  },
+  "feedback.error.network.title": {
+    "message": "Netzwerkfehler"
+  },
+  "feedback.error.network.message": {
+    "message": "Die Netzwerkanfrage ist fehlgeschlagen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+  },
+  "feedback.error.io.title": {
+    "message": "Fehler beim Dateizugriff"
+  },
+  "feedback.error.io.message": {
+    "message": "Die Datei konnte nicht gelesen oder geschrieben werden. Wählen Sie sie erneut aus oder laden Sie neu, um es noch einmal zu versuchen."
+  },
+  "feedback.error.parse.title": {
+    "message": "Eingabe konnte nicht verarbeitet werden"
+  },
+  "feedback.error.parse.message": {
+    "message": "Die Datei oder die Daten konnten nicht fehlerfrei verarbeitet werden."
+  },
+  "feedback.error.quota.title": {
+    "message": "Browser-Speicherkontingent überschritten"
+  },
+  "feedback.error.quota.message": {
+    "message": "Der lokale Speicher ist voll. Große Ansichtsdaten wurden weggelassen. Exportieren oder löschen Sie alte Daten in den Einstellungen."
+  },
+  "feedback.error.cancelled.title": {
+    "message": "Vorgang abgebrochen"
+  },
+  "feedback.error.cancelled.message": {
+    "message": "Der Vorgang wurde vor dem Abschluss abgebrochen."
+  },
+  "feedback.error.timeout.title": {
+    "message": "Zeitüberschreitung beim Vorgang"
+  },
+  "feedback.error.timeout.message": {
+    "message": "Der Vorgang hat zu lange gedauert und wurde beendet, damit die App reagiert."
+  },
+  "feedback.error.workerCrashed.title": {
+    "message": "Vergleichs-Worker neu gestartet"
+  },
+  "feedback.error.workerCrashed.message": {
+    "message": "Der Hintergrund-Worker für Vergleiche wurde unerwartet beendet. Wiederholen Sie den Vergleich."
+  },
+  "feedback.error.internal.title": {
+    "message": "Unerwarteter Anwendungsfehler"
+  },
+  "feedback.error.internal.message": {
+    "message": "In Diverge ist ein unerwarteter interner Fehler aufgetreten. Ihre Dateien auf dem Datenträger wurden nicht verändert."
+  },
+  "feedback.error.unknown.title": {
+    "message": "Vorgang konnte nicht abgeschlossen werden"
+  },
+  "feedback.error.unknown.message": {
+    "message": "Während {operation} ist ein unerwarteter Fehler aufgetreten."
+  },
+  "feedback.job.running": {
+    "message": "{kind} läuft"
+  },
+  "feedback.job.progress": {
+    "message": "{phase} ({pct} %)"
+  },
+  "feedback.job.completed": {
+    "message": "{kind} abgeschlossen"
+  },
+  "feedback.job.cancelled": {
+    "message": "{kind} abgebrochen"
+  },
+  "feedback.job.workerFallback": {
+    "message": "Vergleiche werden im Ersatzmodus ausgeführt"
+  },
+  "feedback.command.failed": {
+    "message": "Befehl fehlgeschlagen: {commandId}"
+  },
+  "feedback.command.disabled": {
+    "message": "Befehl nicht verfügbar: {commandId}"
+  },
+  "feedback.layout.warning": {
+    "message": "Layout nach Warnung wiederhergestellt"
+  },
+  "feedback.settings.warning": {
+    "message": "Einstellungen mit Standardwerten wiederhergestellt"
+  },
+  "feedback.settings.quota": {
+    "message": "Speicherkontingent für Einstellungen überschritten"
+  },
+  "feedback.session.corrupt": {
+    "message": "Sitzungsspeicher im abgesicherten Modus wiederhergestellt"
+  },
+  "feedback.session.quota": {
+    "message": "Speicherkontingent für Sitzungen überschritten"
+  },
+  "feedback.session.handleLost": {
+    "message": "{count} vorherige Dateireferenz(en) konnten nicht wiederhergestellt werden"
+  },
+  "feedback.launch.error.title": {
+    "message": "Die Anfrage konnte nicht geöffnet werden"
+  },
+  "feedback.launch.error.message": {
+    "message": "{detail}"
+  },
+  "feedback.session.handleLostMessage": {
+    "message": "Wählen Sie {names} erneut aus, um fortzufahren, ohne andere Tabs neu zu laden."
+  },
+  "feedback.activity.corrupt": {
+    "message": "Aktivitätsverlauf im abgesicherten Modus zurückgesetzt"
+  },
+  "feedback.activity.corruptMessage": {
+    "message": "Beschädigte gespeicherte Aktivitätsdaten wurden gesichert, und die App wurde mit Standardwerten gestartet."
+  },
+  "feedback.sync.partialFailure": {
+    "message": "Synchronisierung mit {count} fehlgeschlagenen Element(en) beendet"
+  },
+  "feedback.sync.complete": {
+    "message": "Synchronisierung abgeschlossen: {summary}"
+  },
+  "feedback.unhandled.error": {
+    "message": "Nicht behandelter Anwendungsfehler"
+  },
+  "feedback.unhandled.rejection": {
+    "message": "Nicht behandelte Ablehnung im Hintergrund"
+  },
+  "feedback.render.crash": {
+    "message": "Ansicht unerwartet abgestürzt"
+  },
+  "feedback.update.available": {
+    "message": "Update verfügbar: v{version}"
+  },
+  "feedback.update.availableMessage": {
+    "message": "Eine neuere Version von Diverge ist verfügbar. Lesen Sie die Versionshinweise oder passen Sie die Update-Einstellungen in den Einstellungen an."
+  },
+  "feedback.draft.recovered": {
+    "message": "Nicht gespeicherten Entwurf wiederhergestellt"
+  },
+  "feedback.draft.recoveredMessage": {
+    "message": "Ein automatisch gespeicherter Entwurf steht zur Prüfung bereit. Die Originaldateien wurden nicht verändert."
+  },
+  "feedback.boundary.title": {
+    "message": "Etwas ist schiefgelaufen"
+  },
+  "feedback.boundary.message": {
+    "message": "In Diverge ist ein unerwarteter Fehler aufgetreten. Ihre Dateien auf dem Datenträger wurden nicht verändert."
+  },
+  "feedback.action.closeSession": {
+    "message": "Sitzung schließen"
+  }
+}

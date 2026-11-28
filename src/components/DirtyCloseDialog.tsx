@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { Save, Trash2 } from "lucide-react";
 import { deriveSessionName, getTabSaveHandler } from "@/lib/sessions";
 import { activeSessionOf, useAppStore } from "@/stores/appStore";
+import { useT } from "@/lib/i18n";
 
 export function DirtyCloseDialog() {
+  const tr = useT();
   const pending = useAppStore((s) => s.pendingDirtyClose);
   const tabs = useAppStore((s) => s.tabs);
   const sessions = useAppStore((s) => s.sessions);
@@ -40,7 +42,7 @@ export function DirtyCloseDialog() {
   const titleOf = (t: (typeof dirtyTabs)[number]) => {
     const linked = sessions.find((s) => s.id === t.sessionId);
     const desc = t.navigation ? activeSessionOf(t.navigation) : null;
-    return linked?.name ?? t.title ?? (desc ? deriveSessionName(desc) : "Untitled session");
+    return linked?.name ?? t.title ?? (desc ? deriveSessionName(desc) : tr("dirtyClose.untitled"));
   };
 
   const isBulk = dirtyTabs.length > 1;
@@ -73,12 +75,14 @@ export function DirtyCloseDialog() {
         className="w-full max-w-md rounded-xl border border-bc-border bg-bc-panel p-5 text-bc-text shadow-2xl"
       >
         <h2 id="dirty-close-title" className="text-base font-semibold">
-          Unsaved changes
+          {tr("dirtyClose.title")}
         </h2>
         <p className="mt-1.5 text-sm text-bc-text-muted">
           {isBulk
-            ? `${dirtyTabs.length} tabs have unsaved edits. Closing them will discard those changes:`
-            : `"${dirtyTabs[0] ? titleOf(dirtyTabs[0]) : "This tab"}" has unsaved edits. What would you like to do?`}
+            ? tr("dirtyClose.bulkMessage", { count: dirtyTabs.length })
+            : tr("dirtyClose.singleMessage", {
+                name: dirtyTabs[0] ? titleOf(dirtyTabs[0]) : tr("dirtyClose.thisTab"),
+              })}
         </p>
 
         {isBulk && (
@@ -104,7 +108,7 @@ export function DirtyCloseDialog() {
             disabled={saving}
             className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm"
           >
-            Cancel
+            {tr("common.action.cancel")}
           </button>
           <button
             type="button"
@@ -112,7 +116,7 @@ export function DirtyCloseDialog() {
             disabled={saving}
             className="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
           >
-            <Trash2 size={14} /> {isBulk ? "Discard All" : "Discard"}
+            <Trash2 size={14} /> {isBulk ? tr("dirtyClose.discardAll") : tr("dirtyClose.discard")}
           </button>
           {singleSaveHandler && (
             <button
@@ -121,7 +125,7 @@ export function DirtyCloseDialog() {
               disabled={saving}
               className="btn-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
             >
-              <Save size={14} /> {saving ? "Saving…" : "Save"}
+              <Save size={14} /> {saving ? tr("dirtyClose.saving") : tr("dirtyClose.save")}
             </button>
           )}
         </div>

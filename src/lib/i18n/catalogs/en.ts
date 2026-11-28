@@ -14,6 +14,7 @@ import errors from "@/locales/en/errors.json";
 import settings from "@/locales/en/settings.json";
 import commands from "@/locales/en/commands.json";
 import formats from "@/locales/en/formats.json";
+import feedback from "@/locales/en/feedback.json";
 import type { CatalogEntry } from "../types";
 
 export const EN_RAW_CATALOG = {
@@ -25,6 +26,7 @@ export const EN_RAW_CATALOG = {
   ...settings,
   ...commands,
   ...formats,
+  ...feedback,
 } as const satisfies Readonly<Record<string, CatalogEntry>>;
 
 export type MessageKey = keyof typeof EN_RAW_CATALOG;

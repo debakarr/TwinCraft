@@ -6,7 +6,7 @@ import {
   type FolderMergeOutputMode,
   type FolderMergePlan,
 } from "@/lib/folder";
-import { useT } from "@/lib/i18n";
+import { FormattedMessage, useT } from "@/lib/i18n";
 
 export interface FolderMergeConfirmDialogProps {
   plan: FolderMergePlan;
@@ -24,6 +24,10 @@ export interface FolderMergeConfirmDialogProps {
   }) => void;
   onCancel: () => void;
 }
+
+const CODE = {
+  code: (chunk: string) => <span className="font-mono font-semibold text-bc-text">{chunk}</span>,
+};
 
 export function FolderMergeConfirmDialog({
   plan,
@@ -112,35 +116,50 @@ export function FolderMergeConfirmDialog({
 
           <ul className="list-disc space-y-1 pl-5">
             <li>
-              Copy / write <span className="font-mono font-semibold text-bc-text">{copyCount}</span> item(s) (
-              {formatBytes(plan.bytesToWrite)})
+              <FormattedMessage
+                id="folder.mergeConfirm.copyWrite"
+                values={{ count: copyCount, size: formatBytes(plan.bytesToWrite) }}
+                components={CODE}
+              />
             </li>
             {mergeContentCount > 0 && (
               <li>
-                Write <span className="font-mono font-semibold text-bc-text">{mergeContentCount}</span>{" "}
-                content-merged text file(s)
+                <FormattedMessage
+                  id="folder.mergeConfirm.contentMerged"
+                  values={{ count: mergeContentCount }}
+                  components={CODE}
+                />
               </li>
             )}
             {deleteItems.length > 0 && (
               <li className="text-bc-diff">
-                {toTrash ? "Move to Trash / delete" : "Permanently delete"}{" "}
-                <span className="font-mono font-semibold">{deleteItems.length}</span> item(s)
+                <FormattedMessage
+                  id={toTrash ? "folder.mergeConfirm.deleteTrash" : "folder.mergeConfirm.deletePermanent"}
+                  values={{ count: deleteItems.length }}
+                  components={CODE}
+                />
               </li>
             )}
             {conflictMarkerCount > 0 && (
               <li className="text-amber-600 dark:text-amber-400">
-                Write <span className="font-mono font-semibold">{conflictMarkerCount}</span> text file(s) with
-                conflict markers
+                <FormattedMessage
+                  id="folder.mergeConfirm.withMarkers"
+                  values={{ count: conflictMarkerCount }}
+                  components={CODE}
+                />
               </li>
             )}
             {skippedConflictCount > 0 && (
               <li className="text-amber-600 dark:text-amber-400">
-                Skip <span className="font-mono font-semibold">{skippedConflictCount}</span> unresolved
-                binary/structural conflict(s)
+                <FormattedMessage
+                  id="folder.mergeConfirm.skipUnresolved"
+                  values={{ count: skippedConflictCount }}
+                  components={CODE}
+                />
               </li>
             )}
             {mirrorOutput && (
-              <li className="text-bc-diff">Mirror output enabled: extra files in output will be removed</li>
+              <li className="text-bc-diff">{tr("folder.mergeConfirm.mirror")}</li>
             )}
           </ul>
 
@@ -153,9 +172,9 @@ export function FolderMergeConfirmDialog({
                 <Camera size={14} className="mt-0.5 shrink-0" />
                 <span>
                   {tr("folderMerge.confirm.inPlaceWarning", {
-                    side: outputMode === "left" ? "Left" : "Right",
+                    side: outputMode === "left" ? tr("common.side.left") : tr("common.side.right"),
                   })}
-                  {createBackupSnapshot ? " A pre-merge backup snapshot will be captured first." : ""}
+                  {createBackupSnapshot ? ` ${tr("folder.mergeConfirm.backupNote")}` : ""}
                 </span>
               </div>
               <label className="flex cursor-pointer items-center gap-2 font-medium text-bc-text">
@@ -182,7 +201,7 @@ export function FolderMergeConfirmDialog({
                     {it.path}
                   </li>
                 ))}
-                {deleteItems.length > 8 && <li className="italic">…and {deleteItems.length - 8} more</li>}
+                {deleteItems.length > 8 && <li className="italic">{tr("folder.mergeConfirm.andMore", { count: deleteItems.length - 8 })}</li>}
               </ul>
               {canTrashOutput && (
                 <div className="mt-2 space-y-1 border-t border-bc-border/50 pt-2">
@@ -193,7 +212,7 @@ export function FolderMergeConfirmDialog({
                       checked={toTrash}
                       onChange={() => setToTrash(true)}
                     />
-                    <span>Move to reversible Trash (supports Undo Merge)</span>
+                    <span>{tr("folder.mergeConfirm.modeTrash")}</span>
                   </label>
                   <label className="flex cursor-pointer items-center gap-2">
                     <input
@@ -202,7 +221,7 @@ export function FolderMergeConfirmDialog({
                       checked={!toTrash}
                       onChange={() => setToTrash(false)}
                     />
-                    <span className="text-bc-diff">Permanently delete</span>
+                    <span className="text-bc-diff">{tr("folder.mergeConfirm.modePermanent")}</span>
                   </label>
                 </div>
               )}

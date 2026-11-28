@@ -55,7 +55,7 @@ export default function App() {
       <ThemeProvider>
         <ErrorBoundary
           onReset={closeSession}
-          resetLabel="Go Home"
+          resetLabelKey="feedback.action.goHome"
           sessionId={activeSession?.id}
           sessionView={activeSession?.view}
           sessionTitle={activeSession?.title}

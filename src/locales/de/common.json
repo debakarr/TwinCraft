@@ -667,5 +667,32 @@
   },
   "empty.noInput.choose": {
     "message": "Auswählen…"
+  },
+  "dirtyClose.title": {
+    "message": "Nicht gespeicherte Änderungen"
+  },
+  "dirtyClose.bulkMessage": {
+    "message": "{count} Tabs enthalten nicht gespeicherte Änderungen. Beim Schließen werden diese Änderungen verworfen:"
+  },
+  "dirtyClose.singleMessage": {
+    "message": "„{name}“ enthält nicht gespeicherte Änderungen. Was möchten Sie tun?"
+  },
+  "dirtyClose.thisTab": {
+    "message": "Dieser Tab"
+  },
+  "dirtyClose.untitled": {
+    "message": "Unbenannte Sitzung"
+  },
+  "dirtyClose.discard": {
+    "message": "Verwerfen"
+  },
+  "dirtyClose.discardAll": {
+    "message": "Alle verwerfen"
+  },
+  "dirtyClose.save": {
+    "message": "Speichern"
+  },
+  "dirtyClose.saving": {
+    "message": "Wird gespeichert…"
   }
 }
