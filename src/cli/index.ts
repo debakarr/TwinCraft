@@ -6,6 +6,7 @@ import { runRecipeCommand, runValidateRecipeCommand } from "./commands/recipe";
 import { isReportFormat, runReportCommand, type ReportFormat, type ReportInclude } from "./commands/report";
 import { runIntegrateCommand } from "./commands/integrate";
 import { runRulesValidateCommand } from "./commands/rules";
+import { runScriptCommand } from "./commands/script";
 import { runSnapshotCreateCommand, runSnapshotVerifyCommand } from "./commands/snapshot";
 import { isSyncModePreset, runSyncCommand } from "./commands/sync";
 import { createCliRuntime } from "./context";
@@ -61,6 +62,7 @@ Usage:
   twincraft run <recipe-file> [options]
   twincraft validate <recipe-file>
   twincraft integrate <git|nautilus|dolphin|thunar> [--bin <path>]
+  twincraft script <script-file> [args...] [--stop-on-error]    (alias: twincraft @script.txt [args...])
 
 Global / Common Options:
   -h, --help                         Show help text and exit 0
@@ -136,6 +138,12 @@ Integrate Options:
   --bin <path>                       Program the generated config should run (default: twincraft)
   Prints config for git difftool/mergetool or a file-manager menu. Nothing is written for you.
 
+Script Options:
+  --stop-on-error                    Stop at the first command that fails (exit code above 1)
+  Script files hold one command per line: # comments, a trailing "&" continues a line,
+  %1..%9 are the script arguments, \${NAME} is an environment variable. The script exits
+  with the highest exit code of its commands.
+
 Exit Codes:
   0   OK          Success and no differences (or differences not selected by --fail-on)
   1   DIFFERENT   Differences or drift found (default for compare and snapshot verify)
@@ -198,6 +206,7 @@ export interface ParsedCliInvocation {
   listSteps: boolean;
   trust: boolean;
   bin?: string;
+  stopOnError: boolean;
   policyConfig?: CliPolicyConfig;
 }
 
@@ -302,6 +311,7 @@ export async function parseCliArgs(argv: string[]): Promise<ParsedCliInvocation>
         "list-steps": { type: "boolean" },
         trust: { type: "boolean" },
         bin: { type: "string" },
+        "stop-on-error": { type: "boolean" },
       },
     });
   } catch (err) {
@@ -461,6 +471,7 @@ export async function parseCliArgs(argv: string[]): Promise<ParsedCliInvocation>
     listSteps: Boolean(v["list-steps"]),
     trust: Boolean(v.trust),
     bin: v.bin,
+    stopOnError: Boolean(v["stop-on-error"]),
     policyConfig,
   };
 }
@@ -475,6 +486,10 @@ export async function runCli(
   argv: string[],
   options?: RunCliOptions
 ): Promise<ExitCodeValue> {
+  // `twincraft @script.txt a b` is shorthand for `twincraft script script.txt a b`.
+  if (argv[0]?.startsWith("@") && argv[0].length > 1) {
+    argv = ["script", argv[0].slice(1), ...argv.slice(1)];
+  }
   const startedAt = Date.now();
   const streams = options?.streams ?? DEFAULT_CLI_STREAMS;
   const installSignals = options?.installSignalHandlers ?? false;
@@ -915,6 +930,26 @@ export async function runCli(
             setVars: parsed.setVars,
           },
           runtime
+        );
+        break;
+      }
+
+      case "script": {
+        if (parsed.positionals.length < 1) {
+          throw new CliError(
+            ExitCode.USAGE,
+            "ERR_USAGE",
+            "Usage: twincraft script <script-file> [args...] [--stop-on-error]"
+          );
+        }
+        outcome = await runScriptCommand(
+          {
+            scriptFile: parsed.positionals[0],
+            params: parsed.positionals.slice(1),
+            stopOnError: parsed.stopOnError,
+          },
+          runtime,
+          (lineArgv) => runCli(lineArgv, { streams, externalSignal: abortCtrl.signal })
         );
         break;
       }
