@@ -237,7 +237,7 @@ On macOS, if Gatekeeper blocks an unsigned build, run `xattr -cr /path/to/TwinCr
 - [Accessibility](docs/ACCESSIBILITY.md): what is built, how it is tested, known gaps, and a screen-reader checklist
 - [Automation](docs/automation.md): recipes and headless workflows
 - [Localization](docs/i18n.md): locales, catalogs and formatting
-- [OS integration](docs/OS-INTEGRATION.md): protocol handler, menus and drag and drop
+- [OS integration](docs/OS-INTEGRATION.md): protocol handler, menus, git difftool and mergetool, file-manager menus, VS Code
 - In-app Help: topics for every view (open the command palette and search for Help)
 
 ## License

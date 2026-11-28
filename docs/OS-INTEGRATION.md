@@ -45,6 +45,23 @@ Nothing is installed silently.
   Explorer passes one path per invocation; multi-select compare is not supported without a shell extension.
 - **Linux:** the `.desktop` file uses `Exec=twincraft %F`. In GNOME/KDE use "Open With" or add a file-manager action that runs `twincraft %F`.
 
+## Generated integrations
+
+`twincraft integrate <target>` prints ready-made config. It never writes files itself; redirect or paste the output where it says. Pass `--bin <path>` when the program is not on your `PATH`.
+
+| Target | What you get |
+| --- | --- |
+| `git` | `merge.tool` and `diff.tool` entries for `git mergetool` and `git difftool`. The merge tool is headless: it merges cleanly and exits 0, or writes conflict markers and exits 3 (`trustExitCode` makes git treat that as unresolved). The diff tool prints a text report in the terminal. |
+| `nautilus` | Two scripts for `~/.local/share/nautilus/scripts`: **Select as left** and **Compare**. Compare takes two selected items, or one item against the saved left side. |
+| `dolphin` | A service menu entry that compares the selected items. |
+| `thunar` | A custom action for `uca.xml` that compares the selected items. |
+
+Not generated: Windows Explorer and macOS Finder menus (see above). A git difftool/mergetool that opens the desktop window needs a launch that waits for you to finish, which the single-instance desktop app does not offer yet.
+
+### VS Code
+
+`extensions/vscode` is a small extension with Explorer commands **Select for Compare**, **Compare with Selected** and **Compare the Two Selected Items**. It starts the program in the `twincraft.executablePath` setting with the two paths as arguments. It is not published to the marketplace; see its README to run or package it.
+
 ## Clipboard compare
 
 File → Compare Clipboard reads the clipboard once, on demand, and opens an ephemeral text session. Nothing is polled or written to disk.

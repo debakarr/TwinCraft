@@ -4,6 +4,7 @@ import { runMergeCommand } from "./commands/merge";
 import { runPatchCommand } from "./commands/patch";
 import { runRecipeCommand, runValidateRecipeCommand } from "./commands/recipe";
 import { isReportFormat, runReportCommand, type ReportFormat, type ReportInclude } from "./commands/report";
+import { runIntegrateCommand } from "./commands/integrate";
 import { runRulesValidateCommand } from "./commands/rules";
 import { runScriptCommand } from "./commands/script";
 import { runSnapshotCreateCommand, runSnapshotVerifyCommand } from "./commands/snapshot";
@@ -60,6 +61,7 @@ Usage:
   twincraft rules validate <file>
   twincraft run <recipe-file> [options]
   twincraft validate <recipe-file>
+  twincraft integrate <git|nautilus|dolphin|thunar> [--bin <path>]
   twincraft script <script-file> [args...] [--stop-on-error]    (alias: twincraft @script.txt [args...])
 
 Global / Common Options:
@@ -132,6 +134,10 @@ Recipe Options:
   --list-steps                       Validate recipe and print step plan without executing
   --trust                            Acknowledge running a recipe from an external source
 
+Integrate Options:
+  --bin <path>                       Program the generated config should run (default: twincraft)
+  Prints config for git difftool/mergetool or a file-manager menu. Nothing is written for you.
+
 Script Options:
   --stop-on-error                    Stop at the first command that fails (exit code above 1)
   Script files hold one command per line: # comments, a trailing "&" continues a line,
@@ -199,6 +205,7 @@ export interface ParsedCliInvocation {
   setVars: string[];
   listSteps: boolean;
   trust: boolean;
+  bin?: string;
   stopOnError: boolean;
   policyConfig?: CliPolicyConfig;
 }
@@ -303,6 +310,7 @@ export async function parseCliArgs(argv: string[]): Promise<ParsedCliInvocation>
         set: { type: "string", multiple: true },
         "list-steps": { type: "boolean" },
         trust: { type: "boolean" },
+        bin: { type: "string" },
         "stop-on-error": { type: "boolean" },
       },
     });
@@ -462,6 +470,7 @@ export async function parseCliArgs(argv: string[]): Promise<ParsedCliInvocation>
     setVars: v.set ?? [],
     listSteps: Boolean(v["list-steps"]),
     trust: Boolean(v.trust),
+    bin: v.bin,
     stopOnError: Boolean(v["stop-on-error"]),
     policyConfig,
   };
@@ -895,6 +904,11 @@ export async function runCli(
           );
         }
         outcome = await runValidateRecipeCommand(parsed.positionals[0], runtime);
+        break;
+      }
+
+      case "integrate": {
+        outcome = runIntegrateCommand(parsed.positionals[0], parsed.bin);
         break;
       }
 
