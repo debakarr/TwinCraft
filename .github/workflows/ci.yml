@@ -29,6 +29,8 @@ jobs:
         run: pnpm lint
       - name: i18n catalog check
         run: pnpm i18n:check
+      - name: Legacy name guard
+        run: pnpm lint:names
 
   unit:
     name: Unit tests
@@ -57,6 +59,8 @@ jobs:
         run: |
           grep -q 'http-equiv="Content-Security-Policy"' dist/index.html
           grep -qo '\.app-drag{[^}]*}' dist/assets/*.css
+      - name: Legacy names in built output
+        run: node scripts/check-legacy-names.mjs --built
 
   e2e:
     name: UI tests (shard ${{ matrix.shard }}/4)
