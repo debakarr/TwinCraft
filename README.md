@@ -1,238 +1,244 @@
-# Diverge
+<p align="center">
+  <img src="public/diverge.svg" alt="Diverge" width="128" height="128">
+</p>
 
-**See exactly where your files diverge.**
+<h1 align="center">Diverge</h1>
 
-A modern cross-platform file and folder comparison & three-way merge tool, built as a web-first app with a single TypeScript comparison engine — shipped in the browser and as native desktop apps via Electron.
+<p align="center">
+  <b>See exactly where your files diverge.</b><br>
+  Compare and merge files, folders, tables, pictures and archives — in the browser or as a native desktop app.
+</p>
 
-> Formerly `beyond-compare-clone`. Renamed to **Diverge** (v1.2.0) — a diff tool that shows you precisely where two files, folders, or branches diverge, and helps you merge them back.
+<p align="center">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-149eca?style=flat-square&logo=react&logoColor=white">
+  <img alt="Electron" src="https://img.shields.io/badge/Desktop-Electron-47848f?style=flat-square&logo=electron&logoColor=white">
+  <img alt="Platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows%20%7C%20Web-555?style=flat-square">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green?style=flat-square">
+</p>
 
-![Diverge icon](public/diverge.svg)
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#get-started">Get started</a> ·
+  <a href="#built-for-automation">CLI</a> ·
+  <a href="#downloads">Downloads</a> ·
+  <a href="#documentation">Documentation</a>
+</p>
 
-## Tech Stack
+<p align="center">
+  <img src="docs/images/text-compare-light.png" alt="Diverge comparing two text files side by side with word-level highlights" width="100%">
+</p>
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | React 19 + TypeScript |
-| Build | Vite 8 |
-| Styling | Tailwind CSS 4 |
-| State | Zustand 5 (persisted) |
-| Diff engine | jsdiff (`diff` v9) + custom diff3 merge |
-| Desktop | Electron 43 + electron-builder 26 |
-| Testing | Vitest (engine unit tests) + Playwright (UI) |
+<table>
+<tr>
+<td width="25%" valign="top">
+
+### One engine
+One TypeScript implementation per operation, shared by every view, the CLI and automation. The same inputs always give the same verdict.
+
+</td>
+<td width="25%" valign="top">
+
+### Truthful
+Diverge never claims a comparison or an operation happened when it did not. It shows the method, the error and what was skipped.
+
+</td>
+<td width="25%" valign="top">
+
+### Safe by default
+No silent overwrites, no deletes without confirmation, and sync never clobbers a newer file backwards.
+
+</td>
+<td width="25%" valign="top">
+
+### Keyboard and screen-reader ready
+Every core workflow works without a mouse. See the [accessibility notes](docs/ACCESSIBILITY.md).
+
+</td>
+</tr>
+</table>
 
 ## Features
 
-### Comparison Types (3 — done properly)
+<table>
+<tr>
+<td width="50%" valign="top">
 
-1. **Folder Compare** — dual-pane (left/right trees with a center status gutter, synced scrolling, cross-pane selection hover), recursive tree with streamed byte-for-byte/CRC-32/rules/version comparison, rolled-up folder statuses, `depth × 20px` indented virtualized tree, collapsed by default (Expand All / Collapse All, double-click a folder to expand/collapse), composable display filters (`all`, `differences`, `differences-no-orphans`, `same`, `orphans`, `left-only`, `right-only`, `newer`, `left-newer`, `right-newer`, `errors`, `links`, `ignored`, `selected`, `custom` expressions) with status group chips, structured file/folder name masks (`*`, `**`, `?`, `./`, `.../`, trailing `/`, `!` negation) and workspace filter presets, date/size/extension/attribute metadata filters, suppressed-item display (dimmed/teal, non-operable by default), `Tree` / `Files only` / `Flatten` display modes (unique basename pairing, ambiguous collision grouping with explicit path-suffix pairing), manual & mask-based alignment overrides (`*.js` ↔ `*.ts` or explicit paths), hidden-file and **.gitignore** support, right-click **Exclude**, customizable sortable columns, copy/delete with confirmation, and mirror sync; **Refresh** re-reads both folders from disk; double-click a file opens Text Compare and **Back (← / Alt+←)** returns to the folder view with filter, expansion and results restored instantly
-2. **Text Compare** — aligned side-by-side view with a center gutter carrying per-line copy arrows (→/←), word-level inline highlighting, synchronized scrolling, diff navigation (Alt+↑/↓), ignore whitespace/case/blank-lines options, block/line copy-to-side, whole-file transfer arrows in the top bar, save back to disk (per-side unsaved markers; recompare/navigation asks before discarding edits)
-3. **Text Merge** — true three-way diff3 with full merge review workflow (`src/lib/merge/`): auto-resolves one-sided edits and identical changes with distinguishable Auto badges, detects conflicts (including insert/insert and modify/delete), virtualized conflict/segment queue with filters, search, multi-select, bulk preview/confirmation, and keyboard navigation (`Alt+↑/↓/←/→/B/Shift+B`, `Space`, `Enter`), four-pane/three-pane/focus-output/review-card presets, collapsible unchanged segments with configurable context, explicit-order Take Both menu, editable output with syntax highlighting and unified undo/redo, guarded saving (Save, Save As, Save a Copy, encoding/line-ending selection, backups, stale-file detection, explicit Save with conflict markers), and Markdown/HTML/CSV/JSON merge reports with SHA-256 hashes
-4. **Patch View** — pure-TypeScript unified diff & `git diff` parser and apply engine (`src/lib/patch/`), side-by-side hunk rendering with collapsible context, interactive hunk apply/skip, dry-run preview against a target folder (side-by-side + unified diff), offset search, whitespace fuzz, reverse apply, already-applied detection, `.rej` export, path-traversal/symlink confinement, staleness checks, and transactional rollback on failure
-5. **Archive Provider & Compare** — worker-safe ZIP/ZIP64, tar (ustar/GNU/PAX), tar.gz/tgz, and gzip filesystem providers (`src/lib/fs/archive/`) plugged into `fsRegistry` via compound `zip+...://...!/entry` paths, entry-by-entry Archive Compare with read-only lock badge and change summary, nested archives, streaming reads with bounded memory, zip-slip/bomb/symlink confinement guards, ZIP create/update, extract with cancel rollback, and per-format archive open settings
+### Text compare
+<img src="docs/images/text-compare-light.png" alt="Side-by-side text compare" width="100%">
+<br><sub>Aligned panes, word-level highlights, per-line copy arrows, synchronized scrolling, ignore rules for whitespace, case and blank lines.</sub>
 
-### Security & storage
+</td>
+<td width="50%" valign="top">
 
-- **Electron:** context isolation + sandbox, no Node in the renderer, a strict Content-Security-Policy in production builds, navigation locked to the app's own page, renderer permissions limited to file-system access, and a single-instance lock.
-- **Browser storage:** picked files are cached in IndexedDB so a reload restores the session. Only the open comparison, its Back stack and the 20 most recent sessions are kept (older data is reclaimed at startup); items over 512 MB are never cached and must be re-picked after a reload.
+### Folder compare
+<img src="docs/images/folder-compare-light.png" alt="Folder compare with status gutter" width="100%">
+<br><sub>Streamed byte, CRC-32 and rules-based comparison with rolled-up folder statuses, filters, and a virtualized tree that stays fast on large trees.</sub>
 
-### Platform notes
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
 
-- **Folder picking & reading** works in all modern browsers (`showDirectoryPicker` on Chromium, `webkitdirectory` fallback elsewhere)
-- **Writing** (copy/sync/save-through-handle) requires a Chromium-based browser; other browsers fall back to file downloads
-- Dark/light/system/high-contrast themes, saved sessions, and schema-driven preferences persist via localStorage (`diverge.settings` with scoped global/view/session resolution, import/export preview, and automatic backup recovery; open via gear icon, `Cmd/Ctrl+,`, menu, or `diverge://settings?section=...`)
+### Three-way merge
+<img src="docs/images/three-way-merge-light.png" alt="Three-way merge with review queue" width="100%">
+<br><sub>Real diff3 with a review queue: one-sided edits auto-resolve, conflicts are listed, and the editable output pane shows the result as you decide.</sub>
 
-## Getting Started
+</td>
+<td width="50%" valign="top">
+
+### Dark and high-contrast themes
+<img src="docs/images/text-compare-dark.png" alt="Text compare in the dark theme" width="100%">
+<br><sub>Light, dark, system and high-contrast themes, a command palette, saved sessions, tabs and workspaces.</sub>
+
+</td>
+</tr>
+</table>
+
+## Everything in the box
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+#### Views
+Folder, text, three-way merge, hex, table (CSV, TSV, XLSX), picture, patch, and archive compare, each chosen automatically from the file format.
+
+</td>
+<td width="33%" valign="top">
+
+#### Folder tools
+Sync with presets, folder merge, snapshots you can verify later, criteria and column rules, and name, size and date filters.
+
+</td>
+<td width="33%" valign="top">
+
+#### Rules and formats
+One rules model shared by scans, text diffs, reports and merges, plus a file-format manager to map extensions to views.
+
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+
+#### Reports and recipes
+HTML reports from any comparison, and recipes that chain compare, merge, sync and report steps for repeatable runs.
+
+</td>
+<td width="33%" valign="top">
+
+#### Desktop
+Native menus, drag and drop, `diverge://` links, and an Electron shell with context isolation, a sandbox and a strict CSP.
+
+</td>
+<td width="33%" valign="top">
+
+#### Localized
+English and German, with locale-aware dates, numbers and sizes. Message catalogs live in `src/locales`.
+
+</td>
+</tr>
+</table>
+
+New here? The home screen has a **Try a sample** button that opens a ready-made comparison, and **Help** has a topic for every view.
+
+<p align="center">
+  <img src="docs/images/home-light.png" alt="Diverge home screen" width="80%">
+</p>
+
+## Built for automation
+
+The same engine ships as a headless Node 22+ CLI.
+
+```bash
+pnpm build:cli
+
+diverge compare left/ right/ --json --fail-on=different
+diverge merge left.txt base.txt right.txt --output merged.txt
+diverge sync left/ right/ --mode mirror-right --dry-run
+diverge patch changes.patch --root ./project
+diverge snapshot create ./dist --output baseline.diverge-snap
+diverge snapshot verify baseline.diverge-snap --root ./dist
+diverge report left/ right/ --format html --output report.html
+```
+
+| Exit code | Meaning |
+|-----------|---------|
+| `0` | Success, no differences (or none selected by `--fail-on`) |
+| `1` | Differences or snapshot drift found |
+| `2` | Invalid arguments |
+| `3` | Unresolved conflicts or rejected patch hunks |
+| `4` | Cancelled by signal or `--timeout` |
+| `5` | Filesystem or permission error |
+| `6` | Malformed rules, patch or snapshot file |
+
+Run `diverge --help` for every option, and see [docs/automation.md](docs/automation.md) for recipes.
+
+## Under the hood
+
+- **Pure engines.** Diff, merge, rules and sync are pure functions over data, tested without a DOM.
+- **Workers.** Heavy comparisons run in a worker with progress and cancellation.
+- **Virtualized everything.** Text, folders, tables and hex only render what is on screen.
+- **Provider-based I/O.** Local files, archives, snapshots and browser handles share one filesystem contract.
+- **Stack.** React 19, TypeScript, Vite, Tailwind CSS 4, Zustand, Electron, Vitest and Playwright.
+
+## Get started
+
+Requires Node 22+. pnpm is pinned through `packageManager`; run `corepack enable` once.
 
 ```bash
 pnpm install
 pnpm dev          # http://localhost:1420
-# or
-make dev          # same, via Makefile
 ```
 
-> Requires Node 22+. pnpm is pinned via `packageManager` in package.json — run `corepack enable` once and the right version is used automatically.
-
-### All commands (pnpm ↔ make)
-
-| Task | pnpm | make |
-|------|------|------|
-| Dev server | `pnpm dev` | `make dev` |
-| Electron dev (needs dev server) | `pnpm dev:electron` | `make dev-electron` |
-| Electron run built | `pnpm start` | `make start` |
-| Build + run (no installer) | `pnpm build && pnpm start` | `make open` |
-| Production build (web + CLI) | `pnpm build` | `make build` |
-| Build CLI only | `pnpm build:cli` | — |
-| Run CLI locally | `pnpm diverge -- --help` | — |
-| Native package (current OS) | `pnpm dist` | `make dist` |
-| Linux AppImage + deb | `pnpm dist:linux` | `make dist-linux` |
-| macOS dmg + zip | `pnpm dist:mac` | `make dist-mac` |
-| macOS build + open | — | `make dist-mac-open` |
-| Regenerate icons | `pnpm icons` | `make icons` |
-| Electron sanity probe | — | `make probe` |
-| Typecheck | `pnpm typecheck` | `make typecheck` |
-| Lint | `pnpm lint` | `make lint` |
-| All tests | `pnpm test` | `make test` |
-| Unit only | `pnpm test:unit` | `make test-unit` |
-| e2e only | `pnpm test:e2e` | `make test-e2e` |
-| Install | `pnpm install` | `make install` |
-| Clean | — | `make clean` |
-| Help | — | `make help` |
-
-### Quality gates
+Run the desktop shell against the dev server:
 
 ```bash
-pnpm typecheck    # tsc: renderer + Electron main
-pnpm lint         # eslint
-pnpm test:unit    # vitest — engine correctness (93 tests)
-pnpm test:e2e     # playwright — UI flows (29 tests)
-pnpm build        # typecheck + production build
-
-# same via make:
-make typecheck && make lint && make test-unit && make build
+pnpm dev:electron
 ```
 
-## Desktop (Electron) — Native Packages
-
-The web build runs inside a secure Electron shell (`electron/main.mjs` + `preload.cjs`: `contextIsolation`, `sandbox`, native menu, draggable custom title bar with `hiddenInset` on macOS). The icon — a prism splitting a beam into the diff-status spectrum — is generated from scratch by a pure-Node PNG encoder (`pnpm icons` → `build/icon.png` 512/1024), no native image tooling required.
-
-`electron-builder.yml` targets:
-- **Linux** `AppImage` + `deb` (`x64` + `arm64`) — `Diverge-*.AppImage`, `diverge_*_amd64.deb`, maintainer `Diverge Contributors <diverge@example.com>`
-- **macOS** `dmg` + `zip` (`x64` + `arm64`, `identity: null` for local unsigned builds; set `CSC_LINK`/`APPLE_ID` to sign) — `zip` is portable, no install needed
+Quality gates:
 
 ```bash
-# Linux — produces release/Diverge-*.AppImage + release/diverge_*_amd64.deb
-pnpm dist:linux          # or: make dist-linux
-
-# macOS — produces release/Diverge-*.dmg + release/*.zip (requires hdiutil)
-pnpm dist:mac            # or: make dist-mac
-
-# macOS — build and open immediately (no install)
-make dist-mac-open
-
-# Any OS — run without installer (fastest)
-make open
-
-# Any OS — builds for current OS only
-pnpm dist                # or: make dist
+pnpm typecheck    # renderer + Electron main
+pnpm lint
+pnpm test:unit    # Vitest
+pnpm test:e2e     # Playwright
+pnpm build        # typecheck + web + CLI bundles
 ```
 
-No-install on macOS: after `make dist-mac` unzip `release/Diverge-*.zip` → double-click `Diverge.app`. If Gatekeeper blocks the unsigned build: `xattr -cr "/path/Diverge.app"` or Right-click → Open. The `dmg` can also be run directly without dragging to `/Applications`.
+`make help` lists the same tasks as `make` targets.
 
-Prebuilt Linux packages are attached to [Releases](https://github.com/debakarr/beyond-compare-clone/releases). macOS `dmg`/`zip` must be built on macOS (`make dist-mac` on a Mac).
+> [!NOTE]
+> Folder picking works in every modern browser. Writing back to disk (copy, sync, save in place) needs a Chromium-based browser or the desktop app; other browsers fall back to downloads.
 
-## Headless CLI (`diverge`)
+## Downloads
 
-Build the standalone Node 22+ CLI (`dist-cli/index.mjs`, invoked via `./bin/diverge.mjs`):
+Prebuilt Linux packages (`AppImage` and `deb`, x64 and arm64) are attached to each [release](../../releases).
+
+To build a native package for your own OS:
 
 ```bash
-pnpm build:cli
-pnpm diverge -- --help
-# or after npm/pnpm link / npx:
-diverge compare left/ right/ --json
+pnpm dist:linux   # AppImage + deb
+pnpm dist:mac     # dmg + zip (unsigned unless you set CSC_LINK / APPLE_ID)
 ```
 
-### Commands
+On macOS, if Gatekeeper blocks an unsigned build, run `xattr -cr /path/to/Diverge.app` or right-click and choose Open.
 
-```bash
-diverge compare <left> <right> [options]
-diverge merge <left> <base> <right> --output <path> [options]
-diverge sync <left> <right> --mode <preset> [options]
-diverge patch <patch-file> --root <dir> [options]
-diverge snapshot create <root> --output <file> [options]
-diverge snapshot verify <snapshot> --root <dir> [options]
-diverge report <left> <right> --format html --output <file> [options]
-diverge rules validate <file>
-```
+## Security and privacy
 
-Common options: `--view`, `--format`, `--rules <file.json>`, `--ignore <pattern>`, `--exclude <pattern>`, `--json`, `--quiet`, `--verbose`, `--color <auto|always|never>`, `--fail-on <same|different|error|conflict>`, `--timeout <seconds>`, `--config <file>`, `--max-entries <n>` (default `100000`).
+- Everything runs locally. Nothing is uploaded.
+- Electron uses context isolation, a sandbox, no Node in the renderer, a strict Content-Security-Policy in production builds, and locked navigation.
+- In the browser, picked files are cached in IndexedDB so a reload restores your session. Only the open comparison, its back stack and the 20 most recent sessions are kept, and items over 512 MB are never cached.
 
-### Exit codes
+## Documentation
 
-| Code | Name | Meaning |
-|------|------|---------|
-| `0` | `OK` | Success and no differences (or differences not selected by `--fail-on`) |
-| `1` | `DIFFERENT` | Differences or snapshot drift found (`--fail-on=different`) |
-| `2` | `USAGE` | Invalid arguments or unknown command |
-| `3` | `CONFLICT` | Unresolved merge/sync conflicts or rejected patch hunks |
-| `4` | `CANCELLED` | Interrupted by `SIGINT`/`SIGTERM` or `--timeout` |
-| `5` | `IO_ERROR` | Filesystem, permission, or symlink-confinement error |
-| `6` | `PARSE_ERROR` | Malformed JSON, rules, patch, or snapshot file |
-| `70` | `INTERNAL` | Unexpected internal error (stack trace only with `--verbose`) |
+- [Accessibility](docs/ACCESSIBILITY.md): what is built, how it is tested, known gaps, and a screen-reader checklist
+- [Automation](docs/automation.md): recipes and headless workflows
+- [Localization](docs/i18n.md): locales, catalogs and formatting
+- [OS integration](docs/OS-INTEGRATION.md): protocol handler, menus and drag and drop
+- In-app Help: topics for every view (open the command palette and search for Help)
 
-### CI examples
+## License
 
-**Generic shell:**
-
-```bash
-pnpm build:cli
-./bin/diverge.mjs compare expected/ actual/ --json --fail-on=different > diff-report.json
-status=$?
-if [ "$status" -eq 1 ]; then
-  echo "Drift detected; inspect diff-report.json"
-  exit 1
-elif [ "$status" -ne 0 ]; then
-  exit "$status"
-fi
-```
-
-**GitHub Actions:**
-
-```yaml
-- name: Verify snapshot against build artifacts
-  run: |
-    npx diverge snapshot verify baseline.diverge-snap --root ./dist --crc32 --json > verify.json
-  continue-on-error: false
-```
-
-## Architecture
-
-```
-src/
-├── lib/                      # The single comparison engine
-│   ├── textDiff.ts           # Line diff → aligned rows + word-level inline diffs
-│   ├── merge3.ts             # Hunk-based diff3 three-way merge
-│   ├── folderOps.ts          # Folder scan, streamed content compare, filters, FSAA mutations
-│   ├── gitignore.ts          # .gitignore parser + matcher (node_modules/, *.log, **)
-│   ├── platform.ts           # isMac() etc. (Electron preload or navigator)
-│   ├── browserPicker.ts      # showDirectoryPicker / webkitdirectory pickers
-│   ├── fileStore.ts          # In-memory session store for picked files/folders
-│   └── api.ts                # Thin facade over the above (no dispatch layers)
-├── views/
-│   ├── Home.tsx              # Launcher grid + session history
-│   ├── FolderCompareView.tsx # Tree with indent, filters, gitignore, exclude, Back
-│   ├── TextCompareView.tsx
-│   └── TextMergeView.tsx
-├── components/               # Shell (Home + Back ←), ThemeToggle, pickers, icons
-│   ├── ComparisonShell.tsx
-│   └── ThemeToggle.tsx
-├── stores/appStore.ts        # Zustand store (theme, sessions, routing + comparisonStack,
-│                             #   folder UI state + result cache for instant Back)
-└── types/index.ts            # Shared result/option types
-
-electron/
-├── main.mjs                  # Secure BrowserWindow, menu, file:// + VITE_DEV_SERVER_URL
-└── preload.cjs               # Sandboxed contextBridge (bcDesktop)
-
-public/diverge.svg            # Flat vector logo (header + favicon)
-build/icon.png                # Generated prism icon (scripts/make-icons.mjs)
-electron-builder.yml          # AppImage/deb + dmg/zip targets
-scripts/make-icons.mjs        # Pure-Node PNG encoder (gradients, polygons, glow)
-scripts/electron-probe.mjs    # Headless Electron sanity probe (make probe)
-
-src/lib/__tests__/            # Engine unit tests (the bug class that killed v1)
-tests/                        # Playwright UI tests with mocked FS Access API
-```
-
-## Design decisions
-
-- **One engine.** The original project had parallel Rust and TypeScript implementations that diverged silently — same inputs produced different verdicts. There is now exactly one implementation per operation.
-- **Engines are pure functions** over strings/maps, so they're unit-testable without a DOM. Every historical bug class (fake CRC, base-coordinate indexing in merges, filter early-returns) has a regression test.
-- **Sync is conservative.** Sync never clobbers a newer file backwards and never deletes without confirmation; one-sided deletions under directional sync surface as skipped conflicts instead of data loss.
-- **Back stack.** `comparisonStack` in `stores/appStore.ts` preserves folder → file navigation so Back (←) restores the folder view; folder filter/options/expansion live in the store too, with a result cache keyed by paths+options so Back is instant.
-- **Drag regions are load-bearing.** The `.app-drag`/`.app-no-drag` classes in `index.css` power the custom title bar — never remove them (see `make probe` to verify).
-
-## Name history
-
-- **v1 (dead)**: Tauri + Rust dual-engine — unmaintainable, deleted.
-- **v1.x**: `beyond-compare-clone` — web-first single-engine revamp.
-- **v1.2.0+**: **Diverge** — renamed; the localStorage key and internal `bc-*` CSS tokens are kept for backwards compatibility.
+[MIT](LICENSE) © 2026 Debakar Roy
