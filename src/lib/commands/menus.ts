@@ -231,7 +231,7 @@ export function buildMenuModel(
 
   // File menu
   const fileItems: MenuItemModel[] = [
-    ...pick(["nav.home", "file.compareClipboard"]),
+    ...pick(["nav.home", "file.compareClipboard", "session.compareParents"]),
     separator("file:1"),
     ...pick(["file.saveLeft", "file.saveRight", "file.saveMerged"]),
     separator("file:report"),

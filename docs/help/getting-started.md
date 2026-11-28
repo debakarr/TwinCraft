@@ -28,3 +28,4 @@ Not sure where to begin? Choose **Try sample** on the welcome panel. Samples liv
 
 - Jump between differences with **Alt+↓** and **Alt+↑**.
 - Open **Keyboard Shortcuts** from the Help menu.
+- After opening a file pair from a Folder Compare, use **File → Compare Parent Folders** to step back out to the folders that contain them. Files picked on their own have no parent folder to compare, because TwinCraft only reads inside the folders you chose.

@@ -128,6 +128,21 @@ export function getParentFolderPath(path: FsPath, minRoot?: FsPath): FsPath | nu
 }
 
 /**
+ * Parent folders of two compared items, for "Compare Parent Folders". Both must have
+ * a parent inside their own authorized root: a file picked on its own has none, since
+ * its root is the file itself, and navigation never leaves the root.
+ */
+export function getParentFolderPair(
+  left: FsPath | undefined,
+  right: FsPath | undefined
+): { left: FsPath; right: FsPath } | null {
+  if (!left || !right) return null;
+  const l = getParentFolderPath(left);
+  const r = getParentFolderPath(right);
+  return l && r ? { left: l, right: r } : null;
+}
+
+/**
  * Build breadcrumb segments from `minRoot` (inclusive) down to `path`.
  */
 export function buildBreadcrumbSegments(

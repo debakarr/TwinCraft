@@ -787,6 +787,17 @@ export function createBuiltinCommandDefinitions(
       run: noop,
     },
     {
+      id: asCommandId("session.compareParents"),
+      titleKey: "commands.session.compareParents.title",
+      descriptionKey: "commands.session.compareParents.description",
+      category: "folder",
+      icon: "FolderOpen",
+      keywords: ["parent", "folders", "up", "containing", "compare parents"],
+      mutates: "none",
+      visible: (ctx) => ctx.view !== "home" && ctx.hasLeft && ctx.hasRight,
+      run: noop,
+    },
+    {
       id: asCommandId("folder.markForCompare"),
       titleKey: "commands.folder.markForCompare.title",
       descriptionKey: "commands.folder.markForCompare.description",
