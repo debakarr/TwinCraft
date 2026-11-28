@@ -1,0 +1,36 @@
+{
+  "name": "twincraft-vscode",
+  "displayName": "TwinCraft",
+  "description": "Compare files and folders from the Explorer with TwinCraft.",
+  "version": "0.1.0",
+  "publisher": "twincraft",
+  "license": "MIT",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Other"],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      { "command": "twincraft.selectForCompare", "title": "TwinCraft: Select for Compare" },
+      { "command": "twincraft.compareWithSelected", "title": "TwinCraft: Compare with Selected" },
+      { "command": "twincraft.compareSelected", "title": "TwinCraft: Compare the Two Selected Items" }
+    ],
+    "menus": {
+      "explorer/context": [
+        { "command": "twincraft.selectForCompare", "group": "twincraft@1" },
+        { "command": "twincraft.compareWithSelected", "group": "twincraft@2" },
+        { "command": "twincraft.compareSelected", "group": "twincraft@3", "when": "listDoubleSelection" }
+      ]
+    },
+    "configuration": {
+      "title": "TwinCraft",
+      "properties": {
+        "twincraft.executablePath": {
+          "type": "string",
+          "default": "twincraft",
+          "description": "Program that opens a comparison. It receives the two paths as arguments."
+        }
+      }
+    }
+  }
+}

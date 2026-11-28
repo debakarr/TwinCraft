@@ -4,6 +4,7 @@ import { runMergeCommand } from "./commands/merge";
 import { runPatchCommand } from "./commands/patch";
 import { runRecipeCommand, runValidateRecipeCommand } from "./commands/recipe";
 import { isReportFormat, runReportCommand, type ReportFormat, type ReportInclude } from "./commands/report";
+import { runIntegrateCommand } from "./commands/integrate";
 import { runRulesValidateCommand } from "./commands/rules";
 import { runSnapshotCreateCommand, runSnapshotVerifyCommand } from "./commands/snapshot";
 import { isSyncModePreset, runSyncCommand } from "./commands/sync";
@@ -59,6 +60,7 @@ Usage:
   twincraft rules validate <file>
   twincraft run <recipe-file> [options]
   twincraft validate <recipe-file>
+  twincraft integrate <git|nautilus|dolphin|thunar> [--bin <path>]
 
 Global / Common Options:
   -h, --help                         Show help text and exit 0
@@ -130,6 +132,10 @@ Recipe Options:
   --list-steps                       Validate recipe and print step plan without executing
   --trust                            Acknowledge running a recipe from an external source
 
+Integrate Options:
+  --bin <path>                       Program the generated config should run (default: twincraft)
+  Prints config for git difftool/mergetool or a file-manager menu. Nothing is written for you.
+
 Exit Codes:
   0   OK          Success and no differences (or differences not selected by --fail-on)
   1   DIFFERENT   Differences or drift found (default for compare and snapshot verify)
@@ -191,6 +197,7 @@ export interface ParsedCliInvocation {
   setVars: string[];
   listSteps: boolean;
   trust: boolean;
+  bin?: string;
   policyConfig?: CliPolicyConfig;
 }
 
@@ -294,6 +301,7 @@ export async function parseCliArgs(argv: string[]): Promise<ParsedCliInvocation>
         set: { type: "string", multiple: true },
         "list-steps": { type: "boolean" },
         trust: { type: "boolean" },
+        bin: { type: "string" },
       },
     });
   } catch (err) {
@@ -452,6 +460,7 @@ export async function parseCliArgs(argv: string[]): Promise<ParsedCliInvocation>
     setVars: v.set ?? [],
     listSteps: Boolean(v["list-steps"]),
     trust: Boolean(v.trust),
+    bin: v.bin,
     policyConfig,
   };
 }
@@ -880,6 +889,11 @@ export async function runCli(
           );
         }
         outcome = await runValidateRecipeCommand(parsed.positionals[0], runtime);
+        break;
+      }
+
+      case "integrate": {
+        outcome = runIntegrateCommand(parsed.positionals[0], parsed.bin);
         break;
       }
 
