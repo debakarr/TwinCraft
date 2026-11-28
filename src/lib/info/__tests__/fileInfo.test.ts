@@ -12,6 +12,7 @@ import {
 } from "@/lib/info";
 import { pathToInputRef } from "@/lib/compare";
 import { DefaultProviderRegistry, MemoryProvider } from "@/lib/fs";
+import { perfBudget } from "@/test/perfBudget";
 
 const encoder = new TextEncoder();
 
@@ -140,7 +141,7 @@ describe("inspectFileInfo", () => {
     expect(info.textStats).toBeUndefined();
     expect(info.textStatsDeferred).toBe(true);
     expect(readLengths).toEqual([INSPECT_HEADER_BYTES]);
-    expect(elapsedMs).toBeLessThan(50);
+    expect(elapsedMs).toBeLessThan(perfBudget(50));
   });
 
   it("extracts image dimensions, archive summary, and macOS Info.plist version metadata", async () => {

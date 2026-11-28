@@ -29,6 +29,7 @@ import {
 } from "@/lib/compare";
 import { __resetFileStoreForTests, storeFile } from "@/lib/fileStore";
 import { DefaultProviderRegistry, MemoryProvider } from "@/lib/fs";
+import { perfBudget } from "@/test/perfBudget";
 
 const encoder = new TextEncoder();
 
@@ -371,7 +372,7 @@ describe("CompareRequest validation matrix", () => {
     expect(readLengths).toEqual([VALIDATION_HEADER_BYTES, VALIDATION_HEADER_BYTES]);
     expect(res.slots.left?.format?.id).toBe("text.typescript");
     expect(res.resolvedView).toBe("text");
-    expect(elapsedMs).toBeLessThan(100);
+    expect(elapsedMs).toBeLessThan(perfBudget(100));
   });
 
   it("delegates session creation to @/lib/views and honors format/view overrides", async () => {

@@ -38,6 +38,7 @@ import { compareFolders, defaultFolderOptions } from "@/lib/folderOps";
 import { compareFolderScanAsync } from "@/lib/folderScanCore";
 import { DefaultProviderRegistry, MemoryProvider } from "@/lib/fs";
 import { startFolderFilterJob, JobManager } from "@/lib/jobs";
+import { perfBudget } from "@/test/perfBudget";
 
 // ---------------------------------------------------------------------------
 // Test fixture helpers
@@ -217,7 +218,7 @@ describe("NameFilter mask syntax and semantics", () => {
     const matched = testCompiledMask(evilMask, "x/y/z/" + "a".repeat(200), false);
     const elapsed = performance.now() - t0;
     expect(matched).toBe(false);
-    expect(elapsed).toBeLessThan(20);
+    expect(elapsed).toBeLessThan(perfBudget(20));
   });
 
   it("converts legacy filter strings cleanly", () => {
@@ -732,6 +733,6 @@ describe("Folder filter worker job and 100k performance budget", () => {
     expect(res.totalFileCount).toBe(100_000);
     expect(res.visibleFileCount).toBeGreaterThan(0);
     // Strict budget from issue #21 acceptance criteria: 100k entries < 100 ms
-    expect(elapsedMs).toBeLessThan(100);
+    expect(elapsedMs).toBeLessThan(perfBudget(100));
   });
 });

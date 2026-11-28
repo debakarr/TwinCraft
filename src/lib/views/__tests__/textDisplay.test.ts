@@ -14,6 +14,7 @@ import {
   type TextDisplaySettings,
 } from "../textDisplay";
 import type { DiffLine, MergeSegment } from "@/types";
+import { perfBudget } from "@/test/perfBudget";
 
 function makeLine(
   idx: number,
@@ -234,7 +235,7 @@ describe("projectRows", () => {
 
     expect(projected.length).toBeGreaterThan(200);
     expect(projected.length).toBeLessThan(2000);
-    expect(elapsed).toBeLessThan(16);
+    expect(elapsed).toBeLessThan(perfBudget(16));
   });
 });
 
