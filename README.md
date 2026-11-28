@@ -160,6 +160,7 @@ twincraft patch changes.patch --root ./project
 twincraft snapshot create ./dist --output baseline.twincraft-snap
 twincraft snapshot verify baseline.twincraft-snap --root ./dist
 twincraft report left/ right/ --format html --output report.html
+twincraft @nightly.txt left/ right/      # run a command script
 ```
 
 | Exit code | Meaning |
@@ -172,7 +173,7 @@ twincraft report left/ right/ --format html --output report.html
 | `5` | Filesystem or permission error |
 | `6` | Malformed rules, patch or snapshot file |
 
-Run `twincraft --help` for every option, and see [docs/automation.md](docs/automation.md) for recipes.
+Run `twincraft --help` for every option, and see [docs/automation.md](docs/automation.md) for recipes and command scripts.
 
 ## Under the hood
 
