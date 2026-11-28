@@ -674,6 +674,7 @@ export const DiffRow = memo(function DiffRow({
           )}
 
           <div
+            role="gridcell"
             className="w-7 shrink-0 flex items-center justify-center border-r border-bc-border/40 bg-bc-panel/40 h-full"
             style={{ minHeight: lineHeight }}
           >
@@ -817,6 +818,7 @@ export const DiffRow = memo(function DiffRow({
       />
 
       <div
+        role="gridcell"
         className={clsx(
           "w-11 shrink-0 flex items-center justify-center gap-0.5 border-l border-bc-border/40 bg-bc-panel/40",
           inCurrentGroup && "bg-bc-blue/10"

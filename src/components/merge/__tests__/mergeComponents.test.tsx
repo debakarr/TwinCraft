@@ -14,7 +14,7 @@ import type { MergeResult, MergeSegment } from "@/types";
 const noop = () => {};
 
 describe("Merge review components (SSR & virtualization)", () => {
-  it("renders ConflictQueuePanel with ARIA listbox roles, exact counters, filters, and auto badges", () => {
+  it("renders ConflictQueuePanel with ARIA grid roles, exact counters, filters, and auto badges", () => {
     const result = mergeThreeWay(
       "h\nauto base\nmid\nconflict base\nf\n",
       "h\nauto left\nmid\nconflict left\nf\n",
@@ -50,8 +50,9 @@ describe("Merge review components (SSR & virtualization)", () => {
       />
     );
 
-    expect(html).toContain('role="listbox"');
-    expect(html).toContain('role="option"');
+    expect(html).toContain('role="grid"');
+    expect(html).toContain('role="row"');
+    expect(html).toContain('role="gridcell"');
     expect(html).toContain("Conflict 1 of 1");
     expect(html).toContain("Segment 4 of 5");
     expect(html).toContain("Auto");

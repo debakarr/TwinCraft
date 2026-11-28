@@ -513,5 +513,35 @@
     "message": "Default format options scoped to a specific comparison view.",
     "description": "Description for formats.viewDefaultsJson",
     "context": "Settings > File Formats"
+  },
+  "settings.item.appearance.focusRing.label": {
+    "message": "Focus ring",
+    "description": "Accessibility settings (#32)",
+    "context": "Settings"
+  },
+  "settings.item.appearance.focusRing.description": {
+    "message": "Thickness of the keyboard focus outline.",
+    "description": "Accessibility settings (#32)",
+    "context": "Settings"
+  },
+  "settings.option.focusRing.default": {
+    "message": "Default",
+    "description": "Accessibility settings (#32)",
+    "context": "Settings"
+  },
+  "settings.option.focusRing.thick": {
+    "message": "Thick",
+    "description": "Accessibility settings (#32)",
+    "context": "Settings"
+  },
+  "settings.item.appearance.underlineLinks.label": {
+    "message": "Underline links",
+    "description": "Accessibility settings (#32)",
+    "context": "Settings"
+  },
+  "settings.item.appearance.underlineLinks.description": {
+    "message": "Always underline links so they do not rely on color alone.",
+    "description": "Accessibility settings (#32)",
+    "context": "Settings"
   }
 }

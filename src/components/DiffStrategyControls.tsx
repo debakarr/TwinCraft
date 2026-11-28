@@ -266,7 +266,7 @@ export function DiffStrategyControls({
       <button
         type="button"
         title="Detect moved blocks"
-        aria-label="Detect moved blocks"
+        aria-label="Moves: detect moved blocks"
         aria-pressed={diffOptions.detectMoves}
         data-testid="detect-moves-toggle"
         disabled={disabled}
@@ -292,7 +292,7 @@ export function DiffStrategyControls({
         ref={triggerRef}
         type="button"
         title="Diff strategy and alignment controls"
-        aria-label="Diff strategy and alignment controls"
+        aria-label="Align: diff strategy and alignment controls"
         aria-expanded={open}
         data-testid="diff-alignment-menu-btn"
         disabled={disabled}

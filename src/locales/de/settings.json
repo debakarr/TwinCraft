@@ -307,5 +307,23 @@
   },
   "settings.item.formats.viewDefaultsJson.description": {
     "message": "Standard-Formatoptionen für eine bestimmte Vergleichsansicht."
+  },
+  "settings.item.appearance.focusRing.label": {
+    "message": "Fokusrahmen"
+  },
+  "settings.item.appearance.focusRing.description": {
+    "message": "Stärke der Fokusmarkierung bei Tastaturbedienung."
+  },
+  "settings.option.focusRing.default": {
+    "message": "Standard"
+  },
+  "settings.option.focusRing.thick": {
+    "message": "Dick"
+  },
+  "settings.item.appearance.underlineLinks.label": {
+    "message": "Links unterstreichen"
+  },
+  "settings.item.appearance.underlineLinks.description": {
+    "message": "Links immer unterstreichen, damit sie nicht allein von der Farbe abhängen."
   }
 }

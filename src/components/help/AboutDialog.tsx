@@ -45,7 +45,7 @@ function AboutDialogBody() {
 
   return (
     <DialogFrame titleId="about-title" title={tr("help.about.title")} testId="about-dialog" onClose={close}>
-      <div className="space-y-3 overflow-auto p-5 text-sm">
+      <div className="space-y-3 overflow-auto p-5 text-sm" tabIndex={0} role="region" aria-label={tr("help.about.title")}>
         <p>{tr("app.about.description")}</p>
         <label className="block text-xs font-medium text-bc-text-muted" htmlFor="about-diagnostics">
           {tr("help.about.diagnostics")}

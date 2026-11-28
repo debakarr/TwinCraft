@@ -140,7 +140,7 @@ export function SyntaxImportanceControls({
       <button
         type="button"
         title="Toggle syntax highlighting"
-        aria-label="Toggle syntax highlighting"
+        aria-label="Syntax: toggle syntax highlighting"
         aria-pressed={syntaxOptions.syntaxHighlighting}
         data-testid="syntax-highlight-toggle"
         disabled={disabled}
@@ -165,7 +165,7 @@ export function SyntaxImportanceControls({
       <button
         type="button"
         title="Ignore unimportant differences"
-        aria-label="Ignore unimportant differences"
+        aria-label="Minor: ignore unimportant differences"
         aria-pressed={syntaxOptions.ignoreUnimportant}
         data-testid="ignore-unimportant-toggle"
         disabled={disabled}

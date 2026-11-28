@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useId } from "react";
 import { FolderOpen, FileText } from "lucide-react";
 import { clsx } from "clsx";
 import { pickFile, pickFolder } from "@/lib/api";
@@ -16,6 +16,7 @@ interface PathPickerProps {
 
 export function PathPicker({ label, value, onChange, type, placeholder }: PathPickerProps) {
   const tr = useT();
+  const inputId = useId();
   const [focused, setFocused] = useState(false);
   const displayValue = isEphemeralKey(value)
     ? ephemeralDisplayName(value)
@@ -42,9 +43,9 @@ export function PathPicker({ label, value, onChange, type, placeholder }: PathPi
   return (
     <div className="flex items-center gap-1.5 flex-1 min-w-0">
       {label && (
-        <span className="text-xs text-bc-text-muted whitespace-nowrap select-none">
+        <label htmlFor={inputId} className="text-xs text-bc-text-muted whitespace-nowrap select-none">
           {label}:
-        </span>
+        </label>
       )}
       <div
         className={clsx(
@@ -58,6 +59,7 @@ export function PathPicker({ label, value, onChange, type, placeholder }: PathPi
           <FileText size={14} className="text-bc-text-muted shrink-0" />
         )}
         <input
+          id={inputId}
           type="text"
           dir="ltr"
           value={displayValue}
@@ -72,6 +74,7 @@ export function PathPicker({ label, value, onChange, type, placeholder }: PathPi
           onClick={handleBrowse}
           className="toolbar-btn shrink-0 rounded px-1.5 py-0.5 text-bc-text-muted hover:text-bc-text"
           title={tr("common.action.browse")}
+          aria-label={label ? `${tr("common.action.browse")}: ${label}` : tr("common.action.browse")}
         >
           <FolderOpen size={14} />
         </button>

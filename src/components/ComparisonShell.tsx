@@ -335,6 +335,14 @@ export function ComparisonShell({
       data-layout-preset={effectivePresetInfo.preset}
       className="relative flex flex-col h-full bg-bc-bg text-bc-text overflow-x-hidden"
     >
+      <div className="skip-links">
+        <a href="#shell-main" onClick={(e) => skipTo(e, "shell-main")}>
+          {tr("a11y.skip.content")}
+        </a>
+        <a href="#shell-status" onClick={(e) => skipTo(e, "shell-status")}>
+          {tr("a11y.skip.status")}
+        </a>
+      </div>
       {layout.focusMode && (
         <FocusModeRestoreBar onExit={() => setFocusMode(effectiveView, false)} />
       )}
@@ -659,7 +667,7 @@ export function ComparisonShell({
 
         <div className="flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden">
           {/* Main comparison content (never unmounted when panels toggle so scroll persists) */}
-          <div data-layout-region="main" className="relative flex-1 min-h-0 overflow-hidden">
+          <div id="shell-main" tabIndex={-1} data-layout-region="main" className="relative flex-1 min-h-0 overflow-hidden outline-none">
             {children}
           </div>
 
@@ -744,13 +752,24 @@ export function ComparisonShell({
       {/* Footer / Status bar */}
       {!layout.focusMode && statusVisible && (
         <div
+          id="shell-status"
+          tabIndex={-1}
           data-layout-region="statusBar"
           className={clsx(
             "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-bc-border bg-bc-panel/60 px-3 py-1 text-xs text-bc-text-muted backdrop-blur-sm",
             isCompact && "px-2"
           )}
         >
-          <div className="min-w-0 flex-1">{statusContent}</div>
+          {/* Polite live region: comparison finished, copy/save results and errors are announced. */}
+          <div
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            data-testid="status-bar-live"
+            className="min-w-0 flex-1"
+          >
+            {statusContent}
+          </div>
           <div className="flex shrink-0 items-center gap-2">
             {progress && (
               <div
@@ -816,6 +835,23 @@ interface ToolButtonProps {
   "data-testid"?: string;
 }
 
+/** Move focus to a skip-link target without changing the URL hash. */
+function skipTo(e: React.MouseEvent, id: string) {
+  e.preventDefault();
+  document.getElementById(id)?.focus();
+}
+
+/** True when the children include visible text (which then names the button). */
+function hasTextChild(node: React.ReactNode): boolean {
+  if (typeof node === "string") return node.trim().length > 0;
+  if (typeof node === "number") return true;
+  if (Array.isArray(node)) return node.some(hasTextChild);
+  if (node && typeof node === "object" && "props" in node) {
+    return hasTextChild((node as { props?: { children?: React.ReactNode } }).props?.children);
+  }
+  return false;
+}
+
 export function ToolButton({
   onClick,
   disabled,
@@ -834,6 +870,9 @@ export function ToolButton({
       disabled={disabled && !explained}
       aria-disabled={explained ? true : undefined}
       aria-describedby={explained ? reasonId : undefined}
+      // Icon-only buttons need a real name; `title` alone is not reliably exposed.
+      aria-label={hasTextChild(children) ? undefined : title}
+      aria-pressed={active === undefined ? undefined : active}
       title={explained ? `${title} — ${disabledReason}` : title}
       className={clsx(
         "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium",

@@ -142,7 +142,7 @@ export function DisplayControls({
             ? "Switch to Over-Under layout"
             : `Switch to Side-by-Side layout${autoNarrowLayout ? " (auto over-under on narrow view)" : ""}`
         }
-        aria-label="Toggle layout mode"
+        aria-label={`Layout: ${effectiveLayout === "over-under" ? "Over-Under" : "Side-by-Side"}`}
         aria-pressed={effectiveLayout === "over-under"}
         data-testid="layout-toggle-btn"
         disabled={disabled}

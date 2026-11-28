@@ -91,7 +91,7 @@ test.describe("Sessions, tabs, locking, and workspaces", () => {
     await expect(page.getByTestId("tab-0")).toHaveAttribute("data-dirty", "true");
 
     // Click tab close button -> prompt appears, tab stays open.
-    await page.getByTestId("tab-0").locator("button[title='Close tab']").click();
+    await page.getByTestId("tab-0").locator("xpath=..").locator("button[title='Close tab']").click();
     const dialog = page.getByTestId("dirty-close-dialog");
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Save" })).toBeVisible();
@@ -104,7 +104,7 @@ test.describe("Sessions, tabs, locking, and workspaces", () => {
     await expect(page.getByTestId("tab-0")).toHaveAttribute("data-dirty", "true");
 
     // Close again and Discard closes the tab and returns to Home.
-    await page.getByTestId("tab-0").locator("button[title='Close tab']").click();
+    await page.getByTestId("tab-0").locator("xpath=..").locator("button[title='Close tab']").click();
     await page.getByTestId("dirty-close-dialog").getByRole("button", { name: "Discard" }).click();
     await expect(page.locator("text=NEW COMPARISON")).toBeVisible();
   });

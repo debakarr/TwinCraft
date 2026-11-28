@@ -153,7 +153,7 @@ function ActionIcon({ item }: { item: SyncItem }) {
     case "mkdir-right":
       return <FolderPlus size={14} className="shrink-0 text-bc-blue" aria-label="Create folder" />;
     case "leave":
-      return <Minus size={14} className="shrink-0 text-bc-text-muted/60" aria-label="Leave" />;
+      return <Minus size={14} className="shrink-0 text-bc-text-muted" aria-label="Leave" />;
   }
 }
 

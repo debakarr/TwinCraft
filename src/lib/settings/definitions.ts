@@ -83,6 +83,7 @@ function validateToolbarLayoutsJson(raw: unknown): string {
 export type AppThemeSetting = "system" | "light" | "dark" | "high-contrast";
 export type DensitySetting = "compact" | "comfortable" | "spacious";
 export type ReducedMotionSetting = "system" | "on" | "off";
+export type FocusRingSetting = "default" | "thick";
 export type FolderCriteriaSetting = "timestamp-size" | "binary" | "rules";
 export type FolderStatusStyleSetting = "icons-and-color" | "color-only" | "text-badges";
 
@@ -381,6 +382,32 @@ export const BUILTIN_SETTINGS: readonly SettingDefinition[] = [
       { value: "on", labelKey: "settings.option.reducedMotion.on" },
       { value: "off", labelKey: "settings.option.reducedMotion.off" },
     ],
+    exportGroup: "appearance",
+  },
+  {
+    id: "appearance.focusRing",
+    category: "appearance",
+    subsectionKey: "settings.subsection.appearance.layout",
+    labelKey: "settings.item.appearance.focusRing.label",
+    descriptionKey: "settings.item.appearance.focusRing.description",
+    kind: "enum",
+    scope: "global",
+    defaultValue: "default" as FocusRingSetting,
+    options: [
+      { value: "default", labelKey: "settings.option.focusRing.default" },
+      { value: "thick", labelKey: "settings.option.focusRing.thick" },
+    ],
+    exportGroup: "appearance",
+  },
+  {
+    id: "appearance.underlineLinks",
+    category: "appearance",
+    subsectionKey: "settings.subsection.appearance.layout",
+    labelKey: "settings.item.appearance.underlineLinks.label",
+    descriptionKey: "settings.item.appearance.underlineLinks.description",
+    kind: "boolean",
+    scope: "global",
+    defaultValue: false,
     exportGroup: "appearance",
   },
   {

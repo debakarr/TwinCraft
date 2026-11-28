@@ -694,5 +694,11 @@
   },
   "dirtyClose.saving": {
     "message": "Wird gespeichert…"
+  },
+  "a11y.skip.content": {
+    "message": "Zum Vergleich springen"
+  },
+  "a11y.skip.status": {
+    "message": "Zur Statusleiste springen"
   }
 }

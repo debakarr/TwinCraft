@@ -3,6 +3,7 @@ import type {
   AppThemeSetting,
   DensitySetting,
   ReducedMotionSetting,
+  FocusRingSetting,
 } from "@/lib/settings";
 import { useSetting } from "@/stores/settingsStore";
 
@@ -24,6 +25,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const uiScale = useSetting<number>("appearance.uiScale");
   const reducedMotion = useSetting<ReducedMotionSetting>("appearance.reducedMotion");
   const diffColor = useSetting<string>("appearance.diffHighlightColor");
+  const focusRing = useSetting<FocusRingSetting>("appearance.focusRing");
+  const underlineLinks = useSetting<boolean>("appearance.underlineLinks");
 
   useEffect(() => {
     const apply = () => {
@@ -64,12 +67,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
     root.dataset.density = density;
     root.dataset.reducedMotion = reducedMotion;
+    root.dataset.focusRing = focusRing;
+    root.dataset.underlineLinks = underlineLinks ? "true" : "false";
     if (uiScale !== 100) {
       root.style.fontSize = `${uiScale}%`;
     } else {
       root.style.removeProperty("font-size");
     }
-  }, [accentColor, diffColor, density, reducedMotion, uiScale]);
+  }, [accentColor, diffColor, density, reducedMotion, uiScale, focusRing, underlineLinks]);
 
   return <>{children}</>;
 }
