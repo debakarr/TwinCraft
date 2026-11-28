@@ -22,7 +22,8 @@
   <a href="#get-started">Get started</a> ·
   <a href="#built-for-automation">CLI</a> ·
   <a href="#downloads">Downloads</a> ·
-  <a href="#documentation">Documentation</a>
+  <a href="#documentation">Documentation</a> ·
+  <a href="https://debakarr.github.io/TwinCraft/">Website</a>
 </p>
 
 <p align="center">
@@ -233,6 +234,8 @@ On macOS, if Gatekeeper blocks an unsigned build, run `xattr -cr /path/to/TwinCr
 - In the browser, picked files are cached in IndexedDB so a reload restores your session. Only the open comparison, its back stack and the 20 most recent sessions are kept, and items over 512 MB are never cached.
 
 ## Documentation
+
+The [documentation site](https://debakarr.github.io/TwinCraft/) has the guides and references below, and you can try the app in your browser from it.
 
 - [Accessibility](docs/ACCESSIBILITY.md): what is built, how it is tested, known gaps, and a screen-reader checklist
 - [Automation](docs/automation.md): recipes and headless workflows
