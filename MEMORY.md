@@ -1,7 +1,7 @@
-# MEMORY.md - Project Memory for Diverge (formerly beyond-compare-clone)
+# MEMORY.md - Project Memory for Diverge
 
 ## Project Overview
-- **Name**: Diverge (renamed from beyond-compare-clone in v1.2.0; repo/GitHub name unchanged)
+- **Name**: Diverge (see docs/NAMING.md)
 - **Purpose**: Cross-platform file/folder comparison & three-way merge tool
 - **Status (2026-08)**: Revamped to web-first architecture after the original Tauri dual-engine version failed
 
@@ -39,10 +39,10 @@
 - Playwright strict mode: text selectors that appear in multiple panes must use `.first()` or role-scoped locators
 - **CSS comments: never write `*/` inside (e.g. `bg-bc-*/text-bc-*`)** — the `*/` closes the comment early, the parse error makes LightningCSS silently DROP the following rule (v1.1.6 lost the whole `:root.dark` token-override block this way → dark mode dead)
 - **`.app-drag`/`.app-no-drag` classes in index.css are load-bearing for Electron window dragging** — the v1.1.5 full-file rewrite dropped them and drag died; verify with `grep -o "\.app-drag{[^}]*}" dist/assets/*.css` after any index.css rewrite, or `make probe` (launches real Electron headlessly via Playwright `_electron`, prints computed app-region + dark-mode bg)
-- Dark mode = CSS custom property swap: `:root.dark { --color-bc-bg: var(--color-bc-bg-dark); ... }` — TW4 utilities reference the var at use-site, so this flips every utility; no `dark:` variants needed for themed surfaces
-- Vite `base` must stay `"./"` (Electron `file://`); JSX asset srcs must be relative too (`./beyond-compare.svg` not `/beyond-compare.svg` — Vite doesn't rewrite JSX strings)
+- Dark mode = CSS custom property swap: `:root.dark { --color-dv-bg: var(--color-dv-bg-dark); ... }` — TW4 utilities reference the var at use-site, so this flips every utility; no `dark:` variants needed for themed surfaces
+- Vite `base` must stay `"./"` (Electron `file://`); JSX asset srcs must be relative too (`./diverge.svg` not `/diverge.svg` — Vite doesn't rewrite JSX strings)
 - Folder Compare UI state (filter/options/expanded/excludes) + result cache live in appStore so Back from Text Compare restores instantly
-- Rename compat (v1.2.0): localStorage key is still `beyond-compare-store` and CSS tokens still `bc-*` — kept deliberately so users keep sessions/theme; don't 'fix' without a migration
+- Storage: app state lives under `diverge.app.v1`; older profiles are imported once by `src/lib/sessions/legacyStorage.ts` (additive, old keys are never deleted). Design tokens use the `dv-` prefix.
 - Brand assets: `public/diverge.svg` (flat logo/favicon) + `build/icon*.png` (generated prism icon); `make icons` regenerates
 - **Headless Chromium rejects `showSaveFilePicker` with AbortError** — identical to a user pressing Cancel. Cancel must never fall back to a download; e2e tests pick the behaviour via `mockSaveFilePicker(page, "save" | "cancel" | "unsupported")` in tests/helpers.ts
 - Persistence (fileStore): writes coalesce per key (one in flight + one rerun); `pruneFileStore(referencedFileKeys(state))` runs at boot; entries > 512 MB aren't persisted

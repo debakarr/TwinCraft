@@ -8,6 +8,7 @@ const SCRIPT = path.resolve(__dirname, "../../../scripts/check-legacy-names.mjs"
 // Built from parts so this file does not contain the forbidden literals itself.
 const OLD_TOKEN = ["bc", "-bg"].join("");
 const OLD_BRIDGE = ["bc", "Desktop"].join("");
+const OLD_NAME = ["Beyond", "Compare"].join(" ");
 
 const dirs: string[] = [];
 function tempRepo(files: Record<string, string>): string {
@@ -59,7 +60,7 @@ describe("check-legacy-names guard (#83)", () => {
   });
 
   it("fails on the legacy product name in any casing", () => {
-    const dir = tempRepo({ "README.md": "A clone of Beyond Compare.\n" });
+    const dir = tempRepo({ "README.md": `A clone of ${OLD_NAME}.\n` });
     expect(run(dir).code).toBe(1);
   });
 
