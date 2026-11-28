@@ -31,6 +31,7 @@ import {
   type EventSeverity,
 } from "@/lib/feedback";
 import { useActiveJobs, useActivitySnapshot } from "./hooks";
+import { useLocale } from "@/lib/i18n";
 
 const SEVERITIES: readonly EventSeverity[] = ["critical", "error", "warning", "success", "info"];
 const CATEGORIES: readonly EventCategory[] = [
@@ -297,6 +298,7 @@ const ActivityRow = memo(function ActivityRow({
 });
 
 export function ActivityCenter() {
+  useLocale(); // re-render translated text when the locale changes
   const { history, unread, selectedEventId, lastDismissed } = useActivitySnapshot();
   const [severityFilter, setSeverityFilter] = useState<EventSeverity | "all">("all");
   const [categoryFilter, setCategoryFilter] = useState<EventCategory | "all">("all");

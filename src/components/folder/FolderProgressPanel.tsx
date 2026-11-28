@@ -2,6 +2,7 @@ import { RotateCcw, X, XCircle, CheckCircle2, AlertTriangle } from "lucide-react
 import { formatBytes } from "@/lib/format";
 import { basenameFsPath } from "@/lib/fs";
 import type { BatchExecutionResult, BatchProgress } from "@/lib/folder";
+import { useT } from "@/lib/i18n";
 
 export interface FolderProgressPanelProps {
   runningLabel?: string | null;
@@ -24,6 +25,7 @@ export function FolderProgressPanel({
   onUndoLast,
   onDismissSummary,
 }: FolderProgressPanelProps) {
+  const tr = useT();
   if (runningLabel && progress) {
     const pct =
       progress.totalOps > 0
@@ -44,7 +46,12 @@ export function FolderProgressPanel({
               {progress.currentPath ? `: ${basenameFsPath(progress.currentPath)}` : ""}
             </span>
             <span className="shrink-0 font-mono tabular-nums text-bc-text-muted">
-              {progress.completedOps}/{progress.totalOps} · {formatBytes(progress.bytesTransferred)} · {elapsedSec}s
+              {tr("folder.progress.count", {
+                done: progress.completedOps,
+                total: progress.totalOps,
+                size: formatBytes(progress.bytesTransferred),
+                seconds: elapsedSec,
+              })}
             </span>
           </div>
           <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-bc-border/60">
@@ -61,7 +68,7 @@ export function FolderProgressPanel({
             data-testid="folder-ops-cancel"
             className="inline-flex shrink-0 items-center gap-1 rounded border border-bc-border bg-bc-panel px-2 py-1 text-xs font-medium text-bc-text hover:bg-bc-border/40"
           >
-            <XCircle size={13} /> Cancel
+            <XCircle size={13} /> {tr("folder.progress.cancel")}
           </button>
         )}
       </div>
@@ -73,10 +80,10 @@ export function FolderProgressPanel({
   const { summary, cancelled } = lastResult;
   const hasFailures = summary.failed > 0;
   const parts: string[] = [];
-  if (summary.done > 0) parts.push(`${summary.done} completed`);
-  if (summary.skipped > 0) parts.push(`${summary.skipped} skipped`);
-  if (summary.failed > 0) parts.push(`${summary.failed} failed`);
-  if (summary.cancelled > 0) parts.push(`${summary.cancelled} cancelled`);
+  if (summary.done > 0) parts.push(tr("folder.progress.completed", { count: summary.done }));
+  if (summary.skipped > 0) parts.push(tr("folder.progress.skipped", { count: summary.skipped }));
+  if (summary.failed > 0) parts.push(tr("folder.progress.failed", { count: summary.failed }));
+  if (summary.cancelled > 0) parts.push(tr("folder.progress.cancelled", { count: summary.cancelled }));
 
   return (
     <div
@@ -96,11 +103,15 @@ export function FolderProgressPanel({
           <CheckCircle2 size={14} className="shrink-0 text-bc-equal" />
         )}
         <span className="font-medium truncate">
-          {lastResultLabel ?? "Operation complete"}: {parts.join(", ") || "no changes"}
+          {lastResultLabel ?? tr("folder.progress.complete")}:{" "}
+          {parts.join(", ") || tr("folder.progress.noChanges")}
         </span>
         {summary.bytesTransferred > 0 && (
           <span className="font-mono tabular-nums text-bc-text-muted">
-            ({formatBytes(summary.bytesTransferred)} in {(summary.elapsedMs / 1000).toFixed(2)}s)
+            {tr("folder.progress.transferred", {
+              size: formatBytes(summary.bytesTransferred),
+              seconds: (summary.elapsedMs / 1000).toFixed(2),
+            })}
           </span>
         )}
       </div>
@@ -112,13 +123,13 @@ export function FolderProgressPanel({
             data-testid="folder-ops-summary-undo"
             className="inline-flex items-center gap-1 rounded border border-bc-border bg-bc-panel px-2 py-0.5 text-xs font-medium text-bc-text hover:bg-bc-border/40"
           >
-            <RotateCcw size={12} /> Undo
+            <RotateCcw size={12} /> {tr("folder.progress.undo")}
           </button>
         )}
         <button
           type="button"
           onClick={onDismissSummary}
-          aria-label="Dismiss operation summary"
+          aria-label={tr("folder.progress.dismiss")}
           className="rounded p-0.5 text-bc-text-muted hover:bg-bc-border/40 hover:text-bc-text"
         >
           <X size={13} />

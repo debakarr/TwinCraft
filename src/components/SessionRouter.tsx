@@ -55,7 +55,7 @@ export function SessionRouter({
     <ErrorBoundary
       key={session.id}
       onReset={onClose}
-      resetLabel="Close session"
+      resetLabelKey="feedback.action.closeSession"
       showRetry
       sessionId={session.id}
       sessionView={session.view}

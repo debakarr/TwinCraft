@@ -100,13 +100,13 @@ export function FolderBatchConfirmDialog({
           className="mb-3 rounded border border-bc-border/60 bg-bc-bg/50 px-3 py-2 text-xs font-mono tabular-nums"
         >
           <div>
-            Files: <span className="font-semibold text-bc-text">{fileCount}</span>
+            {tr("folder.delete.files")} <span className="font-semibold text-bc-text">{fileCount}</span>
             {dirCount > 0 && (
               <>
-                {" · "}Folders: <span className="font-semibold text-bc-text">{dirCount}</span>
+                {" · "}{tr("folder.delete.folders")} <span className="font-semibold text-bc-text">{dirCount}</span>
               </>
             )}
-            {" · "}Total size:{" "}
+            {" · "}{tr("folder.delete.totalSize")}{" "}
             <span className="font-semibold text-bc-text">{formatBytes(summary.totalBytes)}</span>
           </div>
           <ul className="mt-1.5 max-h-36 list-disc overflow-auto pl-4 text-bc-text-muted">
@@ -156,11 +156,11 @@ export function FolderBatchConfirmDialog({
             onChange={(e) => setPolicy(e.target.value as OverwritePolicy)}
             className="rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs text-bc-text outline-none focus:border-bc-blue"
           >
-            <option value="ask">Ask per conflict</option>
-            <option value="replace">Replace existing</option>
-            <option value="skip">Skip existing</option>
-            <option value="if-newer">Overwrite if newer</option>
-            <option value="if-different">Overwrite if different</option>
+            <option value="ask">{tr("folder.batch.policyAsk")}</option>
+            <option value="replace">{tr("folder.batch.policyReplace")}</option>
+            <option value="skip">{tr("folder.batch.policySkip")}</option>
+            <option value="if-newer">{tr("folder.batch.policyIfNewer")}</option>
+            <option value="if-different">{tr("folder.batch.policyIfDifferent")}</option>
           </select>
         </label>
 
@@ -179,7 +179,9 @@ export function FolderBatchConfirmDialog({
             onClick={() => onConfirm(policy)}
             className="btn-primary rounded-md px-3 py-1.5 text-sm font-medium text-white disabled:opacity-40"
           >
-            {summary.action === "move" ? "Move" : "Copy"} ({summary.items.length})
+            {tr(summary.action === "move" ? "folder.batch.confirmMove" : "folder.batch.confirmCopy", {
+              count: summary.items.length,
+            })}
           </button>
         </div>
       </div>

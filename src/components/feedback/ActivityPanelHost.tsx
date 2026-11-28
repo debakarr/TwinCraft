@@ -7,6 +7,7 @@ import { activeSessionOf, useAppStore } from "@/stores/appStore";
 import { useLayoutStore, useViewLayout } from "@/stores/layoutStore";
 import { ActivityCenter } from "./ActivityCenter";
 import { useActivitySnapshot } from "./hooks";
+import { useLocale } from "@/lib/i18n";
 
 /**
  * Hosts the Activity Center inside a workspace `PanelSlot` (#37) at the root of `App`.
@@ -16,6 +17,7 @@ import { useActivitySnapshot } from "./hooks";
  * - Renders `null` when closed (zero layout impact).
  */
 export function ActivityPanelHost() {
+  useLocale(); // re-render translated text when the locale changes
   const { panelOpen, unread } = useActivitySnapshot();
   const navigation = useAppStore((s) => s.navigation);
   const activeSession = activeSessionOf(navigation);

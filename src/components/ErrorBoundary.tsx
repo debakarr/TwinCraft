@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { subscribeLocale } from "@/lib/i18n";
 import {
   activityStore,
   appLogger,
@@ -12,8 +13,8 @@ import {
 export interface ErrorBoundaryProps {
   children: ReactNode;
   onReset: () => void;
-  /** Label for the primary reset button (defaults to "Go Home"). */
-  resetLabel?: string;
+  /** Feedback message key for the primary reset button (defaults to "Go Home"). */
+  resetLabelKey?: string;
   /** Show an in-place "Retry" button in addition to Reload. */
   showRetry?: boolean;
   onRetry?: () => void;
@@ -41,6 +42,17 @@ interface State {
  */
 export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
   state: State = { error: null, attempt: 0, copied: false };
+
+  private unsubscribeLocale: (() => void) | null = null;
+
+  componentDidMount(): void {
+    // The fallback reads translated text at render time; re-render when the locale changes.
+    this.unsubscribeLocale = subscribeLocale(() => this.forceUpdate());
+  }
+
+  componentWillUnmount(): void {
+    this.unsubscribeLocale?.();
+  }
 
   static getDerivedStateFromError(error: Error): Partial<State> {
     return { error, copied: false };
@@ -150,7 +162,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
       );
     }
 
-    const { resetLabel = "Go Home", showRetry = false } = this.props;
+    const { resetLabelKey = "feedback.action.goHome", showRetry = false } = this.props;
     const appErr = toAppError(error, {
       operation: "render",
       sessionId: this.props.sessionId,
@@ -169,9 +181,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
         >
           {appErr.code}
         </span>
-        <h1 className="text-lg font-semibold">Something went wrong</h1>
+        <h1 className="text-lg font-semibold">{tf("feedback.boundary.title")}</h1>
         <p className="max-w-lg text-sm text-bc-text-muted">
-          Diverge hit an unexpected error. Your files on disk were not changed.
+          {tf("feedback.boundary.message")}
         </p>
 
         <details
@@ -193,7 +205,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
             onClick={this.reset}
             className="btn-primary rounded-md px-3 py-1.5 text-sm font-medium text-white"
           >
-            {resetLabel}
+            {tf(resetLabelKey)}
           </button>
           {showRetry && (
             <button
@@ -202,7 +214,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
               onClick={this.retry}
               className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm"
             >
-              Retry
+              {tf("feedback.action.retry")}
             </button>
           )}
           <button
@@ -211,7 +223,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
             onClick={() => window.location.reload()}
             className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm"
           >
-            Reload
+            {tf("feedback.action.reload")}
           </button>
           <button
             type="button"

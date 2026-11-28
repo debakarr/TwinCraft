@@ -1,0 +1,617 @@
+{
+  "feedback.raw": {
+    "message": "{text}",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.category.comparison": {
+    "message": "Comparison",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.category.scan": {
+    "message": "Scan",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.category.copy": {
+    "message": "Copy",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.category.delete": {
+    "message": "Delete",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.category.sync": {
+    "message": "Sync",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.category.merge": {
+    "message": "Merge",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.category.save": {
+    "message": "Save",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.category.session": {
+    "message": "Session",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.category.settings": {
+    "message": "Settings",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.category.update": {
+    "message": "Update",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.category.system": {
+    "message": "System",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.severity.info": {
+    "message": "Info",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.severity.success": {
+    "message": "Success",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.severity.warning": {
+    "message": "Warning",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.severity.error": {
+    "message": "Error",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.severity.critical": {
+    "message": "Critical",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.title": {
+    "message": "Activity",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.ariaLabel": {
+    "message": "Activity Center",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.empty": {
+    "message": "No activity yet. Comparisons, copies, saves, and errors will appear here.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.emptyFiltered": {
+    "message": "No activity matches the current filters.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.searchPlaceholder": {
+    "message": "Filter activity…",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.markAllRead": {
+    "message": "Mark all read",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.clear": {
+    "message": "Clear",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.export": {
+    "message": "Export activity",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.copyDiagnostics": {
+    "message": "Copy diagnostics",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.diagnosticsCopied": {
+    "message": "Diagnostics copied to clipboard",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.detailsCopied": {
+    "message": "Details copied to clipboard",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.includeFullPaths": {
+    "message": "Include full paths",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.activeJobs": {
+    "message": "Active jobs",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.history": {
+    "message": "History",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.detailsHeading": {
+    "message": "Event details",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.technicalDetail": {
+    "message": "Technical details",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.failedItems": {
+    "message": "Failed items ({count})",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.moreToasts": {
+    "message": "+{count} more",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.dismissedUndo": {
+    "message": "Event dismissed.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.today": {
+    "message": "Today",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.yesterday": {
+    "message": "Yesterday",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.earlier": {
+    "message": "Earlier",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.allSeverities": {
+    "message": "All levels",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.allCategories": {
+    "message": "All categories",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.panel.unreadCount": {
+    "message": "{count} unread",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.retry": {
+    "message": "Retry",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.rePick": {
+    "message": "Re-pick",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.reload": {
+    "message": "Reload",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.openSettings": {
+    "message": "Open Settings",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.resetView": {
+    "message": "Reset view",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.contactSupport": {
+    "message": "Copy diagnostics",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.showDetails": {
+    "message": "Show details",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.copyDetails": {
+    "message": "Copy details",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.copyDiagnostics": {
+    "message": "Copy diagnostics",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.dismiss": {
+    "message": "Dismiss",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.undo": {
+    "message": "Undo",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.cancel": {
+    "message": "Cancel",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.openLocation": {
+    "message": "Open location",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.openSession": {
+    "message": "Open session",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.restoreBackup": {
+    "message": "Restore backup",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.exportBrokenState": {
+    "message": "Export broken state",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.viewReleaseNotes": {
+    "message": "View release notes",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.goHome": {
+    "message": "Go Home",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.resetSession": {
+    "message": "Reset session state",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.action.openActivity": {
+    "message": "Open Activity",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.validation.title": {
+    "message": "Invalid input",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.validation.message": {
+    "message": "{detail}",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.notFound.title": {
+    "message": "Item not found",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.notFound.message": {
+    "message": "The file or folder could not be found. It may have moved or been deleted.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.permission.title": {
+    "message": "Permission required",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.permission.message": {
+    "message": "Write or read access was denied. Re-pick with write permission, check Settings, or choose a different provider.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.readOnly.title": {
+    "message": "Read-only session or destination",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.readOnly.message": {
+    "message": "Unlock the session or choose a writable destination to make changes.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.conflict.title": {
+    "message": "Destination conflict",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.conflict.message": {
+    "message": "An item already exists at the destination or was modified externally.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.unsupported.title": {
+    "message": "Unsupported format or operation",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.unsupported.message": {
+    "message": "Detected format ({format}) is not supported for this action. Try Hex or Text fallback.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.unsupported.messageNoFormat": {
+    "message": "This file format or operation is not supported in the current view.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.network.title": {
+    "message": "Network error",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.network.message": {
+    "message": "The network request failed. Check your connection and retry.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.io.title": {
+    "message": "File I/O error",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.io.message": {
+    "message": "Could not read or write the file. Re-pick or reload to try again.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.parse.title": {
+    "message": "Could not parse input",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.parse.message": {
+    "message": "The file or payload could not be parsed cleanly.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.quota.title": {
+    "message": "Browser storage quota exceeded",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.quota.message": {
+    "message": "Local storage is full. Large view state was omitted; export or clear old data in Settings.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.cancelled.title": {
+    "message": "Operation cancelled",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.cancelled.message": {
+    "message": "The operation was cancelled before completion.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.timeout.title": {
+    "message": "Operation timed out",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.timeout.message": {
+    "message": "The operation took too long and was stopped to keep the app responsive.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.workerCrashed.title": {
+    "message": "Comparison worker restarted",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.workerCrashed.message": {
+    "message": "The background comparison worker stopped unexpectedly. Retry the comparison.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.internal.title": {
+    "message": "Unexpected application error",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.internal.message": {
+    "message": "Diverge hit an unexpected internal error. Your files on disk were not changed.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.unknown.title": {
+    "message": "Operation could not complete",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.error.unknown.message": {
+    "message": "An unexpected error occurred during {operation}.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.job.running": {
+    "message": "{kind} in progress",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.job.progress": {
+    "message": "{phase} ({pct}%)",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.job.completed": {
+    "message": "{kind} completed",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.job.cancelled": {
+    "message": "{kind} cancelled",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.job.workerFallback": {
+    "message": "Running comparisons in fallback mode",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.command.failed": {
+    "message": "Command failed: {commandId}",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.command.disabled": {
+    "message": "Command unavailable: {commandId}",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.layout.warning": {
+    "message": "Layout recovered from warning",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.settings.warning": {
+    "message": "Settings recovered with defaults",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.settings.quota": {
+    "message": "Settings storage quota exceeded",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.session.corrupt": {
+    "message": "Session storage recovered in safe mode",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.session.quota": {
+    "message": "Session storage quota exceeded",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.session.handleLost": {
+    "message": "Could not restore {count} previous file handle(s)",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.launch.error.title": {
+    "message": "Could not open the request",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.launch.error.message": {
+    "message": "{detail}",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.session.handleLostMessage": {
+    "message": "Re-pick {names} to resume without reloading other tabs.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.activity.corrupt": {
+    "message": "Activity history reset in safe mode",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.activity.corruptMessage": {
+    "message": "Corrupt persisted activity data was backed up and the app booted with defaults.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.sync.partialFailure": {
+    "message": "Sync finished with {count} failed item(s)",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.sync.complete": {
+    "message": "Sync complete: {summary}",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.unhandled.error": {
+    "message": "Unhandled application error",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.unhandled.rejection": {
+    "message": "Unhandled background rejection",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.render.crash": {
+    "message": "View crashed unexpectedly",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.update.available": {
+    "message": "Update available: v{version}",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.update.availableMessage": {
+    "message": "A newer version of Diverge is available. Review release notes or adjust update preferences in Settings.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.draft.recovered": {
+    "message": "Recovered unsaved draft",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.draft.recoveredMessage": {
+    "message": "An autosaved draft is available for review. Original files are untouched.",
+    "description": "Activity and feedback text (#35)",
+    "context": "Feedback"
+  },
+  "feedback.boundary.title": {
+    "message": "Something went wrong",
+    "description": "Error boundary text (#33)",
+    "context": "Feedback"
+  },
+  "feedback.boundary.message": {
+    "message": "Diverge hit an unexpected error. Your files on disk were not changed.",
+    "description": "Error boundary text (#33)",
+    "context": "Feedback"
+  },
+  "feedback.action.closeSession": {
+    "message": "Close session",
+    "description": "Error boundary reset button inside a session (#33)",
+    "context": "Feedback"
+  }
+}

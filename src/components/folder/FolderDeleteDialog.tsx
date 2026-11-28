@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Trash2, AlertTriangle } from "lucide-react";
 import { formatBytes } from "@/lib/format";
 import { PERMANENT_DELETE_TYPED_THRESHOLD } from "@/lib/folder";
+import { FormattedMessage, useT } from "@/lib/i18n";
 
 export interface DeleteTargetSummary {
   side: "left" | "right";
@@ -25,6 +26,8 @@ export function FolderDeleteDialog({
   onConfirm,
   onCancel,
 }: FolderDeleteDialogProps) {
+  const tr = useT();
+  const sideLabel = tr(target.side === "left" ? "folder.side.left" : "folder.side.right");
   const [toTrash, setToTrash] = useState(target.canTrash && target.defaultToTrash);
   const [typedConfirm, setTypedConfirm] = useState("");
   const [showAll, setShowAll] = useState(false);
@@ -59,13 +62,14 @@ export function FolderDeleteDialog({
             <AlertTriangle size={16} className="text-red-500" />
           )}
           <h3 id="folder-delete-dialog-title" className="font-semibold text-sm">
-            {toTrash ? "Move to Trash?" : "Permanently delete?"}
+            {toTrash ? tr("folder.delete.titleTrash") : tr("folder.delete.titlePermanent")}
           </h3>
         </div>
 
         <p className="mb-2 text-sm text-bc-text-muted">
-          {toTrash ? "Move" : "Permanently delete"} from{" "}
-          <span className="font-mono text-bc-text">{target.side.toUpperCase()}</span>:
+          {tr(toTrash ? "folder.delete.introTrash" : "folder.delete.introPermanent", {
+            side: sideLabel,
+          })}
         </p>
 
         <div
@@ -73,13 +77,13 @@ export function FolderDeleteDialog({
           className="mb-3 rounded border border-bc-border/60 bg-bc-bg/50 px-3 py-2 text-xs font-mono tabular-nums"
         >
           <div>
-            Files: <span className="text-bc-text font-semibold">{target.files}</span>
+            {tr("folder.delete.files")} <span className="text-bc-text font-semibold">{target.files}</span>
             {target.dirs > 0 && (
               <>
-                {" · "}Folders: <span className="text-bc-text font-semibold">{target.dirs}</span>
+                {" · "}{tr("folder.delete.folders")} <span className="text-bc-text font-semibold">{target.dirs}</span>
               </>
             )}
-            {" · "}Total size:{" "}
+            {" · "}{tr("folder.delete.totalSize")}{" "}
             <span className="text-bc-text font-semibold">{formatBytes(target.bytes)}</span>
           </div>
           <ul className="mt-1.5 max-h-28 list-disc overflow-auto pl-4 text-bc-text-muted">
@@ -96,14 +100,16 @@ export function FolderDeleteDialog({
               onClick={() => setShowAll((v) => !v)}
               className="mt-1 text-[11px] font-sans text-bc-blue hover:underline"
             >
-              {showAll ? "Show fewer" : `Show all (${target.paths.length})`}
+              {showAll
+                ? tr("folder.delete.showFewer")
+                : tr("folder.delete.showAll", { count: target.paths.length })}
             </button>
           )}
         </div>
 
         {target.skipped && target.skipped.length > 0 && (
           <div className="mb-3 rounded border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-800 dark:text-amber-200">
-            Skipped {target.skipped.length} item(s) not present on {target.side}
+            {tr("folder.delete.skipped", { count: target.skipped.length, side: sideLabel })}
           </div>
         )}
 
@@ -118,7 +124,8 @@ export function FolderDeleteDialog({
                 data-testid="delete-mode-trash"
               />
               <span>
-                Move to reversible Trash <span className="text-bc-text-muted">(can Undo)</span>
+                {tr("folder.delete.modeTrash")}{" "}
+                <span className="text-bc-text-muted">{tr("folder.delete.modeTrashHint")}</span>
               </span>
             </label>
             <label className="flex cursor-pointer items-center gap-2">
@@ -129,7 +136,7 @@ export function FolderDeleteDialog({
                 onChange={() => setToTrash(false)}
                 data-testid="delete-mode-permanent"
               />
-              <span className="text-bc-diff">Permanently delete (cannot be undone)</span>
+              <span className="text-bc-diff">{tr("folder.delete.modePermanent")}</span>
             </label>
           </div>
         )}
@@ -137,8 +144,16 @@ export function FolderDeleteDialog({
         {requiresTypedConfirm && (
           <div className="mb-3 rounded border border-red-500/40 bg-red-500/10 p-2.5 text-xs">
             <label className="block mb-1 text-red-700 dark:text-red-300">
-              Type <span className="font-mono font-bold">DELETE</span> to permanently delete{" "}
-              {target.dirs > 0 ? "folder(s)" : `${target.files} files`}:
+              <FormattedMessage
+                id="folder.delete.typeToConfirm"
+                values={{
+                  target:
+                    target.dirs > 0
+                      ? tr("folder.delete.targetFolders")
+                      : tr("folder.delete.targetFiles", { count: target.files }),
+                }}
+                components={{ code: (c) => <span className="font-mono font-bold">{c}</span> }}
+              />
             </label>
             <input
               type="text"
@@ -158,7 +173,7 @@ export function FolderDeleteDialog({
             onClick={onCancel}
             className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm"
           >
-            Cancel
+            {tr("common.action.cancel")}
           </button>
           <button
             type="button"
@@ -171,7 +186,7 @@ export function FolderDeleteDialog({
                 : "bg-red-600 hover:bg-red-700"
             }`}
           >
-            {toTrash ? "Move to Trash" : "Delete permanently"}
+            {toTrash ? tr("folder.delete.confirmTrash") : tr("folder.delete.confirmPermanent")}
           </button>
         </div>
       </div>

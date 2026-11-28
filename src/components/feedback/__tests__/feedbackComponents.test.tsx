@@ -107,7 +107,7 @@ describe("Feedback UI components (#35)", () => {
     const boundary = new ErrorBoundary({
       children: <div>ok</div>,
       onReset: () => {},
-      resetLabel: "Go Home",
+      resetLabelKey: "feedback.action.goHome",
       showRetry: true,
       sessionId: "s_crash",
     });

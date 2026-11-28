@@ -1,6 +1,7 @@
 import { TriangleAlert } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { activityStore, tf } from "@/lib/feedback";
+import { useLocale } from "@/lib/i18n";
 
 export interface RestoreBannerProps {
   names: string[];
@@ -13,6 +14,7 @@ export interface RestoreBannerProps {
  * Also emits a deduplicated warning event with Re-pick recovery into the Activity Center.
  */
 export function RestoreBanner({ names, sessionId, onRepick }: RestoreBannerProps) {
+  useLocale(); // re-render translated text when the locale changes
   const joined = names.join(", ");
   const onRepickRef = useRef(onRepick);
   onRepickRef.current = onRepick;

@@ -136,7 +136,7 @@ describe("ErrorBoundary per-session isolation", () => {
     const boundary = new ErrorBoundary({
       children: <div>ok</div>,
       onReset: () => {},
-      resetLabel: "Close session",
+      resetLabelKey: "feedback.action.closeSession",
       showRetry: true,
     });
     boundary.state = { error: new Error("Simulated view crash"), attempt: 0 };

@@ -1113,5 +1113,50 @@
     "message": "Choose…",
     "description": "Empty states (#34)",
     "context": "Feedback"
+  },
+  "dirtyClose.title": {
+    "message": "Unsaved changes",
+    "description": "Unsaved changes dialog (#33)",
+    "context": "Unsaved changes dialog"
+  },
+  "dirtyClose.bulkMessage": {
+    "message": "{count} tabs have unsaved edits. Closing them will discard those changes:",
+    "description": "Unsaved changes dialog (#33)",
+    "context": "Unsaved changes dialog"
+  },
+  "dirtyClose.singleMessage": {
+    "message": "\"{name}\" has unsaved edits. What would you like to do?",
+    "description": "Unsaved changes dialog (#33)",
+    "context": "Unsaved changes dialog"
+  },
+  "dirtyClose.thisTab": {
+    "message": "This tab",
+    "description": "Unsaved changes dialog (#33)",
+    "context": "Unsaved changes dialog"
+  },
+  "dirtyClose.untitled": {
+    "message": "Untitled session",
+    "description": "Unsaved changes dialog (#33)",
+    "context": "Unsaved changes dialog"
+  },
+  "dirtyClose.discard": {
+    "message": "Discard",
+    "description": "Unsaved changes dialog (#33)",
+    "context": "Unsaved changes dialog"
+  },
+  "dirtyClose.discardAll": {
+    "message": "Discard All",
+    "description": "Unsaved changes dialog (#33)",
+    "context": "Unsaved changes dialog"
+  },
+  "dirtyClose.save": {
+    "message": "Save",
+    "description": "Unsaved changes dialog (#33)",
+    "context": "Unsaved changes dialog"
+  },
+  "dirtyClose.saving": {
+    "message": "Saving…",
+    "description": "Unsaved changes dialog (#33)",
+    "context": "Unsaved changes dialog"
   }
 }

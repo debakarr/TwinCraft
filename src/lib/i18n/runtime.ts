@@ -8,6 +8,7 @@
  */
 
 import { setCommandTranslator } from "@/lib/commands/i18n";
+import { setFeedbackTranslator } from "@/lib/feedback/i18n";
 import { setSettingsTranslator } from "@/lib/settings/i18n";
 import { EN_MESSAGES, type MessageKey } from "./catalogs/en";
 import { formatIcuAst, parseIcuMessage, type IcuNode } from "./icu";
@@ -316,6 +317,7 @@ export function connectI18nSeams(): void {
 
   setSettingsTranslator((key, params) => i18n.tDynamic(key, params));
   setCommandTranslator((key, params) => i18n.tDynamic(key, params));
+  setFeedbackTranslator((key, params) => i18n.tDynamic(key, params));
 }
 
 export function disconnectI18nSeams(): void {
@@ -323,4 +325,5 @@ export function disconnectI18nSeams(): void {
   seamsConnected = false;
   setSettingsTranslator(null);
   setCommandTranslator(null);
+  setFeedbackTranslator(null);
 }

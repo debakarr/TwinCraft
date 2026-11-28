@@ -3,6 +3,7 @@ import { RotateCcw, ChevronRight, ChevronDown, Trash2 } from "lucide-react";
 import { basenameFsPath } from "@/lib/fs";
 import { formatTimestamp } from "@/lib/format";
 import type { FolderOperation, JournalBatch } from "@/lib/folder";
+import { useT } from "@/lib/i18n";
 
 export interface FolderUndoHistoryPanelProps {
   batches: readonly JournalBatch[];
@@ -12,26 +13,32 @@ export interface FolderUndoHistoryPanelProps {
   onClearHistory: () => void;
 }
 
-function describeOperation(op: FolderOperation): string {
+function describeOperation(op: FolderOperation, tr: ReturnType<typeof useT>): string {
+  const name = (p: string) => basenameFsPath(p);
   switch (op.kind) {
     case "copy":
-      return `Copy ${basenameFsPath(op.from)} → ${basenameFsPath(op.to)}`;
+      return tr("folder.history.op.copy", { from: name(op.from), to: name(op.to) });
     case "move":
-      return `Move ${basenameFsPath(op.from)} → ${basenameFsPath(op.to)}`;
+      return tr("folder.history.op.move", { from: name(op.from), to: name(op.to) });
     case "delete":
-      return `${op.toTrash ? "Trash" : "Delete"} ${basenameFsPath(op.path)}`;
+      return tr(op.toTrash ? "folder.history.op.trash" : "folder.history.op.delete", {
+        name: name(op.path),
+      });
     case "mkdir":
-      return `New folder ${basenameFsPath(op.path)}`;
+      return tr("folder.history.op.mkdir", { name: name(op.path) });
     case "rename":
-      return `Rename ${basenameFsPath(op.from)} → ${basenameFsPath(op.to)}`;
+      return tr("folder.history.op.rename", { from: name(op.from), to: name(op.to) });
     case "touch":
-      return `Touch ${basenameFsPath(op.path)}`;
+      return tr("folder.history.op.touch", { name: name(op.path) });
     case "chmod":
-      return `Chmod ${basenameFsPath(op.path)} (${(op.mode & 0o7777).toString(8).padStart(4, "0")})`;
+      return tr("folder.history.op.chmod", {
+        name: name(op.path),
+        mode: (op.mode & 0o7777).toString(8).padStart(4, "0"),
+      });
     case "duplicate":
-      return `Duplicate ${basenameFsPath(op.path)}`;
+      return tr("folder.history.op.duplicate", { name: name(op.path) });
     case "write":
-      return `Write ${basenameFsPath(op.path)}`;
+      return tr("folder.history.op.write", { name: name(op.path) });
   }
 }
 
@@ -42,6 +49,7 @@ export function FolderUndoHistoryPanel({
   onUndoEntry,
   onClearHistory,
 }: FolderUndoHistoryPanelProps) {
+  const tr = useT();
   const [expandedBatches, setExpandedBatches] = useState<Set<string>>(() => new Set());
 
   const toggle = (id: string) => {
@@ -59,7 +67,7 @@ export function FolderUndoHistoryPanel({
         data-testid="folder-undo-history-empty"
         className="flex h-full items-center justify-center p-4 text-xs text-bc-text-muted"
       >
-        No folder operations recorded in this session yet.
+        {tr("folder.history.empty")}
       </div>
     );
   }
@@ -70,14 +78,14 @@ export function FolderUndoHistoryPanel({
     <div data-testid="folder-undo-history-panel" className="flex h-full flex-col text-xs">
       <div className="flex items-center justify-between border-b border-bc-border/60 px-3 py-1.5">
         <span className="text-bc-text-muted">
-          {batches.length} batch{batches.length === 1 ? "" : "es"} recorded (bounded, metadata only)
+          {tr("folder.history.batches", { count: batches.length })}
         </span>
         <button
           type="button"
           onClick={onClearHistory}
           className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-bc-text-muted hover:bg-bc-border/40 hover:text-bc-text"
         >
-          <Trash2 size={11} /> Clear
+          <Trash2 size={11} /> {tr("folder.history.clear")}
         </button>
       </div>
       <div className="flex-1 overflow-auto divide-y divide-bc-border/40">
@@ -96,11 +104,11 @@ export function FolderUndoHistoryPanel({
                   {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                   <span className="truncate">{batch.label}</span>
                   <span className="shrink-0 font-mono text-[10px] text-bc-text-muted">
-                    ({batch.entries.length} item{batch.entries.length === 1 ? "" : "s"})
+                    {tr("folder.history.items", { count: batch.entries.length })}
                   </span>
                   {batch.undone && (
                     <span className="shrink-0 rounded bg-bc-border/50 px-1 py-px text-[10px] text-bc-text-muted">
-                      Undone
+                      {tr("folder.history.undone")}
                     </span>
                   )}
                 </button>
@@ -115,7 +123,7 @@ export function FolderUndoHistoryPanel({
                     data-testid={`undo-batch-btn-${batch.batchId}`}
                     className="inline-flex items-center gap-1 rounded border border-bc-border px-2 py-0.5 text-[11px] font-medium hover:bg-bc-border/40 disabled:opacity-40"
                   >
-                    <RotateCcw size={11} /> Undo batch
+                    <RotateCcw size={11} /> {tr("folder.history.undoBatch")}
                   </button>
                 </div>
               </div>
@@ -129,12 +137,12 @@ export function FolderUndoHistoryPanel({
                         className="flex items-center justify-between gap-2 rounded bg-bc-bg/40 px-2 py-1"
                       >
                         <span className="truncate font-mono text-[11px]">
-                          {describeOperation(entry.operation)}
+                          {describeOperation(entry.operation, tr)}
                           {entry.status === "failed" && (
-                            <span className="ml-1.5 text-bc-diff">[failed]</span>
+                            <span className="ml-1.5 text-bc-diff">{tr("folder.history.failed")}</span>
                           )}
                           {entry.status === "done" && entry.inverse === null && (
-                            <span className="ml-1.5 text-bc-text-muted">[non-reversible]</span>
+                            <span className="ml-1.5 text-bc-text-muted">{tr("folder.history.nonReversible")}</span>
                           )}
                         </span>
                         {canUndoItem && (
@@ -144,7 +152,7 @@ export function FolderUndoHistoryPanel({
                             onClick={() => onUndoEntry(entry.id)}
                             className="shrink-0 rounded border border-bc-border px-1.5 py-px text-[10px] hover:bg-bc-border/40 disabled:opacity-40"
                           >
-                            Undo item
+                            {tr("folder.history.undoItem")}
                           </button>
                         )}
                       </li>

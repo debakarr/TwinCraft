@@ -19,6 +19,7 @@ import {
   type ToastItem,
 } from "@/lib/feedback";
 import { useActivitySnapshot } from "./hooks";
+import { useLocale } from "@/lib/i18n";
 
 function SeverityIcon({ severity, size = 15 }: { severity: EventSeverity; size?: number }) {
   switch (severity) {
@@ -230,6 +231,7 @@ function ToastCard({ toast, event }: ToastCardProps) {
  * - Never steals focus; pauses auto-dismiss on hover/focus; respects reduced motion.
  */
 export function ToastHost() {
+  useLocale(); // re-render translated text when the locale changes
   const { visibleToasts, overflowToastCount, events } = useActivitySnapshot();
 
   if (visibleToasts.length === 0 && overflowToastCount === 0) return null;

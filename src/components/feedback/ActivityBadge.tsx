@@ -3,6 +3,7 @@ import { Bell, Loader2 } from "lucide-react";
 import { activityStore, tf } from "@/lib/feedback";
 import { isMac } from "@/lib/platform";
 import { useActiveJobs, useActivitySnapshot } from "./hooks";
+import { useLocale } from "@/lib/i18n";
 
 export interface ActivityBadgeProps {
   compact?: boolean;
@@ -14,6 +15,7 @@ export interface ActivityBadgeProps {
  * Shows unread count and running job indicator, and toggles the Activity Center panel.
  */
 export function ActivityBadge({ compact = false, className }: ActivityBadgeProps) {
+  useLocale(); // re-render translated text when the locale changes
   const { unread, panelOpen, history } = useActivitySnapshot();
   const activeJobs = useActiveJobs();
   const hasUnreadError = history.some(
