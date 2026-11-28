@@ -41,6 +41,7 @@ import {
 } from "@/lib/commands";
 import { SETTINGS_COMMAND_DESCRIPTORS, settingsRegistry } from "@/lib/settings";
 import { createSettingsStore } from "@/stores/settingsStore";
+import { perfBudget } from "@/test/perfBudget";
 
 function makeCtx(overrides: Partial<CommandContext> = {}): CommandContext {
   return {
@@ -758,8 +759,8 @@ describe("performance budgets (#31)", () => {
       `[bench:commands-300] register=${regElapsed.toFixed(2)}ms paletteWorst=${worstPaletteMs.toFixed(2)}ms menuRebuild=${menuElapsed.toFixed(2)}ms`
     );
 
-    expect(regElapsed).toBeLessThan(10);
-    expect(worstPaletteMs).toBeLessThan(16);
-    expect(menuElapsed).toBeLessThan(5);
+    expect(regElapsed).toBeLessThan(perfBudget(10));
+    expect(worstPaletteMs).toBeLessThan(perfBudget(16));
+    expect(menuElapsed).toBeLessThan(perfBudget(5));
   });
 });

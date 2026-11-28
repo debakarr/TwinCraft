@@ -26,6 +26,7 @@ import {
 } from "@/lib/merge/review";
 import { projectMergeRows } from "@/components/virtual/textRows";
 import type { MergeResult, MergeSegment } from "@/types";
+import { perfBudget } from "@/test/perfBudget";
 
 function makeSampleMerge(): MergeResult {
   const base = [
@@ -384,7 +385,7 @@ describe("merge review model (src/lib/merge/review.ts)", () => {
     const undoMs = performance.now() - t0;
 
     expect(undone.segments[1].resolution.kind).toBe("unresolved");
-    expect(undoMs).toBeLessThan(16);
+    expect(undoMs).toBeLessThan(perfBudget(16));
 
     // Collapsed stable projection collapses 10-line stable segments with contextLines=2.
     const tProj = performance.now();

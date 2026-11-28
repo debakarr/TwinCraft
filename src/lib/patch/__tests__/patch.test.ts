@@ -17,6 +17,7 @@ import {
   unquotePath,
   verifyPathWithinRoot,
 } from "../index";
+import { perfBudget } from "@/test/perfBudget";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 
@@ -664,6 +665,6 @@ describe("provider-backed planner & atomic executor (src/lib/patch/executor.ts)"
     expect(parsed.files).toHaveLength(100);
     expect(applied.hunks[0].status).toBe("offset");
     expect(applied.hunks[0].offset).toBe(3);
-    expect(elapsed).toBeLessThan(500);
+    expect(elapsed).toBeLessThan(perfBudget(500));
   });
 });

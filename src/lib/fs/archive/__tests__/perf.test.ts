@@ -8,6 +8,7 @@
 import { describe, it, expect } from "vitest";
 import { MemoryProvider, ZipArchiveReader, createProviderByteSource } from "../../index";
 import type { RandomAccessSource } from "../byteSource";
+import { perfBudget } from "@/test/perfBudget";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 
@@ -193,7 +194,7 @@ describe("Archive performance benchmarks (#16)", () => {
     for (const r of rangesRead) {
       expect(r.offset).toBeGreaterThanOrEqual(cdOffset);
     }
-    expect(elapsedMs).toBeLessThan(3000);
+    expect(elapsedMs).toBeLessThan(perfBudget(3000));
     console.info(`[bench:zip-50k-list] 50,000 entries listed in ${elapsedMs.toFixed(1)} ms (${rangesRead.length} range reads)`);
     await reader.close();
   });

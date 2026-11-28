@@ -19,6 +19,7 @@ import { DEFAULT_RULES, contentEqual, getGrammar, mergeRules } from "@/lib/compa
 import { diffText } from "@/lib/textDiff";
 import { MemoryProvider, fsRegistry, readPathBytes } from "@/lib/fs";
 import { readFileDocument, saveTextToFile } from "@/lib/api";
+import { perfBudget } from "@/test/perfBudget";
 
 function withBom(bom: number[], body: Uint8Array): Uint8Array {
   const out = new Uint8Array(bom.length + body.byteLength);
@@ -305,7 +306,7 @@ describe("Line-ending comparison rules & saveTextToFile integration", () => {
     expect(decoded.encoding).toBe("utf-16le");
     expect(decoded.lineEnding).toBe("\r\n");
     expect(decoded.lineEndingCounts["\r\n"]).toBe(18_000);
-    expect(elapsedMs).toBeLessThan(2_000);
+    expect(elapsedMs).toBeLessThan(perfBudget(2_000));
   });
 
   it("normalizes and transforms 100k lines within performance budget", () => {
@@ -326,7 +327,7 @@ describe("Line-ending comparison rules & saveTextToFile integration", () => {
     expect(doc.lineEnding).toBe("\r\n");
     expect(doc.lineEndingCounts["\r\n"]).toBe(100_000);
     expect(expanded.startsWith("  const value = 42;")).toBe(true);
-    expect(decodeMs).toBeLessThan(1_000);
-    expect(transformMs).toBeLessThan(1_000);
+    expect(decodeMs).toBeLessThan(perfBudget(1_000));
+    expect(transformMs).toBeLessThan(perfBudget(1_000));
   });
 });

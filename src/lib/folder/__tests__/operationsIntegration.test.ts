@@ -29,6 +29,7 @@ import {
   undoJournalBatch,
   type FolderOperation,
 } from "../index";
+import { perfBudget } from "@/test/perfBudget";
 
 describe("Folder operations — real desktop tree integration (1,000 files, cancel, undo)", () => {
   let baseTmp: string;
@@ -166,8 +167,8 @@ describe("Folder operations — real desktop tree integration (1,000 files, canc
     console.info(
       `[bench:folder-ops-1000] copy=${copyElapsedMs.toFixed(1)}ms undo=${undoElapsedMs.toFixed(1)}ms`
     );
-    expect(copyElapsedMs).toBeLessThan(15000);
-    expect(undoElapsedMs).toBeLessThan(15000);
+    expect(copyElapsedMs).toBeLessThan(perfBudget(15000));
+    expect(undoElapsedMs).toBeLessThan(perfBudget(15000));
   });
 
   it("supports real desktop utimes, chmod, statfs, case-only rename, and trash fallback", async () => {

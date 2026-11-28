@@ -17,6 +17,7 @@ import { EMPTY_NAVIGATION, useAppStore } from "@/stores/appStore";
 import { copyToSide, defaultFolderOptions, deleteEntry, syncFolders, compareFolders } from "@/lib/folderOps";
 import { saveTextToFile } from "@/lib/api";
 import { __resetFileStoreForTests, storeDirectory } from "@/lib/fileStore";
+import { perfBudget } from "@/test/perfBudget";
 
 function resetStore() {
   useAppStore.setState({
@@ -393,6 +394,6 @@ describe("performance budget: 500 sessions", () => {
 
     expect(records).toHaveLength(500);
     expect(matches.map((m) => m.id)).toEqual(["s-421"]);
-    expect(elapsed).toBeLessThan(100);
+    expect(elapsed).toBeLessThan(perfBudget(100));
   });
 });

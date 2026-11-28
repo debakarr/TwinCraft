@@ -20,6 +20,7 @@ import {
   virtualToDomScrollTop,
   type TextRow,
 } from "@/components/virtual";
+import { perfBudget } from "@/test/perfBudget";
 
 function makeDiffLines(count: number): DiffLine[] {
   const lines = new Array<DiffLine>(count);
@@ -337,7 +338,7 @@ describe("VirtualRows component rendering", () => {
     const elapsed = performance.now() - start;
 
     const mountedRows = (html.match(/role="row"/g) ?? []).length;
-    expect(elapsed).toBeLessThan(500);
+    expect(elapsed).toBeLessThan(perfBudget(500));
     expect(mountedRows).toBeGreaterThan(20);
     expect(mountedRows).toBeLessThan(60);
     expect(html).toContain('role="grid"');

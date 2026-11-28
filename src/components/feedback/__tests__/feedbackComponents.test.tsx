@@ -4,6 +4,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { RestoreBanner } from "@/components/RestoreBanner";
 import { ActivityBadge, ActivityCenter, ToastHost } from "@/components/feedback";
 import { activityStore } from "@/lib/feedback";
+import { perfBudget } from "@/test/perfBudget";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -165,6 +166,6 @@ describe("Feedback UI components (#35)", () => {
     samples.sort((a, b) => a - b);
     const medianMs = samples[Math.floor(samples.length / 2)];
     console.log(`[bench:activity-200-events] median=${medianMs.toFixed(2)}ms samples=${samples.map((s) => s.toFixed(2)).join(",")}`);
-    expect(medianMs).toBeLessThan(50);
+    expect(medianMs).toBeLessThan(perfBudget(50));
   });
 });

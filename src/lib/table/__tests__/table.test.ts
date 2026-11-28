@@ -19,6 +19,7 @@ import {
 } from "../index";
 import { saveTableDocument } from "../save";
 import { SessionLockedError } from "@/lib/sessions/lock";
+import { perfBudget } from "@/test/perfBudget";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 
@@ -393,7 +394,7 @@ describe("Filters, search, and editing safety", () => {
     console.info(
       `[bench-table] 1M cells (100k x 10): parse=${parseMs.toFixed(1)}ms, positional diff=${diffMs.toFixed(1)}ms`
     );
-    expect(parseMs).toBeLessThan(10_000);
-    expect(diffMs).toBeLessThan(10_000);
+    expect(parseMs).toBeLessThan(perfBudget(10_000));
+    expect(diffMs).toBeLessThan(perfBudget(10_000));
   });
 });
