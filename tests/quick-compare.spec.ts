@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mockDirectoryPicker, mockFilePicker } from "./helpers";
+import { perfBudget } from "../src/test/perfBudget";
 
 async function mockBinaryFilePicker(
   page: Page,
@@ -46,7 +47,7 @@ test.describe("Quick Compare, File Info, and Comparison Launcher (#39)", () => {
       await new Promise((r) => requestAnimationFrame(() => r(undefined)));
       return performance.now() - t0;
     });
-    expect(openMs).toBeLessThan(150); // generous CI margin; typical < 20ms
+    expect(openMs).toBeLessThan(perfBudget(150)); // generous CI margin; typical < 20ms
 
     const dialog = page.getByTestId("compare-dialog");
     await expect(dialog).toBeVisible();

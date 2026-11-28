@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { createZipBytes } from "../src/lib/fs/archive/zipWriter";
 import { getSaved, mockDirectoryPicker, mockSaveFilePicker } from "./helpers";
+import { perfBudget } from "../src/test/perfBudget";
 
 async function openTableFromFolder(
   page: Page,
@@ -173,6 +174,7 @@ test.describe("Table Compare view", () => {
   });
 
   test("virtualizes and smoothly scrolls a 100,000-row CSV", async ({ page }) => {
+    test.setTimeout(perfBudget(30_000));
     // Generate the 100,000-row CSV inside the browser context to avoid multi-MB CDP IPC serialization.
     await page.addInitScript(() => {
       const rows = 100_000;
@@ -220,7 +222,7 @@ test.describe("Table Compare view", () => {
     await expect(page.locator('[data-view-kind="table"]')).toBeVisible({ timeout: 10000 });
 
     await expect(page.getByTestId("table-stats")).toContainText("Equal: 99999", {
-      timeout: 20000,
+      timeout: perfBudget(20000),
     });
     await expect(page.getByTestId("table-stats")).toContainText("Modified: 1");
 

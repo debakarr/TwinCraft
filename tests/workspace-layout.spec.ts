@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mockDirectoryPicker, mockFilePicker } from "./helpers";
+import { perfBudget } from "../src/test/perfBudget";
 
 async function openTextComparison(page: Page, leftText: string, rightText: string) {
   await mockFilePicker(page, [
@@ -351,6 +352,6 @@ test.describe("Workspace layout (#37)", () => {
 
     expect(metrics.preserved).toBe(metrics.total);
     // Headless Chromium software rasterizer budget check (zero layout thrash)
-    expect(metrics.median).toBeLessThan(50);
+    expect(metrics.median).toBeLessThan(perfBudget(50));
   });
 });

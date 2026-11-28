@@ -37,6 +37,7 @@ import {
 } from "@/lib/editor";
 import { EditorPane } from "@/components/editor";
 import type { DiffLine } from "@/types";
+import { perfBudget } from "@/test/perfBudget";
 
 describe("editor document & line-offset mapping", () => {
   it("maps lines and offsets bidirectionally across LF, CRLF, and empty lines", () => {
@@ -234,7 +235,7 @@ describe("UndoStack", () => {
     const elapsed = performance.now() - start;
     expect(stack.undoCount).toBe(9);
     expect(undone.doc.length).toBe(cur.length - 1);
-    expect(elapsed).toBeLessThan(50);
+    expect(elapsed).toBeLessThan(perfBudget(50));
   });
 });
 
@@ -344,6 +345,6 @@ describe("EditorPane component SSR & 100k-line virtualization", () => {
     expect(html).toContain('data-editor-mode="virtual-line"');
     expect(mountedRows).toBeGreaterThan(15);
     expect(mountedRows).toBeLessThan(80);
-    expect(elapsed).toBeLessThan(500);
+    expect(elapsed).toBeLessThan(perfBudget(500));
   });
 });

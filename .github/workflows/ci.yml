@@ -14,59 +14,95 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Independent jobs run in parallel; wall time is the slowest e2e shard, not the sum.
 jobs:
-  test:
+  static:
+    name: Typecheck, lint, i18n
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      # The Electron binary isn't needed to type-check, test or bundle the renderer.
-      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-
-      # Version comes from package.json "packageManager".
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
+      - uses: ./.github/actions/setup
       - name: Typecheck (renderer + Electron main)
         run: pnpm typecheck
-
       - name: Lint
         run: pnpm lint
-
       - name: i18n catalog check
         run: pnpm i18n:check
 
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      # The CLI process tests spawn the built bundle.
+      - name: Build CLI
+        run: pnpm build:cli
       - name: Unit tests
         run: pnpm test:unit
 
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      # Typecheck runs in the static job, so build the bundles directly.
       - name: Build
-        run: pnpm build
-
+        run: pnpm exec vite build && pnpm exec vite build --config vite.cli.config.ts
       - name: Check production bundle
         run: |
           grep -q 'http-equiv="Content-Security-Policy"' dist/index.html
           grep -qo '\.app-drag{[^}]*}' dist/assets/*.css
 
+  e2e:
+    name: UI tests (shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
       - name: Install Playwright browsers
+        if: steps.pw-cache.outputs.cache-hit != 'true'
         run: pnpm exec playwright install --with-deps chromium
 
+      - name: Install Playwright system dependencies
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
+
       - name: UI tests
-        run: pnpm test:e2e
+        run: pnpm exec playwright test --shard=${{ matrix.shard }}/4
 
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-shard-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
+
+  # Single stable status to require in branch protection.
+  ci:
+    name: CI
+    if: always()
+    needs: [static, unit, build, e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All jobs passed
+        run: |
+          echo '${{ toJSON(needs) }}' | grep -q '"result": "\(failure\|cancelled\)"' && exit 1 || exit 0

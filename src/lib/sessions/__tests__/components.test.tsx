@@ -25,6 +25,7 @@ import { VirtualSessionList } from "@/components/VirtualSessionList";
 import { createSession, makeSessionInput } from "@/lib/views";
 import { EMPTY_NAVIGATION, useAppStore } from "@/stores/appStore";
 import type { SessionRecord } from "@/lib/sessions";
+import { perfBudget } from "@/test/perfBudget";
 
 beforeEach(() => {
   useAppStore.setState({
@@ -136,7 +137,7 @@ describe("Session/Tab/Workspace UI components", () => {
     );
     const elapsed = performance.now() - start;
 
-    expect(elapsed).toBeLessThan(100);
+    expect(elapsed).toBeLessThan(perfBudget(100));
     // Renders visible window + overscan, NOT all 500 items
     expect(html).toContain("Session 0");
     expect(html).not.toContain("Session 499");

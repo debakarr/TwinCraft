@@ -39,6 +39,7 @@ import { createSettingsStore } from "@/stores/settingsStore";
 import v0SessionBlob from "./fixtures/v0-session-blob.json";
 import v1Valid from "./fixtures/v1-valid.json";
 import v1CorruptValues from "./fixtures/v1-corrupt-values.json";
+import { perfBudget } from "@/test/perfBudget";
 
 function createMemoryStorage(initial: Record<string, string> = {}): StateStorage & {
   dump: () => Record<string, string>;
@@ -605,6 +606,6 @@ describe("deep links, contrast, commands, and search performance", () => {
     }
 
     console.info(`[bench] searchSettings (500 defs, worst query): ${worstMs.toFixed(2)} ms`);
-    expect(worstMs).toBeLessThan(16);
+    expect(worstMs).toBeLessThan(perfBudget(16));
   });
 });

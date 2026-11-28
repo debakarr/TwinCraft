@@ -6,6 +6,7 @@ import { buildProjectedRowsWithMetrics, projectMergeRows, type TextRow } from ".
 import { buildOverviewBuckets } from "@/components/OverviewMap";
 import { DEFAULT_TEXT_DISPLAY_SETTINGS, projectRows } from "@/lib/views/textDisplay";
 import type { DiffLine, MergeSegment } from "@/types";
+import { perfBudget } from "@/test/perfBudget";
 
 const noop = () => {};
 
@@ -141,7 +142,7 @@ describe("buildProjectedRowsWithMetrics & projectMergeRows & OverviewMap perform
 
     expect(buckets.length).toBe(600);
     expect(buckets[0]).toBe(5);
-    expect(elapsed).toBeLessThan(16);
+    expect(elapsed).toBeLessThan(perfBudget(16));
 
     const projected = projectRows(
       lines,

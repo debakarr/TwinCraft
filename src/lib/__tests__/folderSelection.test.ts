@@ -33,6 +33,7 @@ import {
   TypeAheadBuffer,
 } from "@/lib/folder";
 import type { FolderEntry } from "@/types";
+import { perfBudget } from "@/test/perfBudget";
 
 function makeEntry(
   relPath: string,
@@ -255,7 +256,7 @@ describe("Folder multi-selection model (#36)", () => {
     });
     const elapsedMs = performance.now() - t0;
     expect(sel.selected.size).toBe(10_001);
-    expect(elapsedMs).toBeLessThan(16);
+    expect(elapsedMs).toBeLessThan(perfBudget(16));
   });
 });
 

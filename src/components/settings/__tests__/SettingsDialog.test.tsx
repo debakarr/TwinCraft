@@ -43,6 +43,7 @@ import {
 } from "@/lib/settings";
 import { SettingControl, SettingsDialog } from "@/components/settings";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { perfBudget } from "@/test/perfBudget";
 
 beforeEach(() => {
   useSettingsStore.setState({
@@ -180,6 +181,6 @@ describe("Settings UI schema-driven components", () => {
 
     console.info(`[bench] SettingsDialog render (500 defs): ${elapsed.toFixed(2)} ms`);
     expect(html).toContain("perf_499");
-    expect(elapsed).toBeLessThan(100);
+    expect(elapsed).toBeLessThan(perfBudget(100));
   });
 });

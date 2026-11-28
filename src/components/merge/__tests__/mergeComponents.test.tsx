@@ -10,6 +10,7 @@ import {
 import { ConflictQueuePanel, ReviewCardView } from "@/components/merge";
 import { MergeRowView, projectMergeRows, VirtualRows } from "@/components/virtual";
 import type { MergeResult, MergeSegment } from "@/types";
+import { perfBudget } from "@/test/perfBudget";
 
 const noop = () => {};
 
@@ -222,6 +223,6 @@ describe("Merge review components (SSR & virtualization)", () => {
     const mountedRows = (html.match(/role="row"/g) ?? []).length;
     expect(rows.length).toBe(20_000);
     expect(mountedRows).toBeLessThan(60);
-    expect(elapsed).toBeLessThan(500);
+    expect(elapsed).toBeLessThan(perfBudget(500));
   });
 });
