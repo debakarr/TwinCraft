@@ -276,7 +276,7 @@ function StateIcon({ state }: { state: FolderMergeState }) {
     case "both-added":
       return <CheckCircle2 size={13} className="shrink-0 text-bc-equal" />;
     case "unchanged":
-      return <Minus size={13} className="shrink-0 text-bc-text-muted/60" />;
+      return <Minus size={13} className="shrink-0 text-bc-text-muted" />;
   }
 }
 

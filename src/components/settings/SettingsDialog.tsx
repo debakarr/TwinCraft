@@ -39,6 +39,7 @@ import {
   type SettingDefinition,
   type SettingsCategoryId,
 } from "@/lib/settings";
+import { contrastRatio } from "@/lib/settings/contrast";
 import { activeSessionOf, useAppStore } from "@/stores/appStore";
 import { useLauncherStore } from "@/stores/launcherStore";
 import { resetAllLayouts } from "@/stores/layoutStore";
@@ -730,6 +731,8 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
 
   const isSearching = searchQuery.trim().length > 0;
   const activeTheme = (draft.global["appearance.theme"] as string | undefined) ?? "light";
+  const previewAccent =
+    (draft.global["appearance.accentColor"] as string | undefined) ?? "#3b82f6";
   const surfaceHex = activeTheme === "dark" || activeTheme === "high-contrast" ? "#151a26" : "#ffffff";
 
   // Group rows by subsection when browsing a category.
@@ -813,7 +816,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
           <p id={descriptionId} className="mt-0.5 text-xs text-bc-text-muted">
             <HighlightedText text={descText} spans={descSpans} />
           </p>
-          <div className="mt-1 flex items-center gap-2 font-mono text-[10px] text-bc-text-muted/80">
+          <div className="mt-1 flex items-center gap-2 font-mono text-[10px] text-bc-text-muted">
             <span>{def.id}</span>
             {disabledByScope && (
               <span className="font-sans text-amber-700 dark:text-amber-300">
@@ -1431,11 +1434,15 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
                     </div>
                     <div className="flex flex-wrap items-center gap-3 text-xs">
                       <span
-                        className="rounded-md px-2.5 py-1 font-medium text-white"
+                        className="rounded-md px-2.5 py-1 font-medium"
                         style={{
-                          backgroundColor:
-                            (draft.global["appearance.accentColor"] as string | undefined) ??
-                            "#3b82f6",
+                          backgroundColor: previewAccent,
+                          // Pick whichever of white / near-black reads better on the chosen accent.
+                          color:
+                            (contrastRatio("#ffffff", previewAccent) ?? 0) >=
+                            (contrastRatio("#111827", previewAccent) ?? 0)
+                              ? "#ffffff"
+                              : "#111827",
                         }}
                       >
                         Primary Action
@@ -1518,7 +1525,7 @@ export function SettingsDialog({ definitions }: SettingsDialogProps = {}) {
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="rounded bg-amber-600 px-2.5 py-1 text-xs font-medium text-white"
+                className="rounded bg-amber-700 px-2.5 py-1 text-xs font-medium text-white"
               >
                 {t("settings.ui.restartNow")}
               </button>

@@ -171,10 +171,11 @@ export function TabBar() {
       data-testid="tab-bar"
     >
       {/* Tabs */}
+      <div className="flex min-w-0 flex-1 items-center gap-1">
       <div
         role="tablist"
         aria-label="Open comparison tabs"
-        className="flex flex-1 items-center gap-1 overflow-x-auto min-w-0 pr-1"
+        className="flex items-center gap-1 overflow-x-auto min-w-0 pr-1"
       >
         {tabs.map((tab, idx) => {
           const isActive = tab.id === activeTabId;
@@ -182,14 +183,7 @@ export function TabBar() {
           return (
             <div
               key={tab.id}
-              role="tab"
-              aria-selected={isActive}
-              tabIndex={isActive ? 0 : -1}
-              data-testid={`tab-${idx}`}
-              data-tab-id={tab.id}
-              data-dirty={tab.dirty ? "true" : "false"}
-              data-pinned={tab.pinned ? "true" : "false"}
-              data-locked={info.locked ? "true" : "false"}
+              role="presentation"
               draggable
               onDragStart={(e) => {
                 setDragIdx(idx);
@@ -217,7 +211,6 @@ export function TabBar() {
                 setDragIdx(null);
                 setDropIdx(null);
               }}
-              onClick={() => activateTab(tab.id)}
               onAuxClick={(e) => {
                 if (e.button === 1) {
                   e.preventDefault();
@@ -228,70 +221,87 @@ export function TabBar() {
                 e.preventDefault();
                 setMenu({ x: e.clientX, y: e.clientY, tabId: tab.id });
               }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  activateTab(tab.id);
-                } else if (e.key === "Delete" || e.key === "Backspace") {
-                  e.preventDefault();
-                  requestCloseTab(tab.id);
-                }
-              }}
-              title={
-                info.locked
-                  ? `${info.title} — ${LOCKED_TOOLTIP}`
-                  : !info.alive
-                    ? `${info.title} — re-pick needed`
-                    : info.title
-              }
+              data-pinned={tab.pinned ? "true" : "false"}
+              data-locked={info.locked ? "true" : "false"}
               className={clsx(
-                "group flex max-w-[210px] shrink-0 cursor-pointer items-center gap-1.5 rounded-t-md border px-2 py-1 transition-colors",
+                "group flex max-w-[210px] shrink-0 items-center gap-1 rounded-t-md border pl-2 pr-1 transition-colors",
                 isActive
                   ? "border-bc-border border-b-bc-bg bg-bc-bg text-bc-text font-medium shadow-xs"
                   : "border-transparent text-bc-text-muted hover:bg-bc-bg/50 hover:text-bc-text",
                 dropIdx === idx && "ring-2 ring-bc-blue/60"
               )}
             >
-              {tab.pinned && (
-                <Pin size={10} className="shrink-0 text-bc-blue" aria-label="Pinned" />
-              )}
-              <ViewIcon
-                name={info.viewDef?.icon ?? "FileText"}
-                size={12}
-                className={clsx("shrink-0", info.viewDef?.color ?? "text-bc-blue")}
-              />
-              <span className="truncate">{info.title}</span>
-              {info.locked && (
-                <Lock
-                  size={10}
-                  className="shrink-0 text-amber-600 dark:text-amber-400"
-                  aria-label="Locked"
+              <div
+                role="tab"
+                aria-selected={isActive}
+                aria-keyshortcuts="Delete"
+                tabIndex={isActive ? 0 : -1}
+                data-testid={`tab-${idx}`}
+                data-tab-id={tab.id}
+                data-dirty={tab.dirty ? "true" : "false"}
+                onClick={() => activateTab(tab.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    activateTab(tab.id);
+                  } else if (e.key === "Delete" || e.key === "Backspace") {
+                    e.preventDefault();
+                    requestCloseTab(tab.id);
+                  }
+                }}
+                title={
+                  info.locked
+                    ? `${info.title} — ${LOCKED_TOOLTIP}`
+                    : !info.alive
+                      ? `${info.title} — re-pick needed`
+                      : info.title
+                }
+                className="flex min-w-0 cursor-pointer items-center gap-1.5 py-1"
+              >
+                {tab.pinned && (
+                  <Pin size={10} className="shrink-0 text-bc-blue" aria-label="Pinned" />
+                )}
+                <ViewIcon
+                  name={info.viewDef?.icon ?? "FileText"}
+                  size={12}
+                  className={clsx("shrink-0", info.viewDef?.color ?? "text-bc-blue")}
                 />
-              )}
-              {!info.alive && (
-                <TriangleAlert
-                  size={10}
-                  className="shrink-0 text-amber-600 dark:text-amber-400"
-                  aria-label="Re-pick needed"
-                />
-              )}
-              {tab.dirty && (
-                <span
-                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-bc-blue"
-                  title="Unsaved changes"
-                  aria-label="Unsaved changes"
-                />
-              )}
+                <span className="truncate">{info.title}</span>
+                {info.locked && (
+                  <Lock
+                    size={10}
+                    className="shrink-0 text-amber-600 dark:text-amber-400"
+                    aria-label="Locked"
+                  />
+                )}
+                {!info.alive && (
+                  <TriangleAlert
+                    size={10}
+                    className="shrink-0 text-amber-600 dark:text-amber-400"
+                    aria-label="Re-pick needed"
+                  />
+                )}
+                {tab.dirty && (
+                  <span
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-bc-blue"
+                    title="Unsaved changes"
+                    aria-label="Unsaved changes"
+                  />
+                )}
+              </div>
               <button
                 type="button"
-                aria-label={`Close ${info.title}`}
+                // Mouse affordance only: a tablist may contain tabs only, so keyboard and
+                // screen-reader users close with Delete / Backspace on the tab or the tab menu.
+                aria-hidden="true"
+                tabIndex={-1}
                 title="Close tab"
                 onClick={(e) => {
                   e.stopPropagation();
                   requestCloseTab(tab.id);
                 }}
                 className={clsx(
-                  "ml-0.5 rounded p-0.5 text-bc-text-muted hover:bg-bc-border/60 hover:text-bc-text",
+                  "inline-flex min-h-6 min-w-6 items-center justify-center rounded text-bc-text-muted hover:bg-bc-border/60 hover:text-bc-text",
                   !isActive && "opacity-60 group-hover:opacity-100"
                 )}
               >
@@ -300,8 +310,9 @@ export function TabBar() {
             </div>
           );
         })}
+      </div>
 
-        {/* New Tab button -> goes to Home while preserving open tabs */}
+        {/* New Tab button -> goes to Home while preserving open tabs (outside the tablist) */}
         <button
           type="button"
           onClick={goHome}

@@ -38,6 +38,7 @@ export {
   type AppThemeSetting,
   type DensitySetting,
   type ReducedMotionSetting,
+  type FocusRingSetting,
   type FolderCriteriaSetting,
   type FolderStatusStyleSetting,
 } from "./definitions";

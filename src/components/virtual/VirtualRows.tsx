@@ -673,16 +673,23 @@ export function VirtualRows<T extends VirtualRowItem>({
           }}
         >
           {renderedRows}
-          {renderOverlay?.({
-            getRowGeometry(index: number) {
-              if (index < 0 || index >= rows.length) return null;
-              const rowOffset = model.offsetForIndex(index);
-              const top = scrollMetrics.compressed
-                ? domScrollTop + (rowOffset - clampedVirtualTop)
-                : rowOffset;
-              return { top, height: model.heightOf(index) };
-            },
-          })}
+          {renderOverlay && (
+            // The inline editor lives in the grid; wrap it so the grid's only children are rows.
+            <div role="row" style={{ display: "contents" }}>
+              <div role="gridcell" style={{ display: "contents" }}>
+                {renderOverlay({
+                  getRowGeometry(index: number) {
+                    if (index < 0 || index >= rows.length) return null;
+                    const rowOffset = model.offsetForIndex(index);
+                    const top = scrollMetrics.compressed
+                      ? domScrollTop + (rowOffset - clampedVirtualTop)
+                      : rowOffset;
+                    return { top, height: model.heightOf(index) };
+                  },
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

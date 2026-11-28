@@ -23,6 +23,8 @@ import { activeSessionOf, useAppStore } from "@/stores/appStore";
 import { useLayoutStore } from "@/stores/layoutStore";
 import { useOnboardingStore } from "@/stores/onboardingStore";
 import { Home } from "@/views/Home";
+import { LiveAnnouncer } from "@/components/a11y";
+import { installModalFocusManager } from "@/lib/a11y";
 
 export default function App() {
   const navigation = useAppStore((s) => s.navigation);
@@ -38,6 +40,7 @@ export default function App() {
   useRecipeEntryPoints();
   useFormatEntryPoints();
   useHelpEntryPoints();
+  useEffect(() => installModalFocusManager(), []);
   useEffect(() => {
     useOnboardingStore.getState().markVersionSeen(__APP_VERSION__);
   }, []);
@@ -94,6 +97,7 @@ export default function App() {
             <RecipesModal />
             <FormatManager />
             <LaunchHost />
+            <LiveAnnouncer />
             <HelpCenter />
             <ShortcutSheet />
             <AboutDialog />

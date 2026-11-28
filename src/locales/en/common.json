@@ -1158,5 +1158,15 @@
     "message": "Saving…",
     "description": "Unsaved changes dialog (#33)",
     "context": "Unsaved changes dialog"
+  },
+  "a11y.skip.content": {
+    "message": "Skip to comparison",
+    "description": "Accessibility (#33)",
+    "context": "Accessibility"
+  },
+  "a11y.skip.status": {
+    "message": "Skip to status bar",
+    "description": "Accessibility (#33)",
+    "context": "Accessibility"
   }
 }

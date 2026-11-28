@@ -221,8 +221,8 @@ export function ConflictQueuePanel({
 
       return (
         <div
-          role="option"
-          aria-selected={isCursor}
+          role="gridcell"
+          data-cursor={isCursor ? "true" : undefined}
           data-testid={`queue-item-${rev.index}`}
           data-status={rev.resolution.kind}
           data-auto={rev.auto ? "true" : "false"}
@@ -248,7 +248,7 @@ export function ConflictQueuePanel({
             checked={isChecked}
             onClick={(e) => e.stopPropagation()}
             onChange={(e) => onToggleMultiSelect(rev.index, (e.nativeEvent as MouseEvent).shiftKey)}
-            className="mt-0.5 shrink-0 accent-bc-blue"
+            className="-m-1 h-6 w-6 shrink-0 p-1 accent-bc-blue"
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-1">
@@ -381,7 +381,7 @@ export function ConflictQueuePanel({
             placeholder="Search segments..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full rounded border border-bc-border bg-bc-bg py-1 pl-6 pr-2 text-xs text-bc-text placeholder:text-bc-text-muted/70 focus:border-bc-blue focus:outline-none"
+            className="w-full rounded border border-bc-border bg-bc-bg py-1 pl-6 pr-2 text-xs text-bc-text placeholder:text-bc-text-muted focus:border-bc-blue focus:outline-none"
           />
         </div>
       </div>
@@ -483,7 +483,6 @@ export function ConflictQueuePanel({
           rows={queueRows}
           rowHeight={QUEUE_ROW_HEIGHT}
           overscan={6}
-          role="listbox"
           colCount={1}
           ariaLabel="Conflict and segment list"
           activeIndex={activeQueueIndex}

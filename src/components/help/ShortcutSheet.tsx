@@ -83,7 +83,7 @@ function ShortcutSheetDialog() {
           {tr("help.shortcuts.customize")}
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto p-5 text-sm">
+      <div className="min-h-0 flex-1 overflow-auto p-5 text-sm" tabIndex={0} role="region" aria-label={tr("help.shortcuts.title")}>
         {grouped.length === 0 && <p className="text-bc-text-muted">{tr("help.shortcuts.none")}</p>}
         {grouped.map(([category, items]) => (
           <section key={category} className="mb-4">

@@ -66,6 +66,7 @@ export function StatusIcon({
     <span
       className={clsx("inline-flex items-center gap-1", def.colorClass, className)}
       title={tooltip}
+      role="img"
       aria-label={tooltip}
       data-status={status}
     >
@@ -76,7 +77,7 @@ export function StatusIcon({
       {methodBadge && (
         <span
           data-testid="status-method-badge"
-          className="rounded border border-current/30 bg-current/10 px-1 py-px font-mono text-[9px] font-semibold leading-none tracking-tight"
+          className="rounded border border-current/30 bg-current/5 px-1 py-px font-mono text-[9px] font-semibold leading-none tracking-tight"
         >
           {methodBadge}
         </span>

@@ -486,7 +486,7 @@ export function HexVirtualPane({
             isMatch && "hex-byte-match",
             isSelected && "hex-byte-selected",
             isCursor && "hex-byte-cursor",
-            b !== null && (b < 0x20 || b > 0x7e) && !(latin1 && b >= 0xa0) && "text-bc-text-muted/60"
+            b !== null && (b < 0x20 || b > 0x7e) && !(latin1 && b >= 0xa0) && "text-bc-text-muted"
           )}
           onMouseDown={(e) => {
             if (!inFile) return;

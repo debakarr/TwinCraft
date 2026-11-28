@@ -112,7 +112,7 @@ function MergeCell({
       <span
         className={clsx(
           "select-none shrink-0 inline-block w-7 text-right pr-1.5 text-[0.72em] align-top tabular-nums",
-          dimLineNo ? "text-bc-text-muted/25" : "text-bc-text-muted/50"
+          dimLineNo ? "text-bc-text-muted/25" : "text-bc-text-muted"
         )}
       >
         {lineNo !== null ? lineNo : ""}

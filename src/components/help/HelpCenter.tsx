@@ -171,17 +171,18 @@ function HelpCenterDialog() {
               className="w-full rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs"
             />
           </div>
-          <ul id="help-topic-list" role="listbox" aria-label={tr("help.center.topics")} className="min-h-0 flex-1 overflow-auto px-2 pb-2">
+          <ul id="help-topic-list" aria-label={tr("help.center.topics")} className="min-h-0 flex-1 overflow-auto px-2 pb-2">
             {results.length === 0 && (
               <li role="presentation" className="px-2 py-3 text-xs text-bc-text-muted" data-testid="help-no-results">
                 {tr("help.center.noResults")}
               </li>
             )}
             {results.map((r, i) => (
-              <li key={r.topic.id} role="option" aria-selected={i === cursor && query !== "" ? true : r.topic.id === topicId}>
+              <li key={r.topic.id}>
                 <button
                   type="button"
                   data-testid={`help-result-${r.topic.id}`}
+                  aria-current={(query !== "" ? i === cursor : r.topic.id === topicId) ? "true" : undefined}
                   onClick={() => select(r.topic.id)}
                   className={`w-full rounded px-2 py-1.5 text-start text-xs hover:bg-bc-blue/10 ${
                     (query !== "" ? i === cursor : r.topic.id === topicId) ? "bg-bc-blue/10" : ""
@@ -194,7 +195,7 @@ function HelpCenterDialog() {
             ))}
           </ul>
         </div>
-        <div className="min-h-0 overflow-auto p-5">
+        <div className="min-h-0 overflow-auto p-5" tabIndex={0} role="region" aria-label={topic.title}>
           <TopicBody topic={topic} onOpenTopic={select} />
         </div>
       </div>

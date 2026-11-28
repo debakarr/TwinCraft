@@ -580,7 +580,7 @@ function ColorControl({
             aria-label={`Set color ${preset}`}
             onClick={() => onChange(preset)}
             className={clsx(
-              "h-4 w-4 rounded-full border",
+              "h-6 w-6 rounded-full border",
               str.toLowerCase() === preset
                 ? "border-bc-text ring-2 ring-bc-blue/40"
                 : "border-bc-border"

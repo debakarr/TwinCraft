@@ -574,9 +574,10 @@ export function Home() {
                 {pinnedSessions.map((s) => {
                   const def = getView(s.descriptor.view, { includeDisabled: true });
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={s.id}
-                      className="flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-bc-border hover:bg-bc-panel"
+                      className="flex w-full cursor-pointer items-center text-start gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-bc-border hover:bg-bc-panel"
                       onClick={() => handleOpenSaved(s)}
                     >
                       <div className={clsx("flex h-5 w-5 shrink-0 items-center justify-center rounded", viewTileBg(def?.color))}>
@@ -585,7 +586,7 @@ export function Home() {
                       <span className="flex-1 truncate text-xs font-medium">
                         <BidiText dir="auto">{s.name}</BidiText>
                       </span>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -606,10 +607,11 @@ export function Home() {
                   const def = getView(s.descriptor.view, { includeDisabled: true });
                   const alive = sessionInputsAlive(s.descriptor);
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={s.id}
                       className={clsx(
-                        "flex cursor-pointer items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-bc-border hover:bg-bc-panel",
+                        "flex w-full cursor-pointer items-center text-start gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-bc-border hover:bg-bc-panel",
                         !alive && "opacity-60"
                       )}
                       onClick={() => handleOpenSaved(s)}
@@ -625,7 +627,7 @@ export function Home() {
                       <span className="text-[10px] text-bc-text-muted">
                         {formatDate(s.updatedAt, { dateStyle: "short" })}
                       </span>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
