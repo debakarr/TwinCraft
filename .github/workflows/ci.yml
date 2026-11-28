@@ -61,6 +61,8 @@ jobs:
           grep -qo '\.app-drag{[^}]*}' dist/assets/*.css
       - name: Legacy names in built output
         run: node scripts/check-legacy-names.mjs --built
+      - name: Docs site builds with no broken links
+        run: node scripts/build-docs.mjs --app
 
   e2e:
     name: UI tests (shard ${{ matrix.shard }}/4)
