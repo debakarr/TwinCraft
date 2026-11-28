@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mockFilePicker, mockSaveFilePicker, getSaved } from "./helpers";
+import { perfBudget } from "../src/test/perfBudget";
 
 const MOD = process.platform === "darwin" ? "Meta" : "Control";
 
@@ -487,7 +488,7 @@ test.describe("Activity center: notifications, errors, and recovery (#35)", () =
     await expect(page.getByTestId("activity-center")).toBeVisible();
     expect(await page.getByTestId("activity-event-row").count()).toBe(50);
     // Two animation frames + render well within interactive budget
-    expect(openMs).toBeLessThan(250);
+    expect(openMs).toBeLessThan(perfBudget(250));
 
     // Filter by warning -> narrows list cleanly
     await page.getByTestId("activity-severity-filter").selectOption("warning");

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { getSaved, mockFilePicker, mockSaveFilePicker } from "./helpers";
+import { perfBudget } from "../src/test/perfBudget";
 
 async function openTextCompare(
   page: Page,
@@ -291,7 +292,7 @@ test.describe("Editable text panes, undo/redo, live re-diff, and merge output", 
     }
     latencies.sort((a, b) => a - b);
     const medianMs = latencies[Math.floor(latencies.length / 2)];
-    expect(medianMs).toBeLessThan(50);
+    expect(medianMs).toBeLessThan(perfBudget(50));
 
     const mountedRows = await grid.locator('[role="row"]').count();
     expect(mountedRows).toBeLessThan(250);

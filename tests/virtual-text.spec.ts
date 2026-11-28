@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mockFilePicker, mockSaveFilePicker } from "./helpers";
+import { perfBudget } from "../src/test/perfBudget";
 
 /**
  * Install a picker mock that generates huge text fixtures inside the browser
@@ -313,7 +314,7 @@ test.describe("Virtualized Text Rendering", () => {
     });
 
     expect(metrics.mountedRows).toBeLessThan(250);
-    expect(metrics.medianMs).toBeLessThan(50);
+    expect(metrics.medianMs).toBeLessThan(perfBudget(50));
 
     // Visual check at 3 scroll positions (top, mid, bottom) in fixed and wrapped modes.
     const positions = [0, 0.5, 1] as const;
