@@ -875,7 +875,7 @@
     "context": "Help"
   },
   "onboarding.welcome.tagline": {
-    "message": "See exactly how two files or folders twincraft, then copy or merge the changes.",
+    "message": "See exactly how two files or folders differ, then copy or merge the changes.",
     "description": "Help and onboarding (#34)",
     "context": "Help"
   },
