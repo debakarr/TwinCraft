@@ -12,7 +12,7 @@ import {
 import type { FsPath } from "@/lib/fs";
 import { createSession, makeSessionInput, type SessionDescriptor, type ViewKind } from "@/lib/views";
 
-/** Renderer-facing payload from `window.bcDesktop.launch` (opaque root ids only). */
+/** Renderer-facing payload from `window.divergeDesktop.launch` (opaque root ids only). */
 export interface LaunchPayload {
   source: "argv" | "open-file" | "url" | "drop";
   inputs: Array<{ rootId: string; name: string; kind: "file" | "dir" }>;

@@ -113,7 +113,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   // Query Electron main process `app.getLocale()` once on desktop if available.
   useEffect(() => {
     let cancelled = false;
-    const getDesktopLocale = window.bcDesktop?.getLocale;
+    const getDesktopLocale = window.divergeDesktop?.getLocale;
     if (!getDesktopLocale) return;
     void getDesktopLocale()
       .then((loc) => {
@@ -145,7 +145,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       document.title = appTitle;
     }
 
-    window.bcDesktop?.syncLocale?.({
+    window.divergeDesktop?.syncLocale?.({
       locale,
       direction,
       appName: appTitle,

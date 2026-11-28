@@ -44,7 +44,7 @@ export function ImportExportPanel({ onImported }: ImportExportPanelProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const storageLocation =
-    typeof window !== "undefined" && window.bcDesktop?.isDesktop
+    typeof window !== "undefined" && window.divergeDesktop?.isDesktop
       ? `Electron localStorage (${SETTINGS_STORAGE_KEY})`
       : `Browser localStorage (${SETTINGS_STORAGE_KEY})`;
 

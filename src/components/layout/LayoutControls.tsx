@@ -91,7 +91,7 @@ export function useLayoutEntryPoints(): void {
   }, [activeView]);
 
   useEffect(() => {
-    const off = window.bcDesktop?.onMenuAction?.((action) => {
+    const off = window.divergeDesktop?.onMenuAction?.((action) => {
       const currentSession = activeSessionOf(useAppStore.getState().navigation);
       const currentView: LayoutViewId = currentSession ? currentSession.view : "home";
       if (action === "toggle-focus-mode") {

@@ -7,13 +7,13 @@ export const REPO_URL = "https://github.com/debakarr/beyond-compare-clone";
 
 /** Plain-text diagnostics. Never includes file paths or session contents. */
 export function buildDiagnostics(locale: string): string {
-  const v = window.bcDesktop?.versions;
+  const v = window.divergeDesktop?.versions;
   const lines = [
     `Diverge ${__APP_VERSION__}`,
     `Build: ${typeof __BUILD_DATE__ === "string" ? __BUILD_DATE__ : "unknown"}`,
-    `Runtime: ${window.bcDesktop?.isDesktop ? "desktop" : "web"}`,
+    `Runtime: ${window.divergeDesktop?.isDesktop ? "desktop" : "web"}`,
     ...(v ? [`Electron ${v.electron}`, `Chromium ${v.chrome}`, `Node ${v.node}`] : []),
-    `Platform: ${window.bcDesktop?.platform ?? navigator.platform}`,
+    `Platform: ${window.divergeDesktop?.platform ?? navigator.platform}`,
     `Locale: ${locale}`,
     `User agent: ${navigator.userAgent}`,
   ];

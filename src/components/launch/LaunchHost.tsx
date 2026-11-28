@@ -56,7 +56,7 @@ export function LaunchHost() {
   const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
-    const launch = window.bcDesktop?.launch;
+    const launch = window.divergeDesktop?.launch;
     if (!launch) return;
     void launch.drain().then((pending) => pending.forEach(handlePayload));
     return launch.onRequest(handlePayload);
@@ -64,7 +64,7 @@ export function LaunchHost() {
 
   const onDrop = useCallback(
     async (files: File[], hasFolder: boolean) => {
-      const launch = window.bcDesktop?.launch;
+      const launch = window.divergeDesktop?.launch;
       if (files.length === 0) return;
       if (files.length > MAX_DROP_ITEMS) {
         report(tr("launch.drop.tooMany"));

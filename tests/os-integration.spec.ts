@@ -50,9 +50,9 @@ test.describe("OS integration (#28)", () => {
 
   test("a diverge:// link from the OS shows the launcher instead of opening files", async ({ page }) => {
     await page.addInitScript(() => {
-      const w = window as unknown as { bcDesktop?: unknown; __emitLaunch?: (p: unknown) => void };
+      const w = window as unknown as { divergeDesktop?: unknown; __emitLaunch?: (p: unknown) => void };
       let cb: ((p: unknown) => void) | null = null;
-      w.bcDesktop = {
+      w.divergeDesktop = {
         platform: "darwin",
         isDesktop: false,
         launch: {

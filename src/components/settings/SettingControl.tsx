@@ -474,8 +474,8 @@ function PathControl({
 }) {
   const handleBrowse = async () => {
     try {
-      if (window.bcDesktop?.fs?.pickFolder) {
-        const picked = await window.bcDesktop.fs.pickFolder(t(def.labelKey));
+      if (window.divergeDesktop?.fs?.pickFolder) {
+        const picked = await window.divergeDesktop.fs.pickFolder(t(def.labelKey));
         if (picked?.rootId) onChange(`desktop://${picked.rootId}/${picked.name}`);
         return;
       }

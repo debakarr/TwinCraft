@@ -193,7 +193,7 @@ export function ReportDialog({
     (displayName: string, savedPath: string | null) => {
       const desktopTarget = extractDesktopOpenTarget(savedPath);
       const desktopOpenFn =
-        typeof window !== "undefined" ? window.bcDesktop?.report?.openSaved : undefined;
+        typeof window !== "undefined" ? window.divergeDesktop?.report?.openSaved : undefined;
 
       const actions = [];
       if (desktopTarget && typeof desktopOpenFn === "function") {
