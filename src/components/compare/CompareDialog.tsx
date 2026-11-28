@@ -839,6 +839,7 @@ export function CompareDialog({
   );
 
   const footerContent = (
+    <div className="flex flex-col gap-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="min-w-0 flex-1 text-[11px] text-bc-text-muted">
         {!canCompare && blockingSummary ? (
@@ -849,7 +850,6 @@ export function CompareDialog({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        {extraActions}
         {isModal && (
           <button
             type="button"
@@ -867,7 +867,7 @@ export function CompareDialog({
             data-testid={`${testIdPrefix}-submit-btn`}
             onClick={() => void handleSubmit()}
             disabled={!canCompare}
-            className="btn-primary inline-flex items-center justify-center gap-1.5 rounded-l-lg px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
+            className="btn-primary inline-flex items-center justify-center gap-1.5 rounded-l-lg px-4 py-1.5 text-sm font-semibold text-white"
           >
             Compare <ArrowRight size={15} />
           </button>
@@ -878,7 +878,7 @@ export function CompareDialog({
             aria-label="More open options"
             aria-expanded={splitMenuOpen}
             onClick={() => setSplitMenuOpen((o) => !o)}
-            className="btn-primary inline-flex items-center rounded-r-lg border-l border-white/25 px-2 py-1.5 text-white disabled:opacity-50"
+            className="btn-primary inline-flex items-center rounded-r-lg border-l border-white/25 px-2 py-1.5 text-white"
           >
             <ChevronDown size={14} />
           </button>
@@ -918,13 +918,17 @@ export function CompareDialog({
         </div>
       </div>
     </div>
+    {extraActions && (
+      <div className="flex flex-wrap items-center gap-2 border-t border-bc-border/70 pt-3">{extraActions}</div>
+    )}
+    </div>
   );
 
   if (!isModal) {
     return (
       <div
         data-testid="home-compare-inline"
-        className="mt-5 max-w-2xl rounded-xl border border-bc-border bg-bc-panel/60 p-5 shadow-sm"
+        className="mt-5 rounded-xl border border-bc-border bg-bc-panel/60 p-5"
       >
         {formBody}
         <div className="mt-4">{footerContent}</div>

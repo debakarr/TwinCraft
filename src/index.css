@@ -539,7 +539,8 @@ html {
   transform: translateY(0.5px);
 }
 .btn-primary:disabled {
-  opacity: 0.45;
+  background: var(--color-bc-border);
+  color: var(--color-bc-text-muted);
   box-shadow: none;
   cursor: not-allowed;
 }

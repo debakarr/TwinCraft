@@ -337,7 +337,8 @@ export function Home() {
             isCompact ? "shrink-0 p-3" : "flex-1 overflow-auto p-8"
           )}
         >
-          <div className="max-w-2xl animate-slide-in">
+          <div className="mx-auto w-full max-w-3xl">
+          <div className="animate-slide-in">
             <h1 className="text-2xl font-bold tracking-tight">
               <FormattedMessage
                 id="home.hero.title"
@@ -388,8 +389,8 @@ export function Home() {
 
           <div
             className={clsx(
-              "mt-6 grid max-w-2xl gap-3",
-              isCompact ? "grid-cols-1" : "grid-cols-3"
+              "mt-6 grid gap-3",
+              isCompact ? "grid-cols-1" : "grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]"
             )}
           >
             {homeViews.map((v) => {
@@ -401,7 +402,7 @@ export function Home() {
                     setSelectedView(v.kind);
                   }}
                   className={clsx(
-                    "card-lift flex flex-col items-start gap-3 rounded-xl border p-4 text-start",
+                    "card-lift flex items-start gap-3 rounded-xl border p-3.5 text-start",
                     isActive
                       ? "border-bc-blue/50 bg-bc-blue/5 ring-2 ring-bc-blue/20"
                       : "border-bc-border bg-bc-panel/60 hover:border-bc-blue/40"
@@ -409,13 +410,13 @@ export function Home() {
                 >
                   <div
                     className={clsx(
-                      "flex h-10 w-10 items-center justify-center rounded-lg transition-transform group-hover:scale-105",
+                      "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
                       viewTileBg(v.color)
                     )}
                   >
                     <ViewIcon name={v.icon} size={20} />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-sm font-semibold">{v.label}</div>
                     <div className="mt-0.5 text-xs leading-snug text-bc-text-muted">{v.description}</div>
                   </div>
@@ -440,36 +441,36 @@ export function Home() {
                       data-testid="home-folder-sync-btn"
                       onClick={handleOpenFolderSync}
                       title={tr("sync.view.title")}
-                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-lg border border-bc-border px-3 py-2 text-sm font-medium text-bc-text hover:border-bc-blue"
+                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-md border border-bc-border px-2.5 py-1.5 text-xs font-medium text-bc-text hover:border-bc-blue"
                     >
-                      <RefreshCw size={15} /> {tr("sync.view.title")}
+                      <RefreshCw size={14} /> {tr("sync.view.title")}
                     </button>
                     <button
                       type="button"
                       data-testid="home-folder-merge-btn"
                       onClick={handleOpenFolderMerge}
                       title={tr("folderMerge.view.title")}
-                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-lg border border-bc-border px-3 py-2 text-sm font-medium text-bc-text hover:border-bc-blue"
+                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-md border border-bc-border px-2.5 py-1.5 text-xs font-medium text-bc-text hover:border-bc-blue"
                     >
-                      <FolderGit2 size={15} /> {tr("folderMerge.view.title")}
+                      <FolderGit2 size={14} /> {tr("folderMerge.view.title")}
                     </button>
                     <button
                       type="button"
                       data-testid="home-new-snapshot-btn"
                       onClick={() => setShowCaptureSnapshot(true)}
                       title={tr("home.actions.newSnapshotTitle")}
-                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-lg border border-bc-border px-3 py-2 text-sm font-medium text-bc-text hover:border-bc-blue"
+                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-md border border-bc-border px-2.5 py-1.5 text-xs font-medium text-bc-text hover:border-bc-blue"
                     >
-                      <Camera size={15} /> {tr("home.actions.newSnapshot")}
+                      <Camera size={14} /> {tr("home.actions.newSnapshot")}
                     </button>
                     <button
                       type="button"
                       data-testid="home-compare-snapshot-btn"
                       onClick={() => setShowCompareSnapshot(true)}
                       title={tr("home.actions.compareSnapshotTitle")}
-                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-lg border border-bc-border px-3 py-2 text-sm font-medium text-bc-text hover:border-bc-blue"
+                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-md border border-bc-border px-2.5 py-1.5 text-xs font-medium text-bc-text hover:border-bc-blue"
                     >
-                      <ShieldCheck size={15} /> {tr("home.actions.compareSnapshot")}
+                      <ShieldCheck size={14} /> {tr("home.actions.compareSnapshot")}
                     </button>
                   </>
                 ) : selectedDef.kind === "text" ? (
@@ -478,7 +479,7 @@ export function Home() {
                     data-testid="home-compare-clipboard-btn"
                     onClick={() => void handleCompareWithClipboard()}
                     title={tr("home.actions.compareClipboardTitle")}
-                    className="toolbar-btn flex items-center justify-center gap-1.5 rounded-lg border border-bc-border px-3 py-1.5 text-xs font-medium text-bc-text hover:border-bc-blue"
+                    className="toolbar-btn flex items-center justify-center gap-1.5 rounded-md border border-bc-border px-2.5 py-1.5 text-xs font-medium text-bc-text hover:border-bc-blue"
                   >
                     <ClipboardPaste size={14} /> {tr("home.actions.compareClipboard")}
                   </button>
@@ -486,6 +487,7 @@ export function Home() {
               }
             />
           )}
+          </div>
         </div>
 
         {!isCompact && (

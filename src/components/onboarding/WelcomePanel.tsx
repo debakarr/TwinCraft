@@ -31,7 +31,7 @@ export function WelcomePanel({ onChooseFiles, onChooseFolders, onTrySample }: We
       onKeyDown={(e) => {
         if (e.key === "Escape") skip();
       }}
-      className="mt-4 max-w-2xl rounded-xl border border-bc-blue/30 bg-bc-blue/5 p-4"
+      className="mt-4 rounded-xl border border-bc-blue/30 bg-bc-blue/5 p-4"
     >
       <h2 id="welcome-title" className="text-sm font-semibold">
         {tr("onboarding.welcome.title")}
