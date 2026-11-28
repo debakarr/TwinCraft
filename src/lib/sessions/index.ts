@@ -40,6 +40,8 @@ export {
   STORAGE_KEY,
 } from "./migrate";
 
+export { importLegacyAppStorage, LEGACY_BACKUP_KEY, LEGACY_STORAGE_KEY } from "./legacyStorage";
+
 export {
   createDebouncedStorage,
   createSessionBroadcast,

@@ -80,7 +80,7 @@ test.describe("Filesystem provider UI workflows (#15)", () => {
 
     // Persisted session stores provider-qualified browser:// paths (never raw paths)
     const persistedRaw = await page.evaluate(() =>
-      window.localStorage.getItem("beyond-compare-store")
+      window.localStorage.getItem("diverge.app.v1")
     );
     expect(persistedRaw).toBeTruthy();
     expect(persistedRaw).toContain("browser://");
