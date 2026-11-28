@@ -3602,8 +3602,8 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                   className={clsx(
                     "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
                     isRulesMode
-                      ? "bg-dv-blue/10 text-dv-blue ring-1 ring-dv-blue/20"
-                      : "text-dv-text-muted hover:text-dv-text"
+                      ? "bg-tc-blue/10 text-tc-blue ring-1 ring-tc-blue/20"
+                      : "text-tc-text-muted hover:text-tc-text"
                   )}
                 >
                   <Sparkles size={14} /> Rules
@@ -3636,8 +3636,8 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                     className={clsx(
                       "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
                       commentsIgnored
-                        ? "bg-dv-blue/10 text-dv-blue ring-1 ring-dv-blue/20"
-                        : "text-dv-text-muted hover:text-dv-text"
+                        ? "bg-tc-blue/10 text-tc-blue ring-1 ring-tc-blue/20"
+                        : "text-tc-text-muted hover:text-tc-text"
                     )}
                   >
                     <MessageSquareOff size={14} /> Ignore comments
@@ -3655,8 +3655,8 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             className={clsx(
               "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
               sessionCriteria
-                ? "bg-dv-blue/10 text-dv-blue ring-1 ring-dv-blue/20"
-                : "text-dv-text-muted hover:text-dv-text"
+                ? "bg-tc-blue/10 text-tc-blue ring-1 ring-tc-blue/20"
+                : "text-tc-text-muted hover:text-tc-text"
             )}
           >
             <SlidersHorizontal size={14} /> Criteria
@@ -3698,7 +3698,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                 "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
                 showIgnored
                   ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/30"
-                  : "text-dv-text-muted hover:text-dv-text"
+                  : "text-tc-text-muted hover:text-tc-text"
               )}
             >
               <Ban size={13} /> {showIgnored ? "Hide ignored" : `Ignored (${sessionIgnoredPaths.size})`}
@@ -3723,13 +3723,13 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             }
             disabled={!canUndo || Boolean(session.readOnly) || loading}
             onClick={() => void handleUndo()}
-            className="toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-dv-text-muted hover:text-dv-text disabled:opacity-40"
+            className="toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-tc-text-muted hover:text-tc-text disabled:opacity-40"
           >
             <RotateCcw size={14} /> Undo
             {undoableCount > 0 && (
               <span
                 data-testid="folder-undo-count"
-                className="rounded-full bg-dv-blue/15 px-1.5 py-px font-mono text-[10px] font-semibold text-dv-blue tabular-nums"
+                className="rounded-full bg-tc-blue/15 px-1.5 py-px font-mono text-[10px] font-semibold text-tc-blue tabular-nums"
               >
                 {undoableCount}
               </span>
@@ -3789,8 +3789,8 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             className={clsx(
               "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
               syncNavigation
-                ? "bg-dv-blue/10 text-dv-blue ring-1 ring-dv-blue/20"
-                : "text-dv-text-muted hover:text-dv-text"
+                ? "bg-tc-blue/10 text-tc-blue ring-1 ring-tc-blue/20"
+                : "text-tc-text-muted hover:text-tc-text"
             )}
           >
             <Link2 size={13} /> Sync nav
@@ -3803,14 +3803,14 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             <FolderSearch size={15} />
           </ToolButton>
           <ToolSeparator />
-          <span className="text-xs text-dv-text-muted px-1">Sync:</span>
+          <span className="text-xs text-tc-text-muted px-1">Sync:</span>
           <button
             type="button"
             data-testid="folder-open-sync-btn"
             title="Open Folder Sync workspace with preview and per-item overrides"
             onClick={() => openSyncWorkspace("update-right")}
             disabled={!leftPath && !rightPath}
-            className="toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-dv-text-muted hover:text-dv-text disabled:opacity-40"
+            className="toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-tc-text-muted hover:text-tc-text disabled:opacity-40"
           >
             <RefreshCw size={14} /> Sync…
           </button>
@@ -3867,7 +3867,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             aria-label="Configure columns"
             data-testid="folder-columns-button"
             onClick={() => setShowColumnsModal(true)}
-            className="toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-dv-text-muted hover:text-dv-text"
+            className="toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-tc-text-muted hover:text-tc-text"
           >
             <Columns3 size={14} /> Columns
           </button>
@@ -3880,8 +3880,8 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             className={clsx(
               "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
               statusFilter
-                ? "bg-dv-blue/10 text-dv-blue ring-1 ring-dv-blue/20"
-                : "text-dv-text-muted hover:text-dv-text"
+                ? "bg-tc-blue/10 text-tc-blue ring-1 ring-tc-blue/20"
+                : "text-tc-text-muted hover:text-tc-text"
             )}
           >
             <BookOpen size={14} /> Legend
@@ -3896,15 +3896,15 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             className={clsx(
               "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
               isLogPanelOpen
-                ? "bg-dv-blue/10 text-dv-blue ring-1 ring-dv-blue/20"
-                : "text-dv-text-muted hover:text-dv-text"
+                ? "bg-tc-blue/10 text-tc-blue ring-1 ring-tc-blue/20"
+                : "text-tc-text-muted hover:text-tc-text"
             )}
           >
             <ScrollText size={14} /> Log
             {logErrorCount > 0 && (
               <span
                 data-testid="folder-log-error-badge"
-                className="rounded-full bg-dv-error/15 px-1.5 py-px font-mono text-[10px] font-semibold text-dv-error tabular-nums"
+                className="rounded-full bg-tc-error/15 px-1.5 py-px font-mono text-[10px] font-semibold text-tc-error tabular-nums"
               >
                 {logErrorCount}
               </span>
@@ -3916,7 +3916,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
               data-testid="folder-clear-status-filter"
               onClick={() => setStatusFilter(null)}
               title="Clear status filter"
-              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-dv-blue/30 bg-dv-blue/10 px-2 py-0.5 text-xs font-medium text-dv-blue"
+              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-tc-blue/30 bg-tc-blue/10 px-2 py-0.5 text-xs font-medium text-tc-blue"
             >
               <FilterX size={12} /> {getStatusDefinition(statusFilter).label}
             </button>
@@ -3938,7 +3938,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
               <ToolSeparator />
               <span
                 data-testid="folder-snapshot-badge"
-                className="inline-flex items-center gap-1 rounded border border-dv-blue/30 bg-dv-blue/10 px-2 py-0.5 text-xs font-medium text-dv-blue"
+                className="inline-flex items-center gap-1 rounded border border-tc-blue/30 bg-tc-blue/10 px-2 py-0.5 text-xs font-medium text-tc-blue"
                 title={
                   snapshotHeaders.left?.createdAt || snapshotHeaders.right?.createdAt
                     ? `Snapshot captured ${formatTimestamp(Date.parse(snapshotHeaders.left?.createdAt ?? snapshotHeaders.right?.createdAt ?? "") || 0)} (read-only)`
@@ -3988,25 +3988,25 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           {stats && (
             <>
               <span>Equal: {stats.equal}</span>
-              <span className="text-dv-diff">Different: {stats.different}</span>
-              <span className="text-dv-left">Left only: {stats.left_only}</span>
-              <span className="text-dv-right">Right only: {stats.right_only}</span>
+              <span className="text-tc-diff">Different: {stats.different}</span>
+              <span className="text-tc-left">Left only: {stats.left_only}</span>
+              <span className="text-tc-right">Right only: {stats.right_only}</span>
               <span>Folders: {stats.folders_compared}</span>
-              {(stats.errors ?? 0) > 0 && <span className="text-dv-error">Errors: {stats.errors}</span>}
-              {(stats.unknown ?? 0) > 0 && <span className="text-dv-unknown">Unknown: {stats.unknown}</span>}
-              {(stats.links ?? 0) > 0 && <span className="text-dv-link">Links: {stats.links}</span>}
+              {(stats.errors ?? 0) > 0 && <span className="text-tc-error">Errors: {stats.errors}</span>}
+              {(stats.unknown ?? 0) > 0 && <span className="text-tc-unknown">Unknown: {stats.unknown}</span>}
+              {(stats.links ?? 0) > 0 && <span className="text-tc-link">Links: {stats.links}</span>}
               {(filterEvaluation?.hiddenCount ?? 0) > 0 && (
-                <span data-testid="folder-hidden-count" className="text-dv-text-muted">
+                <span data-testid="folder-hidden-count" className="text-tc-text-muted">
                   {filterEvaluation!.hiddenCount} item{filterEvaluation!.hiddenCount === 1 ? "" : "s"} hidden by filters
                 </span>
               )}
-              {excludedPaths.size > 0 && <span className="text-dv-text-muted">Excluded: {excludedPaths.size}</span>}
+              {excludedPaths.size > 0 && <span className="text-tc-text-muted">Excluded: {excludedPaths.size}</span>}
             </>
           )}
           {selectionStats.count > 0 && (
             <span
               data-testid="folder-selection-status"
-              className="text-xs font-medium text-dv-blue tabular-nums"
+              className="text-xs font-medium text-tc-blue tabular-nums"
             >
               {[
                 tr("folder.selection.count", { count: selectionStats.count }),
@@ -4029,7 +4029,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           {selectedEntry?.detail && (
             <span
               data-testid="folder-selected-detail"
-              className="text-xs text-dv-text-muted"
+              className="text-xs text-tc-text-muted"
               title={selectedEntry.detail.quick.reasons.join("; ") || undefined}
             >
               Method: {selectedEntry.detail.method}
@@ -4048,9 +4048,9 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                 : "read-only — pick folders via Browse in a Chromium browser to enable copying"}
             </span>
           )}
-          {statusMsg && <span className="text-dv-equal">{statusMsg}</span>}
+          {statusMsg && <span className="text-tc-equal">{statusMsg}</span>}
           {error && (
-            <span className="inline-flex items-center gap-1.5 text-dv-diff">
+            <span className="inline-flex items-center gap-1.5 text-tc-diff">
               Error: {error}
               <button
                 type="button"
@@ -4066,26 +4066,26 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
       }
     >
       {showFilters && (
-        <div className="absolute top-0 left-0 right-0 z-20 flex items-center gap-3 px-4 py-2 bg-dv-panel border-b border-dv-border shadow">
-          <label className="text-xs text-dv-text-muted flex items-center gap-1.5 flex-1">
+        <div className="absolute top-0 left-0 right-0 z-20 flex items-center gap-3 px-4 py-2 bg-tc-panel border-b border-tc-border shadow">
+          <label className="text-xs text-tc-text-muted flex items-center gap-1.5 flex-1">
             Include:
             <input
               type="text"
               value={options.file_filter}
               onChange={(e) => updateOptions((o) => ({ ...o, file_filter: e.target.value }))}
               placeholder="*.txt; *.md"
-              className="flex-1 rounded border border-dv-border bg-dv-bg px-2 py-0.5 text-sm outline-none focus:border-dv-blue"
+              className="flex-1 rounded border border-tc-border bg-tc-bg px-2 py-0.5 text-sm outline-none focus:border-tc-blue"
               spellCheck={false}
             />
           </label>
-          <label className="text-xs text-dv-text-muted flex items-center gap-1.5 flex-1">
+          <label className="text-xs text-tc-text-muted flex items-center gap-1.5 flex-1">
             Exclude:
             <input
               type="text"
               value={options.exclude_filter}
               onChange={(e) => updateOptions((o) => ({ ...o, exclude_filter: e.target.value }))}
               placeholder="*.log; node_modules/**"
-              className="flex-1 rounded border border-dv-border bg-dv-bg px-2 py-0.5 text-sm outline-none focus:border-dv-blue"
+              className="flex-1 rounded border border-tc-border bg-tc-bg px-2 py-0.5 text-sm outline-none focus:border-tc-blue"
               spellCheck={false}
             />
           </label>
@@ -4122,14 +4122,14 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         {changeSummary && (
           <div
             data-testid="folder-change-summary"
-            className="flex flex-wrap items-center justify-between gap-2 border-b border-dv-border/60 bg-dv-panel/50 px-3 py-1 text-[11px] text-dv-text-muted"
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-tc-border/60 bg-tc-panel/50 px-3 py-1 text-[11px] text-tc-text-muted"
           >
             <div className="flex flex-wrap items-center gap-2">
               {changeSummary.different > 0 && (
                 <button
                   type="button"
                   onClick={() => setStatusFilter((cur) => (cur === "different" ? null : "different"))}
-                  className="hover:underline font-medium text-dv-diff"
+                  className="hover:underline font-medium text-tc-diff"
                 >
                   {changeSummary.different} different
                 </button>
@@ -4138,7 +4138,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                 <button
                   type="button"
                   onClick={() => setStatusFilter((cur) => (cur === "left_only" ? null : "left_only"))}
-                  className="hover:underline font-medium text-dv-left"
+                  className="hover:underline font-medium text-tc-left"
                 >
                   {changeSummary.leftOnly} left-only
                 </button>
@@ -4147,7 +4147,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                 <button
                   type="button"
                   onClick={() => setStatusFilter((cur) => (cur === "right_only" ? null : "right_only"))}
-                  className="hover:underline font-medium text-dv-right"
+                  className="hover:underline font-medium text-tc-right"
                 >
                   {changeSummary.rightOnly} right-only
                 </button>
@@ -4156,7 +4156,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                 <button
                   type="button"
                   onClick={() => setStatusFilter((cur) => (cur === "error" ? null : "error"))}
-                  className="hover:underline font-medium text-dv-error"
+                  className="hover:underline font-medium text-tc-error"
                 >
                   {changeSummary.errors} error{changeSummary.errors === 1 ? "" : "s"}
                 </button>
@@ -4165,7 +4165,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                 <button
                   type="button"
                   onClick={() => setStatusFilter((cur) => (cur === "unknown" ? null : "unknown"))}
-                  className="hover:underline font-medium text-dv-unknown"
+                  className="hover:underline font-medium text-tc-unknown"
                 >
                   {changeSummary.unknown} unknown
                 </button>
@@ -4174,7 +4174,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                 <button
                   type="button"
                   onClick={() => setStatusFilter((cur) => (cur === "link" ? null : "link"))}
-                  className="hover:underline font-medium text-dv-link"
+                  className="hover:underline font-medium text-tc-link"
                 >
                   {changeSummary.links} link{changeSummary.links === 1 ? "" : "s"}
                 </button>
@@ -4184,11 +4184,11 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                 changeSummary.rightOnly === 0 &&
                 changeSummary.errors === 0 &&
                 changeSummary.unknown === 0 && (
-                  <span className="font-medium text-dv-equal">All {changeSummary.equal} file(s) equal</span>
+                  <span className="font-medium text-tc-equal">All {changeSummary.equal} file(s) equal</span>
                 )}
             </div>
             {reviewed.size > 0 && (
-              <span data-testid="folder-reviewed-count" className="font-mono tabular-nums text-dv-equal">
+              <span data-testid="folder-reviewed-count" className="font-mono tabular-nums text-tc-equal">
                 Reviewed: {reviewed.size}
               </span>
             )}
@@ -4224,7 +4224,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
         )}
         <div ref={folderWrapRef} className="flex-1 overflow-hidden">
       {error && !result ? (
-        <div className="flex items-center justify-center h-full text-dv-diff p-4 text-center">{error}</div>
+        <div className="flex items-center justify-center h-full text-tc-diff p-4 text-center">{error}</div>
       ) : !result ? (
         loading ? (
           <EmptyState kind="loading" title={tr("empty.loading.folders")} />
@@ -4725,18 +4725,18 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             role="dialog"
             aria-modal="true"
             data-testid="folder-extract-conflict-dialog"
-            className="bg-dv-panel border border-dv-border rounded-lg p-4 max-w-md shadow-xl"
+            className="bg-tc-panel border border-tc-border rounded-lg p-4 max-w-md shadow-xl"
           >
             <h3 className="font-semibold mb-2">Overwrite existing files?</h3>
-            <p className="text-sm text-dv-text-muted mb-2">
-              <span className="font-mono text-dv-text">{extractConflict.conflicts.length}</span>{" "}
+            <p className="text-sm text-tc-text-muted mb-2">
+              <span className="font-mono text-tc-text">{extractConflict.conflicts.length}</span>{" "}
               conflicting file(s) already exist in{" "}
-              <span className="font-mono text-dv-text">
+              <span className="font-mono text-tc-text">
                 {displayName(extractConflict.destinationDir)}
               </span>
               :
             </p>
-            <ul className="mb-4 max-h-32 list-disc overflow-auto pl-5 font-mono text-xs text-dv-text-muted">
+            <ul className="mb-4 max-h-32 list-disc overflow-auto pl-5 font-mono text-xs text-tc-text-muted">
               {extractConflict.conflicts.slice(0, 5).map((p) => (
                 <li key={p}>{p}</li>
               ))}
@@ -4748,7 +4748,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
               <button
                 type="button"
                 onClick={() => setExtractConflict(null)}
-                className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
+                className="toolbar-btn rounded-md border border-tc-border px-3 py-1.5 text-sm"
               >
                 Cancel
               </button>
@@ -4759,7 +4759,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                   setExtractConflict(null);
                   void runExtractFromArchive(c.archiveRoot, c.destinationDir, c.entryPaths, "skip");
                 }}
-                className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
+                className="toolbar-btn rounded-md border border-tc-border px-3 py-1.5 text-sm"
               >
                 Skip
               </button>
@@ -4784,18 +4784,18 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             role="dialog"
             aria-modal="true"
             data-testid="compress-conflict-dialog"
-            className="bg-dv-panel border border-dv-border rounded-lg p-4 max-w-md shadow-xl"
+            className="bg-tc-panel border border-tc-border rounded-lg p-4 max-w-md shadow-xl"
           >
             <h3 className="font-semibold mb-2">Overwrite existing archive?</h3>
-            <p className="text-sm text-dv-text-muted mb-4">
-              <span className="font-mono text-dv-text">{compressConflict.entry.name}.zip</span>{" "}
+            <p className="text-sm text-tc-text-muted mb-4">
+              <span className="font-mono text-tc-text">{compressConflict.entry.name}.zip</span>{" "}
               already exists. Overwrite it with a new ZIP archive?
             </p>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setCompressConflict(null)}
-                className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
+                className="toolbar-btn rounded-md border border-tc-border px-3 py-1.5 text-sm"
               >
                 Cancel
               </button>
@@ -4820,17 +4820,17 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             role="dialog"
             aria-modal="true"
             data-testid="archive-ask-dialog"
-            className="bg-dv-panel border border-dv-border rounded-lg p-4 max-w-md shadow-xl"
+            className="bg-tc-panel border border-tc-border rounded-lg p-4 max-w-md shadow-xl"
           >
             <h3 className="font-semibold mb-2">Open archive &ldquo;{askArchivePrompt.entry.name}&rdquo;</h3>
-            <p className="text-sm text-dv-text-muted mb-4">
+            <p className="text-sm text-tc-text-muted mb-4">
               Browse this {askArchivePrompt.format.toUpperCase()} archive as a folder or inspect it as a binary file?
             </p>
             <div className="flex flex-wrap justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setAskArchivePrompt(null)}
-                className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
+                className="toolbar-btn rounded-md border border-tc-border px-3 py-1.5 text-sm"
               >
                 Cancel
               </button>
@@ -4842,7 +4842,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                   setArchiveOpenBehavior(p.format, "treat-as-file");
                   onOpen(createSession(p.inputs, { view: "hex", formatId: "hex.binary", sample: p.sample }));
                 }}
-                className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
+                className="toolbar-btn rounded-md border border-tc-border px-3 py-1.5 text-sm"
               >
                 Always as file
               </button>
@@ -4853,7 +4853,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                   setAskArchivePrompt(null);
                   onOpen(createSession(p.inputs, { view: "hex", formatId: "hex.binary", sample: p.sample }));
                 }}
-                className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
+                className="toolbar-btn rounded-md border border-tc-border px-3 py-1.5 text-sm"
               >
                 Treat as file
               </button>

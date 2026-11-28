@@ -37,15 +37,15 @@ export function FolderProgressPanel({
         role="status"
         aria-live="polite"
         data-testid="folder-ops-progress"
-        className="flex items-center gap-3 border-b border-dv-blue/30 bg-dv-blue/10 px-3 py-1.5 text-xs"
+        className="flex items-center gap-3 border-b border-tc-blue/30 bg-tc-blue/10 px-3 py-1.5 text-xs"
       >
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-medium text-dv-text truncate">
+            <span className="font-medium text-tc-text truncate">
               {runningLabel}
               {progress.currentPath ? `: ${basenameFsPath(progress.currentPath)}` : ""}
             </span>
-            <span className="shrink-0 font-mono tabular-nums text-dv-text-muted">
+            <span className="shrink-0 font-mono tabular-nums text-tc-text-muted">
               {tr("folder.progress.count", {
                 done: progress.completedOps,
                 total: progress.totalOps,
@@ -54,9 +54,9 @@ export function FolderProgressPanel({
               })}
             </span>
           </div>
-          <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-dv-border/60">
+          <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-tc-border/60">
             <div
-              className="h-full bg-dv-blue transition-all duration-150"
+              className="h-full bg-tc-blue transition-all duration-150"
               style={{ width: `${pct}%` }}
             />
           </div>
@@ -66,7 +66,7 @@ export function FolderProgressPanel({
             type="button"
             onClick={onCancel}
             data-testid="folder-ops-cancel"
-            className="inline-flex shrink-0 items-center gap-1 rounded border border-dv-border bg-dv-panel px-2 py-1 text-xs font-medium text-dv-text hover:bg-dv-border/40"
+            className="inline-flex shrink-0 items-center gap-1 rounded border border-tc-border bg-tc-panel px-2 py-1 text-xs font-medium text-tc-text hover:bg-tc-border/40"
           >
             <XCircle size={13} /> {tr("folder.progress.cancel")}
           </button>
@@ -93,21 +93,21 @@ export function FolderProgressPanel({
       className={`flex flex-wrap items-center justify-between gap-2 border-b px-3 py-1.5 text-xs ${
         hasFailures || cancelled
           ? "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200"
-          : "border-dv-equal/30 bg-dv-equal/10 text-dv-text"
+          : "border-tc-equal/30 bg-tc-equal/10 text-tc-text"
       }`}
     >
       <div className="flex items-center gap-2 min-w-0">
         {hasFailures || cancelled ? (
           <AlertTriangle size={14} className="shrink-0 text-amber-600 dark:text-amber-400" />
         ) : (
-          <CheckCircle2 size={14} className="shrink-0 text-dv-equal" />
+          <CheckCircle2 size={14} className="shrink-0 text-tc-equal" />
         )}
         <span className="font-medium truncate">
           {lastResultLabel ?? tr("folder.progress.complete")}:{" "}
           {parts.join(", ") || tr("folder.progress.noChanges")}
         </span>
         {summary.bytesTransferred > 0 && (
-          <span className="font-mono tabular-nums text-dv-text-muted">
+          <span className="font-mono tabular-nums text-tc-text-muted">
             {tr("folder.progress.transferred", {
               size: formatBytes(summary.bytesTransferred),
               seconds: (summary.elapsedMs / 1000).toFixed(2),
@@ -121,7 +121,7 @@ export function FolderProgressPanel({
             type="button"
             onClick={onUndoLast}
             data-testid="folder-ops-summary-undo"
-            className="inline-flex items-center gap-1 rounded border border-dv-border bg-dv-panel px-2 py-0.5 text-xs font-medium text-dv-text hover:bg-dv-border/40"
+            className="inline-flex items-center gap-1 rounded border border-tc-border bg-tc-panel px-2 py-0.5 text-xs font-medium text-tc-text hover:bg-tc-border/40"
           >
             <RotateCcw size={12} /> {tr("folder.progress.undo")}
           </button>
@@ -130,7 +130,7 @@ export function FolderProgressPanel({
           type="button"
           onClick={onDismissSummary}
           aria-label={tr("folder.progress.dismiss")}
-          className="rounded p-0.5 text-dv-text-muted hover:bg-dv-border/40 hover:text-dv-text"
+          className="rounded p-0.5 text-tc-text-muted hover:bg-tc-border/40 hover:text-tc-text"
         >
           <X size={13} />
         </button>

@@ -67,12 +67,12 @@ export function FolderColumnChooser({
         aria-label="Configure folder columns"
         data-testid="folder-columns-dialog"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[85vh] w-full max-w-md flex-col rounded-lg border border-dv-border bg-dv-panel shadow-xl"
+        className="flex max-h-[85vh] w-full max-w-md flex-col rounded-lg border border-tc-border bg-tc-panel shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-dv-border px-4 py-3">
+        <div className="flex items-center justify-between border-b border-tc-border px-4 py-3">
           <div>
-            <h3 className="text-sm font-semibold text-dv-text">Columns &amp; Display</h3>
-            <p className="text-xs text-dv-text-muted">
+            <h3 className="text-sm font-semibold text-tc-text">Columns &amp; Display</h3>
+            <p className="text-xs text-tc-text-muted">
               Show, hide, or drag to reorder columns. Unsupported columns stay hidden automatically.
             </p>
           </div>
@@ -80,7 +80,7 @@ export function FolderColumnChooser({
             type="button"
             onClick={onClose}
             aria-label="Close column chooser"
-            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
+            className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text"
           >
             <X size={15} />
           </button>
@@ -128,15 +128,15 @@ export function FolderColumnChooser({
                   className={clsx(
                     "flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-xs transition-colors",
                     isDragTarget
-                      ? "border-dv-blue bg-dv-blue/10"
-                      : "border-dv-border/60 bg-dv-bg/40",
+                      ? "border-tc-blue bg-tc-blue/10"
+                      : "border-tc-border/60 bg-tc-bg/40",
                     !supported && "opacity-60"
                   )}
                 >
                   <div className="flex min-w-0 items-center gap-2">
                     <span
                       className={clsx(
-                        "text-dv-text-muted",
+                        "text-tc-text-muted",
                         isName ? "opacity-30" : "cursor-grab"
                       )}
                       aria-hidden="true"
@@ -150,19 +150,19 @@ export function FolderColumnChooser({
                         disabled={isName || !supported}
                         data-testid={`column-toggle-${col.id}`}
                         onChange={() => onChangeColumns(toggleColumnVisibility(ordered, col.id))}
-                        className="rounded border-dv-border"
+                        className="rounded border-tc-border"
                       />
-                      <span className="truncate font-medium text-dv-text">{def.label}</span>
+                      <span className="truncate font-medium text-tc-text">{def.label}</span>
                     </label>
                     {isName && (
-                      <span className="rounded bg-dv-border/70 px-1.5 py-px text-[10px] text-dv-text-muted">
+                      <span className="rounded bg-tc-border/70 px-1.5 py-px text-[10px] text-tc-text-muted">
                         Sticky
                       </span>
                     )}
                     {!supported && (
                       <span
                         data-testid={`column-unsupported-${col.id}`}
-                        className="rounded border border-dv-border px-1.5 py-px text-[10px] text-dv-text-muted"
+                        className="rounded border border-tc-border px-1.5 py-px text-[10px] text-tc-text-muted"
                         title="Not available from this provider or comparison mode"
                       >
                         Unavailable
@@ -178,7 +178,7 @@ export function FolderColumnChooser({
                         aria-label={`Move ${def.label} up`}
                         data-testid={`column-move-up-${col.id}`}
                         onClick={() => onChangeColumns(moveColumnByOffset(ordered, col.id, -1))}
-                        className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text disabled:opacity-30"
+                        className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text disabled:opacity-30"
                       >
                         <ArrowUp size={12} />
                       </button>
@@ -188,7 +188,7 @@ export function FolderColumnChooser({
                         aria-label={`Move ${def.label} down`}
                         data-testid={`column-move-down-${col.id}`}
                         onClick={() => onChangeColumns(moveColumnByOffset(ordered, col.id, 1))}
-                        className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text disabled:opacity-30"
+                        className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text disabled:opacity-30"
                       >
                         <ArrowDown size={12} />
                       </button>
@@ -199,9 +199,9 @@ export function FolderColumnChooser({
             })}
           </div>
 
-          <div className="space-y-2 border-t border-dv-border pt-3 text-xs">
+          <div className="space-y-2 border-t border-tc-border pt-3 text-xs">
             <label className="flex cursor-pointer items-center justify-between gap-2">
-              <span className="text-dv-text">Sort directories before files</span>
+              <span className="text-tc-text">Sort directories before files</span>
               <input
                 type="checkbox"
                 checked={directoriesFirst}
@@ -211,12 +211,12 @@ export function FolderColumnChooser({
             </label>
 
             <div className="flex items-center justify-between gap-2">
-              <span className="text-dv-text">Status gutter display</span>
+              <span className="text-tc-text">Status gutter display</span>
               <select
                 value={statusLabelMode}
                 data-testid="folder-status-label-mode-select"
                 onChange={(e) => onChangeStatusLabelMode(e.target.value as StatusLabelMode)}
-                className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs text-dv-text outline-none focus:border-dv-blue"
+                className="rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs text-tc-text outline-none focus:border-tc-blue"
               >
                 <option value="icon">Icon only</option>
                 <option value="icon-text">Icon + label</option>
@@ -225,13 +225,13 @@ export function FolderColumnChooser({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-dv-border px-4 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-tc-border px-4 py-2.5">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               data-testid="column-reset-btn"
               onClick={onResetColumns}
-              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-dv-border px-2.5 py-1 text-xs text-dv-text"
+              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-tc-border px-2.5 py-1 text-xs text-tc-text"
             >
               <RotateCcw size={12} /> Reset
             </button>
@@ -243,7 +243,7 @@ export function FolderColumnChooser({
                 setSavedNotice(true);
                 setTimeout(() => setSavedNotice(false), 1800);
               }}
-              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-dv-border px-2.5 py-1 text-xs text-dv-text"
+              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-tc-border px-2.5 py-1 text-xs text-tc-text"
             >
               <Save size={12} /> {savedNotice ? "Saved!" : "Save as default"}
             </button>

@@ -1,6 +1,6 @@
 {
   "app.name": {
-    "message": "Diverge",
+    "message": "TwinCraft",
     "description": "Application product name (intentionally untranslated)",
     "context": "Window title and top bar"
   },
@@ -360,7 +360,7 @@
     "context": "ErrorBoundary"
   },
   "errorBoundary.body": {
-    "message": "Diverge hit an unexpected error. Your files on disk were not changed.",
+    "message": "TwinCraft hit an unexpected error. Your files on disk were not changed.",
     "description": "Reassuring explanation shown in the error fallback screen",
     "context": "ErrorBoundary"
   },
@@ -610,7 +610,7 @@
     "context": "RecipesModal"
   },
   "recipes.modal.subtitle": {
-    "message": "Validate and run declarative JSON/YAML pipelines over Diverge comparisons, filters, syncs, snapshots, and reports.",
+    "message": "Validate and run declarative JSON/YAML pipelines over TwinCraft comparisons, filters, syncs, snapshots, and reports.",
     "description": "Subtitle explaining automation recipes in the modal",
     "context": "RecipesModal"
   },
@@ -835,7 +835,7 @@
     "context": "Help"
   },
   "help.about.title": {
-    "message": "About Diverge",
+    "message": "About TwinCraft",
     "description": "Help and onboarding (#34)",
     "context": "Help"
   },
@@ -865,12 +865,12 @@
     "context": "Help"
   },
   "onboarding.welcome.title": {
-    "message": "Welcome to Diverge",
+    "message": "Welcome to TwinCraft",
     "description": "Help and onboarding (#34)",
     "context": "Help"
   },
   "onboarding.welcome.tagline": {
-    "message": "See exactly how two files or folders diverge, then copy or merge the changes.",
+    "message": "See exactly how two files or folders twincraft, then copy or merge the changes.",
     "description": "Help and onboarding (#34)",
     "context": "Help"
   },
@@ -955,7 +955,7 @@
     "context": "Help"
   },
   "onboarding.whatsNew.message": {
-    "message": "Diverge was updated to {version}.",
+    "message": "TwinCraft was updated to {version}.",
     "description": "Help and onboarding (#34)",
     "context": "Help"
   },

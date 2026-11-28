@@ -105,7 +105,7 @@ export function DisplayControls({
         disabled={disabled}
         value={settings.visibility}
         onChange={(e) => onChange({ visibility: e.target.value as DiffVisibility })}
-        className="rounded-md border border-dv-border bg-dv-bg px-1.5 py-1 text-xs text-dv-text disabled:opacity-40"
+        className="rounded-md border border-tc-border bg-tc-bg px-1.5 py-1 text-xs text-tc-text disabled:opacity-40"
       >
         {VISIBILITY_OPTIONS.map((opt) => (
           <option key={opt.value} value={opt.value}>
@@ -115,7 +115,7 @@ export function DisplayControls({
       </select>
 
       {showContextInput && (
-        <label className="flex items-center gap-1 text-xs text-dv-text-muted" title="Context lines around differences">
+        <label className="flex items-center gap-1 text-xs text-tc-text-muted" title="Context lines around differences">
           <span className="sr-only">Context lines</span>
           <input
             type="number"
@@ -130,7 +130,7 @@ export function DisplayControls({
                 onChange({ contextLines: Math.max(0, Math.min(50, Math.round(val))) });
               }
             }}
-            className="w-12 rounded-md border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs text-dv-text text-center"
+            className="w-12 rounded-md border border-tc-border bg-tc-bg px-1.5 py-0.5 text-xs text-tc-text text-center"
           />
         </label>
       )}
@@ -150,8 +150,8 @@ export function DisplayControls({
         className={clsx(
           "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
           effectiveLayout === "over-under"
-            ? "bg-dv-blue/10 text-dv-blue ring-1 ring-dv-blue/20"
-            : "text-dv-text-muted hover:text-dv-text",
+            ? "bg-tc-blue/10 text-tc-blue ring-1 ring-tc-blue/20"
+            : "text-tc-text-muted hover:text-tc-text",
           disabled && "cursor-not-allowed opacity-40"
         )}
       >
@@ -170,8 +170,8 @@ export function DisplayControls({
         className={clsx(
           "toolbar-btn flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium",
           settings.showWhitespace
-            ? "bg-dv-blue/10 text-dv-blue ring-1 ring-dv-blue/20"
-            : "text-dv-text-muted hover:text-dv-text",
+            ? "bg-tc-blue/10 text-tc-blue ring-1 ring-tc-blue/20"
+            : "text-tc-text-muted hover:text-tc-text",
           disabled && "cursor-not-allowed opacity-40"
         )}
       >
@@ -189,8 +189,8 @@ export function DisplayControls({
         className={clsx(
           "toolbar-btn flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium",
           detailsOpen
-            ? "bg-dv-blue/10 text-dv-blue ring-1 ring-dv-blue/20"
-            : "text-dv-text-muted hover:text-dv-text",
+            ? "bg-tc-blue/10 text-tc-blue ring-1 ring-tc-blue/20"
+            : "text-tc-text-muted hover:text-tc-text",
           disabled && "cursor-not-allowed opacity-40"
         )}
       >
@@ -210,8 +210,8 @@ export function DisplayControls({
         className={clsx(
           "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
           open
-            ? "bg-dv-blue/10 text-dv-blue ring-1 ring-dv-blue/20"
-            : "text-dv-text-muted hover:text-dv-text",
+            ? "bg-tc-blue/10 text-tc-blue ring-1 ring-tc-blue/20"
+            : "text-tc-text-muted hover:text-tc-text",
           disabled && "cursor-not-allowed opacity-40"
         )}
       >
@@ -228,7 +228,7 @@ export function DisplayControls({
             aria-label="Display and appearance settings"
             data-testid="display-settings-popover"
             style={{ position: "fixed", top: popoverPos.top, left: popoverPos.left }}
-            className="z-50 w-[320px] max-h-[80vh] overflow-y-auto rounded-lg border border-dv-border bg-dv-panel p-3 text-xs text-dv-text shadow-xl"
+            className="z-50 w-[320px] max-h-[80vh] overflow-y-auto rounded-lg border border-tc-border bg-tc-panel p-3 text-xs text-tc-text shadow-xl"
           >
             <div className="mb-2 flex items-center justify-between">
               <span className="font-semibold">Display &amp; Appearance</span>
@@ -239,7 +239,7 @@ export function DisplayControls({
                   aria-label="Reset display settings"
                   data-testid="display-reset-btn"
                   onClick={() => onChange({ ...DEFAULT_TEXT_DISPLAY_SETTINGS, layoutPinned: false })}
-                  className="rounded p-0.5 text-dv-text-muted hover:text-dv-text"
+                  className="rounded p-0.5 text-tc-text-muted hover:text-tc-text"
                 >
                   <RotateCcw size={13} />
                 </button>
@@ -247,7 +247,7 @@ export function DisplayControls({
                   type="button"
                   aria-label="Close display settings"
                   onClick={() => setOpen(false)}
-                  className="rounded p-0.5 text-dv-text-muted hover:text-dv-text"
+                  className="rounded p-0.5 text-tc-text-muted hover:text-tc-text"
                 >
                   <X size={14} />
                 </button>
@@ -257,13 +257,13 @@ export function DisplayControls({
             <div className="space-y-2.5">
               {/* Font family */}
               <label className="flex items-center justify-between gap-2">
-                <span className="text-dv-text-muted">Font family</span>
+                <span className="text-tc-text-muted">Font family</span>
                 <select
                   aria-label="Font family"
                   data-testid="display-font-family-select"
                   value={settings.fontFamily}
                   onChange={(e) => onChange({ fontFamily: e.target.value })}
-                  className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs"
+                  className="rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs"
                 >
                   {FONT_FAMILY_OPTIONS.map((f) => (
                     <option key={f.id} value={f.value}>
@@ -275,7 +275,7 @@ export function DisplayControls({
 
               {/* Font size */}
               <label className="flex items-center justify-between gap-2">
-                <span className="text-dv-text-muted">Font size ({settings.fontSize}px)</span>
+                <span className="text-tc-text-muted">Font size ({settings.fontSize}px)</span>
                 <input
                   type="range"
                   min={10}
@@ -291,7 +291,7 @@ export function DisplayControls({
 
               {/* Zoom 50-200% */}
               <label className="flex items-center justify-between gap-2">
-                <span className="text-dv-text-muted">Zoom ({settings.zoom}%)</span>
+                <span className="text-tc-text-muted">Zoom ({settings.zoom}%)</span>
                 <input
                   type="range"
                   min={50}
@@ -307,7 +307,7 @@ export function DisplayControls({
 
               {/* Extra line spacing 0-8 px */}
               <label className="flex items-center justify-between gap-2">
-                <span className="text-dv-text-muted">
+                <span className="text-tc-text-muted">
                   Extra line spacing (+{settings.extraLineSpacing}px)
                 </span>
                 <input
@@ -325,7 +325,7 @@ export function DisplayControls({
 
               {/* Column line (persisted per format) */}
               <label className="flex items-center justify-between gap-2">
-                <span className="text-dv-text-muted">
+                <span className="text-tc-text-muted">
                   Column guide{formatLabel ? ` (${formatLabel})` : ""}
                 </span>
                 <select
@@ -337,7 +337,7 @@ export function DisplayControls({
                     onChange({ columnLine: next });
                     onColumnLineChange?.(next);
                   }}
-                  className="rounded border border-dv-border bg-dv-bg px-2 py-0.5 text-xs"
+                  className="rounded border border-tc-border bg-tc-bg px-2 py-0.5 text-xs"
                 >
                   <option value="">Off</option>
                   <option value="80">80 chars</option>
@@ -348,13 +348,13 @@ export function DisplayControls({
 
               {/* Overview map threshold */}
               <label className="flex items-center justify-between gap-2">
-                <span className="text-dv-text-muted">Overview map min lines</span>
+                <span className="text-tc-text-muted">Overview map min lines</span>
                 <select
                   aria-label="Overview map min lines"
                   data-testid="display-minimap-threshold-select"
                   value={String(settings.minimapThreshold)}
                   onChange={(e) => onChange({ minimapThreshold: Number(e.target.value) })}
-                  className="rounded border border-dv-border bg-dv-bg px-2 py-0.5 text-xs"
+                  className="rounded border border-tc-border bg-tc-bg px-2 py-0.5 text-xs"
                 >
                   <option value="0">Always show</option>
                   <option value="50">50+ lines</option>
@@ -363,7 +363,7 @@ export function DisplayControls({
                 </select>
               </label>
 
-              <div className="border-t border-dv-border pt-2 space-y-1.5">
+              <div className="border-t border-tc-border pt-2 space-y-1.5">
                 <label className="flex items-center justify-between gap-2">
                   <span>Show line numbers</span>
                   <input
@@ -421,12 +421,12 @@ export function DisplayControls({
               </div>
 
               {onSaveAsDefault && (
-                <div className="border-t border-dv-border pt-2 flex justify-end">
+                <div className="border-t border-tc-border pt-2 flex justify-end">
                   <button
                     type="button"
                     data-testid="display-save-defaults-btn"
                     onClick={onSaveAsDefault}
-                    className="toolbar-btn rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs font-medium text-dv-text hover:border-dv-blue hover:text-dv-blue"
+                    className="toolbar-btn rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs font-medium text-tc-text hover:border-tc-blue hover:text-tc-blue"
                   >
                     Save as app defaults
                   </button>

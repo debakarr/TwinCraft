@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test.describe("Home View", () => {
   test("loads with correct title", async ({ page }) => {
     await page.goto("/");
-    await expect(page).toHaveTitle("Diverge");
+    await expect(page).toHaveTitle("TwinCraft");
   });
 
   test("displays all 3 comparison type buttons", async ({ page }) => {

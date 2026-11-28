@@ -207,7 +207,7 @@ describe("resolveFormat — content sniffing & fallbacks", () => {
   });
 
   it("sniffs JSON, XML/HTML, and consistent CSV/TSV on unknown extensions", () => {
-    expect(resolveFormat({ path: "data", sample: enc('{"name": "diverge", "v": 1}') }).id).toBe(
+    expect(resolveFormat({ path: "data", sample: enc('{"name": "twincraft", "v": 1}') }).id).toBe(
       "text.json"
     );
     expect(resolveFormat({ path: "page", sample: enc("<!DOCTYPE html><html></html>") }).id).toBe(
@@ -280,7 +280,7 @@ describe("integration: representative file set", () => {
       id: "picture.image",
       view: "picture",
     });
-    expect(resolveFormat({ path: "diverge-bin", sample: elfBinary })).toMatchObject({
+    expect(resolveFormat({ path: "twincraft-bin", sample: elfBinary })).toMatchObject({
       id: "hex.binary",
       view: "hex",
     });

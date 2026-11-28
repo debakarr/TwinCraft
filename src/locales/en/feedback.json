@@ -450,7 +450,7 @@
     "context": "Feedback"
   },
   "feedback.error.internal.message": {
-    "message": "Diverge hit an unexpected internal error. Your files on disk were not changed.",
+    "message": "TwinCraft hit an unexpected internal error. Your files on disk were not changed.",
     "description": "Activity and feedback text (#35)",
     "context": "Feedback"
   },
@@ -585,7 +585,7 @@
     "context": "Feedback"
   },
   "feedback.update.availableMessage": {
-    "message": "A newer version of Diverge is available. Review release notes or adjust update preferences in Settings.",
+    "message": "A newer version of TwinCraft is available. Review release notes or adjust update preferences in Settings.",
     "description": "Activity and feedback text (#35)",
     "context": "Feedback"
   },
@@ -605,7 +605,7 @@
     "context": "Feedback"
   },
   "feedback.boundary.message": {
-    "message": "Diverge hit an unexpected error. Your files on disk were not changed.",
+    "message": "TwinCraft hit an unexpected error. Your files on disk were not changed.",
     "description": "Error boundary text (#33)",
     "context": "Feedback"
   },

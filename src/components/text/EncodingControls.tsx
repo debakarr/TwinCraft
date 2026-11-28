@@ -123,8 +123,8 @@ export function EncodingControls({
         className={clsx(
           "toolbar-btn inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
           open
-            ? "bg-dv-blue/15 text-dv-blue"
-            : "text-dv-text-muted hover:text-dv-text",
+            ? "bg-tc-blue/15 text-tc-blue"
+            : "text-tc-text-muted hover:text-tc-text",
           disabled && "opacity-40 cursor-not-allowed"
         )}
       >
@@ -143,7 +143,7 @@ export function EncodingControls({
       {anyConverted && (
         <span
           data-testid="converted-document-badge"
-          className="inline-flex items-center gap-1 rounded bg-dv-blue/15 px-1.5 py-0.5 text-[11px] font-medium text-dv-blue"
+          className="inline-flex items-center gap-1 rounded bg-tc-blue/15 px-1.5 py-0.5 text-[11px] font-medium text-tc-blue"
           title="Document was converted to plain text for comparison (read-only)"
         >
           Converted from {leftDocState.convertedFrom ?? rightDocState.convertedFrom}
@@ -155,11 +155,11 @@ export function EncodingControls({
           role="dialog"
           aria-label="Encoding and line ending controls"
           data-testid="encoding-controls-popover"
-          className="absolute right-0 top-full z-40 mt-1 w-80 rounded-lg border border-dv-border bg-dv-panel p-3 text-xs text-dv-text shadow-lg space-y-3"
+          className="absolute right-0 top-full z-40 mt-1 w-80 rounded-lg border border-tc-border bg-tc-panel p-3 text-xs text-tc-text shadow-lg space-y-3"
         >
           {/* Per-session encoding override */}
           <div className="space-y-2">
-            <div className="flex items-center gap-1.5 font-semibold text-dv-text-muted uppercase tracking-wide text-[10px]">
+            <div className="flex items-center gap-1.5 font-semibold text-tc-text-muted uppercase tracking-wide text-[10px]">
               <SlidersHorizontal size={11} /> Encoding (Session Override)
             </div>
             {(
@@ -187,7 +187,7 @@ export function EncodingControls({
                   </label>
                   <span
                     data-testid={`encoding-detected-${item.side}`}
-                    className="text-[11px] text-dv-text-muted"
+                    className="text-[11px] text-tc-text-muted"
                   >
                     {formatEncodingLabel(item.state.encoding, item.state.bom, item.state.confidence)}
                   </span>
@@ -198,7 +198,7 @@ export function EncodingControls({
                   value={item.value || "auto"}
                   disabled={Boolean(item.state.convertedFrom)}
                   onChange={(e) => item.onChange(e.target.value === "auto" ? "" : e.target.value)}
-                  className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs text-dv-text disabled:opacity-50"
+                  className="w-full rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs text-tc-text disabled:opacity-50"
                 >
                   <option value="auto">
                     Auto ({formatEncodingLabel(item.state.encoding, item.state.bom)})
@@ -225,11 +225,11 @@ export function EncodingControls({
             ))}
           </div>
 
-          <hr className="border-dv-border" />
+          <hr className="border-tc-border" />
 
           {/* Line ending comparison rule & Save policies */}
           <div className="space-y-1.5">
-            <div className="font-semibold text-dv-text-muted uppercase tracking-wide text-[10px]">
+            <div className="font-semibold text-tc-text-muted uppercase tracking-wide text-[10px]">
               Line Endings &amp; Save Policy
             </div>
             <label className="flex items-center gap-2 cursor-pointer">
@@ -249,7 +249,7 @@ export function EncodingControls({
                 onChange={(e) =>
                   onChangeSavePolicy({ bomPolicy: e.target.value as BomPolicy })
                 }
-                className="rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs"
+                className="rounded border border-tc-border bg-tc-bg px-1.5 py-0.5 text-xs"
               >
                 <option value="preserve">Preserve</option>
                 <option value="strip">Strip</option>
@@ -293,15 +293,15 @@ export function EncodingControls({
             </label>
           </div>
 
-          <hr className="border-dv-border" />
+          <hr className="border-tc-border" />
 
           {/* Whole-file text transforms (undoable with diff preview) */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-dv-text-muted uppercase tracking-wide text-[10px]">
+              <span className="font-semibold text-tc-text-muted uppercase tracking-wide text-[10px]">
                 Text Transforms
               </span>
-              <div className="inline-flex rounded border border-dv-border overflow-hidden text-[11px]">
+              <div className="inline-flex rounded border border-tc-border overflow-hidden text-[11px]">
                 <button
                   type="button"
                   data-testid="transform-target-left"
@@ -309,8 +309,8 @@ export function EncodingControls({
                   className={clsx(
                     "px-2 py-0.5",
                     transformSide === "left"
-                      ? "bg-dv-blue/15 text-dv-blue font-medium"
-                      : "text-dv-text-muted"
+                      ? "bg-tc-blue/15 text-tc-blue font-medium"
+                      : "text-tc-text-muted"
                   )}
                 >
                   Left
@@ -320,10 +320,10 @@ export function EncodingControls({
                   data-testid="transform-target-right"
                   onClick={() => setTransformSide("right")}
                   className={clsx(
-                    "px-2 py-0.5 border-l border-dv-border",
+                    "px-2 py-0.5 border-l border-tc-border",
                     transformSide === "right"
-                      ? "bg-dv-blue/15 text-dv-blue font-medium"
-                      : "text-dv-text-muted"
+                      ? "bg-tc-blue/15 text-tc-blue font-medium"
+                      : "text-tc-text-muted"
                   )}
                 >
                   Right
@@ -361,7 +361,7 @@ export function EncodingControls({
                     setOpen(false);
                     onRequestTransform(transformSide, item.action);
                   }}
-                  className="rounded border border-dv-border px-2 py-1 text-left text-[11px] hover:bg-dv-bg disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="rounded border border-tc-border px-2 py-1 text-left text-[11px] hover:bg-tc-bg disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {item.label}
                 </button>
@@ -371,9 +371,9 @@ export function EncodingControls({
 
           {anyConverted && onSaveAsText && (
             <>
-              <hr className="border-dv-border" />
+              <hr className="border-tc-border" />
               <div className="space-y-1.5">
-                <div className="font-semibold text-dv-text-muted uppercase tracking-wide text-[10px]">
+                <div className="font-semibold text-tc-text-muted uppercase tracking-wide text-[10px]">
                   Converted Document (Read-Only)
                 </div>
                 <div className="flex gap-1.5">
@@ -385,7 +385,7 @@ export function EncodingControls({
                         setOpen(false);
                         onSaveAsText("left");
                       }}
-                      className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-dv-border bg-dv-bg px-2 py-1 text-[11px] font-medium hover:border-dv-blue"
+                      className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-tc-border bg-tc-bg px-2 py-1 text-[11px] font-medium hover:border-tc-blue"
                     >
                       <FileOutput size={12} /> Save Left as text
                     </button>
@@ -398,7 +398,7 @@ export function EncodingControls({
                         setOpen(false);
                         onSaveAsText("right");
                       }}
-                      className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-dv-border bg-dv-bg px-2 py-1 text-[11px] font-medium hover:border-dv-blue"
+                      className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-tc-border bg-tc-bg px-2 py-1 text-[11px] font-medium hover:border-tc-blue"
                     >
                       <FileOutput size={12} /> Save Right as text
                     </button>

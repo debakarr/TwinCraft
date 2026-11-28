@@ -138,7 +138,7 @@ export function startSnapshotCaptureJob(
 
 export interface SnapshotVerifyJobInput
   extends Omit<VerifySnapshotOptions, "signal" | "onProgress"> {
-  /** Either an already-opened `SnapshotReader` or a provider `FsPath` to a `.dvgsnap` file. */
+  /** Either an already-opened `SnapshotReader` or a provider `FsPath` to a `.tcsnap` file. */
   snapshot: SnapshotReader | FsPath;
   liveRoot: FsPath;
   registry?: ProviderRegistry;

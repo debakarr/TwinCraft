@@ -18,13 +18,15 @@ import {
   validateFormatDefinition,
 } from "./validation";
 
-export const FORMAT_PACK_SCHEMA = "diverge-format-pack";
+import { LEGACY_FORMAT_PACK_SCHEMA } from "@/lib/legacyNames";
+
+export const FORMAT_PACK_SCHEMA = "twincraft-format-pack";
 export const FORMAT_PACK_VERSION = 1;
 export const MAX_FORMAT_PACK_BYTES = 2 * 1024 * 1024; // 2 MiB bounded import
 export const MAX_FORMAT_PACK_ITEMS = 500;
 
 export interface FormatPack {
-  format: "diverge-format-pack";
+  format: "twincraft-format-pack";
   version: 1;
   createdAt: string;
   formats: FileFormat[];
@@ -435,7 +437,7 @@ export function previewFormatPackImport(
     };
   }
 
-  if (parsed.format !== FORMAT_PACK_SCHEMA) {
+  if (parsed.format !== FORMAT_PACK_SCHEMA && parsed.format !== LEGACY_FORMAT_PACK_SCHEMA) {
     errors.push(`Expected format "${FORMAT_PACK_SCHEMA}".`);
   }
   if (parsed.version !== FORMAT_PACK_VERSION && parsed.version !== 0) {

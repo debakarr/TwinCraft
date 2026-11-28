@@ -272,7 +272,7 @@ describe("layoutStore & #31 command hooks", () => {
     resetAllLayouts();
     expect(useLayoutStore.getState().byView).toEqual({});
     expect(useLayoutStore.getState().bySession).toEqual({});
-    expect(LAYOUT_STORAGE_KEY).toBe("diverge.layout");
+    expect(LAYOUT_STORAGE_KEY).toBe("twincraft.layout");
   });
 
   it("clamps region bounds on setRegionState", () => {
@@ -331,7 +331,7 @@ describe("Electron windowState bounds persistence", () => {
   });
 
   it("reads/writes JSON safely and returns null on corrupt file", () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "diverge-winstate-"));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "twincraft-winstate-"));
     try {
       const file = path.join(tmpDir, "window-state.json");
       writeWindowState(file, {

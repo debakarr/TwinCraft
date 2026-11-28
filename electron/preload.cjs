@@ -3,7 +3,7 @@
 // Node `fs`, `path`, `child_process`, or raw `ipcRenderer`.
 const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
-contextBridge.exposeInMainWorld("divergeDesktop", {
+contextBridge.exposeInMainWorld("twincraftDesktop", {
   platform: process.platform,
   isDesktop: true,
   versions: {
@@ -44,13 +44,13 @@ contextBridge.exposeInMainWorld("divergeDesktop", {
     return ipcRenderer.invoke("clipboard:history");
   },
   fs: {
-    pickFile: (title) => ipcRenderer.invoke("bc:fs:pickFile", { title }),
-    pickFolder: (title) => ipcRenderer.invoke("bc:fs:pickFolder", { title }),
-    pickSave: (opts) => ipcRenderer.invoke("bc:fs:pickSave", opts),
-    request: (req) => ipcRenderer.invoke("bc:fs:request", req),
+    pickFile: (title) => ipcRenderer.invoke("tc:fs:pickFile", { title }),
+    pickFolder: (title) => ipcRenderer.invoke("tc:fs:pickFolder", { title }),
+    pickSave: (opts) => ipcRenderer.invoke("tc:fs:pickSave", opts),
+    request: (req) => ipcRenderer.invoke("tc:fs:request", req),
   },
   /**
-   * OS launch requests (argv, Finder open, `diverge://`, second instance). The
+   * OS launch requests (argv, Finder open, `twincraft://`, second instance). The
    * main process validates and registers paths; the renderer only gets opaque
    * root ids.
    */
@@ -85,7 +85,7 @@ contextBridge.exposeInMainWorld("divergeDesktop", {
     setProtocolHandler: (enabled) => ipcRenderer.invoke("os:setProtocolHandler", enabled === true),
   },
   report: {
-    openSaved: (payload) => ipcRenderer.invoke("bc:report:openSaved", payload),
-    printHtml: (html, title) => ipcRenderer.invoke("bc:report:printHtml", { html, title }),
+    openSaved: (payload) => ipcRenderer.invoke("tc:report:openSaved", payload),
+    printHtml: (html, title) => ipcRenderer.invoke("tc:report:printHtml", { html, title }),
   },
 });

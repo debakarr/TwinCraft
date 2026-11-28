@@ -13,7 +13,7 @@ import { appLogger } from "./logger";
 import { redactText } from "./redact";
 import type { EventAction, RecoveryKind } from "./types";
 
-export const CRASH_SNAPSHOT_KEY = "diverge.recovery.crashSnapshot";
+export const CRASH_SNAPSHOT_KEY = "twincraft.recovery.crashSnapshot";
 const MAX_CRASH_SNAPSHOT_CHARS = 32 * 1024;
 
 let fallbackCrashStorage: StateStorage | null = null;
@@ -272,7 +272,7 @@ export function announceUpdateAvailable(info: {
 
 // ---- IndexedDB draft autosave (never silently overwrites original files) ----
 
-const DRAFT_DB_NAME = "diverge-drafts";
+const DRAFT_DB_NAME = "twincraft-drafts";
 const DRAFT_STORE_NAME = "drafts";
 
 export interface DraftRecord {

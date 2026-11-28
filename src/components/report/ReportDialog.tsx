@@ -193,7 +193,7 @@ export function ReportDialog({
     (displayName: string, savedPath: string | null) => {
       const desktopTarget = extractDesktopOpenTarget(savedPath);
       const desktopOpenFn =
-        typeof window !== "undefined" ? window.divergeDesktop?.report?.openSaved : undefined;
+        typeof window !== "undefined" ? window.twincraftDesktop?.report?.openSaved : undefined;
 
       const actions = [];
       if (desktopTarget && typeof desktopOpenFn === "function") {
@@ -326,12 +326,12 @@ export function ReportDialog({
         aria-labelledby="report-dialog-title"
         data-testid="report-dialog"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-4xl flex-col rounded-xl border border-dv-border bg-dv-panel text-dv-text shadow-2xl"
+        className="flex max-h-[90vh] w-full max-w-4xl flex-col rounded-xl border border-tc-border bg-tc-panel text-tc-text shadow-2xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-dv-border px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-tc-border px-5 py-3.5">
           <div className="flex items-center gap-2">
-            <FileOutput size={18} className="text-dv-blue" aria-hidden="true" />
+            <FileOutput size={18} className="text-tc-blue" aria-hidden="true" />
             <h2 id="report-dialog-title" className="text-sm font-semibold">
               {tr("report.dialog.title")}
             </h2>
@@ -342,7 +342,7 @@ export function ReportDialog({
             disabled={busyExport}
             aria-label={tr("report.dialog.closeAria")}
             data-testid="report-dialog-close-btn"
-            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text disabled:opacity-40"
+            className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text disabled:opacity-40"
           >
             <X size={16} />
           </button>
@@ -352,12 +352,12 @@ export function ReportDialog({
         {doc && (
           <div
             data-testid="report-dialog-summary"
-            className="flex flex-wrap items-center gap-2 border-b border-dv-border bg-dv-bg/50 px-5 py-2 text-xs"
+            className="flex flex-wrap items-center gap-2 border-b border-tc-border bg-tc-bg/50 px-5 py-2 text-xs"
           >
-            <span className="rounded bg-dv-panel px-2 py-0.5 border border-dv-border font-medium">
+            <span className="rounded bg-tc-panel px-2 py-0.5 border border-tc-border font-medium">
               {tr("report.summary.equal", { count: doc.summary.equal })}
             </span>
-            <span className="rounded bg-dv-panel px-2 py-0.5 border border-dv-border font-medium">
+            <span className="rounded bg-tc-panel px-2 py-0.5 border border-tc-border font-medium">
               {tr("report.summary.different", { count: doc.summary.different })}
             </span>
             {doc.summary.errors > 0 && (
@@ -374,14 +374,14 @@ export function ReportDialog({
         )}
 
         {/* Controls */}
-        <div className="grid grid-cols-1 gap-3 border-b border-dv-border px-5 py-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 border-b border-tc-border px-5 py-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
           <label className="flex flex-col gap-1">
-            <span className="font-medium text-dv-text-muted">{tr("report.format.label")}</span>
+            <span className="font-medium text-tc-text-muted">{tr("report.format.label")}</span>
             <select
               data-testid="report-format-select"
               value={format}
               onChange={(e) => setFormat(e.target.value as ReportFormat)}
-              className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs text-dv-text"
+              className="rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs text-tc-text"
             >
               <option value="html">{tr("report.format.html")}</option>
               <option value="markdown">{tr("report.format.markdown")}</option>
@@ -392,7 +392,7 @@ export function ReportDialog({
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-medium text-dv-text-muted">{tr("report.include.label")}</span>
+            <span className="font-medium text-tc-text-muted">{tr("report.include.label")}</span>
             <select
               data-testid="report-include-select"
               value={options.include}
@@ -402,7 +402,7 @@ export function ReportDialog({
                   include: e.target.value as ReportOptions["include"],
                 }))
               }
-              className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs text-dv-text"
+              className="rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs text-tc-text"
             >
               <option value="differences">{tr("report.include.differences")}</option>
               <option value="all">{tr("report.include.all")}</option>
@@ -412,7 +412,7 @@ export function ReportDialog({
 
           {supportsLayout && (
             <label className="flex flex-col gap-1">
-              <span className="font-medium text-dv-text-muted">{tr("report.layout.label")}</span>
+              <span className="font-medium text-tc-text-muted">{tr("report.layout.label")}</span>
               <select
                 data-testid="report-layout-select"
                 value={options.layout ?? "unified"}
@@ -422,7 +422,7 @@ export function ReportDialog({
                     layout: e.target.value as "unified" | "side-by-side",
                   }))
                 }
-                className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs text-dv-text"
+                className="rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs text-tc-text"
               >
                 <option value="unified">{tr("report.layout.unified")}</option>
                 <option value="side-by-side">{tr("report.layout.sideBySide")}</option>
@@ -432,7 +432,7 @@ export function ReportDialog({
 
           {supportsLineOptions && (
             <label className="flex flex-col gap-1">
-              <span className="font-medium text-dv-text-muted">
+              <span className="font-medium text-tc-text-muted">
                 {tr("report.options.contextLines")}
               </span>
               <input
@@ -447,14 +447,14 @@ export function ReportDialog({
                     contextLines: Math.max(0, Math.min(50, Number(e.target.value) || 0)),
                   }))
                 }
-                className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs text-dv-text"
+                className="rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs text-tc-text"
               />
             </label>
           )}
 
           {format === "csv" && csvSections.length > 1 && (
             <label className="flex flex-col gap-1">
-              <span className="font-medium text-dv-text-muted">
+              <span className="font-medium text-tc-text-muted">
                 {tr("report.options.csvSection")}
               </span>
               <select
@@ -466,7 +466,7 @@ export function ReportDialog({
                     csvSectionId: e.target.value || undefined,
                   }))
                 }
-                className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs text-dv-text"
+                className="rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs text-tc-text"
               >
                 {csvSections.map((sec) => (
                   <option key={sec.id} value={sec.id}>
@@ -529,7 +529,7 @@ export function ReportDialog({
 
         {/* Preview */}
         <div className="flex min-h-0 flex-1 flex-col px-5 py-3">
-          <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-dv-text-muted">
+          <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-tc-text-muted">
             <span>{tr("report.preview.heading")}</span>
             {job.running && <span>{tr("report.preview.generating")}</span>}
           </div>
@@ -540,12 +540,12 @@ export function ReportDialog({
               title={tr("report.dialog.title")}
               sandbox=""
               srcDoc={rendered}
-              className="h-80 w-full flex-1 rounded-md border border-dv-border bg-white"
+              className="h-80 w-full flex-1 rounded-md border border-tc-border bg-white"
             />
           ) : (
             <pre
               data-testid="report-text-preview"
-              className="h-80 w-full flex-1 overflow-auto rounded-md border border-dv-border bg-dv-bg p-3 font-mono text-[11px] text-dv-text"
+              className="h-80 w-full flex-1 overflow-auto rounded-md border border-tc-border bg-tc-bg p-3 font-mono text-[11px] text-tc-text"
             >
               {rendered || (job.running ? tr("report.preview.generating") : "")}
             </pre>
@@ -553,13 +553,13 @@ export function ReportDialog({
         </div>
 
         {/* Actions */}
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-dv-border px-5 py-3">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-tc-border px-5 py-3">
           <button
             type="button"
             data-testid="report-print-btn"
             disabled={!canExport}
             onClick={() => void handlePrint()}
-            className="inline-flex items-center gap-1.5 rounded border border-dv-border bg-dv-bg px-3 py-1.5 text-xs font-medium text-dv-text hover:bg-dv-panel disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded border border-tc-border bg-tc-bg px-3 py-1.5 text-xs font-medium text-tc-text hover:bg-tc-panel disabled:opacity-40"
           >
             <Printer size={13} aria-hidden="true" />
             {tr("report.action.print")}
@@ -569,7 +569,7 @@ export function ReportDialog({
             data-testid="report-copy-btn"
             disabled={!canExport}
             onClick={() => void handleCopy()}
-            className="inline-flex items-center gap-1.5 rounded border border-dv-border bg-dv-bg px-3 py-1.5 text-xs font-medium text-dv-text hover:bg-dv-panel disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded border border-tc-border bg-tc-bg px-3 py-1.5 text-xs font-medium text-tc-text hover:bg-tc-panel disabled:opacity-40"
           >
             {copied ? (
               <Check size={13} className="text-emerald-500" aria-hidden="true" />
@@ -583,7 +583,7 @@ export function ReportDialog({
             data-testid="report-download-btn"
             disabled={!canExport}
             onClick={() => void handleSave(true)}
-            className="inline-flex items-center gap-1.5 rounded border border-dv-border bg-dv-bg px-3 py-1.5 text-xs font-medium text-dv-text hover:bg-dv-panel disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded border border-tc-border bg-tc-bg px-3 py-1.5 text-xs font-medium text-tc-text hover:bg-tc-panel disabled:opacity-40"
           >
             <Download size={13} aria-hidden="true" />
             {tr("report.action.download")}
@@ -593,7 +593,7 @@ export function ReportDialog({
             data-testid="report-save-btn"
             disabled={!canExport}
             onClick={() => void handleSave(false)}
-            className="inline-flex items-center gap-1.5 rounded bg-dv-blue px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded bg-tc-blue px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-40"
           >
             <Save size={13} aria-hidden="true" />
             {tr("report.action.save")}

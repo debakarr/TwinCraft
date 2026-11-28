@@ -234,24 +234,24 @@ export function Home() {
       ref={homeRootRef}
       data-testid="home-view"
       data-responsive-mode={responsiveMode}
-      className="flex flex-col h-full bg-dv-bg text-dv-text overflow-x-hidden"
+      className="flex flex-col h-full bg-tc-bg text-tc-text overflow-x-hidden"
     >
       {/* Top bar — drag region on macOS, inset for traffic lights.
           No backdrop-filter: it breaks -webkit-app-region: drag in Electron. */}
       <div
         className={clsx(
-          "app-drag flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-dv-border bg-dv-panel select-none",
+          "app-drag flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-tc-border bg-tc-panel select-none",
           isMac() && "ps-[76px]",
           isCompact && "px-2"
         )}
       >
         <div className="flex min-w-0 items-center gap-2.5">
           <CommandMenuBar />
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-dv-blue to-dv-accent shadow-md shadow-dv-blue/30">
-            <img src="./diverge.svg" alt="logo" className="w-6 h-6 rounded-md" />
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-tc-blue to-tc-accent shadow-md shadow-tc-blue/30">
+            <img src="./twincraft.svg" alt="logo" className="w-6 h-6 rounded-md" />
           </div>
           <span className="text-[15px] font-semibold tracking-tight">{tr("app.name")}</span>
-          <span className="rounded-full border border-dv-border bg-dv-panel px-2 py-0.5 text-[10px] font-medium text-dv-text-muted">
+          <span className="rounded-full border border-tc-border bg-tc-panel px-2 py-0.5 text-[10px] font-medium text-tc-text-muted">
             v{__APP_VERSION__}
           </span>
         </div>
@@ -261,7 +261,7 @@ export function Home() {
             data-testid="home-new-compare-btn"
             onClick={() => useLauncherStore.getState().openCompareDialog()}
             title={tr("home.topBar.compareTitle", { shortcut: "Cmd/Ctrl+N" })}
-            className="toolbar-btn flex items-center gap-1 rounded-md border border-dv-border px-2 py-1 text-xs font-medium text-dv-text hover:border-dv-blue"
+            className="toolbar-btn flex items-center gap-1 rounded-md border border-tc-border px-2 py-1 text-xs font-medium text-tc-text hover:border-tc-blue"
           >
             <FilePlus2 size={14} /> {tr("home.topBar.compare")}
           </button>
@@ -270,7 +270,7 @@ export function Home() {
             data-testid="home-recipes-btn"
             onClick={() => useAutomationStore.getState().openRecipesModal()}
             title={tr("home.topBar.recipesTitle")}
-            className="toolbar-btn flex items-center gap-1 rounded-md border border-dv-border px-2 py-1 text-xs font-medium text-dv-text hover:border-dv-blue"
+            className="toolbar-btn flex items-center gap-1 rounded-md border border-tc-border px-2 py-1 text-xs font-medium text-tc-text hover:border-tc-blue"
           >
             <FileCode2 size={14} /> {tr("home.topBar.recipes")}
           </button>
@@ -280,7 +280,7 @@ export function Home() {
                 type="button"
                 onClick={() => setActiveModal("sessions")}
                 title={tr("home.topBar.sessionsTitle")}
-                className="toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs text-dv-text-muted hover:text-dv-text"
+                className="toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs text-tc-text-muted hover:text-tc-text"
               >
                 <FolderKanban size={14} /> {tr("home.topBar.sessions")}
               </button>
@@ -288,7 +288,7 @@ export function Home() {
                 type="button"
                 onClick={() => setActiveModal("workspaces")}
                 title={tr("home.topBar.workspacesTitle")}
-                className="toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs text-dv-text-muted hover:text-dv-text"
+                className="toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs text-tc-text-muted hover:text-tc-text"
               >
                 <Layers size={14} /> {tr("home.topBar.workspaces")}
               </button>
@@ -303,7 +303,7 @@ export function Home() {
             title={tr("home.topBar.commandPaletteTitle", {
               shortcut: isMac() ? "⌘⇧P" : "Ctrl+Shift+P",
             })}
-            className="toolbar-btn rounded-md p-1.5 text-dv-text-muted hover:text-dv-text"
+            className="toolbar-btn rounded-md p-1.5 text-tc-text-muted hover:text-tc-text"
           >
             <Command size={18} />
           </button>
@@ -313,7 +313,7 @@ export function Home() {
             data-testid="home-settings-btn"
             aria-label={tr("common.action.openSettings")}
             title={tr("home.topBar.settingsTitle", { shortcut: "Cmd/Ctrl+," })}
-            className="toolbar-btn rounded-md p-1.5 text-dv-text-muted hover:text-dv-text"
+            className="toolbar-btn rounded-md p-1.5 text-tc-text-muted hover:text-tc-text"
           >
             <Settings size={18} />
           </button>
@@ -347,21 +347,21 @@ export function Home() {
                 }}
               />
             </h1>
-            <p className="mt-1 text-sm text-dv-text-muted">
+            <p className="mt-1 text-sm text-tc-text-muted">
               {tr("home.hero.subtitle")}
             </p>
             {lastSession && (
               <div
                 data-testid="home-resume-last"
-                className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-dv-border bg-dv-panel/70 px-3 py-2 text-xs"
+                className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-tc-border bg-tc-panel/70 px-3 py-2 text-xs"
               >
-                <span className="truncate text-dv-text-muted">
+                <span className="truncate text-tc-text-muted">
                   <FormattedMessage
                     id="home.resume.lastComparison"
                     values={{ name: lastSession.name }}
                     components={{
                       strong: (chunks) => (
-                        <strong className="font-medium text-dv-text">
+                        <strong className="font-medium text-tc-text">
                           <BidiText dir="auto">{chunks}</BidiText>
                         </strong>
                       ),
@@ -372,7 +372,7 @@ export function Home() {
                   type="button"
                   data-testid="home-resume-last-btn"
                   onClick={() => handleOpenSaved(lastSession)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-dv-blue/10 px-2.5 py-1 font-medium text-dv-blue hover:bg-dv-blue/20"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-tc-blue/10 px-2.5 py-1 font-medium text-tc-blue hover:bg-tc-blue/20"
                 >
                   <Play size={11} className="rtl-flip" /> {tr("home.resume.button")}
                 </button>
@@ -404,8 +404,8 @@ export function Home() {
                   className={clsx(
                     "card-lift flex items-start gap-3 rounded-xl border p-3.5 text-start",
                     isActive
-                      ? "border-dv-blue/50 bg-dv-blue/5 ring-2 ring-dv-blue/20"
-                      : "border-dv-border bg-dv-panel/60 hover:border-dv-blue/40"
+                      ? "border-tc-blue/50 bg-tc-blue/5 ring-2 ring-tc-blue/20"
+                      : "border-tc-border bg-tc-panel/60 hover:border-tc-blue/40"
                   )}
                 >
                   <div
@@ -418,7 +418,7 @@ export function Home() {
                   </div>
                   <div className="min-w-0">
                     <div className="text-sm font-semibold">{v.label}</div>
-                    <div className="mt-0.5 text-xs leading-snug text-dv-text-muted">{v.description}</div>
+                    <div className="mt-0.5 text-xs leading-snug text-tc-text-muted">{v.description}</div>
                   </div>
                 </button>
               );
@@ -441,7 +441,7 @@ export function Home() {
                       data-testid="home-folder-sync-btn"
                       onClick={handleOpenFolderSync}
                       title={tr("sync.view.title")}
-                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-md border border-dv-border px-2.5 py-1.5 text-xs font-medium text-dv-text hover:border-dv-blue"
+                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-md border border-tc-border px-2.5 py-1.5 text-xs font-medium text-tc-text hover:border-tc-blue"
                     >
                       <RefreshCw size={14} /> {tr("sync.view.title")}
                     </button>
@@ -450,7 +450,7 @@ export function Home() {
                       data-testid="home-folder-merge-btn"
                       onClick={handleOpenFolderMerge}
                       title={tr("folderMerge.view.title")}
-                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-md border border-dv-border px-2.5 py-1.5 text-xs font-medium text-dv-text hover:border-dv-blue"
+                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-md border border-tc-border px-2.5 py-1.5 text-xs font-medium text-tc-text hover:border-tc-blue"
                     >
                       <FolderGit2 size={14} /> {tr("folderMerge.view.title")}
                     </button>
@@ -459,7 +459,7 @@ export function Home() {
                       data-testid="home-new-snapshot-btn"
                       onClick={() => setShowCaptureSnapshot(true)}
                       title={tr("home.actions.newSnapshotTitle")}
-                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-md border border-dv-border px-2.5 py-1.5 text-xs font-medium text-dv-text hover:border-dv-blue"
+                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-md border border-tc-border px-2.5 py-1.5 text-xs font-medium text-tc-text hover:border-tc-blue"
                     >
                       <Camera size={14} /> {tr("home.actions.newSnapshot")}
                     </button>
@@ -468,7 +468,7 @@ export function Home() {
                       data-testid="home-compare-snapshot-btn"
                       onClick={() => setShowCompareSnapshot(true)}
                       title={tr("home.actions.compareSnapshotTitle")}
-                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-md border border-dv-border px-2.5 py-1.5 text-xs font-medium text-dv-text hover:border-dv-blue"
+                      className="toolbar-btn flex items-center justify-center gap-1.5 rounded-md border border-tc-border px-2.5 py-1.5 text-xs font-medium text-tc-text hover:border-tc-blue"
                     >
                       <ShieldCheck size={14} /> {tr("home.actions.compareSnapshot")}
                     </button>
@@ -479,7 +479,7 @@ export function Home() {
                     data-testid="home-compare-clipboard-btn"
                     onClick={() => void handleCompareWithClipboard()}
                     title={tr("home.actions.compareClipboardTitle")}
-                    className="toolbar-btn flex items-center justify-center gap-1.5 rounded-md border border-dv-border px-2.5 py-1.5 text-xs font-medium text-dv-text hover:border-dv-blue"
+                    className="toolbar-btn flex items-center justify-center gap-1.5 rounded-md border border-tc-border px-2.5 py-1.5 text-xs font-medium text-tc-text hover:border-tc-blue"
                   >
                     <ClipboardPaste size={14} /> {tr("home.actions.compareClipboard")}
                   </button>
@@ -520,21 +520,21 @@ export function Home() {
           data-testid="home-sessions-sidebar"
           style={isCompact ? undefined : { width: sidebarWidth }}
           className={clsx(
-            "shrink-0 flex flex-col gap-4 bg-dv-panel/40 p-4 backdrop-blur-sm",
+            "shrink-0 flex flex-col gap-4 bg-tc-panel/40 p-4 backdrop-blur-sm",
             isCompact
-              ? "w-full border-t border-dv-border"
-              : "overflow-hidden border-s border-dv-border"
+              ? "w-full border-t border-tc-border"
+              : "overflow-hidden border-s border-tc-border"
           )}
         >
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-dv-text-muted">
+              <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-tc-text-muted">
                 <Star size={12} /> {tr("home.sidebar.savedSessions", { count: sessions.length })}
               </h3>
               <button
                 type="button"
                 onClick={() => setActiveModal("sessions")}
-                className="text-[11px] font-medium text-dv-blue hover:underline"
+                className="text-[11px] font-medium text-tc-blue hover:underline"
               >
                 {tr("home.sidebar.manage")}
               </button>
@@ -544,7 +544,7 @@ export function Home() {
               <div className="relative mb-2">
                 <Search
                   size={12}
-                  className="pointer-events-none absolute start-2 top-1/2 -translate-y-1/2 text-dv-text-muted"
+                  className="pointer-events-none absolute start-2 top-1/2 -translate-y-1/2 text-tc-text-muted"
                 />
                 <input
                   type="search"
@@ -552,7 +552,7 @@ export function Home() {
                   onChange={(e) => setSessionQuery(e.target.value)}
                   placeholder={tr("home.sidebar.filterPlaceholder")}
                   aria-label={tr("home.sidebar.filterAria")}
-                  className="w-full rounded-md border border-dv-border bg-dv-bg py-1 ps-7 pe-2 text-xs outline-none focus:border-dv-blue"
+                  className="w-full rounded-md border border-tc-border bg-tc-bg py-1 ps-7 pe-2 text-xs outline-none focus:border-tc-blue"
                 />
               </div>
             )}
@@ -569,7 +569,7 @@ export function Home() {
 
           {pinnedSessions.length > 0 && (
             <div className="shrink-0" data-testid="home-pinned-sessions">
-              <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-dv-text-muted">
+              <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-tc-text-muted">
                 <Pin size={12} /> {tr("home.sidebar.pinned")}
               </h3>
               <div className="space-y-1">
@@ -579,7 +579,7 @@ export function Home() {
                     <button
                       type="button"
                       key={s.id}
-                      className="flex w-full cursor-pointer items-center text-start gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-dv-border hover:bg-dv-panel"
+                      className="flex w-full cursor-pointer items-center text-start gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-tc-border hover:bg-tc-panel"
                       onClick={() => handleOpenSaved(s)}
                     >
                       <div className={clsx("flex h-5 w-5 shrink-0 items-center justify-center rounded", viewTileBg(def?.color))}>
@@ -596,11 +596,11 @@ export function Home() {
           )}
 
           <div className="shrink-0">
-            <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-dv-text-muted">
+            <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-tc-text-muted">
               <Clock size={12} /> {tr("home.sidebar.recent")}
             </h3>
             {recentSessions.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-dv-border px-3 py-4 text-center text-xs italic text-dv-text-muted">
+              <p className="rounded-lg border border-dashed border-tc-border px-3 py-4 text-center text-xs italic text-tc-text-muted">
                 {tr("home.sidebar.noRecent")}
               </p>
             ) : (
@@ -613,7 +613,7 @@ export function Home() {
                       type="button"
                       key={s.id}
                       className={clsx(
-                        "flex w-full cursor-pointer items-center text-start gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-dv-border hover:bg-dv-panel",
+                        "flex w-full cursor-pointer items-center text-start gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:border-tc-border hover:bg-tc-panel",
                         !alive && "opacity-60"
                       )}
                       onClick={() => handleOpenSaved(s)}
@@ -626,7 +626,7 @@ export function Home() {
                         <BidiText dir="auto">{s.name}</BidiText>
                       </span>
                       {s.locked && <Lock size={10} className="shrink-0 text-amber-600 dark:text-amber-400" />}
-                      <span className="text-[10px] text-dv-text-muted">
+                      <span className="text-[10px] text-tc-text-muted">
                         {formatDate(s.updatedAt, { dateStyle: "short" })}
                       </span>
                     </button>

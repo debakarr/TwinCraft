@@ -27,7 +27,7 @@ const FORBIDDEN_PATH_SEGMENTS = [
  * DOM UI components, Zustand stores, and inline Web Worker blobs.
  */
 const cliPurityPlugin: Plugin = {
-  name: "diverge-cli-purity",
+  name: "twincraft-cli-purity",
   enforce: "pre",
   resolveId(source, importer) {
     if (source.includes("?worker")) {

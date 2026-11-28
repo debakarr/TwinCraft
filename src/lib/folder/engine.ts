@@ -1099,9 +1099,9 @@ export async function walkProviderSide(args: {
       checkCancelled?.();
       checkAborted(signal, entry.path);
       if (
-        entry.name === ".diverge-trash" ||
-        entry.name.startsWith(".diverge-tmp-") ||
-        entry.name.startsWith(".diverge-merge-")
+        entry.name === ".twincraft-trash" ||
+        entry.name.startsWith(".twincraft-tmp-") ||
+        entry.name.startsWith(".twincraft-merge-")
       )
         continue;
       if (ignoreProtected && isProtectedOsFile(entry.name)) continue;

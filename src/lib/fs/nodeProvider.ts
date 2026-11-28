@@ -9,7 +9,7 @@
  *   and terminal symlinks escaping `root.realPath` are rejected with `EACCES`).
  * - Rejects `..` traversal, NUL bytes, and raw absolute paths inside relative segments.
  * - Streams reads via `fs.createReadStream` and writes atomically via temp sibling
- *   files (`.diverge-tmp-*`) + `rename`, removing temp files on abort/error.
+ *   files (`.twincraft-tmp-*`) + `rename`, removing temp files on abort/error.
  * - Detects per-root case sensitivity without writing to the filesystem.
  */
 import crypto from "node:crypto";
@@ -656,7 +656,7 @@ export class NodeFsProvider implements FileSystemProvider {
       });
     }
 
-    const tmpPath = path.join(parentDir, `.diverge-tmp-${crypto.randomBytes(8).toString("hex")}`);
+    const tmpPath = path.join(parentDir, `.twincraft-tmp-${crypto.randomBytes(8).toString("hex")}`);
     const signal = opts?.signal;
     const writeStream = fs.createWriteStream(tmpPath, {
       flags: "wx",
@@ -844,7 +844,7 @@ export class NodeFsProvider implements FileSystemProvider {
         if (caseOnlySameInode) {
           const tmpPath = path.join(
             path.dirname(src.targetPath),
-            `.diverge-tmp-rename-${crypto.randomBytes(8).toString("hex")}`
+            `.twincraft-tmp-rename-${crypto.randomBytes(8).toString("hex")}`
           );
           await fsp.rename(src.targetPath, tmpPath);
           try {

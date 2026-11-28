@@ -63,7 +63,7 @@ async function buildSampleXlsx(opts: {
     `<?xml version="1.0" encoding="UTF-8"?>` +
     `<worksheet><sheetData>` +
     `<row r="1"><c r="A1" t="inlineStr"><is><t>Key</t></is></c><c r="B1" t="inlineStr"><is><t>Value</t></is></c></row>` +
-    `<row r="2"><c r="A2" t="inlineStr"><is><t>Author</t></is></c><c r="B2" t="inlineStr"><is><t>Diverge</t></is></c></row>` +
+    `<row r="2"><c r="A2" t="inlineStr"><is><t>Author</t></is></c><c r="B2" t="inlineStr"><is><t>TwinCraft</t></is></c></row>` +
     `</sheetData></worksheet>`;
 
   const entries: Array<{ path: string; data: string }> = [

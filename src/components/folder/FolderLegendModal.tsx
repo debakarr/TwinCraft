@@ -34,7 +34,7 @@ export function FolderLegendModal({
 
   const renderSection = (title: string, items: readonly StatusRegistryEntry[]) => (
     <div className="space-y-1">
-      <h4 className="px-1 text-[11px] font-semibold uppercase tracking-wide text-dv-text-muted">
+      <h4 className="px-1 text-[11px] font-semibold uppercase tracking-wide text-tc-text-muted">
         {title}
       </h4>
       <div className="space-y-1" role="list" aria-label={title}>
@@ -54,27 +54,27 @@ export function FolderLegendModal({
               className={clsx(
                 "flex w-full items-center justify-between gap-3 rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors",
                 active
-                  ? "border-dv-blue bg-dv-blue/10 ring-1 ring-dv-blue/30"
-                  : "border-dv-border/60 bg-dv-bg/30 hover:bg-dv-bg"
+                  ? "border-tc-blue bg-tc-blue/10 ring-1 ring-tc-blue/30"
+                  : "border-tc-border/60 bg-tc-bg/30 hover:bg-tc-bg"
               )}
             >
               <div className="flex min-w-0 items-center gap-2.5">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-dv-panel border border-dv-border/60">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-tc-panel border border-tc-border/60">
                   <StatusIcon status={item.status} size={15} />
                 </span>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span className={clsx("font-semibold", item.colorClass)}>{item.label}</span>
-                    <span className="font-mono text-[10px] text-dv-text-muted" aria-hidden="true">
+                    <span className="font-mono text-[10px] text-tc-text-muted" aria-hidden="true">
                       {item.glyph}
                     </span>
                     {active && (
-                      <span className="rounded bg-dv-blue/15 px-1.5 py-px text-[10px] font-medium text-dv-blue">
+                      <span className="rounded bg-tc-blue/15 px-1.5 py-px text-[10px] font-medium text-tc-blue">
                         Filtered
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-dv-text-muted">{item.meaning}</p>
+                  <p className="text-[11px] text-tc-text-muted">{item.meaning}</p>
                 </div>
               </div>
               <span
@@ -82,8 +82,8 @@ export function FolderLegendModal({
                 className={clsx(
                   "shrink-0 rounded-full px-2 py-0.5 font-mono text-[11px] tabular-nums",
                   count > 0
-                    ? "bg-dv-panel font-semibold text-dv-text border border-dv-border"
-                    : "text-dv-text-muted"
+                    ? "bg-tc-panel font-semibold text-tc-text border border-tc-border"
+                    : "text-tc-text-muted"
                 )}
               >
                 {count}
@@ -106,12 +106,12 @@ export function FolderLegendModal({
         aria-label="Folder comparison status legend"
         data-testid="folder-legend-dialog"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-lg border border-dv-border bg-dv-panel shadow-xl"
+        className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-lg border border-tc-border bg-tc-panel shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-dv-border px-4 py-3">
+        <div className="flex items-center justify-between border-b border-tc-border px-4 py-3">
           <div>
-            <h3 className="text-sm font-semibold text-dv-text">Status Legend</h3>
-            <p className="text-xs text-dv-text-muted">
+            <h3 className="text-sm font-semibold text-tc-text">Status Legend</h3>
+            <p className="text-xs text-tc-text-muted">
               Click any status to filter the folder view. Click again to clear.
             </p>
           </div>
@@ -121,7 +121,7 @@ export function FolderLegendModal({
                 type="button"
                 data-testid="legend-clear-filter-btn"
                 onClick={() => onSelectStatusFilter(null)}
-                className="toolbar-btn inline-flex items-center gap-1 rounded border border-dv-border px-2 py-1 text-xs text-dv-text"
+                className="toolbar-btn inline-flex items-center gap-1 rounded border border-tc-border px-2 py-1 text-xs text-tc-text"
               >
                 <FilterX size={13} /> Clear filter
               </button>
@@ -130,7 +130,7 @@ export function FolderLegendModal({
               type="button"
               onClick={onClose}
               aria-label="Close legend"
-              className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
+              className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text"
             >
               <X size={15} />
             </button>
@@ -142,7 +142,7 @@ export function FolderLegendModal({
           {renderSection("Folder Rollup Statuses", folderStatuses)}
         </div>
 
-        <div className="flex items-center justify-between border-t border-dv-border px-4 py-2 text-[11px] text-dv-text-muted">
+        <div className="flex items-center justify-between border-t border-tc-border px-4 py-2 text-[11px] text-tc-text-muted">
           <span>
             Content badges: <strong className="font-mono">CRC</strong>,{" "}
             <strong className="font-mono">BIN</strong>,{" "}

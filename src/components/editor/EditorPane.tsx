@@ -762,7 +762,7 @@ export function EditorPane({
         data-testid={testId ?? `editor-pane-${side}`}
         data-editor-side={side}
         data-editor-mode="virtual-line"
-        className={clsx("relative h-full w-full overflow-hidden bg-dv-bg", className)}
+        className={clsx("relative h-full w-full overflow-hidden bg-tc-bg", className)}
         style={{ fontFamily: "var(--font-mono)" }}
       >
         <VirtualRows
@@ -798,7 +798,7 @@ export function EditorPane({
               >
                 {lineNumbers && (
                   <div
-                    className="shrink-0 select-none border-r border-dv-border pr-2 text-right text-dv-text-muted flex items-center justify-end gap-0.5"
+                    className="shrink-0 select-none border-r border-tc-border pr-2 text-right text-tc-text-muted flex items-center justify-end gap-0.5"
                     style={{ width: GUTTER_WIDTH, fontSize: fontSize * 0.8 }}
                     title={bookmark ? `Bookmark${bookmark.slot !== undefined ? ` #${bookmark.slot}` : ""}${bookmark.moved ? " (moved)" : ""}: ${bookmark.preview ?? text}` : undefined}
                   >
@@ -810,7 +810,7 @@ export function EditorPane({
                           "inline-flex h-3.5 min-w-[14px] items-center justify-center rounded px-0.5 text-[9px] font-bold leading-none",
                           bookmark.moved
                             ? "bg-amber-500/80 text-white"
-                            : "bg-dv-blue text-white"
+                            : "bg-tc-blue text-white"
                         )}
                       >
                         {bookmark.slot !== undefined ? bookmark.slot : "•"}
@@ -819,7 +819,7 @@ export function EditorPane({
                     <span>{row.lineNo}</span>
                   </div>
                 )}
-                <div className="flex-1 min-w-0 px-2 whitespace-pre overflow-hidden text-dv-text">
+                <div className="flex-1 min-w-0 px-2 whitespace-pre overflow-hidden text-tc-text">
                   {inlineByLine.has(row.lineNo)
                     ? renderBackdropLineContent(text, from, inlineByLine.get(row.lineNo))
                     : text.length === 0
@@ -853,8 +853,8 @@ export function EditorPane({
                 onCompositionStart={handleCompositionStart}
                 onCompositionEnd={handleCompositionEnd}
                 className={clsx(
-                  "absolute resize-none border-0 bg-dv-bg px-2 text-dv-text outline-none whitespace-pre overflow-hidden",
-                  largeLineFocused ? "ring-1 ring-dv-blue/60 opacity-100" : "opacity-0 pointer-events-none"
+                  "absolute resize-none border-0 bg-tc-bg px-2 text-tc-text outline-none whitespace-pre overflow-hidden",
+                  largeLineFocused ? "ring-1 ring-tc-blue/60 opacity-100" : "opacity-0 pointer-events-none"
                 )}
                 style={{
                   top: geom.top,
@@ -922,7 +922,7 @@ export function EditorPane({
               : undefined
           }
           className={clsx(
-            "absolute left-0 right-0 pr-2 text-right select-none text-dv-text-muted flex items-center justify-end gap-0.5",
+            "absolute left-0 right-0 pr-2 text-right select-none text-tc-text-muted flex items-center justify-end gap-0.5",
             bg,
             isCurrent && "cm-diff-current"
           )}
@@ -934,7 +934,7 @@ export function EditorPane({
               data-bookmark-moved={bookmark.moved ? "true" : undefined}
               className={clsx(
                 "inline-flex h-3.5 min-w-[14px] items-center justify-center rounded px-0.5 text-[9px] font-bold leading-none",
-                bookmark.moved ? "bg-amber-500/80 text-white" : "bg-dv-blue text-white"
+                bookmark.moved ? "bg-amber-500/80 text-white" : "bg-tc-blue text-white"
               )}
             >
               {bookmark.slot !== undefined ? bookmark.slot : "•"}
@@ -976,7 +976,7 @@ export function EditorPane({
       data-editor-mode="full"
       onScroll={handleScroll}
       className={clsx(
-        "relative h-full w-full overflow-auto bg-dv-bg",
+        "relative h-full w-full overflow-auto bg-tc-bg",
         className
       )}
       style={{ fontFamily: "var(--font-mono)" }}
@@ -991,7 +991,7 @@ export function EditorPane({
         {lineNumbers && (
           <div
             aria-hidden="true"
-            className="sticky left-0 z-10 shrink-0 border-r border-dv-border bg-dv-bg"
+            className="sticky left-0 z-10 shrink-0 border-r border-tc-border bg-tc-bg"
             style={{ width: GUTTER_WIDTH, minHeight: totalHeight }}
           >
             <div className="relative w-full" style={{ height: totalHeight }}>
@@ -1024,7 +1024,7 @@ export function EditorPane({
             onCompositionStart={handleCompositionStart}
             onCompositionEnd={handleCompositionEnd}
             className={clsx(
-              "relative z-[1] block h-full w-full resize-none border-0 bg-transparent px-2 text-dv-text outline-none overflow-hidden",
+              "relative z-[1] block h-full w-full resize-none border-0 bg-transparent px-2 text-tc-text outline-none overflow-hidden",
               wordWrap ? "whitespace-pre-wrap break-all" : "whitespace-pre"
             )}
             style={{
@@ -1033,7 +1033,7 @@ export function EditorPane({
               lineHeight: `${lineHeight}px`,
               fontFamily: "var(--font-mono)",
               tabSize: tabWidth,
-              caretColor: "var(--color-dv-text)",
+              caretColor: "var(--color-tc-text)",
             }}
           />
         </div>

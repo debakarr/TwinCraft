@@ -38,7 +38,7 @@ test.describe("Settings and Preferences Center (#30)", () => {
     await page.getByTestId("settings-ok-btn").click();
     await expect(dialog).toBeHidden();
 
-    // Reload and verify all 3 preferences persisted via diverge.settings
+    // Reload and verify all 3 preferences persisted via twincraft.settings
     await page.reload();
     await expect(page.locator("html")).toHaveClass(/high-contrast/);
 
@@ -99,11 +99,11 @@ test.describe("Settings and Preferences Center (#30)", () => {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
 
-    // Open via diverge://settings custom deep-link event
+    // Open via twincraft://settings custom deep-link event
     await page.evaluate(() => {
       window.dispatchEvent(
-        new CustomEvent("diverge:deep-link", {
-          detail: { url: "diverge://settings?section=commands" },
+        new CustomEvent("twincraft:deep-link", {
+          detail: { url: "twincraft://settings?section=commands" },
         })
       );
     });
@@ -150,15 +150,15 @@ test.describe("Settings and Preferences Center (#30)", () => {
     await fontInput.fill("20");
     await page.getByTestId("settings-apply-btn").click();
 
-    // Verify per-view default overrides global in diverge.settings
+    // Verify per-view default overrides global in twincraft.settings
     const stored = await page.evaluate(() => {
-      const raw = localStorage.getItem("diverge.settings");
+      const raw = localStorage.getItem("twincraft.settings");
       return raw ? JSON.parse(raw) : null;
     });
     // Wait for debounce or reload to flush
     await page.waitForTimeout(450);
     const storedAfterFlush = await page.evaluate(() => {
-      const raw = localStorage.getItem("diverge.settings");
+      const raw = localStorage.getItem("twincraft.settings");
       return raw ? JSON.parse(raw) : null;
     });
     const effectiveStored = storedAfterFlush ?? stored;
@@ -168,7 +168,7 @@ test.describe("Settings and Preferences Center (#30)", () => {
     // Import preview -> Cancel leaves settings untouched -> Apply updates settings
     await page.getByTestId("settings-cat-import-export").click();
     const pkg = JSON.stringify({
-      format: "diverge-settings",
+      format: "twincraft-settings",
       version: 1,
       createdAt: "2026-01-01T00:00:00.000Z",
       appVersion: "1.3.0",
@@ -221,11 +221,11 @@ test.describe("Settings and Preferences Center (#30)", () => {
     await expect(page.locator("html")).not.toHaveClass(/dark/);
   });
 
-  test("recovers gracefully from corrupt diverge.settings without crashing boot", async ({
+  test("recovers gracefully from corrupt twincraft.settings without crashing boot", async ({
     page,
   }) => {
     await page.addInitScript(() => {
-      localStorage.setItem("diverge.settings", "{this is corrupt json");
+      localStorage.setItem("twincraft.settings", "{this is corrupt json");
     });
     await page.goto("/");
 
@@ -234,8 +234,8 @@ test.describe("Settings and Preferences Center (#30)", () => {
     await expect(banner).toBeVisible();
     await expect(banner).toContainText(/corrupted|backed up/i);
 
-    // Backup preserved in diverge.settings.backup
-    const backup = await page.evaluate(() => localStorage.getItem("diverge.settings.backup"));
+    // Backup preserved in twincraft.settings.backup
+    const backup = await page.evaluate(() => localStorage.getItem("twincraft.settings.backup"));
     expect(backup).toBe("{this is corrupt json");
   });
 });

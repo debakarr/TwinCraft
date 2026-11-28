@@ -163,7 +163,7 @@ describe("CLI end-to-end command integration", () => {
   let tmpDir: string;
 
   beforeEach(async () => {
-    tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "diverge-cli-int-"));
+    tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "twincraft-cli-int-"));
   });
 
   afterEach(async () => {
@@ -330,7 +330,7 @@ describe("CLI end-to-end command integration", () => {
     ).toBe(ExitCode.OK);
     expect(await fsp.readFile(path.join(right, "a.txt"), "utf8")).toBe("from-left");
     await expect(fsp.stat(path.join(right, "b.txt"))).rejects.toThrow();
-    expect(await fsp.stat(path.join(right, ".diverge-trash"))).toBeTruthy();
+    expect(await fsp.stat(path.join(right, ".twincraft-trash"))).toBeTruthy();
 
     // update-right leaves right-only files untouched and is not a conflict
     await fsp.writeFile(path.join(right, "only-r.txt"), "keep");
@@ -389,7 +389,7 @@ describe("CLI end-to-end command integration", () => {
     const tree = path.join(tmpDir, "tree");
     await fsp.mkdir(path.join(tree, "empty"), { recursive: true });
     await fsp.writeFile(path.join(tree, "file.txt"), "v1");
-    const snap = path.join(tmpDir, "tree.diverge-snap");
+    const snap = path.join(tmpDir, "tree.twincraft-snap");
 
     const ioCreate = makeMemoryStreams();
     expect(
@@ -438,7 +438,7 @@ describe("CLI end-to-end command integration", () => {
       ExitCode.OK
     );
 
-    const cfgPath = path.join(tmpDir, "diverge.config.json");
+    const cfgPath = path.join(tmpDir, "twincraft.config.json");
     await fsp.writeFile(cfgPath, JSON.stringify({ rulesFile: "rules.json", ignoreWhitespace: true }));
     const ioCfg = makeMemoryStreams();
     expect(

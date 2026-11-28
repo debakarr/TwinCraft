@@ -471,7 +471,7 @@ export function renderMergeReport(data: MergeReportData, format: MergeReportForm
 </head>
 <body>
 <h1>Merge Report</h1>
-<p><strong>Generated:</strong> ${escapeHtml(data.generatedAt)} · <strong>App:</strong> Diverge ${escapeHtml(data.appVersion)} · <strong>Status:</strong> ${
+<p><strong>Generated:</strong> ${escapeHtml(data.generatedAt)} · <strong>App:</strong> TwinCraft ${escapeHtml(data.appVersion)} · <strong>Status:</strong> ${
     data.saved
       ? `Saved (${escapeHtml(data.savedPath ?? "output")})`
       : "Not saved"

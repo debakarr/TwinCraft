@@ -28,7 +28,7 @@ export interface JournalEntry {
   status: "done" | "failed";
   /** Optional secondary cleanup/restore inverse (e.g. restoring an overwritten backup from trash). */
   restoreBackup?: FolderOperation | null;
-  /** Optional `.diverge-trash/<batchId>` directory to prune when emptied after undo. */
+  /** Optional `.twincraft-trash/<batchId>` directory to prune when emptied after undo. */
   trashBatchDir?: FsPath;
 }
 
@@ -532,7 +532,7 @@ async function pruneEmptyTrashDirs(
         await provider.remove(canonical, { recursive: false, signal });
       }
       const trashRoot = parentFsPath(canonical);
-      if (trashRoot.endsWith("/.diverge-trash")) {
+      if (trashRoot.endsWith("/.twincraft-trash")) {
         const rootChildren = await provider.list(trashRoot, { signal }).catch(() => null);
         if (rootChildren && rootChildren.length === 0) {
           await provider.remove(trashRoot, { recursive: false, signal }).catch(() => {});

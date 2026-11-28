@@ -518,9 +518,9 @@ describe("Mode switching, swap, recent paths, suggestions, deep links, and comma
     });
   });
 
-  it("parses valid diverge://compare deep links and rejects invalid or control-char URLs", () => {
+  it("parses valid twincraft://compare deep links and rejects invalid or control-char URLs", () => {
     const parsed = parseCompareDeepLink(
-      "diverge://compare?left=memory%3A%2F%2Fa.ts&right=memory%3A%2F%2Fb.ts&format=text.typescript&openIn=tab"
+      "twincraft://compare?left=memory%3A%2F%2Fa.ts&right=memory%3A%2F%2Fb.ts&format=text.typescript&openIn=tab"
     );
     expect(parsed).toMatchObject({
       mode: "files",
@@ -530,12 +530,12 @@ describe("Mode switching, swap, recent paths, suggestions, deep links, and comma
     expect(inputRefToPath(parsed?.left)).toBe("memory://a.ts");
 
     const mergeLink = parseCompareDeepLink(
-      "diverge://compare?left=memory%3A%2F%2Fl.ts&base=memory%3A%2F%2Fb.ts&right=memory%3A%2F%2Fr.ts"
+      "twincraft://compare?left=memory%3A%2F%2Fl.ts&base=memory%3A%2F%2Fb.ts&right=memory%3A%2F%2Fr.ts"
     );
     expect(mergeLink?.mode).toBe("merge");
 
     expect(parseCompareDeepLink("https://example.com/compare?left=a")).toBeNull();
-    expect(parseCompareDeepLink("diverge://compare?left=bad%00path")).toBeNull();
+    expect(parseCompareDeepLink("twincraft://compare?left=bad%00path")).toBeNull();
   });
 
   it("declares and dispatches typed launcher commands", () => {

@@ -100,7 +100,7 @@ test.describe("Activity center: notifications, errors, and recovery (#35)", () =
 
     // Wait for debounced persistence and reload -> event survives reload, paths redacted
     await page.waitForTimeout(400);
-    const persistedRaw = await page.evaluate(() => localStorage.getItem("diverge.activity"));
+    const persistedRaw = await page.evaluate(() => localStorage.getItem("twincraft.activity"));
     expect(persistedRaw).toBeTruthy();
     expect(persistedRaw).not.toContain("/Users/alice");
     expect(persistedRaw).not.toContain("ghp_1234567890abcdefghij");
@@ -288,7 +288,7 @@ test.describe("Activity center: notifications, errors, and recovery (#35)", () =
         },
         version: 4,
       };
-      localStorage.setItem("diverge.app.v1", JSON.stringify(deadPayload));
+      localStorage.setItem("twincraft.app.v1", JSON.stringify(deadPayload));
     });
 
     await page.goto("/");
@@ -371,14 +371,14 @@ test.describe("Activity center: notifications, errors, and recovery (#35)", () =
     // Copy diagnostics from crash screen
     await page.getByTestId("error-boundary-copy-diagnostics-btn").click();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toContain("Diverge Diagnostics");
+    expect(copied).toContain("TwinCraft Diagnostics");
     expect(copied).toContain("contentsExcluded");
     expect(copied).not.toContain("secret file content");
     expect(copied).not.toContain("/Users/alice");
 
     // Crash snapshot was saved before recovery
     const snapshot = await page.evaluate(() =>
-      localStorage.getItem("diverge.recovery.crashSnapshot")
+      localStorage.getItem("twincraft.recovery.crashSnapshot")
     );
     expect(snapshot).toBeTruthy();
 
@@ -402,7 +402,7 @@ test.describe("Activity center: notifications, errors, and recovery (#35)", () =
   }) => {
     await mockSaveFilePicker(page, "save");
     await page.addInitScript(() => {
-      localStorage.setItem("diverge.layout", "{corrupt layout json");
+      localStorage.setItem("twincraft.layout", "{corrupt layout json");
     });
 
     await page.goto("/");
@@ -472,7 +472,7 @@ test.describe("Activity center: notifications, errors, and recovery (#35)", () =
         timestamp: now - i * 1000,
         read: true,
       }));
-      localStorage.setItem("diverge.activity", JSON.stringify({ version: 1, events }));
+      localStorage.setItem("twincraft.activity", JSON.stringify({ version: 1, events }));
     });
 
     await page.goto("/");

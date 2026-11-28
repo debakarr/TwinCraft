@@ -117,7 +117,7 @@ describe("Status taxonomy, registry, and folder rollup matrix", () => {
       expect(entry.label.length).toBeGreaterThan(0);
       expect(entry.meaning.length).toBeGreaterThan(0);
       expect(entry.glyph.length).toBeGreaterThan(0);
-      expect(entry.colorClass).toMatch(/^text-dv-/);
+      expect(entry.colorClass).toMatch(/^text-tc-/);
       expect(fromStatusKind(toStatusKind(entry.status))).toBe(entry.status);
     }
   });
@@ -512,7 +512,7 @@ describe("Comparison log ring buffer and privacy/export guarantees", () => {
       count: number;
       entries: unknown[];
     };
-    expect(parsedJson.schema).toBe("diverge.folder-log");
+    expect(parsedJson.schema).toBe("twincraft.folder-log");
     expect(parsedJson.count).toBe(3);
 
     // Scan summary builder records stats + error paths only (never file bytes)

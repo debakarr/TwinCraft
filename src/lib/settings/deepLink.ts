@@ -1,6 +1,6 @@
 import { isValidCategoryId, type SettingsCategoryId } from "./schema";
 
-export const SETTINGS_URL_SCHEME = "diverge:";
+export const SETTINGS_URL_SCHEME = "twincraft:";
 export const SETTINGS_URL_ACTION = "settings";
 
 export type SettingsDeepLinkResult =
@@ -16,9 +16,9 @@ export type SettingsDeepLinkResult =
 
 /**
  * Parse and validate a settings deep link:
- * - `diverge://settings`
- * - `diverge://settings?section=appearance`
- * - `diverge://settings?section=appearance&setting=appearance.theme`
+ * - `twincraft://settings`
+ * - `twincraft://settings?section=appearance`
+ * - `twincraft://settings?section=appearance&setting=appearance.theme`
  *
  * Strictly validates `section` against `SETTINGS_CATEGORIES`.
  */
@@ -71,9 +71,9 @@ export function parseSettingsDeepLink(rawUrl: string): SettingsDeepLinkResult {
 /**
  * Extract a settings deep-link target from a browser location's search or hash:
  * - `?settings=appearance`
- * - `?deepLink=diverge://settings?section=appearance`
+ * - `?deepLink=twincraft://settings?section=appearance`
  * - `#settings/appearance`
- * - `#diverge://settings?section=appearance`
+ * - `#twincraft://settings?section=appearance`
  */
 export function parseLocationSettingsLink(
   search: string,
@@ -82,7 +82,7 @@ export function parseLocationSettingsLink(
   if (search) {
     const params = new URLSearchParams(search);
     const deepLink = params.get("deepLink");
-    if (deepLink && deepLink.toLowerCase().startsWith("diverge://settings")) {
+    if (deepLink && deepLink.toLowerCase().startsWith("twincraft://settings")) {
       return parseSettingsDeepLink(deepLink);
     }
     const section = params.get("settings");
@@ -100,7 +100,7 @@ export function parseLocationSettingsLink(
 
   if (hash) {
     const cleaned = hash.replace(/^#/, "");
-    if (cleaned.toLowerCase().startsWith("diverge://settings")) {
+    if (cleaned.toLowerCase().startsWith("twincraft://settings")) {
       return parseSettingsDeepLink(cleaned);
     }
     if (cleaned === "settings" || cleaned.startsWith("settings/")) {

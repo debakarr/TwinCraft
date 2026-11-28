@@ -1,5 +1,5 @@
 /**
- * Core type definitions for the Diverge internationalization layer (#33).
+ * Core type definitions for the TwinCraft internationalization layer (#33).
  *
  * Pure data/types only — zero DOM, React, Zustand, or Electron dependencies.
  */

@@ -7,8 +7,8 @@ import {
 } from "./schema";
 
 export const SETTINGS_VERSION = 1;
-export const SETTINGS_STORAGE_KEY = "diverge.settings";
-export const SETTINGS_BACKUP_KEY = "diverge.settings.backup";
+export const SETTINGS_STORAGE_KEY = "twincraft.settings";
+export const SETTINGS_BACKUP_KEY = "twincraft.settings.backup";
 
 export interface PersistedSettingsV1 {
   version: 1;
@@ -308,7 +308,7 @@ export function migrateSettings(
 
 /**
  * Safety net wrapper around `migrateSettings`. If parsing or migration throws
- * or detects an unusable payload, stores the raw payload in `diverge.settings.backup`
+ * or detects an unusable payload, stores the raw payload in `twincraft.settings.backup`
  * and returns defaults with a visible warning.
  */
 export function safeMigrateSettings(

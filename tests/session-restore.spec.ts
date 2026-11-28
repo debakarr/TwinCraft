@@ -59,7 +59,7 @@ test.describe("Session restore across reload", () => {
     // Seed a session whose mem:// keys resolve to nothing.
     await page.evaluate(() => {
       window.localStorage.setItem(
-        "diverge.app.v1",
+        "twincraft.app.v1",
         JSON.stringify({
           state: {
             theme: "light",

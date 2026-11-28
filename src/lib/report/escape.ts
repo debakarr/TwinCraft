@@ -1,5 +1,5 @@
 /**
- * Pure escaping, sanitization, and formatting utilities for Diverge reports (#25).
+ * Pure escaping, sanitization, and formatting utilities for TwinCraft reports (#25).
  */
 import type { ComparisonRules } from "@/lib/compare/rules";
 import {
@@ -128,12 +128,12 @@ export function sanitizeReportFilename(rawName: string, format: ReportFormat): s
 
   const stem = base
     ? base.replace(new RegExp(`\\.(?:${Object.values(FORMAT_EXTENSIONS).join("|")})$`, "i"), "")
-    : "diverge-report";
+    : "twincraft-report";
 
-  const finalStem = stem || "diverge-report";
+  const finalStem = stem || "twincraft-report";
   // Avoid Windows reserved device names
   if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(finalStem)) {
-    return `diverge-${finalStem}.${ext}`;
+    return `twincraft-${finalStem}.${ext}`;
   }
   return `${finalStem}.${ext}`;
 }

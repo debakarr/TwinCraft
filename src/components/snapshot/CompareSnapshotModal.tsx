@@ -158,11 +158,11 @@ export function CompareSnapshotModal({
         aria-labelledby="compare-snapshot-title"
         data-testid="compare-snapshot-dialog"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-xl border border-dv-border bg-dv-panel p-5 text-dv-text shadow-2xl"
+        className="flex max-h-[85vh] w-full max-w-xl flex-col rounded-xl border border-tc-border bg-tc-panel p-5 text-tc-text shadow-2xl"
       >
         <div className="mb-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ShieldCheck size={18} className="text-dv-blue" />
+            <ShieldCheck size={18} className="text-tc-blue" />
             <h2 id="compare-snapshot-title" className="text-base font-semibold">
               Compare &amp; Verify Snapshot
             </h2>
@@ -172,7 +172,7 @@ export function CompareSnapshotModal({
             onClick={onClose}
             disabled={job.running}
             aria-label="Close compare snapshot dialog"
-            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text disabled:opacity-40"
+            className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text disabled:opacity-40"
           >
             <X size={16} />
           </button>
@@ -180,8 +180,8 @@ export function CompareSnapshotModal({
 
         <div className="space-y-3 overflow-y-auto pr-1">
           <div>
-            <label className="mb-1 block text-xs font-medium text-dv-text-muted">
-              Snapshot file (.dvgsnap / .jsonl.gz)
+            <label className="mb-1 block text-xs font-medium text-tc-text-muted">
+              Snapshot file (.tcsnap / .jsonl.gz)
             </label>
             <PathPicker
               value={snapshotInput}
@@ -195,7 +195,7 @@ export function CompareSnapshotModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-dv-text-muted">
+            <label className="mb-1 block text-xs font-medium text-tc-text-muted">
               Live folder to compare against
             </label>
             <PathPicker
@@ -210,7 +210,7 @@ export function CompareSnapshotModal({
           </div>
 
           {loadingHeader && (
-            <div className="flex items-center gap-2 text-xs text-dv-text-muted">
+            <div className="flex items-center gap-2 text-xs text-tc-text-muted">
               <Loader2 size={13} className="animate-spin" /> Validating snapshot manifest…
             </div>
           )}
@@ -218,41 +218,41 @@ export function CompareSnapshotModal({
           {header && (
             <div
               data-testid="snapshot-header-preview"
-              className="rounded-lg border border-dv-border bg-dv-bg/60 p-3 text-xs"
+              className="rounded-lg border border-tc-border bg-tc-bg/60 p-3 text-xs"
             >
               <div className="mb-1.5 flex items-center justify-between">
-                <span className="font-semibold text-dv-text">Snapshot Manifest (v{header.version})</span>
-                <span className="rounded bg-dv-blue/10 px-1.5 py-0.5 text-[11px] font-medium text-dv-blue">
+                <span className="font-semibold text-tc-text">Snapshot Manifest (v{header.version})</span>
+                <span className="rounded bg-tc-blue/10 px-1.5 py-0.5 text-[11px] font-medium text-tc-blue">
                   {header.options.includeCrc32 ? "Includes CRC-32" : "Metadata only"}
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-dv-text-muted">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-tc-text-muted">
                 <span>
-                  Captured root: <strong className="text-dv-text">{header.root}</strong>
+                  Captured root: <strong className="text-tc-text">{header.root}</strong>
                 </span>
                 <span>
                   Captured at:{" "}
-                  <strong className="text-dv-text">
+                  <strong className="text-tc-text">
                     {formatTimestamp(Date.parse(header.createdAt) || 0)}
                   </strong>
                 </span>
                 <span>
-                  Provider: <strong className="text-dv-text">{header.provider}</strong>
+                  Provider: <strong className="text-tc-text">{header.provider}</strong>
                 </span>
                 <span>
                   Empty dirs:{" "}
-                  <strong className="text-dv-text">
+                  <strong className="text-tc-text">
                     {header.options.includeEmptyDirs ? "Yes" : "No"}
                   </strong>
                 </span>
                 {header.annotations?.label && (
                   <span className="col-span-2">
-                    Label: <strong className="text-dv-text">{header.annotations.label}</strong>
+                    Label: <strong className="text-tc-text">{header.annotations.label}</strong>
                   </span>
                 )}
               </div>
 
-              <label className="mt-2.5 flex cursor-pointer items-center gap-2 border-t border-dv-border pt-2">
+              <label className="mt-2.5 flex cursor-pointer items-center gap-2 border-t border-tc-border pt-2">
                 <input
                   type="checkbox"
                   data-testid="snapshot-verify-content-checkbox"
@@ -260,7 +260,7 @@ export function CompareSnapshotModal({
                   disabled={!header.options.includeCrc32 || job.running}
                   onChange={(e) => setVerifyContent(e.target.checked)}
                 />
-                <span className={clsx(!header.options.includeCrc32 && "text-dv-text-muted")}>
+                <span className={clsx(!header.options.includeCrc32 && "text-tc-text-muted")}>
                   Verify content with CRC-32{" "}
                   {!header.options.includeCrc32 && "(unavailable: snapshot has no CRC-32 digests)"}
                 </span>
@@ -285,13 +285,13 @@ export function CompareSnapshotModal({
           {job.running && (
             <div
               data-testid="snapshot-verify-progress"
-              className="rounded-lg border border-dv-blue/30 bg-dv-blue/5 p-3 text-xs"
+              className="rounded-lg border border-tc-blue/30 bg-tc-blue/5 p-3 text-xs"
             >
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 font-medium text-dv-blue">
+                <span className="flex items-center gap-1.5 font-medium text-tc-blue">
                   <Loader2 size={14} className="animate-spin" /> Verifying snapshot…
                 </span>
-                <span className="tabular-nums text-dv-text-muted">
+                <span className="tabular-nums text-tc-text-muted">
                   {job.visibleProgress?.done ?? 0} entries checked
                 </span>
               </div>
@@ -304,15 +304,15 @@ export function CompareSnapshotModal({
               className={clsx(
                 "rounded-lg border p-3 text-xs",
                 verifyResult.ok
-                  ? "border-dv-equal/40 bg-dv-equal/10"
-                  : "border-dv-diff/40 bg-dv-diff/10"
+                  ? "border-tc-equal/40 bg-tc-equal/10"
+                  : "border-tc-diff/40 bg-tc-diff/10"
               )}
             >
               <div className="flex items-center justify-between gap-2">
                 <span
                   className={clsx(
                     "flex items-center gap-1.5 font-semibold",
-                    verifyResult.ok ? "text-dv-equal" : "text-dv-diff"
+                    verifyResult.ok ? "text-tc-equal" : "text-tc-diff"
                   )}
                 >
                   {verifyResult.ok ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
@@ -320,7 +320,7 @@ export function CompareSnapshotModal({
                 </span>
                 <span
                   data-testid="snapshot-verify-confidence"
-                  className="rounded bg-dv-panel px-1.5 py-0.5 text-[11px] text-dv-text-muted"
+                  className="rounded bg-tc-panel px-1.5 py-0.5 text-[11px] text-tc-text-muted"
                 >
                   Confidence:{" "}
                   {verifyResult.summary.confidence === "content-crc32"
@@ -329,30 +329,30 @@ export function CompareSnapshotModal({
                 </span>
               </div>
 
-              <div className="mt-2 grid grid-cols-3 gap-2 text-dv-text-muted">
+              <div className="mt-2 grid grid-cols-3 gap-2 text-tc-text-muted">
                 <span>
-                  Unchanged: <strong className="text-dv-text">{verifyResult.summary.unchanged}</strong>
+                  Unchanged: <strong className="text-tc-text">{verifyResult.summary.unchanged}</strong>
                 </span>
                 <span>
-                  Added: <strong className="text-dv-right">{verifyResult.summary.added}</strong>
+                  Added: <strong className="text-tc-right">{verifyResult.summary.added}</strong>
                 </span>
                 <span>
-                  Deleted: <strong className="text-dv-left">{verifyResult.summary.deleted}</strong>
+                  Deleted: <strong className="text-tc-left">{verifyResult.summary.deleted}</strong>
                 </span>
                 <span>
-                  Modified: <strong className="text-dv-diff">{verifyResult.summary.modified}</strong>
+                  Modified: <strong className="text-tc-diff">{verifyResult.summary.modified}</strong>
                 </span>
                 <span>
                   Metadata:{" "}
-                  <strong className="text-dv-text">{verifyResult.summary.metadataChanged}</strong>
+                  <strong className="text-tc-text">{verifyResult.summary.metadataChanged}</strong>
                 </span>
                 <span>
                   Type changed:{" "}
-                  <strong className="text-dv-diff">{verifyResult.summary.typeChanged}</strong>
+                  <strong className="text-tc-diff">{verifyResult.summary.typeChanged}</strong>
                 </span>
               </div>
 
-              <div className="mt-1.5 flex items-center justify-between text-[11px] text-dv-text-muted">
+              <div className="mt-1.5 flex items-center justify-between text-[11px] text-tc-text-muted">
                 <span>Bytes changed: {formatBytes(verifyResult.summary.totalBytesChanged)}</span>
                 <span>
                   {verifyResult.summary.durationMs} ms ({verifyResult.summary.strategy})
@@ -373,7 +373,7 @@ export function CompareSnapshotModal({
                       },
                     })
                   }
-                  className="rounded border border-dv-border bg-dv-panel px-2 py-0.5 text-[11px] font-medium text-dv-text hover:border-dv-blue hover:text-dv-blue"
+                  className="rounded border border-tc-border bg-tc-panel px-2 py-0.5 text-[11px] font-medium text-tc-text hover:border-tc-blue hover:text-tc-blue"
                 >
                   Report…
                 </button>
@@ -382,19 +382,19 @@ export function CompareSnapshotModal({
               {verifyResult.diffs.length > 0 && (
                 <div
                   data-testid="snapshot-verify-diff-list"
-                  className="mt-2 max-h-40 overflow-y-auto rounded border border-dv-border bg-dv-bg p-2 font-mono text-[11px]"
+                  className="mt-2 max-h-40 overflow-y-auto rounded border border-tc-border bg-tc-bg p-2 font-mono text-[11px]"
                 >
                   {verifyResult.diffs.slice(0, 100).map((d) => (
                     <div key={d.path} className="flex items-center justify-between gap-2 py-0.5">
-                      <span className="truncate text-dv-text">{d.path}</span>
-                      <span className="shrink-0 text-dv-text-muted">
+                      <span className="truncate text-tc-text">{d.path}</span>
+                      <span className="shrink-0 text-tc-text-muted">
                         {d.status}
                         {d.reasons.length > 0 ? ` (${d.reasons.join(", ")})` : ""}
                       </span>
                     </div>
                   ))}
                   {verifyResult.diffs.length > 100 && (
-                    <div className="pt-1 italic text-dv-text-muted">
+                    <div className="pt-1 italic text-tc-text-muted">
                       …and {verifyResult.diffs.length - 100} more
                     </div>
                   )}
@@ -404,7 +404,7 @@ export function CompareSnapshotModal({
           )}
 
           {error && (
-            <p role="alert" data-testid="snapshot-compare-error" className="text-xs text-dv-diff">
+            <p role="alert" data-testid="snapshot-compare-error" className="text-xs text-tc-diff">
               {error}
             </p>
           )}
@@ -415,7 +415,7 @@ export function CompareSnapshotModal({
             <button
               type="button"
               onClick={job.cancel}
-              className="rounded-md border border-dv-border px-3 py-1.5 text-sm font-medium text-dv-diff hover:bg-dv-bg"
+              className="rounded-md border border-tc-border px-3 py-1.5 text-sm font-medium text-tc-diff hover:bg-tc-bg"
             >
               Cancel verification
             </button>
@@ -424,7 +424,7 @@ export function CompareSnapshotModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
+                className="toolbar-btn rounded-md border border-tc-border px-3 py-1.5 text-sm"
               >
                 Close
               </button>
@@ -433,7 +433,7 @@ export function CompareSnapshotModal({
                 data-testid="snapshot-verify-btn"
                 onClick={() => void handleVerify()}
                 disabled={!canAct}
-                className="toolbar-btn flex items-center gap-1.5 rounded-md border border-dv-border px-3 py-1.5 text-sm font-medium text-dv-text hover:border-dv-blue disabled:opacity-50"
+                className="toolbar-btn flex items-center gap-1.5 rounded-md border border-tc-border px-3 py-1.5 text-sm font-medium text-tc-text hover:border-tc-blue disabled:opacity-50"
               >
                 <ShieldCheck size={14} /> Verify Snapshot
               </button>

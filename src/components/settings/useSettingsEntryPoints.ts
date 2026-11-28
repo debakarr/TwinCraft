@@ -7,8 +7,8 @@ import { useSettingsStore } from "@/stores/settingsStore";
 import { activeSessionOf, useAppStore } from "@/stores/appStore";
 
 /**
- * Wires Settings deep-link entry points (`diverge://settings?section=...`,
- * `?settings=...`, `#settings/...`, or custom event `diverge:deep-link`).
+ * Wires Settings deep-link entry points (`twincraft://settings?section=...`,
+ * `?settings=...`, `#settings/...`, or custom event `twincraft:deep-link`).
  *
  * Keyboard shortcut (`Cmd/Ctrl+,`) and desktop menu action (`open-settings`)
  * are routed through the Application Command System (`CommandRuntime` -> `settings.open`).
@@ -49,11 +49,11 @@ export function useSettingsEntryPoints(): void {
     };
 
     window.addEventListener("hashchange", onHashChange);
-    window.addEventListener("diverge:deep-link", onCustomDeepLink);
+    window.addEventListener("twincraft:deep-link", onCustomDeepLink);
 
     return () => {
       window.removeEventListener("hashchange", onHashChange);
-      window.removeEventListener("diverge:deep-link", onCustomDeepLink);
+      window.removeEventListener("twincraft:deep-link", onCustomDeepLink);
     };
   }, []);
 }

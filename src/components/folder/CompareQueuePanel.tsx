@@ -36,15 +36,15 @@ export function CompareQueuePanel({
     <section
       aria-label={tr("folder.compare.queueTitle")}
       data-testid="folder-compare-queue"
-      className="border-t border-dv-border bg-dv-panel/95 px-3 py-2 text-xs"
+      className="border-t border-tc-border bg-tc-panel/95 px-3 py-2 text-xs"
     >
       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <FileDiff size={14} className="text-dv-blue" />
+          <FileDiff size={14} className="text-tc-blue" />
           <span className="font-semibold">{tr("folder.compare.queueTitle")}</span>
           <span
             data-testid="folder-compare-queue-progress"
-            className="rounded bg-dv-border/50 px-1.5 py-0.5 font-mono text-[11px] text-dv-text-muted tabular-nums"
+            className="rounded bg-tc-border/50 px-1.5 py-0.5 font-mono text-[11px] text-tc-text-muted tabular-nums"
           >
             {tr("folder.compare.queueProgress", { done: doneCount, total: items.length })}
           </span>
@@ -64,7 +64,7 @@ export function CompareQueuePanel({
             type="button"
             data-testid="folder-compare-queue-open-tabs"
             onClick={onOpenAllTabs}
-            className="toolbar-btn inline-flex items-center gap-1 rounded border border-dv-border px-2 py-0.5 text-[11px]"
+            className="toolbar-btn inline-flex items-center gap-1 rounded border border-tc-border px-2 py-0.5 text-[11px]"
           >
             <FolderOpen size={11} /> {tr("folder.compare.openAllTabs")}
           </button>
@@ -72,16 +72,16 @@ export function CompareQueuePanel({
             type="button"
             data-testid="folder-compare-queue-clear"
             onClick={onClear}
-            className="toolbar-btn inline-flex items-center gap-1 rounded border border-dv-border px-2 py-0.5 text-[11px] text-dv-text-muted hover:text-dv-text"
+            className="toolbar-btn inline-flex items-center gap-1 rounded border border-tc-border px-2 py-0.5 text-[11px] text-tc-text-muted hover:text-tc-text"
           >
             <X size={11} /> {tr("folder.compare.clearQueue")}
           </button>
         </div>
       </div>
 
-      <div className="mb-1.5 h-1 w-full overflow-hidden rounded-full bg-dv-border/60">
+      <div className="mb-1.5 h-1 w-full overflow-hidden rounded-full bg-tc-border/60">
         <div
-          className="h-full bg-dv-blue transition-all"
+          className="h-full bg-tc-blue transition-all"
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -92,8 +92,8 @@ export function CompareQueuePanel({
             key={item.entry.relative_path}
             data-testid={`compare-queue-item-${item.entry.relative_path}`}
             className={clsx(
-              "flex items-center justify-between gap-2 rounded px-2 py-1 hover:bg-dv-bg/70",
-              item.opened && "text-dv-text-muted"
+              "flex items-center justify-between gap-2 rounded px-2 py-1 hover:bg-tc-bg/70",
+              item.opened && "text-tc-text-muted"
             )}
           >
             <button
@@ -102,9 +102,9 @@ export function CompareQueuePanel({
               className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
             >
               {item.opened ? (
-                <CheckCircle2 size={12} className="shrink-0 text-dv-equal" />
+                <CheckCircle2 size={12} className="shrink-0 text-tc-equal" />
               ) : (
-                <span className="h-2 w-2 shrink-0 rounded-full bg-dv-blue" />
+                <span className="h-2 w-2 shrink-0 rounded-full bg-tc-blue" />
               )}
               <span className="truncate font-mono">{item.entry.relative_path}</span>
             </button>
@@ -112,7 +112,7 @@ export function CompareQueuePanel({
               type="button"
               onClick={() => onRemoveItem(item.entry.relative_path)}
               aria-label={`Remove ${item.entry.name} from compare queue`}
-              className="rounded p-0.5 text-dv-text-muted hover:text-dv-diff"
+              className="rounded p-0.5 text-tc-text-muted hover:text-tc-diff"
             >
               <Trash2 size={11} />
             </button>

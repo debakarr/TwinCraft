@@ -140,7 +140,7 @@ export function GoToFolderDialog({
         aria-modal="true"
         aria-labelledby="folder-goto-title"
         data-testid="folder-goto-dialog"
-        className="w-full max-w-lg rounded-lg border border-dv-border bg-dv-panel p-4 shadow-xl"
+        className="w-full max-w-lg rounded-lg border border-tc-border bg-tc-panel p-4 shadow-xl"
       >
         <div className="mb-3 flex items-center justify-between">
           <h3 id="folder-goto-title" className="text-sm font-semibold">
@@ -150,15 +150,15 @@ export function GoToFolderDialog({
             type="button"
             onClick={onClose}
             aria-label={tr("common.action.cancel")}
-            className="rounded p-1 text-dv-text-muted hover:bg-dv-border/40 hover:text-dv-text"
+            className="rounded p-1 text-tc-text-muted hover:bg-tc-border/40 hover:text-tc-text"
           >
             <X size={15} />
           </button>
         </div>
 
         <div className="mb-2 flex items-center gap-2 text-xs">
-          <span className="text-dv-text-muted">{tr("folder.nav.targetPane")}:</span>
-          <div className="inline-flex rounded border border-dv-border overflow-hidden">
+          <span className="text-tc-text-muted">{tr("folder.nav.targetPane")}:</span>
+          <div className="inline-flex rounded border border-tc-border overflow-hidden">
             <button
               type="button"
               data-testid="folder-goto-side-left"
@@ -166,8 +166,8 @@ export function GoToFolderDialog({
               className={clsx(
                 "px-2.5 py-1",
                 side === "left"
-                  ? "bg-dv-blue text-white font-medium"
-                  : "text-dv-text-muted hover:text-dv-text"
+                  ? "bg-tc-blue text-white font-medium"
+                  : "text-tc-text-muted hover:text-tc-text"
               )}
             >
               {tr("common.side.left")}
@@ -177,17 +177,17 @@ export function GoToFolderDialog({
               data-testid="folder-goto-side-right"
               onClick={() => setSide("right")}
               className={clsx(
-                "border-l border-dv-border px-2.5 py-1",
+                "border-l border-tc-border px-2.5 py-1",
                 side === "right"
-                  ? "bg-dv-blue text-white font-medium"
-                  : "text-dv-text-muted hover:text-dv-text"
+                  ? "bg-tc-blue text-white font-medium"
+                  : "text-tc-text-muted hover:text-tc-text"
               )}
             >
               {tr("common.side.right")}
             </button>
           </div>
           {currentPath && (
-            <span className="truncate font-mono text-[11px] text-dv-text-muted">
+            <span className="truncate font-mono text-[11px] text-tc-text-muted">
               <BidiText>{formatLogicalDisplayPath(currentPath)}</BidiText>
             </span>
           )}
@@ -219,7 +219,7 @@ export function GoToFolderDialog({
                 setActiveIdx((i) => Math.max(0, i - 1));
               }
             }}
-            className="w-full rounded border border-dv-border bg-dv-bg px-3 py-1.5 font-mono text-xs text-dv-text outline-none focus:border-dv-blue"
+            className="w-full rounded border border-tc-border bg-tc-bg px-3 py-1.5 font-mono text-xs text-tc-text outline-none focus:border-tc-blue"
             spellCheck={false}
           />
 
@@ -227,7 +227,7 @@ export function GoToFolderDialog({
             <div
               role="alert"
               data-testid="folder-goto-error"
-              className="mt-2 rounded border border-dv-diff/40 bg-dv-diff/10 px-2.5 py-1 text-xs text-dv-diff"
+              className="mt-2 rounded border border-tc-diff/40 bg-tc-diff/10 px-2.5 py-1 text-xs text-tc-diff"
             >
               {error}
             </div>
@@ -236,10 +236,10 @@ export function GoToFolderDialog({
           <div
             role="listbox"
             aria-label="Folder suggestions"
-            className="mt-2 max-h-48 overflow-auto rounded border border-dv-border/70 bg-dv-bg/50"
+            className="mt-2 max-h-48 overflow-auto rounded border border-tc-border/70 bg-tc-bg/50"
           >
             {suggestions.length === 0 ? (
-              <div className="px-3 py-3 text-center text-xs text-dv-text-muted">
+              <div className="px-3 py-3 text-center text-xs text-tc-text-muted">
                 {tr("folder.nav.noSuggestions")}
               </div>
             ) : (
@@ -254,15 +254,15 @@ export function GoToFolderDialog({
                   className={clsx(
                     "flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left text-xs",
                     idx === activeIdx
-                      ? "bg-dv-selected-bg text-dv-text"
-                      : "text-dv-text-muted hover:bg-dv-text/[0.04] hover:text-dv-text"
+                      ? "bg-tc-selected-bg text-tc-text"
+                      : "text-tc-text-muted hover:bg-tc-text/[0.04] hover:text-tc-text"
                   )}
                 >
                   <span className="inline-flex min-w-0 items-center gap-1.5">
-                    <Folder size={12} className="shrink-0 text-dv-blue" />
+                    <Folder size={12} className="shrink-0 text-tc-blue" />
                     <BidiText className="truncate font-mono">{s.label}</BidiText>
                   </span>
-                  <span className="shrink-0 rounded bg-dv-border/50 px-1.5 py-0.5 text-[10px]">
+                  <span className="shrink-0 rounded bg-tc-border/50 px-1.5 py-0.5 text-[10px]">
                     {s.source}
                   </span>
                 </button>
@@ -274,7 +274,7 @@ export function GoToFolderDialog({
             <button
               type="button"
               onClick={onClose}
-              className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
+              className="toolbar-btn rounded-md border border-tc-border px-3 py-1.5 text-sm"
             >
               {tr("common.action.cancel")}
             </button>

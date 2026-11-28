@@ -165,13 +165,13 @@ export interface DiagnosticsReport {
 
 function detectEnvironment(): { os: string; runtime: string; locale: string } {
   const nav = typeof navigator !== "undefined" ? navigator : undefined;
-  const win = typeof window !== "undefined" ? (window as { divergeDesktop?: { platform?: string; isDesktop?: boolean } }) : undefined;
+  const win = typeof window !== "undefined" ? (window as { twincraftDesktop?: { platform?: string; isDesktop?: boolean } }) : undefined;
   const os =
-    win?.divergeDesktop?.platform ??
+    win?.twincraftDesktop?.platform ??
     nav?.platform ??
     (typeof process !== "undefined" ? process.platform : "unknown");
   const ua = nav?.userAgent ?? "";
-  const isElectron = Boolean(win?.divergeDesktop?.isDesktop) || /Electron\//i.test(ua);
+  const isElectron = Boolean(win?.twincraftDesktop?.isDesktop) || /Electron\//i.test(ua);
   const chromeMatch = ua.match(/Chrome\/([\d.]+)/);
   const electronMatch = ua.match(/Electron\/([\d.]+)/);
   const runtime = isElectron
@@ -241,7 +241,7 @@ export function buildDiagnosticsReport(ctx: DiagnosticsContext): DiagnosticsRepo
 export function formatDiagnosticsMarkdown(ctx: DiagnosticsContext): string {
   const report = buildDiagnosticsReport(ctx);
   const lines = [
-    `# Diverge Diagnostics (v${report.appVersion})`,
+    `# TwinCraft Diagnostics (v${report.appVersion})`,
     "",
     `- **OS**: ${report.os}`,
     `- **Runtime**: ${report.runtime}`,

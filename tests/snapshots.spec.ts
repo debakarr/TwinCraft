@@ -3,7 +3,7 @@ import { gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import { mockDirectoryPicker } from "./helpers";
 
-/** Build a valid gzipped `.dvgsnap` binary buffer synchronously for Playwright E2E fixtures. */
+/** Build a valid gzipped `.tcsnap` binary buffer synchronously for Playwright E2E fixtures. */
 function makeSnapshotBytes(args: {
   root: string;
   includeCrc32: boolean;
@@ -17,7 +17,7 @@ function makeSnapshotBytes(args: {
 }): number[] {
   const header =
     JSON.stringify({
-      format: "diverge-snapshot",
+      format: "twincraft-snapshot",
       version: 1,
       root: args.root,
       createdAt: "2026-05-01T12:00:00.000Z",
@@ -27,7 +27,7 @@ function makeSnapshotBytes(args: {
         followSymlinks: false,
         includeEmptyDirs: true,
       },
-      tool: "diverge",
+      tool: "twincraft",
     }) + "\n";
 
   const entryLines = args.entries.map((e) => JSON.stringify(e) + "\n").join("");
@@ -54,7 +54,7 @@ function crc32Of(str: string): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-/** Mock `window.showOpenFilePicker` with binary file payloads (e.g. `.dvgsnap` gzip bytes). */
+/** Mock `window.showOpenFilePicker` with binary file payloads (e.g. `.tcsnap` gzip bytes). */
 async function mockBinaryFilePicker(
   page: Page,
   files: Array<{ name: string; bytes: number[] }>
@@ -87,7 +87,7 @@ async function mockBinarySaveFilePicker(page: Page): Promise<void> {
     const w = window as unknown as Record<string, unknown>;
     w.__savedBinary = [];
     w.showSaveFilePicker = async (opts: { suggestedName?: string }) => {
-      const name = opts?.suggestedName ?? "snapshot.dvgsnap";
+      const name = opts?.suggestedName ?? "snapshot.tcsnap";
       let savedBytes = new Uint8Array(0);
       return {
         kind: "file",
@@ -139,7 +139,7 @@ test.describe("Folder snapshots UI workflows (#24)", () => {
 
     // Pick root folder
     await dialog.locator("button[title='Browse...']").click();
-    await expect(page.getByTestId("snapshot-filename-input")).toHaveValue(/project-a-.*\.dvgsnap/);
+    await expect(page.getByTestId("snapshot-filename-input")).toHaveValue(/project-a-.*\.tcsnap/);
 
     // Enable CRC-32 & add optional label
     await page.getByTestId("snapshot-opt-crc32").check();
@@ -194,7 +194,7 @@ test.describe("Folder snapshots UI workflows (#24)", () => {
       ],
     });
 
-    await mockBinaryFilePicker(page, [{ name: "baseline.dvgsnap", bytes: snapBytes }]);
+    await mockBinaryFilePicker(page, [{ name: "baseline.tcsnap", bytes: snapBytes }]);
     // Mock live folder with identical mtime + size on silent.txt but different content ("BBBB"),
     // deleted.txt missing, and added.txt added!
     await page.addInitScript((mtime) => {
@@ -263,7 +263,7 @@ test.describe("Folder snapshots UI workflows (#24)", () => {
 
   test("rejects malformed/corrupt snapshots safely with a clear error message", async ({ page }) => {
     const invalidBytes = [...Buffer.from("not-a-gzip-snapshot", "utf8")];
-    await mockBinaryFilePicker(page, [{ name: "broken.dvgsnap", bytes: invalidBytes }]);
+    await mockBinaryFilePicker(page, [{ name: "broken.tcsnap", bytes: invalidBytes }]);
 
     await page.goto("/");
     await page.getByTestId("home-compare-snapshot-btn").click();

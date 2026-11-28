@@ -2,7 +2,7 @@ import { INPUT_SLOTS } from "./registry";
 import { createSession, makeSessionInput } from "./resolve";
 import type { InputSlot, SessionDescriptor, SessionInput, ViewKind } from "./types";
 
-export const SESSION_URL_SCHEME = "diverge:";
+export const SESSION_URL_SCHEME = "twincraft:";
 export const SESSION_URL_ACTION = "open";
 
 const VALID_VIEW_KINDS: ReadonlySet<ViewKind> = new Set<ViewKind>([
@@ -32,7 +32,7 @@ export function isSessionUrl(raw: string): boolean {
 
 /**
  * Serialize a `SessionDescriptor` into a shareable deep-link URL:
- * `diverge://open?view=text&left=...&right=...&format=text.typescript`
+ * `twincraft://open?view=text&left=...&right=...&format=text.typescript`
  *
  * Security: URLs only name paths; they never grant filesystem access.
  */
@@ -66,7 +66,7 @@ function hasControlChars(s: string): boolean {
 }
 
 /**
- * Parse a `diverge://open?...` URL into a `SessionDescriptor`.
+ * Parse a `twincraft://open?...` URL into a `SessionDescriptor`.
  * Never grants filesystem access — callers must still authorize/read paths
  * through the active provider.
  */

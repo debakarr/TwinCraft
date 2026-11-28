@@ -1,4 +1,4 @@
-# Makefile for Diverge (React 19 + TypeScript + Vite + Electron)
+# Makefile for TwinCraft (React 19 + TypeScript + Vite + Electron)
 
 DEFAULT := dev
 .DEFAULT_GOAL := $(DEFAULT)

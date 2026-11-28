@@ -72,12 +72,12 @@ export function DirtyCloseDialog() {
         aria-modal="true"
         aria-labelledby="dirty-close-title"
         data-testid="dirty-close-dialog"
-        className="w-full max-w-md rounded-xl border border-dv-border bg-dv-panel p-5 text-dv-text shadow-2xl"
+        className="w-full max-w-md rounded-xl border border-tc-border bg-tc-panel p-5 text-tc-text shadow-2xl"
       >
         <h2 id="dirty-close-title" className="text-base font-semibold">
           {tr("dirtyClose.title")}
         </h2>
-        <p className="mt-1.5 text-sm text-dv-text-muted">
+        <p className="mt-1.5 text-sm text-tc-text-muted">
           {isBulk
             ? tr("dirtyClose.bulkMessage", { count: dirtyTabs.length })
             : tr("dirtyClose.singleMessage", {
@@ -86,7 +86,7 @@ export function DirtyCloseDialog() {
         </p>
 
         {isBulk && (
-          <ul className="mt-3 max-h-36 list-disc space-y-1 overflow-auto rounded-md border border-dv-border bg-dv-bg/60 py-2 pl-7 pr-3 text-xs">
+          <ul className="mt-3 max-h-36 list-disc space-y-1 overflow-auto rounded-md border border-tc-border bg-tc-bg/60 py-2 pl-7 pr-3 text-xs">
             {dirtyTabs.map((t) => (
               <li key={t.id} className="truncate font-medium">
                 {titleOf(t)}
@@ -96,7 +96,7 @@ export function DirtyCloseDialog() {
         )}
 
         {saveError && (
-          <p role="alert" className="mt-3 text-xs text-dv-diff">
+          <p role="alert" className="mt-3 text-xs text-tc-diff">
             {saveError}
           </p>
         )}
@@ -106,7 +106,7 @@ export function DirtyCloseDialog() {
             type="button"
             onClick={cancelDirtyClose}
             disabled={saving}
-            className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
+            className="toolbar-btn rounded-md border border-tc-border px-3 py-1.5 text-sm"
           >
             {tr("common.action.cancel")}
           </button>

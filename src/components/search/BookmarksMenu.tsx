@@ -61,15 +61,15 @@ export function BookmarksMenu({
         className={clsx(
           "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium",
           open || chordActive || movedCount > 0
-            ? "bg-dv-blue/10 text-dv-blue ring-1 ring-dv-blue/20"
-            : "text-dv-text-muted hover:text-dv-text"
+            ? "bg-tc-blue/10 text-tc-blue ring-1 ring-tc-blue/20"
+            : "text-tc-text-muted hover:text-tc-text"
         )}
       >
         <BookmarkIcon size={15} />
         {bookmarks.length > 0 && (
           <span
             data-testid="bookmarks-count"
-            className="rounded-full bg-dv-blue/15 px-1.5 text-[11px] font-semibold tabular-nums"
+            className="rounded-full bg-tc-blue/15 px-1.5 text-[11px] font-semibold tabular-nums"
           >
             {bookmarks.length}
           </span>
@@ -81,10 +81,10 @@ export function BookmarksMenu({
           role="menu"
           aria-label="Bookmarks"
           data-testid="bookmarks-popover"
-          className="absolute right-0 top-full z-50 mt-1 w-80 rounded-lg border border-dv-border bg-dv-panel p-2 text-xs shadow-xl"
+          className="absolute right-0 top-full z-50 mt-1 w-80 rounded-lg border border-tc-border bg-tc-panel p-2 text-xs shadow-xl"
         >
-          <div className="mb-1.5 flex items-center justify-between border-b border-dv-border pb-1.5">
-            <span className="font-semibold text-dv-text">
+          <div className="mb-1.5 flex items-center justify-between border-b border-tc-border pb-1.5">
+            <span className="font-semibold text-tc-text">
               Bookmarks ({bookmarks.length})
             </span>
             <div className="flex items-center gap-1">
@@ -94,7 +94,7 @@ export function BookmarksMenu({
                 onClick={() => {
                   onToggleCurrent();
                 }}
-                className="toolbar-btn inline-flex items-center gap-1 rounded border border-dv-border px-1.5 py-0.5 text-[11px] text-dv-text"
+                className="toolbar-btn inline-flex items-center gap-1 rounded border border-tc-border px-1.5 py-0.5 text-[11px] text-tc-text"
                 title="Toggle bookmark on current line (Ctrl+K, Enter)"
               >
                 <Plus size={11} /> Toggle
@@ -107,7 +107,7 @@ export function BookmarksMenu({
                     onClearAll();
                     setOpen(false);
                   }}
-                  className="toolbar-btn inline-flex items-center gap-1 rounded border border-dv-border px-1.5 py-0.5 text-[11px] text-dv-diff hover:border-dv-diff"
+                  className="toolbar-btn inline-flex items-center gap-1 rounded border border-tc-border px-1.5 py-0.5 text-[11px] text-tc-diff hover:border-tc-diff"
                   title="Clear all bookmarks in this session"
                 >
                   <Trash2 size={11} /> Clear bookmarks
@@ -134,10 +134,10 @@ export function BookmarksMenu({
           )}
 
           {bookmarks.length === 0 ? (
-            <p className="py-3 text-center text-[11px] text-dv-text-muted">
-              No bookmarks yet. Press <kbd className="rounded border border-dv-border px-1 font-mono">Ctrl+K</kbd> then{" "}
-              <kbd className="rounded border border-dv-border px-1 font-mono">0-9</kbd> or{" "}
-              <kbd className="rounded border border-dv-border px-1 font-mono">Enter</kbd>.
+            <p className="py-3 text-center text-[11px] text-tc-text-muted">
+              No bookmarks yet. Press <kbd className="rounded border border-tc-border px-1 font-mono">Ctrl+K</kbd> then{" "}
+              <kbd className="rounded border border-tc-border px-1 font-mono">0-9</kbd> or{" "}
+              <kbd className="rounded border border-tc-border px-1 font-mono">Enter</kbd>.
             </p>
           ) : (
             <div className="max-h-60 space-y-1 overflow-auto">
@@ -151,20 +151,20 @@ export function BookmarksMenu({
                     onJump(b);
                     setOpen(false);
                   }}
-                  className="flex w-full items-center gap-2 rounded px-2 py-1 text-left hover:bg-dv-bg"
+                  className="flex w-full items-center gap-2 rounded px-2 py-1 text-left hover:bg-tc-bg"
                 >
                   <span
                     className={clsx(
                       "inline-flex h-4 min-w-[18px] shrink-0 items-center justify-center rounded px-1 font-mono text-[10px] font-bold text-white",
-                      b.moved ? "bg-amber-500" : "bg-dv-blue"
+                      b.moved ? "bg-amber-500" : "bg-tc-blue"
                     )}
                   >
                     {b.slot !== undefined ? b.slot : "•"}
                   </span>
-                  <span className="shrink-0 font-mono text-[11px] text-dv-text-muted">
+                  <span className="shrink-0 font-mono text-[11px] text-tc-text-muted">
                     {PANE_LABEL[b.pane]}:{b.line}
                   </span>
-                  <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-dv-text">
+                  <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-tc-text">
                     {b.lineText || "(empty line)"}
                   </span>
                   {b.moved && (

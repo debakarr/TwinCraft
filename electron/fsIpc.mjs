@@ -188,7 +188,7 @@ export function createDesktopFsHandler(options = {}) {
    * Register an OS-authorized path (from native dialog) and return only opaque metadata.
    * @param {string} absPath
    * @param {"file" | "dir"} [expectedKind]
-   * @param {{ readOnly?: boolean }} [opts] `readOnly` roots reject every mutating op (used for `diverge://` links).
+   * @param {{ readOnly?: boolean }} [opts] `readOnly` roots reject every mutating op (used for `twincraft://` links).
    * @returns {Promise<{ rootId: string; name: string; kind: "file" | "dir" }>}
    */
   async function registerRoot(absPath, expectedKind, opts) {
@@ -640,7 +640,7 @@ export function createDesktopFsHandler(options = {}) {
           if (!parentStat || !parentStat.isDirectory()) {
             throw makeErrno("ENOENT", "Parent directory does not exist.");
           }
-          const tmpPath = path.join(parentDir, `.diverge-tmp-${crypto.randomBytes(8).toString("hex")}`);
+          const tmpPath = path.join(parentDir, `.twincraft-tmp-${crypto.randomBytes(8).toString("hex")}`);
           try {
             await fsp.writeFile(tmpPath, bytes, typeof req.mode === "number" ? { mode: req.mode } : undefined);
             await fsp.rename(tmpPath, targetPath);
@@ -670,7 +670,7 @@ export function createDesktopFsHandler(options = {}) {
           if (!parentStat || !parentStat.isDirectory()) {
             throw makeErrno("ENOENT", "Parent directory does not exist.");
           }
-          const tmpPath = path.join(parentDir, `.diverge-tmp-${crypto.randomBytes(8).toString("hex")}`);
+          const tmpPath = path.join(parentDir, `.twincraft-tmp-${crypto.randomBytes(8).toString("hex")}`);
           const stream = fs.createWriteStream(tmpPath, {
             flags: "wx",
             ...(typeof req.mode === "number" ? { mode: req.mode } : {}),
@@ -753,7 +753,7 @@ export function createDesktopFsHandler(options = {}) {
           if (caseOnlySameInode) {
             const tmpPath = path.join(
               path.dirname(src.targetPath),
-              `.diverge-tmp-rename-${crypto.randomBytes(8).toString("hex")}`
+              `.twincraft-tmp-rename-${crypto.randomBytes(8).toString("hex")}`
             );
             await fsp.rename(src.targetPath, tmpPath);
             try {

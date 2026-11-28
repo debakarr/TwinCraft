@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Diverge i18n catalog validation & extraction CLI (#33).
+ * TwinCraft i18n catalog validation & extraction CLI (#33).
  *
  * Usage:
  *   node scripts/i18n.mjs check    # CI validator (missing/stale keys, placeholders, ICU, HTML)

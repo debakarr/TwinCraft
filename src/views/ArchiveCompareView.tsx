@@ -545,7 +545,7 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
             <button
               type="button"
               onClick={cancelExtract}
-              className="toolbar-btn rounded border border-dv-border px-2 py-0.5 text-xs text-dv-diff hover:bg-dv-diff/10"
+              className="toolbar-btn rounded border border-tc-border px-2 py-0.5 text-xs text-tc-diff hover:bg-tc-diff/10"
             >
               Cancel extract ({extractProgress.doneEntries}/{extractProgress.totalEntries})
             </button>
@@ -568,7 +568,7 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
           {changeSummary && (
             <span
               data-testid="archive-change-summary"
-              className="ml-auto text-xs font-medium text-dv-text-muted"
+              className="ml-auto text-xs font-medium text-tc-text-muted"
             >
               {changeSummary}
             </span>
@@ -582,13 +582,13 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
           {stats && (
             <>
               <span>Equal: {stats.equal}</span>
-              <span className="text-dv-diff">Different: {stats.different}</span>
-              <span className="text-dv-left">Left only: {stats.left_only}</span>
-              <span className="text-dv-right">Right only: {stats.right_only}</span>
+              <span className="text-tc-diff">Different: {stats.different}</span>
+              <span className="text-tc-left">Left only: {stats.left_only}</span>
+              <span className="text-tc-right">Right only: {stats.right_only}</span>
             </>
           )}
-          {statusMsg && <span className="text-dv-equal">{statusMsg}</span>}
-          {error && <span className="text-dv-diff">Error: {error}</span>}
+          {statusMsg && <span className="text-tc-equal">{statusMsg}</span>}
+          {error && <span className="text-tc-diff">Error: {error}</span>}
         </div>
       }
     >
@@ -598,11 +598,11 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
         {showSettings && (
           <div
             data-testid="archive-settings-panel"
-            className="flex flex-wrap items-center gap-4 border-b border-dv-border bg-dv-panel px-4 py-2 text-xs"
+            className="flex flex-wrap items-center gap-4 border-b border-tc-border bg-tc-panel px-4 py-2 text-xs"
           >
-            <span className="font-semibold text-dv-text">When opening archives in Folder Compare:</span>
+            <span className="font-semibold text-tc-text">When opening archives in Folder Compare:</span>
             {ARCHIVE_FORMATS_LIST.map(({ format, label }) => (
-              <label key={format} className="flex items-center gap-1.5 text-dv-text-muted">
+              <label key={format} className="flex items-center gap-1.5 text-tc-text-muted">
                 <span>{label}:</span>
                 <select
                   aria-label={`${label} open behavior`}
@@ -610,7 +610,7 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
                   onChange={(e) =>
                     setArchiveOpenBehavior(format, e.target.value as ArchiveOpenBehavior)
                   }
-                  className="rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs text-dv-text"
+                  className="rounded border border-tc-border bg-tc-bg px-1.5 py-0.5 text-xs text-tc-text"
                 >
                   <option value="open-as-folder">Open as folder</option>
                   <option value="treat-as-file">Treat as file</option>
@@ -622,7 +622,7 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
               type="button"
               aria-label="Close archive settings"
               onClick={() => setShowSettings(false)}
-              className="ml-auto rounded p-0.5 text-dv-text-muted hover:text-dv-text"
+              className="ml-auto rounded p-0.5 text-tc-text-muted hover:text-tc-text"
             >
               <X size={14} />
             </button>
@@ -646,26 +646,26 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
           {error && !result ? (
             <div
               role="alert"
-              className="flex h-full items-center justify-center p-6 text-center text-sm text-dv-diff"
+              className="flex h-full items-center justify-center p-6 text-center text-sm text-tc-diff"
             >
               {error}
             </div>
           ) : loading && !result ? (
-            <div className="flex h-full items-center justify-center text-sm text-dv-text-muted">
+            <div className="flex h-full items-center justify-center text-sm text-tc-text-muted">
               Reading archive index…
             </div>
           ) : !result ? (
-            <div className="flex h-full items-center justify-center text-sm text-dv-text-muted">
+            <div className="flex h-full items-center justify-center text-sm text-tc-text-muted">
               Select one or two archive files (.zip, .tar, .tar.gz, .gz) to browse or compare.
             </div>
           ) : flatRows.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-dv-text-muted">
+            <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-tc-text-muted">
               <Archive size={24} className="opacity-50" />
               <div>Archive is empty (0 entries)</div>
             </div>
           ) : (
             <div className="min-w-[540px] text-sm" role="tree" aria-label="Archive entries">
-              <div className="sticky top-0 z-10 flex h-8 items-center border-b border-dv-border bg-dv-panel/95 px-3 text-xs font-medium text-dv-text-muted">
+              <div className="sticky top-0 z-10 flex h-8 items-center border-b border-tc-border bg-tc-panel/95 px-3 text-xs font-medium text-tc-text-muted">
                 <div className="min-w-0 flex-1">Entry</div>
                 <div className="w-10 shrink-0 text-center">Status</div>
                 <div className="w-24 shrink-0 text-right">Left Size</div>
@@ -694,8 +694,8 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
                       }
                     }}
                     className={clsx(
-                      "flex h-7 cursor-pointer items-center border-b border-dv-border/30 px-3 outline-none focus:ring-1 focus:ring-dv-blue",
-                      isSelected ? "bg-blue-50 dark:bg-blue-950/30" : "hover:bg-dv-text/[0.04]"
+                      "flex h-7 cursor-pointer items-center border-b border-tc-border/30 px-3 outline-none focus:ring-1 focus:ring-tc-blue",
+                      isSelected ? "bg-blue-50 dark:bg-blue-950/30" : "hover:bg-tc-text/[0.04]"
                     )}
                     title={
                       entry.is_directory
@@ -717,7 +717,7 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
                             e.stopPropagation();
                             toggleExpand(entry.relative_path);
                           }}
-                          className="shrink-0 rounded p-0.5 text-dv-text-muted hover:text-dv-text"
+                          className="shrink-0 rounded p-0.5 text-tc-text-muted hover:text-tc-text"
                         >
                           {expanded.has(entry.relative_path) ? (
                             <ChevronDown size={13} />
@@ -726,9 +726,9 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
                           )}
                         </button>
                       ) : isNestedArchive ? (
-                        <Archive size={13} className="shrink-0 text-dv-blue" />
+                        <Archive size={13} className="shrink-0 text-tc-blue" />
                       ) : (
-                        <FileText size={13} className="shrink-0 text-dv-text-muted" />
+                        <FileText size={13} className="shrink-0 text-tc-text-muted" />
                       )}
                       <span className={clsx("truncate", entry.is_directory && "font-medium")}>
                         {entry.name}
@@ -737,15 +737,15 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
                     <div className="flex w-10 shrink-0 justify-center">
                       <StatusIcon status={entry.status} size={14} />
                     </div>
-                    <div className="w-24 shrink-0 text-right text-xs tabular-nums text-dv-text-muted">
+                    <div className="w-24 shrink-0 text-right text-xs tabular-nums text-tc-text-muted">
                       {entry.left_size !== null ? formatBytes(entry.left_size) : "—"}
                     </div>
                     {isDual && (
-                      <div className="w-24 shrink-0 text-right text-xs tabular-nums text-dv-text-muted">
+                      <div className="w-24 shrink-0 text-right text-xs tabular-nums text-tc-text-muted">
                         {entry.right_size !== null ? formatBytes(entry.right_size) : "—"}
                       </div>
                     )}
-                    <div className="w-36 shrink-0 text-right text-xs text-dv-text-muted">
+                    <div className="w-36 shrink-0 text-right text-xs text-tc-text-muted">
                       {mtime !== null ? formatTimestamp(mtime) : ""}
                     </div>
                   </div>
@@ -760,18 +760,18 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
               role="dialog"
               aria-modal="true"
               data-testid="extract-conflict-dialog"
-              className="max-w-md rounded-lg border border-dv-border bg-dv-panel p-4 shadow-xl"
+              className="max-w-md rounded-lg border border-tc-border bg-tc-panel p-4 shadow-xl"
             >
               <h3 className="mb-2 font-semibold">Overwrite existing files?</h3>
-              <p className="mb-2 text-sm text-dv-text-muted">
-                <span className="font-mono text-dv-text">{extractConflict.conflicts.length}</span>{" "}
+              <p className="mb-2 text-sm text-tc-text-muted">
+                <span className="font-mono text-tc-text">{extractConflict.conflicts.length}</span>{" "}
                 conflicting file(s) already exist in{" "}
-                <span className="font-mono text-dv-text">
+                <span className="font-mono text-tc-text">
                   {displayName(extractConflict.destinationDir)}
                 </span>
                 :
               </p>
-              <ul className="mb-4 max-h-32 list-disc overflow-auto pl-5 font-mono text-xs text-dv-text-muted">
+              <ul className="mb-4 max-h-32 list-disc overflow-auto pl-5 font-mono text-xs text-tc-text-muted">
                 {extractConflict.conflicts.slice(0, 5).map((p) => (
                   <li key={p}>{p}</li>
                 ))}
@@ -785,7 +785,7 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
                 <button
                   type="button"
                   onClick={() => setExtractConflict(null)}
-                  className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
+                  className="toolbar-btn rounded-md border border-tc-border px-3 py-1.5 text-sm"
                 >
                   Cancel
                 </button>
@@ -796,7 +796,7 @@ export function ArchiveCompareView({ session, onUpdateSession, onOpen }: ViewPro
                     setExtractConflict(null);
                     void runExtract(c.archiveRoot, c.destinationDir, c.entryPaths, "skip");
                   }}
-                  className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
+                  className="toolbar-btn rounded-md border border-tc-border px-3 py-1.5 text-sm"
                 >
                   Skip
                 </button>

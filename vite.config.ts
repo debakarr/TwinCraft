@@ -26,7 +26,7 @@ const CSP = [
 ].join("; ");
 
 const cspPlugin: Plugin = {
-  name: "diverge-csp",
+  name: "twincraft-csp",
   apply: "build",
   transformIndexHtml: () => [
     {

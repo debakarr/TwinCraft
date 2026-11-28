@@ -118,7 +118,7 @@ describe("Provider-agnostic Folder Compare, Text Compare, and write ops", () => 
   });
 
   it("runs Folder Compare and cross-provider copy between MemoryProvider and DesktopFsProvider", async () => {
-    const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "diverge-cross-prov-"));
+    const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "twincraft-cross-prov-"));
     const handler = createDesktopFsHandler();
     cleanups.push(async () => {
       await handler.dispose();

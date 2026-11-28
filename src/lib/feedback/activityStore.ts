@@ -34,8 +34,8 @@ import type {
   ToastItem,
 } from "./types";
 
-export const ACTIVITY_STORAGE_KEY = "diverge.activity";
-export const ACTIVITY_BACKUP_KEY = "diverge.activity.backup";
+export const ACTIVITY_STORAGE_KEY = "twincraft.activity";
+export const ACTIVITY_BACKUP_KEY = "twincraft.activity.backup";
 export const ACTIVITY_SCHEMA_VERSION = 1;
 export const DEFAULT_MAX_EVENTS = 200;
 export const MAX_PERSISTED_EVENTS = 50;
@@ -1026,7 +1026,7 @@ export class ActivityStore implements ActivityState {
 
     if (typeof BroadcastChannel !== "undefined") {
       try {
-        this.channel = new BroadcastChannel("diverge.activity");
+        this.channel = new BroadcastChannel("twincraft.activity");
         this.channel.onmessage = (ev: MessageEvent) => {
           const data = ev.data as BroadcastActivityMsg | undefined;
           if (!data) return;

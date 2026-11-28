@@ -106,7 +106,7 @@ test.describe("Application Command System (#31)", () => {
     await page.getByTestId("settings-cancel-btn").click();
     await page.waitForTimeout(450);
 
-    const persistedBeforeNav = await page.evaluate(() => localStorage.getItem("diverge.settings"));
+    const persistedBeforeNav = await page.evaluate(() => localStorage.getItem("twincraft.settings"));
     expect(persistedBeforeNav).toContain("Alt+P");
 
     // Reload clean Home URL and verify custom shortcut persisted and opens Command Palette

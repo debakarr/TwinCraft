@@ -2098,7 +2098,7 @@ async function executeSnapshotStep(
         followSymlinks: Boolean(step.followSymlinks),
         includeEmptyDirs: Boolean(step.emptyDirs),
         includeHidden: step.includeHidden ?? true,
-        tool: "diverge-recipe",
+        tool: "twincraft-recipe",
         registry: ctx.registry,
         signal: ctx.signal,
       });
@@ -2116,7 +2116,7 @@ async function executeSnapshotStep(
       followSymlinks: Boolean(step.followSymlinks),
       includeEmptyDirs: Boolean(step.emptyDirs),
       includeHidden: step.includeHidden ?? true,
-      tool: "diverge-recipe",
+      tool: "twincraft-recipe",
       locked: false,
       registry: ctx.registry,
       signal: ctx.signal,

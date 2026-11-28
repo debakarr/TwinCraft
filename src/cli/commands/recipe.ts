@@ -142,7 +142,7 @@ async function acquireRunLock(
   const realRoot = await fsp.realpath(rootHostPath).catch(() => path.resolve(rootHostPath));
   const st = await fsp.stat(realRoot).catch(() => null);
   const lockBaseDir = st && st.isDirectory() ? realRoot : path.dirname(realRoot);
-  const lockDir = path.join(lockBaseDir, ".diverge");
+  const lockDir = path.join(lockBaseDir, ".twincraft");
   const lockFile = path.join(lockDir, "run.lock");
   await fsp.mkdir(lockDir, { recursive: true });
 

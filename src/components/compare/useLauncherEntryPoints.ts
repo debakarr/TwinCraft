@@ -25,7 +25,7 @@ function parseLocationCompareQuery(search: string): ReturnType<typeof parseCompa
   if (format) qs.set("format", format);
   const openIn = params.get("openIn");
   if (openIn) qs.set("openIn", openIn);
-  return parseCompareDeepLink(`diverge://compare?${qs.toString()}`);
+  return parseCompareDeepLink(`twincraft://compare?${qs.toString()}`);
 }
 
 function openActiveSessionFileInfo(): void {
@@ -165,7 +165,7 @@ function registerLauncherCommands(): () => void {
  * - Command registry & Command Palette (#31): `compare.new` (`Mod+N`), `compare.files`,
  *   `compare.folders`, `compare.merge`, `fileInfo.inspect` (`Mod+I`)
  * - Desktop menu actions (`new-comparison`, `compare-with`, `file-info`)
- * - Deep links (`diverge://compare?...` via `diverge:deep-link` event or `?compare=1&...`)
+ * - Deep links (`twincraft://compare?...` via `twincraft:deep-link` event or `?compare=1&...`)
  */
 export function useLauncherEntryPoints(): void {
   useEffect(() => {
@@ -189,7 +189,7 @@ export function useLauncherEntryPoints(): void {
       }
     };
 
-    const offMenu = window.divergeDesktop?.onMenuAction?.((action) => {
+    const offMenu = window.twincraftDesktop?.onMenuAction?.((action) => {
       if (action === "new-comparison") {
         useLauncherStore.getState().openCompareDialog();
       } else if (action === "compare-with") {
@@ -203,11 +203,11 @@ export function useLauncherEntryPoints(): void {
       }
     });
 
-    window.addEventListener("diverge:deep-link", onCustomDeepLink);
+    window.addEventListener("twincraft:deep-link", onCustomDeepLink);
     return () => {
       unregisterCommands();
       offMenu?.();
-      window.removeEventListener("diverge:deep-link", onCustomDeepLink);
+      window.removeEventListener("twincraft:deep-link", onCustomDeepLink);
     };
   }, []);
 }

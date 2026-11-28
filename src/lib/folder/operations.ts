@@ -8,10 +8,10 @@
  *    defaults to `"ask"`; permanent delete requires `confirmPermanentDelete: true`).
  * 3. Confines every target path to authorized `roots` (rejects `..` traversal,
  *    NUL bytes, and symlinks pointing outside the authorized root).
- * 4. Stages writes to a temp sibling (`.diverge-tmp-*`) and commits atomically,
+ * 4. Stages writes to a temp sibling (`.twincraft-tmp-*`) and commits atomically,
  *    preserving pre-existing files on error or cancellation.
  * 5. Rollback and undo only touch what the operation itself created or moved.
- * 6. Prefers reversible `.diverge-trash/<batchId>/` or OS `trash()` over
+ * 6. Prefers reversible `.twincraft-trash/<batchId>/` or OS `trash()` over
  *    permanent delete.
  * 7. Cancellable via `AbortSignal` with truthful partial-progress reporting.
  *
@@ -70,7 +70,7 @@ export interface OperationResult {
   stats?: { bytes?: number; elapsedMs: number };
   /** Concrete destination path created or modified (useful for duplicate / case resolution). */
   actualDestination?: FsPath;
-  /** Local `.diverge-trash/` path when deleted to reversible trash. */
+  /** Local `.twincraft-trash/` path when deleted to reversible trash. */
   trashPath?: FsPath;
   /** Inverse operation recorded for undo, or `null` when not reversible. */
   inverse?: FolderOperation | null;
@@ -158,8 +158,8 @@ export interface ExecuteOperationsOptions {
   preservePermissions?: boolean;
   /**
    * Trash strategy for `delete` with `toTrash: true`:
-   * - `"local"` (default): move to `<root>/.diverge-trash/<batchId>/` (fully reversible via undo).
-   * - `"os"`: use `provider.trash()` when available, falling back to `.diverge-trash/` on `EPERM`.
+   * - `"local"` (default): move to `<root>/.twincraft-trash/<batchId>/` (fully reversible via undo).
+   * - `"os"`: use `provider.trash()` when available, falling back to `.twincraft-trash/` on `EPERM`.
    */
   trashMode?: "local" | "os";
   /** Explicit confirmation guard required for permanent delete (`toTrash: false`). */
@@ -189,8 +189,8 @@ export interface BatchExecutionResult {
   cancelled: boolean;
 }
 
-export const DIVERGE_TRASH_DIR = ".diverge-trash";
-export const DIVERGE_TEMP_PREFIX = ".diverge-tmp-";
+export const TWINCRAFT_TRASH_DIR = ".twincraft-trash";
+export const TWINCRAFT_TEMP_PREFIX = ".twincraft-tmp-";
 export const PERMANENT_DELETE_TYPED_THRESHOLD = 5;
 
 const WINDOWS_RESERVED_RE = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
@@ -205,7 +205,7 @@ function nextToken(prefix: string): string {
 
 function makeTempSiblingPath(targetPath: FsPath, tag = "write"): FsPath {
   const parent = parentFsPath(targetPath);
-  return joinFsPath(parent, `${DIVERGE_TEMP_PREFIX}${tag}-${nextToken("t")}`);
+  return joinFsPath(parent, `${TWINCRAFT_TEMP_PREFIX}${tag}-${nextToken("t")}`);
 }
 
 /**
@@ -228,8 +228,8 @@ export function validateEntryName(
   if (name.includes("/") || name.includes("\\")) {
     return "Name must not contain path separators.";
   }
-  if (name === DIVERGE_TRASH_DIR || name.startsWith(DIVERGE_TEMP_PREFIX)) {
-    return `Name "${name}" is reserved by Diverge.`;
+  if (name === TWINCRAFT_TRASH_DIR || name.startsWith(TWINCRAFT_TEMP_PREFIX)) {
+    return `Name "${name}" is reserved by TwinCraft.`;
   }
   if (platform === "win32") {
     if (WINDOWS_FORBIDDEN_CHARS_RE.test(name)) {
@@ -496,9 +496,9 @@ async function measureSubtree(
     }
     for (const child of children) {
       if (
-        child.name === DIVERGE_TRASH_DIR ||
-        child.name.startsWith(DIVERGE_TEMP_PREFIX) ||
-        child.name.startsWith(".diverge-merge-")
+        child.name === TWINCRAFT_TRASH_DIR ||
+        child.name.startsWith(TWINCRAFT_TEMP_PREFIX) ||
+        child.name.startsWith(".twincraft-merge-")
       )
         continue;
       if (child.kind === "dir") {
@@ -1152,7 +1152,7 @@ async function createTrashBatchSlot(
   seq: number,
   signal?: AbortSignal
 ): Promise<{ trashBatchDir: FsPath; trashPath: FsPath }> {
-  const trashBatchDir = joinFsPath(rootPath, DIVERGE_TRASH_DIR, batchId);
+  const trashBatchDir = joinFsPath(rootPath, TWINCRAFT_TRASH_DIR, batchId);
   if (provider.mkdir && provider.capabilities.has("mkdir")) {
     await provider.mkdir(trashBatchDir, { recursive: true, signal });
   }
@@ -1261,7 +1261,7 @@ async function streamCopySingleFile(opts: {
       }
 
       if (dstExists) {
-        // Move existing target into reversible `.diverge-trash/<batchId>/` before committing temp sibling.
+        // Move existing target into reversible `.twincraft-trash/<batchId>/` before committing temp sibling.
         const slot = await createTrashBatchSlot(
           dstProvider,
           dstRoot,
@@ -1307,7 +1307,7 @@ async function streamCopySingleFile(opts: {
 
 /**
  * Write raw bytes to `dstPath` using temp-sibling staging whenever the
- * destination provider supports `move`, with `.diverge-trash` backup for overwrites.
+ * destination provider supports `move`, with `.twincraft-trash` backup for overwrites.
  */
 async function stageAndWriteBytes(opts: {
   data: Uint8Array;
@@ -2169,7 +2169,7 @@ export async function executeOperations(
 
           if (op.toTrash) {
             // Prefer OS trash when requested (`trashMode === "os"`) and supported; fall back to
-            // reversible `.diverge-trash/<batchId>/` whenever OS trash is unavailable or `trashMode === "local"`.
+            // reversible `.twincraft-trash/<batchId>/` whenever OS trash is unavailable or `trashMode === "local"`.
             if (trashMode === "os" && provider.trash && provider.capabilities.has("trash")) {
               try {
                 await provider.trash(actualPath, { signal: opts.signal });
@@ -2185,7 +2185,7 @@ export async function executeOperations(
                 if (!(err instanceof FsError && err.code === "EPERM")) {
                   throw err;
                 }
-                // OS trash unavailable in this environment -> fall through to reversible `.diverge-trash/`.
+                // OS trash unavailable in this environment -> fall through to reversible `.twincraft-trash/`.
               }
             }
 
@@ -2699,9 +2699,9 @@ async function copyDirectoryTree(params: {
     for (const child of children) {
       checkAborted(opts.signal, child.path);
       if (
-        child.name === DIVERGE_TRASH_DIR ||
-        child.name.startsWith(DIVERGE_TEMP_PREFIX) ||
-        child.name.startsWith(".diverge-merge-")
+        child.name === TWINCRAFT_TRASH_DIR ||
+        child.name.startsWith(TWINCRAFT_TEMP_PREFIX) ||
+        child.name.startsWith(".twincraft-merge-")
       )
         continue;
       const rel = relPrefix ? `${relPrefix}/${child.name}` : child.name;

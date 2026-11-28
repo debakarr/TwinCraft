@@ -62,22 +62,22 @@ const CHIP_GROUPS: readonly StatusGroup[] = [
 function groupTone(group: StatusGroup): string {
   switch (group) {
     case "equal":
-      return "text-dv-equal";
+      return "text-tc-equal";
     case "different":
-      return "text-dv-diff";
+      return "text-tc-diff";
     case "left-newer":
     case "right-newer":
-      return "text-dv-newer";
+      return "text-tc-newer";
     case "left-only":
-      return "text-dv-left";
+      return "text-tc-left";
     case "right-only":
-      return "text-dv-right";
+      return "text-tc-right";
     case "error":
-      return "text-dv-error";
+      return "text-tc-error";
     case "unknown":
-      return "text-dv-unknown";
+      return "text-tc-unknown";
     case "link":
-      return "text-dv-link";
+      return "text-tc-link";
   }
 }
 
@@ -151,12 +151,12 @@ export function FolderFilterBar({
   return (
     <div
       data-testid="folder-filter-bar"
-      className="flex flex-col border-b border-dv-border bg-dv-panel/60 text-xs"
+      className="flex flex-col border-b border-tc-border bg-tc-panel/60 text-xs"
     >
       {/* Primary row: display filter dropdown, quick search, quick toggles, display mode, dialogs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-dv-border/40 px-3 py-1.5">
+      <div className="flex flex-wrap items-center gap-2 border-b border-tc-border/40 px-3 py-1.5">
         <label className="flex items-center gap-1.5">
-          <Filter size={13} className="text-dv-text-muted shrink-0" />
+          <Filter size={13} className="text-tc-text-muted shrink-0" />
           <span className="sr-only">Display filter</span>
           <select
             aria-label="Display filter"
@@ -170,7 +170,7 @@ export function FolderFilterBar({
                 activePresetName: null,
               })
             }
-            className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs font-medium text-dv-text outline-none focus:border-dv-blue"
+            className="rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs font-medium text-tc-text outline-none focus:border-tc-blue"
           >
             {BUILTIN_DISPLAY_FILTERS.map((f) => {
               const cnt = evaluation?.filterCounts[f.id];
@@ -187,7 +187,7 @@ export function FolderFilterBar({
 
         {/* Quick filter input (Mod+F focuses, Esc clears) */}
         <div className="relative flex items-center">
-          <Search size={12} className="pointer-events-none absolute left-2 text-dv-text-muted" />
+          <Search size={12} className="pointer-events-none absolute left-2 text-tc-text-muted" />
           <input
             ref={quickInputRef}
             type="text"
@@ -212,7 +212,7 @@ export function FolderFilterBar({
               }
             }}
             placeholder="Filter name/path… (⌘F)"
-            className="w-44 rounded border border-dv-border bg-dv-bg py-1 pl-6 pr-6 text-xs text-dv-text placeholder:text-dv-text-muted outline-none focus:border-dv-blue"
+            className="w-44 rounded border border-tc-border bg-tc-bg py-1 pl-6 pr-6 text-xs text-tc-text placeholder:text-tc-text-muted outline-none focus:border-tc-blue"
             spellCheck={false}
           />
           {filterState.quickQuery && (
@@ -221,7 +221,7 @@ export function FolderFilterBar({
               aria-label="Clear quick filter"
               data-testid="folder-quick-filter-clear"
               onClick={() => onChangeFilterState({ ...filterState, quickQuery: "" })}
-              className="absolute right-1.5 rounded p-0.5 text-dv-text-muted hover:text-dv-text"
+              className="absolute right-1.5 rounded p-0.5 text-tc-text-muted hover:text-tc-text"
             >
               <X size={11} />
             </button>
@@ -253,8 +253,8 @@ export function FolderFilterBar({
             className={clsx(
               "toolbar-btn inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] disabled:opacity-40",
               filterState.showEmptyFolders
-                ? "border-dv-blue/30 bg-dv-blue/10 text-dv-blue"
-                : "border-dv-border text-dv-text-muted hover:text-dv-text"
+                ? "border-tc-blue/30 bg-tc-blue/10 text-tc-blue"
+                : "border-tc-border text-tc-text-muted hover:text-tc-text"
             )}
           >
             <FolderOpen size={11} /> Empty
@@ -279,8 +279,8 @@ export function FolderFilterBar({
             className={clsx(
               "toolbar-btn inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px]",
               filterState.showIgnored
-                ? "border-dv-blue/30 bg-dv-blue/10 text-dv-blue"
-                : "border-dv-border text-dv-text-muted hover:text-dv-text"
+                ? "border-tc-blue/30 bg-tc-blue/10 text-tc-blue"
+                : "border-tc-border text-tc-text-muted hover:text-tc-text"
             )}
           >
             <GitBranch size={11} /> Ignored
@@ -300,7 +300,7 @@ export function FolderFilterBar({
               "toolbar-btn inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px]",
               filterState.showSuppressed
                 ? "border-teal-500/40 bg-teal-500/15 text-teal-700 dark:text-teal-300"
-                : "border-dv-border text-dv-text-muted hover:text-dv-text"
+                : "border-tc-border text-tc-text-muted hover:text-tc-text"
             )}
           >
             {filterState.showSuppressed ? <Eye size={11} /> : <EyeOff size={11} />} Suppressed
@@ -323,7 +323,7 @@ export function FolderFilterBar({
 
         {/* Display mode switcher: Tree | Files only | Flatten */}
         <div
-          className="inline-flex items-center overflow-hidden rounded border border-dv-border bg-dv-bg"
+          className="inline-flex items-center overflow-hidden rounded border border-tc-border bg-tc-bg"
           role="group"
           aria-label="Folder display mode"
         >
@@ -347,8 +347,8 @@ export function FolderFilterBar({
                 className={clsx(
                   "inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium transition-colors",
                   active
-                    ? "bg-dv-blue/15 text-dv-blue"
-                    : "text-dv-text-muted hover:bg-dv-panel hover:text-dv-text"
+                    ? "bg-tc-blue/15 text-tc-blue"
+                    : "text-tc-text-muted hover:bg-tc-panel hover:text-tc-text"
                 )}
               >
                 <Icon size={11} /> {m.label}
@@ -365,8 +365,8 @@ export function FolderFilterBar({
           className={clsx(
             "toolbar-btn inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-medium",
             hasAnyActive
-              ? "border-dv-blue/40 bg-dv-blue/10 text-dv-blue"
-              : "border-dv-border text-dv-text-muted hover:text-dv-text"
+              ? "border-tc-blue/40 bg-tc-blue/10 text-tc-blue"
+              : "border-tc-border text-tc-text-muted hover:text-tc-text"
           )}
         >
           <SlidersHorizontal size={11} /> Filters…
@@ -380,8 +380,8 @@ export function FolderFilterBar({
           className={clsx(
             "toolbar-btn inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-medium",
             alignmentRuleCount > 0
-              ? "border-dv-blue/40 bg-dv-blue/10 text-dv-blue"
-              : "border-dv-border text-dv-text-muted hover:text-dv-text"
+              ? "border-tc-blue/40 bg-tc-blue/10 text-tc-blue"
+              : "border-tc-border text-tc-text-muted hover:text-tc-text"
           )}
           title="Configure manual alignment overrides (pair differently named files)"
         >
@@ -396,7 +396,7 @@ export function FolderFilterBar({
           <div className="ml-auto flex items-center gap-1.5">
             <span
               data-testid="folder-active-filter-badge"
-              className="inline-flex items-center gap-1 rounded bg-dv-blue/10 px-2 py-0.5 text-[11px] font-medium text-dv-blue"
+              className="inline-flex items-center gap-1 rounded bg-tc-blue/10 px-2 py-0.5 text-[11px] font-medium text-tc-blue"
             >
               {filterState.activePresetName
                 ? `Preset: ${filterState.activePresetName}`
@@ -407,7 +407,7 @@ export function FolderFilterBar({
               data-testid="folder-clear-all-filters"
               onClick={onClearAllFilters}
               title="Clear all filters without losing folder expansion"
-              className="toolbar-btn inline-flex items-center gap-1 rounded border border-dv-border px-2 py-0.5 text-[11px] text-dv-text hover:bg-dv-bg"
+              className="toolbar-btn inline-flex items-center gap-1 rounded border border-tc-border px-2 py-0.5 text-[11px] text-tc-text hover:bg-tc-bg"
             >
               <FilterX size={11} /> Clear
             </button>
@@ -421,7 +421,7 @@ export function FolderFilterBar({
             data-testid="folder-hidden-errors-badge"
             onClick={onRevealHiddenErrors}
             title="Active filters hide comparison errors — click to include errors"
-            className="inline-flex items-center gap-1 rounded border border-dv-error/40 bg-dv-error/10 px-2 py-0.5 text-[11px] font-semibold text-dv-error hover:bg-dv-error/20"
+            className="inline-flex items-center gap-1 rounded border border-tc-error/40 bg-tc-error/10 px-2 py-0.5 text-[11px] font-semibold text-tc-error hover:bg-tc-error/20"
           >
             <AlertTriangle size={11} />
             {hiddenErrorCount} error{hiddenErrorCount === 1 ? "" : "s"} hidden
@@ -435,7 +435,7 @@ export function FolderFilterBar({
         role="group"
         aria-label="Status group toggles"
       >
-        <span className="mr-1 text-[10px] font-medium uppercase tracking-wide text-dv-text-muted">
+        <span className="mr-1 text-[10px] font-medium uppercase tracking-wide text-tc-text-muted">
           Groups:
         </span>
         {CHIP_GROUPS.map((group) => {
@@ -460,10 +460,10 @@ export function FolderFilterBar({
               className={clsx(
                 "inline-flex items-center gap-1 rounded-full border px-2 py-px text-[10px] font-medium transition-colors tabular-nums",
                 inc
-                  ? "border-dv-blue bg-dv-blue/15 text-dv-blue"
+                  ? "border-tc-blue bg-tc-blue/15 text-tc-blue"
                   : exc
-                    ? "border-dv-error/50 bg-dv-error/10 text-dv-error line-through"
-                    : "border-dv-border/70 bg-dv-bg/60 hover:bg-dv-bg",
+                    ? "border-tc-error/50 bg-tc-error/10 text-tc-error line-through"
+                    : "border-tc-border/70 bg-tc-bg/60 hover:bg-tc-bg",
                 !inc && !exc && groupTone(group)
               )}
             >
@@ -476,7 +476,7 @@ export function FolderFilterBar({
           <span
             data-testid="folder-expression-error-inline"
             role="alert"
-            className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium text-dv-error"
+            className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium text-tc-error"
           >
             <AlertTriangle size={11} /> {evaluation.expressionError}
           </span>

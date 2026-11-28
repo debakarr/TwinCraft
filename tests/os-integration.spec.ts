@@ -48,11 +48,11 @@ test.describe("OS integration (#28)", () => {
     await expect(page.getByTestId("launch-drop-overlay")).toHaveCount(0);
   });
 
-  test("a diverge:// link from the OS shows the launcher instead of opening files", async ({ page }) => {
+  test("a twincraft:// link from the OS shows the launcher instead of opening files", async ({ page }) => {
     await page.addInitScript(() => {
-      const w = window as unknown as { divergeDesktop?: unknown; __emitLaunch?: (p: unknown) => void };
+      const w = window as unknown as { twincraftDesktop?: unknown; __emitLaunch?: (p: unknown) => void };
       let cb: ((p: unknown) => void) | null = null;
-      w.divergeDesktop = {
+      w.twincraftDesktop = {
         platform: "darwin",
         isDesktop: false,
         launch: {

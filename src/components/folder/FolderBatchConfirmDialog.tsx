@@ -65,14 +65,14 @@ export function FolderBatchConfirmDialog({
         aria-modal="true"
         aria-labelledby="folder-batch-confirm-title"
         data-testid="folder-batch-confirm-dialog"
-        className="w-full max-w-lg rounded-lg border border-dv-border bg-dv-panel p-4 shadow-xl"
+        className="w-full max-w-lg rounded-lg border border-tc-border bg-tc-panel p-4 shadow-xl"
       >
         <div className="mb-2 flex items-center justify-between">
           <div className="flex items-center gap-2">
             {summary.action === "move" ? (
-              <Scissors size={16} className="text-dv-blue" />
+              <Scissors size={16} className="text-tc-blue" />
             ) : (
-              <ArrowRight size={16} className="text-dv-blue" />
+              <ArrowRight size={16} className="text-tc-blue" />
             )}
             <h3 id="folder-batch-confirm-title" className="text-sm font-semibold">
               {summary.action === "move"
@@ -84,32 +84,32 @@ export function FolderBatchConfirmDialog({
             type="button"
             onClick={onCancel}
             aria-label={tr("common.action.cancel")}
-            className="rounded p-1 text-dv-text-muted hover:bg-dv-border/40 hover:text-dv-text"
+            className="rounded p-1 text-tc-text-muted hover:bg-tc-border/40 hover:text-tc-text"
           >
             <X size={15} />
           </button>
         </div>
 
-        <p className="mb-2 text-xs text-dv-text-muted">
+        <p className="mb-2 text-xs text-tc-text-muted">
           {summary.directionLabel} · {tr("folder.ops.destination")}:{" "}
-          <span className="font-mono text-dv-text">{summary.destinationLabel}</span>
+          <span className="font-mono text-tc-text">{summary.destinationLabel}</span>
         </p>
 
         <div
           data-testid="folder-batch-confirm-totals"
-          className="mb-3 rounded border border-dv-border/60 bg-dv-bg/50 px-3 py-2 text-xs font-mono tabular-nums"
+          className="mb-3 rounded border border-tc-border/60 bg-tc-bg/50 px-3 py-2 text-xs font-mono tabular-nums"
         >
           <div>
-            {tr("folder.delete.files")} <span className="font-semibold text-dv-text">{fileCount}</span>
+            {tr("folder.delete.files")} <span className="font-semibold text-tc-text">{fileCount}</span>
             {dirCount > 0 && (
               <>
-                {" · "}{tr("folder.delete.folders")} <span className="font-semibold text-dv-text">{dirCount}</span>
+                {" · "}{tr("folder.delete.folders")} <span className="font-semibold text-tc-text">{dirCount}</span>
               </>
             )}
             {" · "}{tr("folder.delete.totalSize")}{" "}
-            <span className="font-semibold text-dv-text">{formatBytes(summary.totalBytes)}</span>
+            <span className="font-semibold text-tc-text">{formatBytes(summary.totalBytes)}</span>
           </div>
-          <ul className="mt-1.5 max-h-36 list-disc overflow-auto pl-4 text-dv-text-muted">
+          <ul className="mt-1.5 max-h-36 list-disc overflow-auto pl-4 text-tc-text-muted">
             {visibleItems.map((item) => (
               <li key={item.relativePath} className="truncate">
                 {item.relativePath}
@@ -121,7 +121,7 @@ export function FolderBatchConfirmDialog({
               type="button"
               data-testid="batch-confirm-show-all"
               onClick={() => setShowAll((v) => !v)}
-              className="mt-1 text-[11px] font-sans text-dv-blue hover:underline"
+              className="mt-1 text-[11px] font-sans text-tc-blue hover:underline"
             >
               {showAll
                 ? tr("folder.ops.showLess")
@@ -149,12 +149,12 @@ export function FolderBatchConfirmDialog({
         )}
 
         <label className="mb-4 flex items-center justify-between gap-2 text-xs">
-          <span className="text-dv-text-muted">{tr("folder.ops.overwritePolicy")}:</span>
+          <span className="text-tc-text-muted">{tr("folder.ops.overwritePolicy")}:</span>
           <select
             value={policy}
             data-testid="batch-confirm-policy"
             onChange={(e) => setPolicy(e.target.value as OverwritePolicy)}
-            className="rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs text-dv-text outline-none focus:border-dv-blue"
+            className="rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs text-tc-text outline-none focus:border-tc-blue"
           >
             <option value="ask">{tr("folder.batch.policyAsk")}</option>
             <option value="replace">{tr("folder.batch.policyReplace")}</option>
@@ -168,7 +168,7 @@ export function FolderBatchConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
+            className="toolbar-btn rounded-md border border-tc-border px-3 py-1.5 text-sm"
           >
             {tr("common.action.cancel")}
           </button>

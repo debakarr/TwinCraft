@@ -1,5 +1,5 @@
 /**
- * Pure report model and options contract for Diverge (#25).
+ * Pure report model and options contract for TwinCraft (#25).
  *
  * Zero DOM, React, Zustand, or Electron imports so it runs identically in
  * browser, Web Worker, Vitest, and headless CLI (#26).

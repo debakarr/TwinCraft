@@ -29,7 +29,7 @@ describe("CLI recipe commands (validate and run)", () => {
   let tmpDir: string;
 
   beforeEach(async () => {
-    tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "diverge-recipe-cli-"));
+    tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "twincraft-recipe-cli-"));
   });
 
   afterEach(async () => {
@@ -169,8 +169,8 @@ describe("CLI recipe commands (validate and run)", () => {
     const codeEsc = await runCli(["run", escapingRecipe, "--json"], { streams: ioEsc.streams });
     expect(codeEsc).toBe(ExitCode.IO_ERROR);
 
-    // Lock contention test: active .diverge/run.lock refuses second run
-    const lockDir = path.join(subDir, "left", ".diverge");
+    // Lock contention test: active .twincraft/run.lock refuses second run
+    const lockDir = path.join(subDir, "left", ".twincraft");
     await fsp.mkdir(lockDir, { recursive: true });
     await fsp.writeFile(
       path.join(lockDir, "run.lock"),

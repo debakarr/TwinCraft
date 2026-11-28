@@ -73,7 +73,7 @@ async function gunzipToString(bytes: Uint8Array): Promise<string> {
 
 function makeValidHeader(overrides?: Partial<SnapshotHeader>): SnapshotHeader {
   return {
-    format: "diverge-snapshot",
+    format: "twincraft-snapshot",
     version: 1,
     root: "project",
     createdAt: "2026-05-01T12:00:00.000Z",
@@ -83,7 +83,7 @@ function makeValidHeader(overrides?: Partial<SnapshotHeader>): SnapshotHeader {
       followSymlinks: false,
       includeEmptyDirs: true,
     },
-    tool: "diverge",
+    tool: "twincraft",
     ...overrides,
   };
 }
@@ -122,8 +122,8 @@ describe("Snapshot format validation & untrusted-input guards", () => {
 
   it("generates sanitized default snapshot filenames", () => {
     const dt = new Date(2026, 4, 9, 8, 5, 3);
-    expect(defaultSnapshotFilename("my project/v1", dt)).toBe("v1-20260509-080503.dvgsnap");
-    expect(defaultSnapshotFilename("weird<>name!", dt)).toBe("weird-name-20260509-080503.dvgsnap");
+    expect(defaultSnapshotFilename("my project/v1", dt)).toBe("v1-20260509-080503.tcsnap");
+    expect(defaultSnapshotFilename("weird<>name!", dt)).toBe("weird-name-20260509-080503.tcsnap");
   });
 
   it("rejects traversal, absolute, Windows drive, backslash, and NUL paths", () => {
@@ -577,7 +577,7 @@ describe("Snapshot capture, round-trip, determinism, options, and error isolatio
     // Capture itself is read-only and succeeds regardless of session lock;
     // saving through @/lib/fs respects the session locked write guard!
     await expect(
-      saveSnapshotToPath("memory://src", "memory://out/locked.dvgsnap", {
+      saveSnapshotToPath("memory://src", "memory://out/locked.tcsnap", {
         includeCrc32: false,
         followSymlinks: false,
         includeEmptyDirs: true,
@@ -585,14 +585,14 @@ describe("Snapshot capture, round-trip, determinism, options, and error isolatio
         registry: reg,
       })
     ).rejects.toBeInstanceOf(SessionLockedError);
-    await expect(mem.stat("memory://out/locked.dvgsnap")).rejects.toMatchObject({ code: "ENOENT" });
+    await expect(mem.stat("memory://out/locked.tcsnap")).rejects.toMatchObject({ code: "ENOENT" });
 
     // Cancel mid-capture -> no partial file left behind on destination!
     const ctrl = new AbortController();
     mem.addFault({ op: "read", delayMs: 10 });
     let progressCalls = 0;
     await expect(
-      saveSnapshotToPath("memory://src", "memory://out/aborted.dvgsnap", {
+      saveSnapshotToPath("memory://src", "memory://out/aborted.tcsnap", {
         includeCrc32: true,
         followSymlinks: false,
         includeEmptyDirs: true,
@@ -605,7 +605,7 @@ describe("Snapshot capture, round-trip, determinism, options, and error isolatio
       })
     ).rejects.toMatchObject({ name: "SnapshotError", code: "CANCELED" });
     expect(progressCalls).toBeGreaterThan(0);
-    await expect(mem.stat("memory://out/aborted.dvgsnap")).rejects.toMatchObject({ code: "ENOENT" });
+    await expect(mem.stat("memory://out/aborted.tcsnap")).rejects.toMatchObject({ code: "ENOENT" });
 
     // Non-cancelled save succeeds and can be opened from provider path
     const memClean = new MemoryProvider();
@@ -615,14 +615,14 @@ describe("Snapshot capture, round-trip, determinism, options, and error isolatio
     await memClean.write("memory://src/hello.txt", enc("world"));
     await memClean.mkdir("memory://out", { recursive: true });
 
-    const saved = await saveSnapshotToPath("memory://src", "memory://out/ok.dvgsnap", {
+    const saved = await saveSnapshotToPath("memory://src", "memory://out/ok.tcsnap", {
       includeCrc32: true,
       followSymlinks: false,
       includeEmptyDirs: true,
       registry: regClean,
     });
     expect(saved.summary.entries).toBe(1);
-    const reopened = await openSnapshotFromPath("memory://out/ok.dvgsnap", { registry: regClean });
+    const reopened = await openSnapshotFromPath("memory://out/ok.tcsnap", { registry: regClean });
     expect(reopened.header.root).toBe("src");
   });
 });
@@ -663,7 +663,7 @@ describe("SnapshotProvider & Folder Compare integration", () => {
     }
     await mem.mkdir("memory://snaps", { recursive: true });
 
-    await saveSnapshotToPath("memory://proj", "memory://snaps/v1.dvgsnap", {
+    await saveSnapshotToPath("memory://proj", "memory://snaps/v1.tcsnap", {
       includeCrc32: true,
       followSymlinks: false,
       includeEmptyDirs: true,
@@ -676,7 +676,7 @@ describe("SnapshotProvider & Folder Compare integration", () => {
     await mem.remove("memory://proj/only-in-snap.txt");
     await mem.write("memory://proj/added-live.txt", enc("new"));
 
-    const snapRoot = buildSnapshotRootPath("memory://snaps/v1.dvgsnap");
+    const snapRoot = buildSnapshotRootPath("memory://snaps/v1.tcsnap");
     expect(isSnapshotPath(snapRoot)).toBe(true);
     expect(parseSnapshotPath(snapRoot).mode).toBe("compound");
 
@@ -729,7 +729,7 @@ describe("SnapshotProvider & Folder Compare integration", () => {
 
     const capJob = startSnapshotCaptureJob({
       root: "memory://dir",
-      destPath: "memory://dest/s.dvgsnap",
+      destPath: "memory://dest/s.tcsnap",
       includeCrc32: true,
       followSymlinks: false,
       includeEmptyDirs: true,
@@ -740,7 +740,7 @@ describe("SnapshotProvider & Folder Compare integration", () => {
     expect(capRes.summary.entries).toBe(1);
 
     const verJob = startSnapshotVerifyJob({
-      snapshot: "memory://dest/s.dvgsnap",
+      snapshot: "memory://dest/s.tcsnap",
       liveRoot: "memory://dir",
       verifyContent: true,
       registry: reg,

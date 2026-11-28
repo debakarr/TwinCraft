@@ -14,7 +14,7 @@ import {
 import { SessionLockedError } from "@/lib/sessions/lock";
 import { compareFolders, defaultFolderOptions } from "@/lib/folderOps";
 import {
-  DIVERGE_TRASH_DIR,
+  TWINCRAFT_TRASH_DIR,
   UndoJournal,
   collectAffectedRelativePaths,
   executeOperations,
@@ -160,8 +160,8 @@ describe("Folder operations — planning & validation (#20)", () => {
     expect(validateEntryName("..", "linux")).toMatch(/invalid/i);
     expect(validateEntryName("foo/bar", "linux")).toMatch(/separator/i);
     expect(validateEntryName("foo\\bar", "linux")).toMatch(/separator/i);
-    expect(validateEntryName(".diverge-trash", "linux")).toMatch(/reserved/i);
-    expect(validateEntryName(".diverge-tmp-123", "linux")).toMatch(/reserved/i);
+    expect(validateEntryName(".twincraft-trash", "linux")).toMatch(/reserved/i);
+    expect(validateEntryName(".twincraft-tmp-123", "linux")).toMatch(/reserved/i);
     expect(validateEntryName("CON", "win32")).toMatch(/reserved Windows/i);
     expect(validateEntryName("nul.txt", "win32")).toMatch(/reserved Windows/i);
     expect(validateEntryName("COM1", "win32")).toMatch(/reserved Windows/i);
@@ -506,8 +506,8 @@ describe("Folder operations — full op set, cross-provider move, undo journal, 
     expect(restoredStat.mode).toBe(0o640);
     await expect(memA.stat(joinFsPath(rootA, "alpha copy.txt"))).rejects.toMatchObject({ code: "ENOENT" });
     await expect(memA.stat(joinFsPath(rootA, "docs"))).rejects.toMatchObject({ code: "ENOENT" });
-    // Empty `.diverge-trash` pruned cleanly after undo
-    await expect(memA.stat(joinFsPath(rootA, DIVERGE_TRASH_DIR))).rejects.toMatchObject({ code: "ENOENT" });
+    // Empty `.twincraft-trash` pruned cleanly after undo
+    await expect(memA.stat(joinFsPath(rootA, TWINCRAFT_TRASH_DIR))).rejects.toMatchObject({ code: "ENOENT" });
 
     // Permanent delete refuses without confirmPermanentDelete: true
     const permBlocked = await executeOperations(
@@ -572,8 +572,8 @@ describe("Folder operations — full op set, cross-provider move, undo journal, 
     await mem.write(joinFsPath(dstRoot, "f1.txt"), enc("ORIGINAL-F1"));
 
     // Mid-stream EIO on f1 (write to temp sibling), ENOSPC on f2, f3 succeeds!
-    mem.addFault({ op: "write", match: /\.diverge-tmp-/, errorCode: "EIO", failAfterBytes: 6, once: true });
-    mem.addFault({ op: "write", match: /\.diverge-tmp-/, errorCode: "ENOSPC", once: true });
+    mem.addFault({ op: "write", match: /\.twincraft-tmp-/, errorCode: "EIO", failAfterBytes: 6, once: true });
+    mem.addFault({ op: "write", match: /\.twincraft-tmp-/, errorCode: "ENOSPC", once: true });
 
     const res = await executeOperations(
       [
@@ -602,7 +602,7 @@ describe("Folder operations — full op set, cross-provider move, undo journal, 
     expect(await readStreamText(await mem.read(joinFsPath(dstRoot, "f1.txt")))).toBe("ORIGINAL-F1");
     expect(await readStreamText(await mem.read(joinFsPath(dstRoot, "f3.txt")))).toBe("third-file");
     const dstEntries = await mem.list(dstRoot);
-    expect(dstEntries.some((e) => e.name.startsWith(".diverge-tmp-"))).toBe(false);
+    expect(dstEntries.some((e) => e.name.startsWith(".twincraft-tmp-"))).toBe(false);
 
     // Cross-provider move with write failure (EACCES) must NOT delete source!
     const memDst = new MemoryProvider({ id: "memd", scheme: "memd" });

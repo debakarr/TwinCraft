@@ -1,5 +1,5 @@
 /**
- * Core types for Diverge's Table Compare engine (CSV, TSV, XLSX).
+ * Core types for TwinCraft's Table Compare engine (CSV, TSV, XLSX).
  *
  * Pure data definitions: zero React, DOM, or Node-only imports.
  */

@@ -585,7 +585,7 @@ export async function captureSnapshot(
       followSymlinks: opts.followSymlinks,
       includeEmptyDirs: opts.includeEmptyDirs,
     },
-    ...(opts.tool !== undefined ? { tool: opts.tool } : { tool: "diverge" }),
+    ...(opts.tool !== undefined ? { tool: opts.tool } : { tool: "twincraft" }),
     ...(opts.annotations && Object.keys(opts.annotations).length > 0
       ? { annotations: opts.annotations }
       : {}),

@@ -1,5 +1,5 @@
 /**
- * Routes OS launch requests (argv, Finder open, `diverge://`, drag and drop)
+ * Routes OS launch requests (argv, Finder open, `twincraft://`, drag and drop)
  * to a view (#28). The main process has already validated every path; this
  * module only decides what to open. It never reads files itself.
  */
@@ -12,12 +12,12 @@ import {
 import type { FsPath } from "@/lib/fs";
 import { createSession, makeSessionInput, type SessionDescriptor, type ViewKind } from "@/lib/views";
 
-/** Renderer-facing payload from `window.divergeDesktop.launch` (opaque root ids only). */
+/** Renderer-facing payload from `window.twincraftDesktop.launch` (opaque root ids only). */
 export interface LaunchPayload {
   source: "argv" | "open-file" | "url" | "drop";
   inputs: Array<{ rootId: string; name: string; kind: "file" | "dir" }>;
   sessionId?: string;
-  /** Set (possibly empty) for `diverge://help` links. */
+  /** Set (possibly empty) for `twincraft://help` links. */
   helpTopic?: string;
   helpView?: string;
   view?: string;

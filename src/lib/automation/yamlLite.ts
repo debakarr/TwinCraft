@@ -1,5 +1,5 @@
 /**
- * Minimal, zero-dependency, safe YAML-subset parser for Diverge automation recipes (#27).
+ * Minimal, zero-dependency, safe YAML-subset parser for TwinCraft automation recipes (#27).
  *
  * Supports:
  * - Block mappings (`key: value`, nested indented mappings)

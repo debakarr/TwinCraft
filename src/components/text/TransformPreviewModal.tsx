@@ -24,11 +24,11 @@ export function TransformPreviewModal({
       data-testid="transform-preview-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
     >
-      <div className="w-full max-w-xl rounded-lg border border-dv-border bg-dv-panel p-4 text-xs text-dv-text shadow-xl space-y-3">
+      <div className="w-full max-w-xl rounded-lg border border-tc-border bg-tc-panel p-4 text-xs text-tc-text shadow-xl space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div>
             <h3 className="font-semibold text-sm">{title}</h3>
-            <p className="text-dv-text-muted">
+            <p className="text-tc-text-muted">
               Target: <span className="font-mono">{side}</span> pane ·{" "}
               {preview.changed
                 ? `${preview.changedLines} of ${preview.totalLines} lines changed`
@@ -39,7 +39,7 @@ export function TransformPreviewModal({
             type="button"
             aria-label="Close"
             onClick={onCancel}
-            className="rounded p-0.5 text-dv-text-muted hover:text-dv-text"
+            className="rounded p-0.5 text-tc-text-muted hover:text-tc-text"
           >
             <X size={14} />
           </button>
@@ -53,10 +53,10 @@ export function TransformPreviewModal({
         )}
 
         {preview.previewLines.length > 0 ? (
-          <div className="max-h-64 overflow-auto rounded border border-dv-border bg-dv-bg font-mono text-[11px] divide-y divide-dv-border/50">
+          <div className="max-h-64 overflow-auto rounded border border-tc-border bg-tc-bg font-mono text-[11px] divide-y divide-tc-border/50">
             {preview.previewLines.map((row) => (
               <div key={row.line} className="p-1.5 space-y-0.5">
-                <div className="text-[10px] text-dv-text-muted">Line {row.line}</div>
+                <div className="text-[10px] text-tc-text-muted">Line {row.line}</div>
                 <div className="whitespace-pre bg-red-500/10 px-1 text-red-700 dark:text-red-300 overflow-x-auto">
                   - {row.before.replace(/\t/g, "→   ")}
                 </div>
@@ -67,7 +67,7 @@ export function TransformPreviewModal({
             ))}
           </div>
         ) : (
-          <div className="rounded border border-dv-border bg-dv-bg p-3 text-dv-text-muted">
+          <div className="rounded border border-tc-border bg-tc-bg p-3 text-tc-text-muted">
             {preview.changed
               ? "Line endings or trailing newline metadata will be updated."
               : "Document already matches this transform."}
@@ -79,7 +79,7 @@ export function TransformPreviewModal({
             type="button"
             data-testid="transform-preview-cancel"
             onClick={onCancel}
-            className="rounded border border-dv-border px-3 py-1.5 text-xs font-medium hover:bg-dv-bg"
+            className="rounded border border-tc-border px-3 py-1.5 text-xs font-medium hover:bg-tc-bg"
           >
             Cancel
           </button>

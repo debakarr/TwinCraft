@@ -1043,7 +1043,7 @@ export async function suggestCounterpartPath(
 }
 
 /**
- * Parse a `diverge://compare?left=...&right=...&base=...&mode=...&format=...`
+ * Parse a `twincraft://compare?left=...&right=...&base=...&mode=...&format=...`
  * deep link (or query string) into a `CompareRequest`.
  * Never grants filesystem access; callers still validate via `@/lib/fs`.
  */
@@ -1054,7 +1054,7 @@ export function parseCompareDeepLink(rawUrl: string): CompareRequest | null {
   } catch {
     return null;
   }
-  if (parsed.protocol !== "diverge:") return null;
+  if (parsed.protocol !== "twincraft:") return null;
   const action = (parsed.hostname || parsed.pathname.replace(/^\/+/, "")).toLowerCase();
   if (action !== "compare") return null;
 

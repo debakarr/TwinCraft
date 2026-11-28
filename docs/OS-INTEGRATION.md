@@ -1,10 +1,10 @@
 # OS integration
 
-How Diverge opens from Finder, Explorer, the shell and links. Desktop app only; the browser build supports drag and drop of two files.
+How TwinCraft opens from Finder, Explorer, the shell and links. Desktop app only; the browser build supports drag and drop of two files.
 
 ## Launching with paths
 
-`diverge <path>...` (and `open -a Diverge a b` on macOS) maps by input count, the same as the CLI:
+`twincraft <path>...` (and `open -a TwinCraft a b` on macOS) maps by input count, the same as the CLI:
 
 | Inputs | Result |
 | --- | --- |
@@ -18,32 +18,32 @@ Flags read from the command line: `--view=<kind>`, `--format=<id>`, `--read-only
 ## Links
 
 ```
-diverge://open?view=text&left=<path>&right=<path>&format=text.typescript
-diverge://compare?left=<path>&right=<path>
-diverge://compare?left=<path>&base=<path>&right=<path>
-diverge://session/<id>
-diverge://help/<topic>
-diverge://help?view=folder
+twincraft://open?view=text&left=<path>&right=<path>&format=text.typescript
+twincraft://compare?left=<path>&right=<path>
+twincraft://compare?left=<path>&base=<path>&right=<path>
+twincraft://session/<id>
+twincraft://help/<topic>
+twincraft://help?view=folder
 ```
 
-Help links open the Help Center; an unknown topic falls back to its index. Other links always show the launcher with the paths filled in before anything is read, and the files are registered read-only. Unknown actions, unknown views and non-local paths are rejected. Registration is off by default: enable **Settings → Startup → Open diverge:// links**.
+Help links open the Help Center; an unknown topic falls back to its index. Other links always show the launcher with the paths filled in before anything is read, and the files are registered read-only. Unknown actions, unknown views and non-local paths are rejected. Registration is off by default: enable **Settings → Startup → Open twincraft:// links**.
 
 ## File associations
 
-Installers register `.diff`, `.patch`, `.csv`, `.tsv` (alternate handler, never the default) and `.dvgsnap` (owner). Common source extensions are not claimed. To add more, use your OS "Open with → Always" dialog.
+Installers register `.diff`, `.patch`, `.csv`, `.tsv` (alternate handler, never the default) and `.tcsnap` (owner). Common source extensions are not claimed. To add more, use your OS "Open with → Always" dialog.
 
 ## Context menus (opt-in, manual)
 
 Nothing is installed silently.
 
-- **macOS:** use Finder "Open With → Diverge". Finder Services need native code and are not provided.
+- **macOS:** use Finder "Open With → TwinCraft". Finder Services need native code and are not provided.
 - **Windows:** add a per-user entry (remove it by deleting the key):
   ```
-  reg add "HKCU\Software\Classes\*\shell\Diverge" /ve /d "Compare with Diverge"
-  reg add "HKCU\Software\Classes\*\shell\Diverge\command" /ve /d "\"C:\Path\To\Diverge.exe\" \"%1\""
+  reg add "HKCU\Software\Classes\*\shell\TwinCraft" /ve /d "Compare with TwinCraft"
+  reg add "HKCU\Software\Classes\*\shell\TwinCraft\command" /ve /d "\"C:\Path\To\TwinCraft.exe\" \"%1\""
   ```
   Explorer passes one path per invocation; multi-select compare is not supported without a shell extension.
-- **Linux:** the `.desktop` file uses `Exec=diverge %F`. In GNOME/KDE use "Open With" or add a file-manager action that runs `diverge %F`.
+- **Linux:** the `.desktop` file uses `Exec=twincraft %F`. In GNOME/KDE use "Open With" or add a file-manager action that runs `twincraft %F`.
 
 ## Clipboard compare
 

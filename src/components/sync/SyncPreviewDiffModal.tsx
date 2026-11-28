@@ -105,14 +105,14 @@ export function SyncPreviewDiffModal({
         aria-modal="true"
         aria-labelledby="sync-preview-diff-title"
         data-testid="sync-preview-diff-modal"
-        className="flex max-h-[82vh] w-full max-w-4xl flex-col rounded-lg border border-dv-border bg-dv-panel shadow-xl"
+        className="flex max-h-[82vh] w-full max-w-4xl flex-col rounded-lg border border-tc-border bg-tc-panel shadow-xl"
       >
-        <div className="flex items-center justify-between gap-2 border-b border-dv-border px-4 py-2.5">
+        <div className="flex items-center justify-between gap-2 border-b border-tc-border px-4 py-2.5">
           <div className="min-w-0">
-            <h3 id="sync-preview-diff-title" className="truncate font-mono text-xs font-semibold text-dv-text">
+            <h3 id="sync-preview-diff-title" className="truncate font-mono text-xs font-semibold text-tc-text">
               {item.path}
             </h3>
-            <p className="text-[11px] text-dv-text-muted">{item.reason}</p>
+            <p className="text-[11px] text-tc-text-muted">{item.reason}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             {item.status !== "right-only" && (
@@ -122,7 +122,7 @@ export function SyncPreviewDiffModal({
                   onSetAction("copy-lr");
                   onClose();
                 }}
-                className="inline-flex items-center gap-1 rounded border border-dv-border px-2 py-1 text-xs font-medium text-dv-blue hover:bg-dv-blue/10"
+                className="inline-flex items-center gap-1 rounded border border-tc-border px-2 py-1 text-xs font-medium text-tc-blue hover:bg-tc-blue/10"
               >
                 <ArrowRight size={12} /> Copy L → R
               </button>
@@ -134,7 +134,7 @@ export function SyncPreviewDiffModal({
                   onSetAction("copy-rl");
                   onClose();
                 }}
-                className="inline-flex items-center gap-1 rounded border border-dv-border px-2 py-1 text-xs font-medium text-dv-blue hover:bg-dv-blue/10"
+                className="inline-flex items-center gap-1 rounded border border-tc-border px-2 py-1 text-xs font-medium text-tc-blue hover:bg-tc-blue/10"
               >
                 <ArrowLeft size={12} /> Copy R → L
               </button>
@@ -143,25 +143,25 @@ export function SyncPreviewDiffModal({
               type="button"
               onClick={onClose}
               aria-label="Close diff preview"
-              className="rounded p-1 text-dv-text-muted hover:bg-dv-border/40 hover:text-dv-text"
+              className="rounded p-1 text-tc-text-muted hover:bg-tc-border/40 hover:text-tc-text"
             >
               <X size={15} />
             </button>
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-auto bg-dv-bg font-mono text-xs">
+        <div className="min-h-0 flex-1 overflow-auto bg-tc-bg font-mono text-xs">
           {loading && (
-            <div className="p-6 text-center text-dv-text-muted">Loading diff preview…</div>
+            <div className="p-6 text-center text-tc-text-muted">Loading diff preview…</div>
           )}
           {error && (
-            <div className="p-4 text-dv-error">{error}</div>
+            <div className="p-4 text-tc-error">{error}</div>
           )}
           {binaryNote && (
-            <div className="p-6 text-center text-dv-text-muted">{binaryNote}</div>
+            <div className="p-6 text-center text-tc-text-muted">{binaryNote}</div>
           )}
           {!loading && !error && !binaryNote && lines.length === 0 && (
-            <div className="p-6 text-center text-dv-text-muted">No line differences.</div>
+            <div className="p-6 text-center text-tc-text-muted">No line differences.</div>
           )}
           {!loading && !error && !binaryNote && lines.length > 0 && (
             <table className="w-full border-collapse">
@@ -176,14 +176,14 @@ export function SyncPreviewDiffModal({
                           ? "bg-red-500/10"
                           : "";
                   return (
-                    <tr key={idx} className={`border-b border-dv-border/30 ${rowCls}`}>
-                      <td className="w-10 select-none border-r border-dv-border/40 px-1.5 py-0.5 text-right text-[10px] text-dv-text-muted">
+                    <tr key={idx} className={`border-b border-tc-border/30 ${rowCls}`}>
+                      <td className="w-10 select-none border-r border-tc-border/40 px-1.5 py-0.5 text-right text-[10px] text-tc-text-muted">
                         {line.line_number_left ?? ""}
                       </td>
-                      <td className="w-1/2 whitespace-pre-wrap break-all border-r border-dv-border/40 px-2 py-0.5">
+                      <td className="w-1/2 whitespace-pre-wrap break-all border-r border-tc-border/40 px-2 py-0.5">
                         {line.left_content ?? ""}
                       </td>
-                      <td className="w-10 select-none border-r border-dv-border/40 px-1.5 py-0.5 text-right text-[10px] text-dv-text-muted">
+                      <td className="w-10 select-none border-r border-tc-border/40 px-1.5 py-0.5 text-right text-[10px] text-tc-text-muted">
                         {line.line_number_right ?? ""}
                       </td>
                       <td className="w-1/2 whitespace-pre-wrap break-all px-2 py-0.5">

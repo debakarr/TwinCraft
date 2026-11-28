@@ -976,7 +976,7 @@ async function writeFileAtomically(
   const slash = targetPath.lastIndexOf("/");
   const dir = slash >= 0 ? targetPath.slice(0, slash) : targetPath;
   const base = slash >= 0 ? targetPath.slice(slash + 1) : "file";
-  const tmpPath = `${dir}/.${base}.diverge-patch-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}.tmp`;
+  const tmpPath = `${dir}/.${base}.twincraft-patch-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}.tmp`;
   try {
     await provider.write(tmpPath, bytes, { signal });
     await provider.move(tmpPath, targetPath, { overwrite: true, signal });

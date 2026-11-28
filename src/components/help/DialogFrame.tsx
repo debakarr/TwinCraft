@@ -42,9 +42,9 @@ export function DialogFrame({ titleId, title, testId, onClose, children, wide }:
         aria-labelledby={titleId}
         data-testid={testId}
         onClick={(e) => e.stopPropagation()}
-        className={`flex max-h-[88vh] w-full flex-col overflow-hidden rounded-xl border border-dv-border bg-dv-panel text-dv-text shadow-2xl ${wide ? "max-w-4xl" : "max-w-lg"}`}
+        className={`flex max-h-[88vh] w-full flex-col overflow-hidden rounded-xl border border-tc-border bg-tc-panel text-tc-text shadow-2xl ${wide ? "max-w-4xl" : "max-w-lg"}`}
       >
-        <div className="flex items-center justify-between border-b border-dv-border px-5 py-3">
+        <div className="flex items-center justify-between border-b border-tc-border px-5 py-3">
           <h2 id={titleId} className="text-base font-semibold">
             {title}
           </h2>
@@ -53,7 +53,7 @@ export function DialogFrame({ titleId, title, testId, onClose, children, wide }:
             data-testid={`${testId}-close`}
             onClick={onClose}
             aria-label={tr("help.common.close")}
-            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
+            className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text"
           >
             <X size={16} />
           </button>

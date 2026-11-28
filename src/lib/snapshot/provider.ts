@@ -1,12 +1,12 @@
 /**
  * Read-only `SnapshotProvider` (`FileSystemProvider`) allowing any folder
- * snapshot (`.dvgsnap` / `.jsonl.gz`) to be compared as a normal side in
+ * snapshot (`.tcsnap` / `.jsonl.gz`) to be compared as a normal side in
  * Folder Compare (issue #24).
  *
  * Supports two URL forms:
  * 1. Compound backing path (just like archives):
- *      `snapshot+browser://<rootId>/backup.dvgsnap!`
- *      `snapshot+browser://<rootId>/backup.dvgsnap!/src/index.ts`
+ *      `snapshot+browser://<rootId>/backup.tcsnap!`
+ *      `snapshot+browser://<rootId>/backup.tcsnap!/src/index.ts`
  * 2. Direct mounted snapshot path (in-memory / tests / session mounts):
  *      `snapshot://<mountId>`
  *      `snapshot://<mountId>/src/index.ts`
@@ -85,7 +85,7 @@ export function isSnapshotPath(path: string | undefined | null): boolean {
 
 /**
  * Build the canonical compound root `FsPath` for a snapshot file stored on any
- * provider, e.g. `snapshot+browser://f1/backup.dvgsnap!`.
+ * provider, e.g. `snapshot+browser://f1/backup.tcsnap!`.
  */
 export function buildSnapshotRootPath(backingFilePath: FsPath): FsPath {
   const { providerId, inner } = parseFsPath(backingFilePath);

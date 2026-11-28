@@ -6,8 +6,8 @@ import { createDesktopFsHandler } from "../../../../electron/fsIpc.mjs";
 import { compareFolders, defaultFolderOptions } from "@/lib/folderOps";
 import {
   DEFAULT_FOLDER_CRITERIA,
-  DIVERGE_TEMP_PREFIX,
-  DIVERGE_TRASH_DIR,
+  TWINCRAFT_TEMP_PREFIX,
+  TWINCRAFT_TRASH_DIR,
   UndoJournal,
   undoJournalBatch,
 } from "@/lib/folder";
@@ -305,7 +305,7 @@ describe("Sync execution, safety, verification, failure injection, and undo (#22
     });
 
     expect(exec.executed.copied).toBe(1);
-    const rChildren = (await ciMem.list("memory://r")).filter((c) => c.name !== DIVERGE_TRASH_DIR);
+    const rChildren = (await ciMem.list("memory://r")).filter((c) => c.name !== TWINCRAFT_TRASH_DIR);
     expect(rChildren.map((c) => c.name)).toEqual(["README.md"]);
     expect(await readStreamText(await ciMem.read("memory://r/README.md"))).toBe("updated");
   });
@@ -344,7 +344,7 @@ describe("Sync real desktop filesystem integration & undo (#22)", () => {
   let rightRoot: string;
 
   beforeEach(async () => {
-    baseTmp = await fsp.mkdtemp(path.join(os.tmpdir(), "diverge-sync-int-"));
+    baseTmp = await fsp.mkdtemp(path.join(os.tmpdir(), "twincraft-sync-int-"));
     leftDir = path.join(baseTmp, "left");
     rightDir = path.join(baseTmp, "right");
     await fsp.mkdir(leftDir, { recursive: true });
@@ -415,7 +415,7 @@ describe("Sync real desktop filesystem integration & undo (#22)", () => {
 
     // No temp artifacts left behind
     const rightNames = await fsp.readdir(rightDir);
-    expect(rightNames.some((n) => n.startsWith(DIVERGE_TEMP_PREFIX))).toBe(false);
+    expect(rightNames.some((n) => n.startsWith(TWINCRAFT_TEMP_PREFIX))).toBe(false);
   });
 
   it("blocks escaping symlinks during sync copy", async () => {
@@ -466,6 +466,6 @@ describe("Sync real desktop filesystem integration & undo (#22)", () => {
     expect(exec.executed.copied + exec.executed.cancelled).toBe(40);
     // Clean up any temp files
     const names = await fsp.readdir(rightDir);
-    expect(names.some((n) => n.startsWith(DIVERGE_TEMP_PREFIX))).toBe(false);
+    expect(names.some((n) => n.startsWith(TWINCRAFT_TEMP_PREFIX))).toBe(false);
   });
 });

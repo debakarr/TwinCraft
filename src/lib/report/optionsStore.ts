@@ -11,7 +11,7 @@ import {
 } from "./types";
 import type { ReportJobSource } from "@/lib/jobs/protocol";
 
-const REPORT_PREFS_STORAGE_KEY = "diverge.report.options.v1";
+const REPORT_PREFS_STORAGE_KEY = "twincraft.report.options.v1";
 
 export interface PersistedReportPrefs {
   format: ReportFormat;

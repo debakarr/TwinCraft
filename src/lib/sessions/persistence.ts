@@ -303,7 +303,7 @@ export function __resetPersistRequestForTests(): void {
   persistRequestPromise = null;
 }
 
-// Optional cross-window per-record sync via BroadcastChannel("diverge.sessions").
+// Optional cross-window per-record sync via BroadcastChannel("twincraft.sessions").
 // Uses per-record `updatedAt` last-writer-wins; never broadcasts whole state blobs.
 export type SessionBroadcastMessage =
   | { type: "upsert"; record: SessionRecord }
@@ -317,7 +317,7 @@ export function createSessionBroadcast(
   }
   let channel: BroadcastChannel | null = null;
   try {
-    channel = new BroadcastChannel("diverge.sessions");
+    channel = new BroadcastChannel("twincraft.sessions");
     channel.onmessage = (ev: MessageEvent) => {
       const data = ev.data as SessionBroadcastMessage | undefined;
       if (data && (data.type === "upsert" || data.type === "delete")) {

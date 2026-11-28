@@ -16,4 +16,4 @@ A session is read-only when:
 
 Commands that write are disabled and explain why when you hover or focus them. To get write access in the browser, pick the file or folder again.
 
-Links that start with `diverge://` always open read-only.
+Links that start with `twincraft://` always open read-only.

@@ -289,7 +289,7 @@ export async function refreshRelativePathInResult(
         try {
           const items = await provider.list(dirPath, { signal: ctx.signal });
           for (const item of items) {
-            if (item.name === ".diverge-trash" || item.name.startsWith(".diverge-tmp-")) continue;
+            if (item.name === ".twincraft-trash" || item.name.startsWith(".twincraft-tmp-")) continue;
             const key = caseSensitive ? item.name : item.name.toLowerCase();
             if (!childNames.has(key)) childNames.set(key, item.name);
           }
@@ -420,7 +420,7 @@ export function collectAffectedRelativePaths(
     const rel =
       extractRelPathUnderRoot(p, leftRoot, caseSensitive) ??
       extractRelPathUnderRoot(p, rightRoot, caseSensitive);
-    if (!rel || rel === ".diverge-trash" || rel.startsWith(".diverge-trash/")) continue;
+    if (!rel || rel === ".twincraft-trash" || rel.startsWith(".twincraft-trash/")) continue;
     const key = caseSensitive ? rel : rel.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);

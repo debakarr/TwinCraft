@@ -12,7 +12,7 @@ function toAppTheme(theme: AppThemeSetting): ThemePreference {
 
 /**
  * Bidirectional sync bridge between the dedicated `settingsStore`
- * (`diverge.settings`) and legacy `appStore` fields (`theme`, `fontSize`,
+ * (`twincraft.settings`) and legacy `appStore` fields (`theme`, `fontSize`,
  * `autoRestore`) so existing views and tests stay in sync without duplicating
  * persistence.
  */

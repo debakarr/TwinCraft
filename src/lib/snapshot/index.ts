@@ -1,5 +1,5 @@
 /**
- * Public barrel export for Diverge folder snapshots (`@/lib/snapshot`, issue #24).
+ * Public barrel export for TwinCraft folder snapshots (`@/lib/snapshot`, issue #24).
  */
 export { Sha256, sha256Hex } from "./sha256";
 

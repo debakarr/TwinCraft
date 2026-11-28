@@ -9,7 +9,7 @@
  * (e.g. quota exceeded, private browsing).
  */
 
-const DB_NAME = "diverge-fs";
+const DB_NAME = "twincraft-fs";
 const DB_VERSION = 2;
 const ENTRY_STORE = "entries";
 const ROOT_STORE = "roots";

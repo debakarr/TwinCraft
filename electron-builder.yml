@@ -1,5 +1,5 @@
-appId: com.diverge.app
-productName: Diverge
+appId: com.twincraft.app
+productName: TwinCraft
 
 directories:
   buildResources: build
@@ -19,7 +19,7 @@ asar: true
 
 # Only app-specific and diff/delimited formats. Common source extensions
 # (.txt, .ts, .json, ...) are deliberately not claimed. "Alternate" rank keeps
-# Diverge in "Open With" without taking over another editor's default.
+# TwinCraft in "Open With" without taking over another editor's default.
 fileAssociations:
   - ext: [diff, patch]
     name: Unified Diff
@@ -29,15 +29,15 @@ fileAssociations:
     name: Delimited Text
     role: Editor
     rank: Alternate
-  - ext: dvgsnap
-    name: Diverge Snapshot
+  - ext: [tcsnap, dvgsnap]
+    name: TwinCraft Snapshot
     role: Viewer
     rank: Owner
 
 linux:
   icon: build/icon.png
   category: Utility
-  maintainer: Diverge Contributors <diverge@example.com>
+  maintainer: TwinCraft Contributors <twincraft@example.com>
   target:
     - target: AppImage
       arch: [x64, arm64]
@@ -52,12 +52,12 @@ mac:
       arch: [x64, arm64]
     - target: zip
       arch: [x64, arm64]
-  # Declares the diverge:// scheme; it only becomes the default handler once
-  # the user enables "Open diverge:// links" in Settings.
+  # Declares the twincraft:// scheme; it only becomes the default handler once
+  # the user enables "Open twincraft:// links" in Settings.
   extendInfo:
     CFBundleURLTypes:
-      - CFBundleURLName: Diverge
-        CFBundleURLSchemes: [diverge]
+      - CFBundleURLName: TwinCraft
+        CFBundleURLSchemes: [twincraft]
   # Local/unpublished builds stay unsigned; set CSC_LINK/CSC_KEY_PASSWORD
   # (and notarization creds) to sign for distribution.
   identity: null

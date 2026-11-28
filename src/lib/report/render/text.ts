@@ -53,7 +53,7 @@ function renderHeaderPlainText(doc: Pick<ReportDocument, "meta" | "summary">): s
   out.push("=".repeat(Math.min(PLAIN_TEXT_WRAP_WIDTH, Math.max(12, title.length))));
   out.push(`View        : ${sanitizePlainText(meta.view)}`);
   out.push(`Generated   : ${sanitizePlainText(meta.generatedAt)}`);
-  out.push(`App Version : Diverge ${sanitizePlainText(meta.appVersion)}`);
+  out.push(`App Version : TwinCraft ${sanitizePlainText(meta.appVersion)}`);
   if (meta.sessionName) out.push(`Session     : ${sanitizePlainText(meta.sessionName)}`);
   if (meta.base) out.push(...wrapLineToWidth(`Base        : ${meta.base}`));
   if (meta.left) out.push(...wrapLineToWidth(`Left        : ${meta.left}`));

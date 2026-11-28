@@ -440,7 +440,7 @@ export function HexVirtualPane({
         isMatch && "hex-byte-match",
         isSelected && "hex-byte-selected",
         isCursor && "hex-byte-cursor",
-        !inFile && "text-dv-text-muted/30 cursor-default"
+        !inFile && "text-tc-text-muted/30 cursor-default"
       );
 
       hexCells.push(
@@ -486,7 +486,7 @@ export function HexVirtualPane({
             isMatch && "hex-byte-match",
             isSelected && "hex-byte-selected",
             isCursor && "hex-byte-cursor",
-            b !== null && (b < 0x20 || b > 0x7e) && !(latin1 && b >= 0xa0) && "text-dv-text-muted"
+            b !== null && (b < 0x20 || b > 0x7e) && !(latin1 && b >= 0xa0) && "text-tc-text-muted"
           )}
           onMouseDown={(e) => {
             if (!inFile) return;
@@ -515,7 +515,7 @@ export function HexVirtualPane({
         style={{ minWidth: paneMinWidth }}
       >
         <span
-          className="shrink-0 select-none pr-3 text-dv-text-muted tabular-nums"
+          className="shrink-0 select-none pr-3 text-tc-text-muted tabular-nums"
           data-offset-col={side}
         >
           {formatOffset(rowStart, offsetWidth, offsetMode)}
@@ -523,12 +523,12 @@ export function HexVirtualPane({
         <span className="shrink-0 pr-3" data-hex-row={side}>
           {hexCells}
         </span>
-        <span className="shrink-0 border-l border-dv-border/60 pl-2" data-ascii-row={side}>
+        <span className="shrink-0 border-l border-tc-border/60 pl-2" data-ascii-row={side}>
           {asciiCells}
         </span>
         {rowShift !== null && side === "right" && (
           <span
-            className="ml-2 shrink-0 rounded bg-dv-accent/15 px-1 text-[10px] text-dv-accent"
+            className="ml-2 shrink-0 rounded bg-tc-accent/15 px-1 text-[10px] text-tc-accent"
             title={`Shifted by ${rowShift.delta > 0 ? "+" : ""}${rowShift.delta} bytes`}
           >
             {rowShift.delta > 0 ? `+${rowShift.delta}` : rowShift.delta}
@@ -556,7 +556,7 @@ export function HexVirtualPane({
         aria-rowindex={r + 1}
         data-hex-row-index={r}
         data-row-offset={rowStart}
-        className="flex divide-x divide-dv-border border-b border-dv-border/20"
+        className="flex divide-x divide-tc-border border-b border-tc-border/20"
         style={{
           position: "absolute",
           top: 0,
@@ -602,11 +602,11 @@ export function HexVirtualPane({
       data-testid="hex-virtual-grid"
       onScroll={handleScroll}
       onKeyDown={handleKeyDown}
-      className="relative flex-1 overflow-auto bg-dv-bg outline-none"
+      className="relative flex-1 overflow-auto bg-tc-bg outline-none"
     >
       {/* Column header */}
       <div
-        className="sticky top-0 z-10 flex divide-x divide-dv-border border-b border-dv-border bg-dv-panel/95 font-mono text-[11px] font-semibold text-dv-text-muted backdrop-blur-sm"
+        className="sticky top-0 z-10 flex divide-x divide-tc-border border-b border-tc-border bg-tc-panel/95 font-mono text-[11px] font-semibold text-tc-text-muted backdrop-blur-sm"
         style={{ minWidth: totalMinWidth }}
       >
         {hasLeft && (
@@ -638,7 +638,7 @@ export function HexVirtualPane({
       </div>
 
       {rowCount === 0 ? (
-        <div className="flex h-40 items-center justify-center text-sm text-dv-text-muted">
+        <div className="flex h-40 items-center justify-center text-sm text-tc-text-muted">
           Empty file (0 bytes)
         </div>
       ) : (

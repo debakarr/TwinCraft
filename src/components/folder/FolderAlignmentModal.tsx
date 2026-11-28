@@ -93,12 +93,12 @@ export function FolderAlignmentModal({
         aria-labelledby="folder-alignment-title"
         data-testid="folder-alignment-dialog"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88vh] w-full max-w-2xl flex-col rounded-lg border border-dv-border bg-dv-panel shadow-2xl"
+        className="flex max-h-[88vh] w-full max-w-2xl flex-col rounded-lg border border-tc-border bg-tc-panel shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-dv-border px-4 py-3">
+        <div className="flex items-center justify-between border-b border-tc-border px-4 py-3">
           <div className="flex items-center gap-2">
-            <Link2 size={15} className="text-dv-blue" />
-            <h2 id="folder-alignment-title" className="text-sm font-semibold text-dv-text">
+            <Link2 size={15} className="text-tc-blue" />
+            <h2 id="folder-alignment-title" className="text-sm font-semibold text-tc-text">
               Alignment Overrides
             </h2>
           </div>
@@ -106,21 +106,21 @@ export function FolderAlignmentModal({
             type="button"
             onClick={onClose}
             aria-label="Close alignment overrides dialog"
-            className="rounded p-1 text-dv-text-muted hover:bg-dv-bg hover:text-dv-text"
+            className="rounded p-1 text-tc-text-muted hover:bg-tc-bg hover:text-tc-text"
           >
             <X size={16} />
           </button>
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3 text-xs">
-          <p className="text-dv-text-muted">
+          <p className="text-tc-text-muted">
             Pair differently named files before standard name matching. Explicit path pairs take
             precedence over mask rules; among masks, the first enabled match wins.
           </p>
 
           {/* Add mask rule */}
-          <fieldset className="space-y-2 rounded border border-dv-border p-3">
-            <legend className="px-1 font-semibold uppercase tracking-wide text-dv-text-muted">
+          <fieldset className="space-y-2 rounded border border-tc-border p-3">
+            <legend className="px-1 font-semibold uppercase tracking-wide text-tc-text-muted">
               Add mask rule (stem pairing)
             </legend>
             <div className="flex flex-wrap items-center gap-2">
@@ -131,10 +131,10 @@ export function FolderAlignmentModal({
                 value={leftMask}
                 onChange={(e) => setLeftMask(e.target.value)}
                 placeholder="*.js"
-                className="flex-1 rounded border border-dv-border bg-dv-bg px-2 py-1 font-mono text-xs"
+                className="flex-1 rounded border border-tc-border bg-tc-bg px-2 py-1 font-mono text-xs"
                 spellCheck={false}
               />
-              <span className="text-dv-text-muted">↔</span>
+              <span className="text-tc-text-muted">↔</span>
               <input
                 type="text"
                 aria-label="Right alignment mask"
@@ -142,14 +142,14 @@ export function FolderAlignmentModal({
                 value={rightMask}
                 onChange={(e) => setRightMask(e.target.value)}
                 placeholder="*.ts"
-                className="flex-1 rounded border border-dv-border bg-dv-bg px-2 py-1 font-mono text-xs"
+                className="flex-1 rounded border border-tc-border bg-tc-bg px-2 py-1 font-mono text-xs"
                 spellCheck={false}
               />
               <button
                 type="button"
                 data-testid="alignment-add-mask-btn"
                 onClick={addMaskRule}
-                className="toolbar-btn inline-flex items-center gap-1 rounded border border-dv-blue/40 bg-dv-blue/10 px-2.5 py-1 font-medium text-dv-blue"
+                className="toolbar-btn inline-flex items-center gap-1 rounded border border-tc-blue/40 bg-tc-blue/10 px-2.5 py-1 font-medium text-tc-blue"
               >
                 <Plus size={12} /> Add rule
               </button>
@@ -157,8 +157,8 @@ export function FolderAlignmentModal({
           </fieldset>
 
           {/* Add explicit path pair */}
-          <fieldset className="space-y-2 rounded border border-dv-border p-3">
-            <legend className="px-1 font-semibold uppercase tracking-wide text-dv-text-muted">
+          <fieldset className="space-y-2 rounded border border-tc-border p-3">
+            <legend className="px-1 font-semibold uppercase tracking-wide text-tc-text-muted">
               Add explicit path pair (manual align)
             </legend>
             <div className="flex flex-wrap items-center gap-2">
@@ -169,10 +169,10 @@ export function FolderAlignmentModal({
                 value={leftPath}
                 onChange={(e) => setLeftPath(e.target.value)}
                 placeholder="src/old.txt"
-                className="flex-1 rounded border border-dv-border bg-dv-bg px-2 py-1 font-mono text-xs"
+                className="flex-1 rounded border border-tc-border bg-tc-bg px-2 py-1 font-mono text-xs"
                 spellCheck={false}
               />
-              <span className="text-dv-text-muted">↔</span>
+              <span className="text-tc-text-muted">↔</span>
               <input
                 type="text"
                 aria-label="Right explicit relative path"
@@ -180,14 +180,14 @@ export function FolderAlignmentModal({
                 value={rightPath}
                 onChange={(e) => setRightPath(e.target.value)}
                 placeholder="src/new.txt"
-                className="flex-1 rounded border border-dv-border bg-dv-bg px-2 py-1 font-mono text-xs"
+                className="flex-1 rounded border border-tc-border bg-tc-bg px-2 py-1 font-mono text-xs"
                 spellCheck={false}
               />
               <button
                 type="button"
                 data-testid="alignment-add-pair-btn"
                 onClick={addExplicitPair}
-                className="toolbar-btn inline-flex items-center gap-1 rounded border border-dv-border px-2.5 py-1 font-medium text-dv-text hover:bg-dv-bg"
+                className="toolbar-btn inline-flex items-center gap-1 rounded border border-tc-border px-2.5 py-1 font-medium text-tc-text hover:bg-tc-bg"
               >
                 <Plus size={12} /> Add pair
               </button>
@@ -196,11 +196,11 @@ export function FolderAlignmentModal({
 
           {/* Active rules list */}
           <div className="space-y-1.5">
-            <h3 className="font-semibold uppercase tracking-wide text-dv-text-muted">
+            <h3 className="font-semibold uppercase tracking-wide text-tc-text-muted">
               Configured rules ({draft.length})
             </h3>
             {draft.length === 0 ? (
-              <p className="text-dv-text-muted">No alignment overrides configured for this session.</p>
+              <p className="text-tc-text-muted">No alignment overrides configured for this session.</p>
             ) : (
               <div className="space-y-1.5">
                 {draft.map((rule, idx) => {
@@ -210,7 +210,7 @@ export function FolderAlignmentModal({
                     <div
                       key={rule.id}
                       data-testid={`alignment-rule-row-${idx}`}
-                      className="space-y-1 rounded border border-dv-border bg-dv-bg/50 px-3 py-2"
+                      className="space-y-1 rounded border border-tc-border bg-tc-bg/50 px-3 py-2"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <label className="flex items-center gap-2 font-mono">
@@ -225,7 +225,7 @@ export function FolderAlignmentModal({
                               )
                             }
                           />
-                          <span className="rounded bg-dv-panel px-1.5 py-px font-sans text-[10px] font-semibold uppercase text-dv-text-muted">
+                          <span className="rounded bg-tc-panel px-1.5 py-px font-sans text-[10px] font-semibold uppercase text-tc-text-muted">
                             {isExplicit ? "Pair" : "Mask"}
                           </span>
                           <span>
@@ -239,7 +239,7 @@ export function FolderAlignmentModal({
                           data-testid={`alignment-remove-rule-${idx}`}
                           aria-label="Remove alignment rule"
                           onClick={() => setDraft((prev) => prev.filter((r) => r.id !== rule.id))}
-                          className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-diff"
+                          className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-diff"
                         >
                           <Trash2 size={13} />
                         </button>
@@ -250,7 +250,7 @@ export function FolderAlignmentModal({
                           role="alert"
                           className={
                             d.severity === "error"
-                              ? "flex items-center gap-1 text-[11px] text-dv-error"
+                              ? "flex items-center gap-1 text-[11px] text-tc-error"
                               : "flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-300"
                           }
                         >
@@ -266,10 +266,10 @@ export function FolderAlignmentModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-between border-t border-dv-border px-4 py-3">
-          <div className="text-[11px] text-dv-text-muted">
+        <div className="flex items-center justify-between border-t border-tc-border px-4 py-3">
+          <div className="text-[11px] text-tc-text-muted">
             {!validation.valid && (
-              <span className="font-medium text-dv-error" data-testid="alignment-validation-summary">
+              <span className="font-medium text-tc-error" data-testid="alignment-validation-summary">
                 Fix invalid rules before applying.
               </span>
             )}
@@ -278,7 +278,7 @@ export function FolderAlignmentModal({
             <button
               type="button"
               onClick={onClose}
-              className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
+              className="toolbar-btn rounded-md border border-tc-border px-3 py-1.5 text-sm"
             >
               Cancel
             </button>

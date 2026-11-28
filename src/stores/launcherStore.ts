@@ -14,7 +14,7 @@ import {
   type RecentPathsMap,
 } from "@/lib/compare";
 
-export const LAUNCHER_PREFS_STORAGE_KEY = "diverge.launcher.v1";
+export const LAUNCHER_PREFS_STORAGE_KEY = "twincraft.launcher.v1";
 
 export interface LauncherDialogSize {
   width: number;

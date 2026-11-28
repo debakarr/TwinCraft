@@ -17,7 +17,7 @@ export function getComparisonTypeInfo(type: ViewKind): ComparisonTypeInfo {
     type: def.kind,
     label: def.label,
     icon: resolveViewIcon(def.icon),
-    color: def.color ?? "text-dv-blue",
+    color: def.color ?? "text-tc-blue",
     description: def.description,
   };
 }

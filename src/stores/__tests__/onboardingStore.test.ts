@@ -54,7 +54,7 @@ describe("onboardingStore (#34)", () => {
   });
 
   it("ignores corrupt storage", async () => {
-    localStorage.setItem("diverge.onboarding", "{not json");
+    localStorage.setItem("twincraft.onboarding", "{not json");
     const s = await freshStore();
     expect(s.getState().welcomeDismissed).toBe(false);
     expect(s.getState().dismissedTips).toEqual([]);

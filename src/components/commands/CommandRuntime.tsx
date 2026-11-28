@@ -132,14 +132,14 @@ export function CommandRuntime() {
     // while still respecting `defaultPrevented` for modal/local handlers that ran earlier.
     window.addEventListener("keydown", onKeyDown);
 
-    const offMenuAction = window.divergeDesktop?.onMenuAction?.((action) => {
+    const offMenuAction = window.twincraftDesktop?.onMenuAction?.((action) => {
       const mapped = LEGACY_MENU_ACTION_TO_COMMAND[action];
       if (mapped) {
         void executeAppCommand(asCommandId(mapped));
       }
     });
 
-    const offMenuCommand = window.divergeDesktop?.onMenuCommand?.((payload) => {
+    const offMenuCommand = window.twincraftDesktop?.onMenuCommand?.((payload) => {
       if (payload && typeof payload.commandId === "string") {
         void executeAppCommand(asCommandId(payload.commandId), payload.args);
       }
@@ -154,7 +154,7 @@ export function CommandRuntime() {
 
   // Push live MenuBarModel to Electron main process whenever context, registry, or overrides change
   useEffect(() => {
-    const syncMenu = window.divergeDesktop?.syncMenu;
+    const syncMenu = window.twincraftDesktop?.syncMenu;
     if (!syncMenu) return;
 
     const ctx = buildCurrentCommandContext();

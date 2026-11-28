@@ -96,7 +96,7 @@ describe("Internationalization & Localization (#33)", () => {
       expect(UNTRANSLATED_TERMS).toContain("UTF-8");
       expect(UNTRANSLATED_TERMS).toContain("SHA-256");
       expect(UNTRANSLATED_TERMS).toContain("CRC-32");
-      expect(UNTRANSLATED_TERMS).toContain("Diverge");
+      expect(UNTRANSLATED_TERMS).toContain("TwinCraft");
     });
   });
 

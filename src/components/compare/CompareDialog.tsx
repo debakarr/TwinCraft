@@ -522,7 +522,7 @@ export function CompareDialog({
         <div
           role="tablist"
           aria-label="Comparison mode"
-          className="inline-flex rounded-lg border border-dv-border bg-dv-bg p-0.5"
+          className="inline-flex rounded-lg border border-tc-border bg-tc-bg p-0.5"
         >
           {MODE_TABS.map(({ mode: m, label, icon: Icon }) => {
             const active = request.mode === m;
@@ -537,8 +537,8 @@ export function CompareDialog({
                 className={clsx(
                   "flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                   active
-                    ? "bg-dv-panel text-dv-text shadow-sm ring-1 ring-dv-border"
-                    : "text-dv-text-muted hover:text-dv-text"
+                    ? "bg-tc-panel text-tc-text shadow-sm ring-1 ring-tc-border"
+                    : "text-tc-text-muted hover:text-tc-text"
                 )}
               >
                 <Icon size={14} aria-hidden="true" />
@@ -549,7 +549,7 @@ export function CompareDialog({
         </div>
       ) : (
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-dv-text">
+          <h3 className="text-sm font-semibold text-tc-text">
             {inlineTitle ??
               (request.mode === "folders"
                 ? "Folder Compare"
@@ -565,7 +565,7 @@ export function CompareDialog({
               disabled={!request.left && !request.right}
               title="Swap Left and Right (Alt+S)"
               aria-label="Swap Left and Right"
-              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-dv-border px-2 py-1 text-xs text-dv-text-muted hover:text-dv-text disabled:opacity-40"
+              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-tc-border px-2 py-1 text-xs text-tc-text-muted hover:text-tc-text disabled:opacity-40"
             >
               <ArrowLeftRight
                 size={13}
@@ -582,7 +582,7 @@ export function CompareDialog({
                 })
               }
               title="Open full Compare dialog (Cmd/Ctrl+N)"
-              className="toolbar-btn inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-dv-blue hover:underline"
+              className="toolbar-btn inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-tc-blue hover:underline"
             >
               More options
             </button>
@@ -594,7 +594,7 @@ export function CompareDialog({
         <div
           role="status"
           data-testid={`${testIdPrefix}-mode-note`}
-          className="rounded-md border border-dv-border bg-dv-bg px-3 py-1.5 text-xs text-dv-text-muted"
+          className="rounded-md border border-tc-border bg-tc-bg px-3 py-1.5 text-xs text-tc-text-muted"
         >
           {modeNote}
         </div>
@@ -676,14 +676,14 @@ export function CompareDialog({
               onClick={handleSwapSides}
               disabled={!request.left && !request.right}
               title="Swap Left and Right (Alt+S)"
-              className="toolbar-btn inline-flex items-center gap-1.5 rounded-md border border-dv-border px-2.5 py-1 text-xs font-medium text-dv-text hover:border-dv-blue disabled:opacity-40"
+              className="toolbar-btn inline-flex items-center gap-1.5 rounded-md border border-tc-border px-2.5 py-1 text-xs font-medium text-tc-text hover:border-tc-blue disabled:opacity-40"
             >
               <ArrowLeftRight
                 size={13}
                 className={clsx(swapAnimating && "transition-transform duration-150 rotate-180")}
               />
               <span>Swap Left / Right</span>
-              <kbd className="rounded border border-dv-border bg-dv-bg px-1 text-[10px] text-dv-text-muted">
+              <kbd className="rounded border border-tc-border bg-tc-bg px-1 text-[10px] text-tc-text-muted">
                 Alt+S
               </kbd>
             </button>
@@ -694,7 +694,7 @@ export function CompareDialog({
                 data-testid="compare-dialog-swap-base-btn"
                 onClick={handleSwapBaseWithLeft}
                 disabled={!request.left && !request.base}
-                className="toolbar-btn inline-flex items-center gap-1.5 rounded-md border border-dv-border px-2.5 py-1 text-xs text-dv-text-muted hover:text-dv-text disabled:opacity-40"
+                className="toolbar-btn inline-flex items-center gap-1.5 rounded-md border border-tc-border px-2.5 py-1 text-xs text-tc-text-muted hover:text-tc-text disabled:opacity-40"
               >
                 <ArrowLeftRight size={13} />
                 <span>Swap Base / Left</span>
@@ -706,35 +706,35 @@ export function CompareDialog({
 
       {/* Options summary chips + expandable More options */}
       {request.mode !== "folders" && (
-        <div className="flex flex-col gap-2 rounded-lg border border-dv-border/70 bg-dv-bg/60 px-3 py-2">
+        <div className="flex flex-col gap-2 rounded-lg border border-tc-border/70 bg-tc-bg/60 px-3 py-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
               <span
                 data-testid={`${testIdPrefix}-chip-view`}
-                className="rounded-full border border-dv-border bg-dv-panel px-2 py-0.5 font-medium text-dv-text"
+                className="rounded-full border border-tc-border bg-tc-panel px-2 py-0.5 font-medium text-tc-text"
               >
                 View: {resolvedViewDef?.label ?? "Auto"}
               </span>
               {resolvedFormatObj && (
                 <span
                   data-testid={`${testIdPrefix}-chip-format`}
-                  className="rounded-full border border-dv-border bg-dv-panel px-2 py-0.5 text-dv-text-muted"
+                  className="rounded-full border border-tc-border bg-tc-panel px-2 py-0.5 text-tc-text-muted"
                 >
                   {resolvedFormatObj.label}
                 </span>
               )}
               {ignoreWhitespace && (
-                <span className="rounded-full border border-dv-blue/40 bg-dv-blue/10 px-2 py-0.5 text-dv-blue">
+                <span className="rounded-full border border-tc-blue/40 bg-tc-blue/10 px-2 py-0.5 text-tc-blue">
                   Ignore whitespace
                 </span>
               )}
               {ignoreCase && (
-                <span className="rounded-full border border-dv-blue/40 bg-dv-blue/10 px-2 py-0.5 text-dv-blue">
+                <span className="rounded-full border border-tc-blue/40 bg-tc-blue/10 px-2 py-0.5 text-tc-blue">
                   Ignore case
                 </span>
               )}
               {request.encoding && (
-                <span className="rounded-full border border-dv-blue/40 bg-dv-blue/10 px-2 py-0.5 text-dv-blue">
+                <span className="rounded-full border border-tc-blue/40 bg-tc-blue/10 px-2 py-0.5 text-tc-blue">
                   {request.encoding.toUpperCase()}
                 </span>
               )}
@@ -744,7 +744,7 @@ export function CompareDialog({
               data-testid={`${testIdPrefix}-toggle-options`}
               onClick={() => setShowMoreOptions((o) => !o)}
               aria-expanded={showMoreOptions}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-dv-blue hover:underline"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-tc-blue hover:underline"
             >
               <SlidersHorizontal size={12} />
               <span>{showMoreOptions ? "Hide options" : "Options"}</span>
@@ -754,9 +754,9 @@ export function CompareDialog({
           {showMoreOptions && (
             <div
               data-testid={`${testIdPrefix}-options-panel`}
-              className="mt-1 flex flex-wrap items-center gap-3 border-t border-dv-border/60 pt-2 text-xs"
+              className="mt-1 flex flex-wrap items-center gap-3 border-t border-tc-border/60 pt-2 text-xs"
             >
-              <label className="inline-flex items-center gap-1.5 text-dv-text">
+              <label className="inline-flex items-center gap-1.5 text-tc-text">
                 <input
                   type="checkbox"
                   checked={ignoreWhitespace}
@@ -773,7 +773,7 @@ export function CompareDialog({
                 <span>Ignore whitespace</span>
               </label>
 
-              <label className="inline-flex items-center gap-1.5 text-dv-text">
+              <label className="inline-flex items-center gap-1.5 text-tc-text">
                 <input
                   type="checkbox"
                   checked={ignoreCase}
@@ -790,7 +790,7 @@ export function CompareDialog({
                 <span>Ignore case</span>
               </label>
 
-              <label className="inline-flex items-center gap-1.5 text-dv-text-muted">
+              <label className="inline-flex items-center gap-1.5 text-tc-text-muted">
                 <span>Encoding:</span>
                 <select
                   aria-label="Encoding override"
@@ -801,7 +801,7 @@ export function CompareDialog({
                       encoding: e.target.value || undefined,
                     }))
                   }
-                  className="rounded border border-dv-border bg-dv-panel px-1.5 py-0.5 text-xs text-dv-text"
+                  className="rounded border border-tc-border bg-tc-panel px-1.5 py-0.5 text-xs text-tc-text"
                 >
                   <option value="">Auto-detect</option>
                   {SUPPORTED_ENCODINGS.map((enc) => (
@@ -817,7 +817,7 @@ export function CompareDialog({
                 onClick={() =>
                   useSettingsStore.getState().openSettings({ section: "file-views", scope: "global" })
                 }
-                className="ml-auto inline-flex items-center gap-1 text-[11px] text-dv-blue hover:underline"
+                className="ml-auto inline-flex items-center gap-1 text-[11px] text-tc-blue hover:underline"
               >
                 <Settings size={11} /> Settings…
               </button>
@@ -830,7 +830,7 @@ export function CompareDialog({
         <p
           role="alert"
           data-testid={`${testIdPrefix}-submit-error`}
-          className="rounded-md border border-dv-diff/40 bg-dv-diff/10 px-3 py-2 text-xs text-dv-diff"
+          className="rounded-md border border-tc-diff/40 bg-tc-diff/10 px-3 py-2 text-xs text-tc-diff"
         >
           {submitError}
         </p>
@@ -841,7 +841,7 @@ export function CompareDialog({
   const footerContent = (
     <div className="flex flex-col gap-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="min-w-0 flex-1 text-[11px] text-dv-text-muted">
+      <div className="min-w-0 flex-1 text-[11px] text-tc-text-muted">
         {!canCompare && blockingSummary ? (
           <span data-testid={`${testIdPrefix}-disabled-reason`} className="truncate">
             {blockingSummary}
@@ -855,7 +855,7 @@ export function CompareDialog({
             type="button"
             data-testid="compare-dialog-cancel-btn"
             onClick={closeCompareDialog}
-            className="toolbar-btn rounded-lg border border-dv-border px-3 py-1.5 text-sm font-medium text-dv-text"
+            className="toolbar-btn rounded-lg border border-tc-border px-3 py-1.5 text-sm font-medium text-tc-text"
           >
             Cancel
           </button>
@@ -887,13 +887,13 @@ export function CompareDialog({
             <div
               role="menu"
               data-testid={`${testIdPrefix}-split-menu`}
-              className="absolute bottom-full right-0 z-30 mb-1 w-48 rounded-lg border border-dv-border bg-dv-panel py-1 shadow-xl"
+              className="absolute bottom-full right-0 z-30 mb-1 w-48 rounded-lg border border-tc-border bg-tc-panel py-1 shadow-xl"
             >
               <button
                 type="button"
                 role="menuitem"
                 onClick={() => void handleSubmit("tab")}
-                className="w-full px-3 py-1.5 text-left text-xs text-dv-text hover:bg-dv-bg"
+                className="w-full px-3 py-1.5 text-left text-xs text-tc-text hover:bg-tc-bg"
               >
                 Compare in new tab
               </button>
@@ -901,7 +901,7 @@ export function CompareDialog({
                 type="button"
                 role="menuitem"
                 onClick={() => void handleSubmit("current")}
-                className="w-full px-3 py-1.5 text-left text-xs text-dv-text hover:bg-dv-bg"
+                className="w-full px-3 py-1.5 text-left text-xs text-tc-text hover:bg-tc-bg"
               >
                 Compare in current tab
               </button>
@@ -909,7 +909,7 @@ export function CompareDialog({
                 type="button"
                 role="menuitem"
                 onClick={() => void handleSubmit("window")}
-                className="w-full px-3 py-1.5 text-left text-xs text-dv-text hover:bg-dv-bg"
+                className="w-full px-3 py-1.5 text-left text-xs text-tc-text hover:bg-tc-bg"
               >
                 Compare in new window
               </button>
@@ -919,7 +919,7 @@ export function CompareDialog({
       </div>
     </div>
     {extraActions && (
-      <div className="flex flex-wrap items-center gap-2 border-t border-dv-border/70 pt-3">{extraActions}</div>
+      <div className="flex flex-wrap items-center gap-2 border-t border-tc-border/70 pt-3">{extraActions}</div>
     )}
     </div>
   );
@@ -928,7 +928,7 @@ export function CompareDialog({
     return (
       <div
         data-testid="home-compare-inline"
-        className="mt-5 rounded-xl border border-dv-border bg-dv-panel/60 p-5"
+        className="mt-5 rounded-xl border border-tc-border bg-tc-panel/60 p-5"
       >
         {formBody}
         <div className="mt-4">{footerContent}</div>
@@ -949,15 +949,15 @@ export function CompareDialog({
         aria-modal="true"
         aria-labelledby="compare-dialog-title"
         data-testid="compare-dialog"
-        className="flex h-full w-full flex-col bg-dv-panel text-dv-text shadow-2xl sm:h-auto sm:max-h-[90vh] sm:max-w-2xl sm:rounded-xl sm:border sm:border-dv-border"
+        className="flex h-full w-full flex-col bg-tc-panel text-tc-text shadow-2xl sm:h-auto sm:max-h-[90vh] sm:max-w-2xl sm:rounded-xl sm:border sm:border-tc-border"
       >
         {/* Header */}
-        <div className="flex shrink-0 items-center justify-between border-b border-dv-border px-5 py-3.5">
+        <div className="flex shrink-0 items-center justify-between border-b border-tc-border px-5 py-3.5">
           <div>
             <h2 id="compare-dialog-title" className="text-base font-semibold">
               New Comparison
             </h2>
-            <p className="text-xs text-dv-text-muted">
+            <p className="text-xs text-tc-text-muted">
               Choose files, folders, or a three-way merge. Enter compares; Mod+Enter opens in a new tab.
             </p>
           </div>
@@ -965,7 +965,7 @@ export function CompareDialog({
             type="button"
             onClick={closeCompareDialog}
             aria-label="Close Compare dialog"
-            className="toolbar-btn rounded-md p-1.5 text-dv-text-muted hover:text-dv-text"
+            className="toolbar-btn rounded-md p-1.5 text-tc-text-muted hover:text-tc-text"
           >
             <X size={16} />
           </button>
@@ -975,7 +975,7 @@ export function CompareDialog({
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{formBody}</div>
 
         {/* Sticky footer */}
-        <div className="shrink-0 border-t border-dv-border bg-dv-panel/95 px-5 py-3">
+        <div className="shrink-0 border-t border-tc-border bg-tc-panel/95 px-5 py-3">
           {footerContent}
         </div>
       </div>

@@ -65,7 +65,7 @@ export function FolderUndoHistoryPanel({
     return (
       <div
         data-testid="folder-undo-history-empty"
-        className="flex h-full items-center justify-center p-4 text-xs text-dv-text-muted"
+        className="flex h-full items-center justify-center p-4 text-xs text-tc-text-muted"
       >
         {tr("folder.history.empty")}
       </div>
@@ -76,19 +76,19 @@ export function FolderUndoHistoryPanel({
 
   return (
     <div data-testid="folder-undo-history-panel" className="flex h-full flex-col text-xs">
-      <div className="flex items-center justify-between border-b border-dv-border/60 px-3 py-1.5">
-        <span className="text-dv-text-muted">
+      <div className="flex items-center justify-between border-b border-tc-border/60 px-3 py-1.5">
+        <span className="text-tc-text-muted">
           {tr("folder.history.batches", { count: batches.length })}
         </span>
         <button
           type="button"
           onClick={onClearHistory}
-          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-dv-text-muted hover:bg-dv-border/40 hover:text-dv-text"
+          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-tc-text-muted hover:bg-tc-border/40 hover:text-tc-text"
         >
           <Trash2 size={11} /> {tr("folder.history.clear")}
         </button>
       </div>
-      <div className="flex-1 overflow-auto divide-y divide-dv-border/40">
+      <div className="flex-1 overflow-auto divide-y divide-tc-border/40">
         {ordered.map((batch) => {
           const isOpen = expandedBatches.has(batch.batchId);
           const hasReversible =
@@ -99,21 +99,21 @@ export function FolderUndoHistoryPanel({
                 <button
                   type="button"
                   onClick={() => toggle(batch.batchId)}
-                  className="flex min-w-0 items-center gap-1.5 text-left font-medium text-dv-text hover:text-dv-blue"
+                  className="flex min-w-0 items-center gap-1.5 text-left font-medium text-tc-text hover:text-tc-blue"
                 >
                   {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                   <span className="truncate">{batch.label}</span>
-                  <span className="shrink-0 font-mono text-[10px] text-dv-text-muted">
+                  <span className="shrink-0 font-mono text-[10px] text-tc-text-muted">
                     {tr("folder.history.items", { count: batch.entries.length })}
                   </span>
                   {batch.undone && (
-                    <span className="shrink-0 rounded bg-dv-border/50 px-1 py-px text-[10px] text-dv-text-muted">
+                    <span className="shrink-0 rounded bg-tc-border/50 px-1 py-px text-[10px] text-tc-text-muted">
                       {tr("folder.history.undone")}
                     </span>
                   )}
                 </button>
                 <div className="flex shrink-0 items-center gap-2">
-                  <span className="font-mono text-[10px] text-dv-text-muted tabular-nums">
+                  <span className="font-mono text-[10px] text-tc-text-muted tabular-nums">
                     {formatTimestamp(batch.at)}
                   </span>
                   <button
@@ -121,7 +121,7 @@ export function FolderUndoHistoryPanel({
                     disabled={readOnly || !hasReversible}
                     onClick={() => onUndoBatch(batch.batchId)}
                     data-testid={`undo-batch-btn-${batch.batchId}`}
-                    className="inline-flex items-center gap-1 rounded border border-dv-border px-2 py-0.5 text-[11px] font-medium hover:bg-dv-border/40 disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded border border-tc-border px-2 py-0.5 text-[11px] font-medium hover:bg-tc-border/40 disabled:opacity-40"
                   >
                     <RotateCcw size={11} /> {tr("folder.history.undoBatch")}
                   </button>
@@ -134,15 +134,15 @@ export function FolderUndoHistoryPanel({
                     return (
                       <li
                         key={entry.id}
-                        className="flex items-center justify-between gap-2 rounded bg-dv-bg/40 px-2 py-1"
+                        className="flex items-center justify-between gap-2 rounded bg-tc-bg/40 px-2 py-1"
                       >
                         <span className="truncate font-mono text-[11px]">
                           {describeOperation(entry.operation, tr)}
                           {entry.status === "failed" && (
-                            <span className="ml-1.5 text-dv-diff">{tr("folder.history.failed")}</span>
+                            <span className="ml-1.5 text-tc-diff">{tr("folder.history.failed")}</span>
                           )}
                           {entry.status === "done" && entry.inverse === null && (
-                            <span className="ml-1.5 text-dv-text-muted">{tr("folder.history.nonReversible")}</span>
+                            <span className="ml-1.5 text-tc-text-muted">{tr("folder.history.nonReversible")}</span>
                           )}
                         </span>
                         {canUndoItem && (
@@ -150,7 +150,7 @@ export function FolderUndoHistoryPanel({
                             type="button"
                             disabled={readOnly}
                             onClick={() => onUndoEntry(entry.id)}
-                            className="shrink-0 rounded border border-dv-border px-1.5 py-px text-[10px] hover:bg-dv-border/40 disabled:opacity-40"
+                            className="shrink-0 rounded border border-tc-border px-1.5 py-px text-[10px] hover:bg-tc-border/40 disabled:opacity-40"
                           >
                             {tr("folder.history.undoItem")}
                           </button>

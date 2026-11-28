@@ -22,7 +22,7 @@ function renderFullInline(
   segments: ReadonlyArray<{ start: number; end: number }>,
   markClass: string
 ): React.ReactNode {
-  if (segments.length === 0) return text || <span className="italic text-dv-text-muted">(empty)</span>;
+  if (segments.length === 0) return text || <span className="italic text-tc-text-muted">(empty)</span>;
   const out: React.ReactNode[] = [];
   let cursor = 0;
   for (let i = 0; i < segments.length; i++) {
@@ -75,20 +75,20 @@ export function TableDetailPanel({
     <div
       data-testid="table-detail-panel"
       aria-label="Cell and row detail panel"
-      className="flex shrink-0 flex-col border-t border-dv-border bg-dv-panel/90 text-xs"
+      className="flex shrink-0 flex-col border-t border-tc-border bg-tc-panel/90 text-xs"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-dv-border/60 px-3 py-1">
+      <div className="flex items-center justify-between gap-2 border-b border-tc-border/60 px-3 py-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold text-dv-text">{column.label}</span>
-          <span className="rounded bg-dv-bg px-1.5 py-0.5 font-mono text-[10px] text-dv-text-muted">
+          <span className="font-semibold text-tc-text">{column.label}</span>
+          <span className="rounded bg-tc-bg px-1.5 py-0.5 font-mono text-[10px] text-tc-text-muted">
             {column.type}
           </span>
-          <span className="text-dv-text-muted">
+          <span className="text-tc-text-muted">
             {row.left ? `Left L${row.left.sourceLine}` : "Left —"} ·{" "}
             {row.right ? `Right L${row.right.sourceLine}` : "Right —"}
           </span>
           {row.rowKey && (
-            <span className="rounded bg-dv-bg px-1.5 py-0.5 font-mono text-[10px] text-dv-text-muted">
+            <span className="rounded bg-tc-bg px-1.5 py-0.5 font-mono text-[10px] text-tc-text-muted">
               Key: {row.rowKey}
             </span>
           )}
@@ -98,8 +98,8 @@ export function TableDetailPanel({
               change === "modified" && "bg-amber-500/20 text-amber-800 dark:text-amber-300",
               change === "left-only" && "bg-rose-500/20 text-rose-800 dark:text-rose-300",
               change === "right-only" && "bg-emerald-500/20 text-emerald-800 dark:text-emerald-300",
-              change === "equal" && "bg-dv-bg text-dv-text-muted",
-              change === "unimportant" && "bg-dv-bg text-dv-text-muted"
+              change === "equal" && "bg-tc-bg text-tc-text-muted",
+              change === "unimportant" && "bg-tc-bg text-tc-text-muted"
             )}
           >
             {withinTol ? "Equal (within tolerance)" : change}
@@ -111,7 +111,7 @@ export function TableDetailPanel({
             <button
               type="button"
               onClick={() => onCopyCell("right", leftVal)}
-              className="toolbar-btn flex items-center gap-1 rounded border border-dv-border px-1.5 py-0.5 text-[11px] text-dv-text hover:border-dv-blue"
+              className="toolbar-btn flex items-center gap-1 rounded border border-tc-border px-1.5 py-0.5 text-[11px] text-tc-text hover:border-tc-blue"
               title="Copy Left cell to Right"
             >
               Copy <ArrowRight size={11} />
@@ -121,7 +121,7 @@ export function TableDetailPanel({
             <button
               type="button"
               onClick={() => onCopyCell("left", rightVal)}
-              className="toolbar-btn flex items-center gap-1 rounded border border-dv-border px-1.5 py-0.5 text-[11px] text-dv-text hover:border-dv-blue"
+              className="toolbar-btn flex items-center gap-1 rounded border border-tc-border px-1.5 py-0.5 text-[11px] text-tc-text hover:border-tc-blue"
               title="Copy Right cell to Left"
             >
               <ArrowLeft size={11} /> Copy
@@ -131,16 +131,16 @@ export function TableDetailPanel({
             type="button"
             onClick={onClose}
             aria-label="Close detail panel"
-            className="rounded p-0.5 text-dv-text-muted hover:text-dv-text"
+            className="rounded p-0.5 text-tc-text-muted hover:text-tc-text"
           >
             <X size={13} />
           </button>
         </div>
       </div>
 
-      <div className="grid max-h-36 grid-cols-2 divide-x divide-dv-border overflow-auto">
+      <div className="grid max-h-36 grid-cols-2 divide-x divide-tc-border overflow-auto">
         <div className="p-2">
-          <div className="mb-1 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wide text-dv-text-muted">
+          <div className="mb-1 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wide text-tc-text-muted">
             <span>Left</span>
             {leftMeta?.formula && (
               <span className="rounded bg-violet-500/15 px-1 font-mono normal-case text-violet-700 dark:text-violet-300">
@@ -148,21 +148,21 @@ export function TableDetailPanel({
               </span>
             )}
             {leftMeta?.mergedWith && (
-              <span className="rounded bg-dv-bg px-1 font-mono normal-case">
+              <span className="rounded bg-tc-bg px-1 font-mono normal-case">
                 Merged: {leftMeta.mergedWith}
               </span>
             )}
           </div>
-          <pre className="whitespace-pre-wrap break-all font-mono text-xs text-dv-text">
+          <pre className="whitespace-pre-wrap break-all font-mono text-xs text-tc-text">
             {leftVal === undefined ? (
-              <span className="italic text-dv-text-muted">(absent)</span>
+              <span className="italic text-tc-text-muted">(absent)</span>
             ) : (
               renderFullInline(leftVal, inline.left, "bg-rose-500/30 font-semibold")
             )}
           </pre>
         </div>
         <div className="p-2">
-          <div className="mb-1 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wide text-dv-text-muted">
+          <div className="mb-1 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wide text-tc-text-muted">
             <span>Right</span>
             {rightMeta?.formula && (
               <span className="rounded bg-violet-500/15 px-1 font-mono normal-case text-violet-700 dark:text-violet-300">
@@ -170,14 +170,14 @@ export function TableDetailPanel({
               </span>
             )}
             {rightMeta?.mergedWith && (
-              <span className="rounded bg-dv-bg px-1 font-mono normal-case">
+              <span className="rounded bg-tc-bg px-1 font-mono normal-case">
                 Merged: {rightMeta.mergedWith}
               </span>
             )}
           </div>
-          <pre className="whitespace-pre-wrap break-all font-mono text-xs text-dv-text">
+          <pre className="whitespace-pre-wrap break-all font-mono text-xs text-tc-text">
             {rightVal === undefined ? (
-              <span className="italic text-dv-text-muted">(absent)</span>
+              <span className="italic text-tc-text-muted">(absent)</span>
             ) : (
               renderFullInline(rightVal, inline.right, "bg-emerald-500/30 font-semibold")
             )}

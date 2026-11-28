@@ -122,12 +122,12 @@ export function KeybindingsPanel() {
   return (
     <div
       data-testid="command-keybindings-panel"
-      className="mt-6 rounded-xl border border-dv-border bg-dv-bg/40 p-4"
+      className="mt-6 rounded-xl border border-tc-border bg-tc-bg/40 p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h4 className="text-xs font-semibold text-dv-text">All Command Keybindings</h4>
-          <p className="text-[11px] text-dv-text-muted">
+          <h4 className="text-xs font-semibold text-tc-text">All Command Keybindings</h4>
+          <p className="text-[11px] text-tc-text-muted">
             Click a shortcut to rebind, clear to unbind, or reset to default.
           </p>
         </div>
@@ -135,7 +135,7 @@ export function KeybindingsPanel() {
           <div className="relative">
             <Search
               size={12}
-              className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-dv-text-muted"
+              className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-tc-text-muted"
               aria-hidden="true"
             />
             <input
@@ -145,7 +145,7 @@ export function KeybindingsPanel() {
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               placeholder="Filter commands…"
-              className="w-44 rounded-md border border-dv-border bg-dv-bg py-1 pl-6 pr-2 text-xs text-dv-text outline-none focus:border-dv-blue"
+              className="w-44 rounded-md border border-tc-border bg-tc-bg py-1 pl-6 pr-2 text-xs text-tc-text outline-none focus:border-tc-blue"
             />
           </div>
           {hasAnyOverride && (
@@ -157,7 +157,7 @@ export function KeybindingsPanel() {
                 setPendingConflict(null);
                 setWarningMsg(null);
               }}
-              className="toolbar-btn flex items-center gap-1 rounded-md border border-dv-border px-2 py-1 text-[11px] text-dv-text-muted hover:text-dv-text"
+              className="toolbar-btn flex items-center gap-1 rounded-md border border-tc-border px-2 py-1 text-[11px] text-tc-text-muted hover:text-tc-text"
             >
               <RotateCcw size={11} aria-hidden="true" /> Reset all
             </button>
@@ -180,7 +180,7 @@ export function KeybindingsPanel() {
         <div
           role="alert"
           data-testid="keybinding-conflict-banner"
-          className="mt-2.5 rounded-lg border border-amber-400/60 bg-amber-500/10 p-3 text-xs text-dv-text"
+          className="mt-2.5 rounded-lg border border-amber-400/60 bg-amber-500/10 p-3 text-xs text-tc-text"
         >
           <div className="flex items-start gap-2">
             <AlertTriangle
@@ -191,7 +191,7 @@ export function KeybindingsPanel() {
             <div className="min-w-0 flex-1">
               <div className="font-semibold">
                 Shortcut{" "}
-                <kbd className="rounded border border-dv-border bg-dv-bg px-1 py-px font-mono text-[11px]">
+                <kbd className="rounded border border-tc-border bg-tc-bg px-1 py-px font-mono text-[11px]">
                   {formatChordForDisplay(pendingConflict.chord, platform)}
                 </kbd>{" "}
                 is already bound to{" "}
@@ -205,7 +205,7 @@ export function KeybindingsPanel() {
                   type="button"
                   data-testid="keybinding-conflict-replace"
                   onClick={applyReplace}
-                  className="rounded-md bg-dv-blue px-2.5 py-1 text-[11px] font-medium text-white hover:bg-dv-blue/90"
+                  className="rounded-md bg-tc-blue px-2.5 py-1 text-[11px] font-medium text-white hover:bg-tc-blue/90"
                 >
                   {tc("commands.keybinding.conflictReplace", "Replace")}
                 </button>
@@ -214,7 +214,7 @@ export function KeybindingsPanel() {
                     type="button"
                     data-testid="keybinding-conflict-keep-both"
                     onClick={applyKeepBoth}
-                    className="rounded-md border border-dv-border bg-dv-bg px-2.5 py-1 text-[11px] font-medium text-dv-text hover:border-dv-blue"
+                    className="rounded-md border border-tc-border bg-tc-bg px-2.5 py-1 text-[11px] font-medium text-tc-text hover:border-tc-blue"
                   >
                     {tc("commands.keybinding.conflictKeepBoth", "Keep both")}
                   </button>
@@ -223,7 +223,7 @@ export function KeybindingsPanel() {
                   type="button"
                   data-testid="keybinding-conflict-cancel"
                   onClick={() => setPendingConflict(null)}
-                  className="rounded-md border border-dv-border px-2.5 py-1 text-[11px] text-dv-text-muted hover:text-dv-text"
+                  className="rounded-md border border-tc-border px-2.5 py-1 text-[11px] text-tc-text-muted hover:text-tc-text"
                 >
                   {tc("commands.keybinding.conflictCancel", "Cancel")}
                 </button>
@@ -233,7 +233,7 @@ export function KeybindingsPanel() {
         </div>
       )}
 
-      <div className="mt-3 max-h-72 divide-y divide-dv-border/60 overflow-y-auto rounded-lg border border-dv-border bg-dv-panel">
+      <div className="mt-3 max-h-72 divide-y divide-tc-border/60 overflow-y-auto rounded-lg border border-tc-border bg-tc-panel">
         {filtered.map((def) => {
           const chords = resolveCommandKeybindings(def, overrides, platform);
           const primary = chords[0];
@@ -250,12 +250,12 @@ export function KeybindingsPanel() {
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <span className="truncate font-medium text-dv-text">{title}</span>
-                  <span className="rounded bg-dv-bg px-1.5 py-px text-[10px] text-dv-text-muted">
+                  <span className="truncate font-medium text-tc-text">{title}</span>
+                  <span className="rounded bg-tc-bg px-1.5 py-px text-[10px] text-tc-text-muted">
                     {catLabel}
                   </span>
                 </div>
-                <div className="truncate font-mono text-[10px] text-dv-text-muted">{def.id}</div>
+                <div className="truncate font-mono text-[10px] text-tc-text-muted">{def.id}</div>
               </div>
 
               <div className="flex shrink-0 items-center gap-1">
@@ -288,8 +288,8 @@ export function KeybindingsPanel() {
                   className={clsx(
                     "min-w-24 rounded-md border px-2 py-1 font-mono text-[11px] transition-colors",
                     isCapturing
-                      ? "border-dv-blue bg-dv-blue/10 text-dv-blue"
-                      : "border-dv-border bg-dv-bg text-dv-text hover:border-dv-blue/60"
+                      ? "border-tc-blue bg-tc-blue/10 text-tc-blue"
+                      : "border-tc-border bg-tc-bg text-tc-text hover:border-tc-blue/60"
                   )}
                 >
                   {isCapturing
@@ -308,7 +308,7 @@ export function KeybindingsPanel() {
                       setCommandKeybindingOverride(def.id, null);
                       setPendingConflict(null);
                     }}
-                    className="toolbar-btn rounded border border-dv-border p-1 text-dv-text-muted hover:text-dv-text"
+                    className="toolbar-btn rounded border border-tc-border p-1 text-tc-text-muted hover:text-tc-text"
                   >
                     <X size={11} aria-hidden="true" />
                   </button>
@@ -323,7 +323,7 @@ export function KeybindingsPanel() {
                       resetCommandKeybindingOverride(def.id);
                       setPendingConflict(null);
                     }}
-                    className="toolbar-btn rounded border border-dv-border p-1 text-dv-text-muted hover:text-dv-text"
+                    className="toolbar-btn rounded border border-tc-border p-1 text-tc-text-muted hover:text-tc-text"
                   >
                     <RotateCcw size={11} aria-hidden="true" />
                   </button>

@@ -19,7 +19,7 @@ const entryPath = path.resolve(__dirname, "../dist-cli/index.mjs");
 
 if (!fs.existsSync(entryPath)) {
   process.stderr.write(
-    "Diverge CLI build not found at dist-cli/index.mjs. Run `pnpm build:cli` first.\n"
+    "TwinCraft CLI build not found at dist-cli/index.mjs. Run `pnpm build:cli` first.\n"
   );
   process.exit(2);
 }

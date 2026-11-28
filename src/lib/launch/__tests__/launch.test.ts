@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import {
   buildLaunchPayload,
-  parseDivergeUrl,
+  parseTwinCraftUrl,
   parseLaunchArgv,
   toAbsolutePath,
 } from "../../../../electron/launch.mjs";
@@ -14,7 +14,7 @@ import { routeLaunch, toLaunchRequest, type LaunchDeps, type LaunchPayload } fro
 describe("parseLaunchArgv", () => {
   it("skips the executable and app path and ignores Chromium switches", () => {
     const r = parseLaunchArgv(
-      ["/app/Diverge", "--no-sandbox", "--inspect=9229", "a.txt", "b.txt", "--view=text", "--read-only"],
+      ["/app/TwinCraft", "--no-sandbox", "--inspect=9229", "a.txt", "b.txt", "--view=text", "--read-only"],
       {}
     );
     expect(r.paths).toEqual(["a.txt", "b.txt"]);
@@ -33,42 +33,42 @@ describe("parseLaunchArgv", () => {
     expect(r.paths).toEqual(["--weird-file"]);
   });
 
-  it("collects diverge:// urls separately", () => {
-    const r = parseLaunchArgv(["x", "diverge://compare?left=/a&right=/b"]);
+  it("collects twincraft:// urls separately", () => {
+    const r = parseLaunchArgv(["x", "twincraft://compare?left=/a&right=/b"]);
     expect(r.urls).toHaveLength(1);
     expect(r.paths).toEqual([]);
   });
 });
 
-describe("parseDivergeUrl", () => {
+describe("parseTwinCraftUrl", () => {
   it("parses compare, open and session links", () => {
-    expect(parseDivergeUrl("diverge://compare?left=%2Fa&right=%2Fb&format=text.typescript")).toEqual({
+    expect(parseTwinCraftUrl("twincraft://compare?left=%2Fa&right=%2Fb&format=text.typescript")).toEqual({
       ok: true,
       action: "compare",
       paths: ["/a", "/b"],
       options: { formatId: "text.typescript" },
     });
-    expect(parseDivergeUrl("diverge://compare?left=/a&base=/m&right=/b")).toMatchObject({
+    expect(parseTwinCraftUrl("twincraft://compare?left=/a&base=/m&right=/b")).toMatchObject({
       paths: ["/a", "/m", "/b"],
     });
-    expect(parseDivergeUrl("diverge://help/three-way-merge")).toEqual({ ok: true, action: "help", topic: "three-way-merge" });
-    expect(parseDivergeUrl("diverge://help?view=folder")).toEqual({ ok: true, action: "help", view: "folder" });
+    expect(parseTwinCraftUrl("twincraft://help/three-way-merge")).toEqual({ ok: true, action: "help", topic: "three-way-merge" });
+    expect(parseTwinCraftUrl("twincraft://help?view=folder")).toEqual({ ok: true, action: "help", view: "folder" });
     // Invalid topic or view is not an error; the Help Center falls back to its index.
-    expect(parseDivergeUrl("diverge://help/Bad%20Topic?view=nope")).toEqual({ ok: true, action: "help" });
-    expect(parseDivergeUrl("diverge://session/abc-123")).toEqual({ ok: true, action: "session", sessionId: "abc-123" });
+    expect(parseTwinCraftUrl("twincraft://help/Bad%20Topic?view=nope")).toEqual({ ok: true, action: "help" });
+    expect(parseTwinCraftUrl("twincraft://session/abc-123")).toEqual({ ok: true, action: "session", sessionId: "abc-123" });
   });
 
   it("rejects unknown actions, schemes, views and malformed input", () => {
     for (const bad of [
-      "diverge://run?cmd=rm",
+      "twincraft://run?cmd=rm",
       "https://example.com",
-      "diverge://compare?view=nope&left=/a",
-      "diverge://session/..%2Fx",
-      "diverge://compare?left=/a%00b",
+      "twincraft://compare?view=nope&left=/a",
+      "twincraft://session/..%2Fx",
+      "twincraft://compare?left=/a%00b",
       "not a url",
-      `diverge://compare?left=${"a".repeat(9000)}`,
+      `twincraft://compare?left=${"a".repeat(9000)}`,
     ]) {
-      expect(parseDivergeUrl(bad).ok, bad).toBe(false);
+      expect(parseTwinCraftUrl(bad).ok, bad).toBe(false);
     }
   });
 });
@@ -87,7 +87,7 @@ describe("buildLaunchPayload with a real root registry", () => {
   let dir: string;
   let handler: ReturnType<typeof createDesktopFsHandler>;
   beforeEach(async () => {
-    dir = await fsp.mkdtemp(path.join(os.tmpdir(), "diverge-launch-"));
+    dir = await fsp.mkdtemp(path.join(os.tmpdir(), "twincraft-launch-"));
     await fsp.writeFile(path.join(dir, "a.txt"), "a");
     await fsp.writeFile(path.join(dir, "b.txt"), "b");
     handler = createDesktopFsHandler({ trashItem: async () => {} });
@@ -115,7 +115,7 @@ describe("buildLaunchPayload with a real root registry", () => {
   });
 
   it("registers link paths read-only so a link can never write", async () => {
-    const url = `diverge://compare?left=${encodeURIComponent(path.join(dir, "a.txt"))}&right=${encodeURIComponent(path.join(dir, "b.txt"))}`;
+    const url = `twincraft://compare?left=${encodeURIComponent(path.join(dir, "a.txt"))}&right=${encodeURIComponent(path.join(dir, "b.txt"))}`;
     const payload = await buildLaunchPayload({ source: "argv", urls: [url], cwd: "/", registerRoot: handler.registerRoot });
     expect(payload?.source).toBe("url");
     expect(payload?.readOnly).toBe(true);
@@ -136,7 +136,7 @@ describe("buildLaunchPayload with a real root registry", () => {
   it("reports malformed links without throwing", async () => {
     const payload = await buildLaunchPayload({
       source: "url",
-      urls: ["diverge://run?x=1"],
+      urls: ["twincraft://run?x=1"],
       cwd: dir,
       registerRoot: handler.registerRoot,
     });

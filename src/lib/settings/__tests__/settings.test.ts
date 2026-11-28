@@ -339,7 +339,7 @@ describe("migration & golden fixtures", () => {
     expect(res.data.legacy?.["unknown.pluginKey"]).toEqual({ enabled: true });
   });
 
-  it("backs up unparseable corrupt payload to diverge.settings.backup and boots with defaults", () => {
+  it("backs up unparseable corrupt payload to twincraft.settings.backup and boots with defaults", () => {
     const backups: Record<string, string> = {};
     const res = safeMigrateSettings("{not-valid-json", 1, (k, v) => {
       backups[k] = v;
@@ -365,7 +365,7 @@ describe("import, export, and security boundaries", () => {
       },
     };
     const pkg = exportSettingsPackage(snapshot, ["appearance"], "1.3.0");
-    expect(pkg.format).toBe("diverge-settings");
+    expect(pkg.format).toBe("twincraft-settings");
     expect(pkg.version).toBe(1);
     expect(pkg.secrets).toBeUndefined();
     expect(pkg.groups.appearance?.global?.["appearance.theme"]).toBe("dark");
@@ -387,7 +387,7 @@ describe("import, export, and security boundaries", () => {
 
   it("blocks external commands and secret-like fields on untrusted import by default", () => {
     const untrusted = {
-      format: "diverge-settings",
+      format: "twincraft-settings",
       version: 1,
       createdAt: new Date().toISOString(),
       appVersion: "1.3.0",
@@ -418,7 +418,7 @@ describe("import, export, and security boundaries", () => {
     expect(bad.errors.length).toBeGreaterThan(0);
 
     const badVer = previewSettingsImport(
-      { format: "diverge-settings", version: 99, groups: {} },
+      { format: "twincraft-settings", version: 99, groups: {} },
       { global: {}, byView: {} },
       "merge"
     );
@@ -427,7 +427,7 @@ describe("import, export, and security boundaries", () => {
 });
 
 describe("settings store persistence, sync, reset, and backup", () => {
-  it("persists to diverge.settings, survives reload, and notifies per-id subscribers", () => {
+  it("persists to twincraft.settings, survives reload, and notifies per-id subscribers", () => {
     const mem = createMemoryStorage();
     const s1 = createSettingsStore({ backing: mem, debounceMs: 0 });
     const listener = vi.fn();
@@ -445,7 +445,7 @@ describe("settings store persistence, sync, reset, and backup", () => {
     expect(s2.useStore.getState().get("appearance.fontSize", "text")).toBe(18);
   });
 
-  it("migrates values from the legacy app storage key on first boot when diverge.settings is absent", () => {
+  it("migrates values from the legacy app storage key on first boot when twincraft.settings is absent", () => {
     const mem = createMemoryStorage({
       [APP_STORE_KEY]: JSON.stringify({
         state: { theme: "dark", fontSize: 17, autoRestore: false },
@@ -458,7 +458,7 @@ describe("settings store persistence, sync, reset, and backup", () => {
     expect(created.useStore.getState().get("startup.restoreLastWorkspace")).toBe(false);
   });
 
-  it("recovers from corrupt JSON in diverge.settings and keeps backup", () => {
+  it("recovers from corrupt JSON in twincraft.settings and keeps backup", () => {
     const mem = createMemoryStorage({
       [SETTINGS_STORAGE_KEY]: "{broken json!!!",
     });
@@ -525,22 +525,22 @@ describe("settings store persistence, sync, reset, and backup", () => {
 });
 
 describe("deep links, contrast, commands, and search performance", () => {
-  it("parses and validates diverge://settings deep links and web location links", () => {
-    expect(parseSettingsDeepLink("diverge://settings?section=appearance")).toEqual({
+  it("parses and validates twincraft://settings deep links and web location links", () => {
+    expect(parseSettingsDeepLink("twincraft://settings?section=appearance")).toEqual({
       valid: true,
       section: "appearance",
       settingId: undefined,
     });
     expect(
-      parseSettingsDeepLink("diverge://settings?section=file-views&setting=fileViews.wordWrap")
+      parseSettingsDeepLink("twincraft://settings?section=file-views&setting=fileViews.wordWrap")
     ).toEqual({
       valid: true,
       section: "file-views",
       settingId: "fileViews.wordWrap",
     });
-    expect(parseSettingsDeepLink("diverge://settings?section=not-a-section").valid).toBe(false);
+    expect(parseSettingsDeepLink("twincraft://settings?section=not-a-section").valid).toBe(false);
     expect(serializeSettingsDeepLink("appearance", "appearance.theme")).toBe(
-      "diverge://settings?section=appearance&setting=appearance.theme"
+      "twincraft://settings?section=appearance&setting=appearance.theme"
     );
 
     expect(parseLocationSettingsLink("?settings=backups", "")).toEqual({
@@ -554,7 +554,7 @@ describe("deep links, contrast, commands, and search performance", () => {
       settingId: undefined,
     });
     expect(
-      parseLocationSettingsLink("?deepLink=diverge://settings?section=commands", "")
+      parseLocationSettingsLink("?deepLink=twincraft://settings?section=commands", "")
     ).toEqual({
       valid: true,
       section: "commands",

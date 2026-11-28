@@ -34,37 +34,37 @@ export function DetectionTester({ draft }: DetectionTesterProps) {
   return (
     <section data-testid="format-tester" className="space-y-2 text-xs">
       <label className="block">
-        <span className="mb-1 block font-medium text-dv-text-muted">{tr("formats.ui.tester.path")}</span>
+        <span className="mb-1 block font-medium text-tc-text-muted">{tr("formats.ui.tester.path")}</span>
         <input
           data-testid="format-tester-path"
           value={path}
           onChange={(e) => setPath(e.target.value)}
           placeholder={tr("formats.ui.tester.pathPlaceholder")}
-          className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1 font-mono"
+          className="w-full rounded border border-tc-border bg-tc-bg px-2 py-1 font-mono"
         />
       </label>
       <label className="block">
-        <span className="mb-1 block font-medium text-dv-text-muted">{tr("formats.ui.tester.sample")}</span>
+        <span className="mb-1 block font-medium text-tc-text-muted">{tr("formats.ui.tester.sample")}</span>
         <textarea
           data-testid="format-tester-sample"
           value={sample}
           onChange={(e) => setSample(e.target.value.slice(0, MAX_SAMPLE_CHARS))}
           rows={3}
-          className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1 font-mono"
+          className="w-full rounded border border-tc-border bg-tc-bg px-2 py-1 font-mono"
         />
       </label>
       {!explanation ? (
-        <p className="text-dv-text-muted">{tr("formats.ui.tester.empty")}</p>
+        <p className="text-tc-text-muted">{tr("formats.ui.tester.empty")}</p>
       ) : (
         <div className="space-y-2" aria-live="polite">
           <p data-testid="format-tester-winner">
-            <span className="text-dv-text-muted">{tr("formats.ui.tester.winner")}: </span>
+            <span className="text-tc-text-muted">{tr("formats.ui.tester.winner")}: </span>
             <strong>{explanation.winner.label}</strong>{" "}
-            <span className="text-dv-text-muted">
+            <span className="text-tc-text-muted">
               ({tr("formats.ui.tester.view")} {explanation.view})
             </span>
           </p>
-          <p className="text-dv-text-muted">
+          <p className="text-tc-text-muted">
             {tr("formats.ui.tester.reason")}: {explanation.winnerReason}
           </p>
           <div>
@@ -76,7 +76,7 @@ export function DetectionTester({ draft }: DetectionTesterProps) {
                 .map((c) => (
                   <li key={c.format.id} className="flex flex-wrap gap-x-2">
                     <span className="font-medium">{c.format.label}</span>
-                    <span className="text-dv-text-muted">
+                    <span className="text-tc-text-muted">
                       {c.excluded
                         ? tr("formats.ui.tester.excluded")
                         : c.matched

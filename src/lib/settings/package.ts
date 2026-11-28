@@ -9,13 +9,15 @@ import {
 } from "./schema";
 import type { SettingsSnapshot } from "./resolve";
 
+import { LEGACY_SETTINGS_PACKAGE_FORMAT } from "@/lib/legacyNames";
+
 export interface SettingsPackageGroupPayload {
   global?: Record<string, unknown>;
   byView?: Record<string, Record<string, unknown>>;
 }
 
 export interface SettingsPackage {
-  format: "diverge-settings";
+  format: "twincraft-settings";
   version: 1;
   createdAt: string;
   appVersion: string;
@@ -135,7 +137,7 @@ export function exportSettingsPackage(
   }
 
   return {
-    format: "diverge-settings",
+    format: "twincraft-settings",
     version: 1,
     createdAt: new Date().toISOString(),
     appVersion,
@@ -191,7 +193,7 @@ export function previewSettingsImport(
   if (!isPlainRecord(parsed)) {
     return emptyResult([{ messageKey: "settings.import.invalidFormat" }]);
   }
-  if (parsed.format !== "diverge-settings") {
+  if (parsed.format !== "twincraft-settings" && parsed.format !== LEGACY_SETTINGS_PACKAGE_FORMAT) {
     return emptyResult([{ messageKey: "settings.import.invalidFormat" }]);
   }
   if (parsed.version !== 1) {

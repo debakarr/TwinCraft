@@ -33,11 +33,11 @@ export function PatchConfirmDialog({
       aria-labelledby="patch-confirm-title"
       data-testid="patch-confirm-dialog"
     >
-      <div className="w-full max-w-lg rounded-xl border border-dv-border bg-dv-panel p-5 shadow-xl">
+      <div className="w-full max-w-lg rounded-xl border border-tc-border bg-tc-panel p-5 shadow-xl">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             <TriangleAlert size={18} className="shrink-0 text-amber-500" />
-            <h2 id="patch-confirm-title" className="text-sm font-semibold text-dv-text">
+            <h2 id="patch-confirm-title" className="text-sm font-semibold text-tc-text">
               Confirm patch application
             </h2>
           </div>
@@ -45,13 +45,13 @@ export function PatchConfirmDialog({
             type="button"
             onClick={onCancel}
             aria-label="Close confirmation"
-            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
+            className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text"
           >
             <X size={15} />
           </button>
         </div>
 
-        <div className="mt-3 space-y-3 text-xs text-dv-text">
+        <div className="mt-3 space-y-3 text-xs text-tc-text">
           {dirtyTabs.length > 0 && (
             <div className="rounded-lg border border-amber-400/50 bg-amber-500/10 p-3">
               <div className="font-semibold text-amber-800 dark:text-amber-200">
@@ -66,8 +66,8 @@ export function PatchConfirmDialog({
           )}
 
           {filesToCreate.length > 0 && (
-            <div className="rounded-lg border border-dv-equal/40 bg-dv-equal/5 p-3">
-              <div className="font-semibold text-dv-equal">
+            <div className="rounded-lg border border-tc-equal/40 bg-tc-equal/5 p-3">
+              <div className="font-semibold text-tc-equal">
                 New files to create ({filesToCreate.length})
               </div>
               <ul className="mt-1 max-h-28 overflow-auto list-disc space-y-0.5 pl-4 font-mono text-[11px]">
@@ -79,8 +79,8 @@ export function PatchConfirmDialog({
           )}
 
           {filesToDelete.length > 0 && (
-            <div className="rounded-lg border border-dv-diff/40 bg-dv-diff/5 p-3">
-              <div className="font-semibold text-dv-diff">
+            <div className="rounded-lg border border-tc-diff/40 bg-tc-diff/5 p-3">
+              <div className="font-semibold text-tc-diff">
                 Files to delete ({filesToDelete.length})
               </div>
               <ul className="mt-1 max-h-28 overflow-auto list-disc space-y-0.5 pl-4 font-mono text-[11px]">
@@ -97,7 +97,7 @@ export function PatchConfirmDialog({
             type="button"
             data-testid="patch-confirm-cancel"
             onClick={onCancel}
-            className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-xs font-medium text-dv-text"
+            className="toolbar-btn rounded-md border border-tc-border px-3 py-1.5 text-xs font-medium text-tc-text"
           >
             Cancel
           </button>
@@ -162,19 +162,19 @@ export function PatchRejectsModal({ rejects, onCopy, onSave, onClose }: PatchRej
       aria-labelledby="patch-rejects-title"
       data-testid="patch-rejects-modal"
     >
-      <div className="flex max-h-[80vh] w-full max-w-3xl flex-col rounded-xl border border-dv-border bg-dv-panel p-5 shadow-xl">
+      <div className="flex max-h-[80vh] w-full max-w-3xl flex-col rounded-xl border border-tc-border bg-tc-panel p-5 shadow-xl">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 id="patch-rejects-title" className="text-sm font-semibold text-dv-text">
+            <h2 id="patch-rejects-title" className="text-sm font-semibold text-tc-text">
               Rejected hunks ({rejects.hunks.length})
             </h2>
-            <p className="text-xs text-dv-text-muted font-mono">{rejects.path}</p>
+            <p className="text-xs text-tc-text-muted font-mono">{rejects.path}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close rejects dialog"
-            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
+            className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text"
           >
             <X size={15} />
           </button>
@@ -182,19 +182,19 @@ export function PatchRejectsModal({ rejects, onCopy, onSave, onClose }: PatchRej
 
         <pre
           data-testid="patch-rejects-text"
-          className="mt-3 flex-1 overflow-auto rounded-lg border border-dv-border bg-dv-bg p-3 font-mono text-xs leading-5 text-dv-text"
+          className="mt-3 flex-1 overflow-auto rounded-lg border border-tc-border bg-tc-bg p-3 font-mono text-xs leading-5 text-tc-text"
         >
           {rejects.text}
         </pre>
 
         <div className="mt-4 flex items-center justify-between gap-2">
-          <div className="text-xs text-dv-text-muted">{savedMsg ?? ""}</div>
+          <div className="text-xs text-tc-text-muted">{savedMsg ?? ""}</div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               data-testid="patch-rejects-copy"
               onClick={handleCopy}
-              className="toolbar-btn flex items-center gap-1.5 rounded-md border border-dv-border px-3 py-1.5 text-xs font-medium text-dv-text"
+              className="toolbar-btn flex items-center gap-1.5 rounded-md border border-tc-border px-3 py-1.5 text-xs font-medium text-tc-text"
             >
               <Copy size={13} /> {copied ? "Copied" : "Copy .rej"}
             </button>

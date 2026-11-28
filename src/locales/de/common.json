@@ -1,6 +1,6 @@
 {
   "app.name": {
-    "message": "Diverge"
+    "message": "TwinCraft"
   },
   "app.restoringSession": {
     "message": "Sitzung wird wiederhergestellt…"
@@ -216,7 +216,7 @@
     "message": "Etwas ist schiefgelaufen"
   },
   "errorBoundary.body": {
-    "message": "In Diverge ist ein unerwarteter Fehler aufgetreten. Ihre Dateien auf dem Datenträger wurden nicht verändert."
+    "message": "In TwinCraft ist ein unerwarteter Fehler aufgetreten. Ihre Dateien auf dem Datenträger wurden nicht verändert."
   },
   "errorBoundary.backToHome": {
     "message": "Zurück zur Startseite"
@@ -501,7 +501,7 @@
     "message": "Teilt sich eine Taste mit {names}"
   },
   "help.about.title": {
-    "message": "Info zu Diverge"
+    "message": "Info zu TwinCraft"
   },
   "help.about.diagnostics": {
     "message": "Diagnose"
@@ -519,7 +519,7 @@
     "message": "Issue-Tracker"
   },
   "onboarding.welcome.title": {
-    "message": "Willkommen bei Diverge"
+    "message": "Willkommen bei TwinCraft"
   },
   "onboarding.welcome.tagline": {
     "message": "Sehen Sie genau, wie sich zwei Dateien oder Ordner unterscheiden, und kopieren oder führen Sie die Änderungen dann zusammen."
@@ -573,7 +573,7 @@
     "message": "Lösen Sie jeden Konflikt und speichern Sie dann. Ungelöste Konflikte werden niemals stillschweigend geschrieben."
   },
   "onboarding.whatsNew.message": {
-    "message": "Diverge wurde auf {version} aktualisiert."
+    "message": "TwinCraft wurde auf {version} aktualisiert."
   },
   "onboarding.whatsNew.open": {
     "message": "Neuigkeiten anzeigen"

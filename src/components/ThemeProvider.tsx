@@ -56,14 +56,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const root = document.documentElement;
     if (accentColor && accentColor !== "#3b82f6" && accentColor !== "auto") {
-      root.style.setProperty("--color-dv-blue", accentColor);
+      root.style.setProperty("--color-tc-blue", accentColor);
     } else {
-      root.style.removeProperty("--color-dv-blue");
+      root.style.removeProperty("--color-tc-blue");
     }
     if (diffColor && diffColor !== "#ef4444" && diffColor !== "auto") {
-      root.style.setProperty("--color-dv-diff", diffColor);
+      root.style.setProperty("--color-tc-diff", diffColor);
     } else {
-      root.style.removeProperty("--color-dv-diff");
+      root.style.removeProperty("--color-tc-diff");
     }
     root.dataset.density = density;
     root.dataset.reducedMotion = reducedMotion;

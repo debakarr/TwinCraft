@@ -125,7 +125,7 @@ function LanguagePickerControl({
       data-testid={`setting-control-${def.id}`}
       value={String(value ?? LOCALE_SYSTEM)}
       onChange={(e) => onChange(e.target.value)}
-      className="max-w-full rounded-md border border-dv-border bg-dv-bg px-2.5 py-1.5 text-xs text-dv-text outline-none focus:border-dv-blue"
+      className="max-w-full rounded-md border border-tc-border bg-tc-bg px-2.5 py-1.5 text-xs text-tc-text outline-none focus:border-tc-blue"
     >
       <option value={LOCALE_SYSTEM}>{systemOptionLabel}</option>
       {locales.map((loc) => {
@@ -186,8 +186,8 @@ export function SettingControl({
         className={clsx(
           "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors",
           checked
-            ? "border-dv-blue bg-dv-blue"
-            : "border-dv-border bg-dv-text/15",
+            ? "border-tc-blue bg-tc-blue"
+            : "border-tc-border bg-tc-text/15",
           disabled && "cursor-not-allowed opacity-50"
         )}
       >
@@ -226,8 +226,8 @@ export function SettingControl({
                 className={clsx(
                   "rounded-lg px-2.5 py-1 text-xs font-medium transition-colors",
                   selected
-                    ? "bg-dv-panel text-dv-text shadow-sm ring-1 ring-dv-border"
-                    : "text-dv-text-muted hover:text-dv-text"
+                    ? "bg-tc-panel text-tc-text shadow-sm ring-1 ring-tc-border"
+                    : "text-tc-text-muted hover:text-tc-text"
                 )}
               >
                 {t(opt.labelKey)}
@@ -250,7 +250,7 @@ export function SettingControl({
           const matched = options.find((o) => String(o.value) === e.target.value);
           onChange(matched ? matched.value : e.target.value);
         }}
-        className="rounded-md border border-dv-border bg-dv-bg px-2.5 py-1.5 text-xs text-dv-text outline-none focus:border-dv-blue"
+        className="rounded-md border border-tc-border bg-tc-bg px-2.5 py-1.5 text-xs text-tc-text outline-none focus:border-tc-blue"
       >
         {options.map((opt) => (
           <option key={String(opt.value)} value={String(opt.value)}>
@@ -288,8 +288,8 @@ export function SettingControl({
         maxLength={def.constraints?.maxLength}
         onChange={(e) => onChange(e.target.value)}
         className={clsx(
-          "w-56 rounded-md border bg-dv-bg px-2.5 py-1.5 text-xs text-dv-text outline-none focus:border-dv-blue",
-          isInvalid ? "border-dv-diff" : "border-dv-border"
+          "w-56 rounded-md border bg-tc-bg px-2.5 py-1.5 text-xs text-tc-text outline-none focus:border-tc-blue",
+          isInvalid ? "border-tc-diff" : "border-tc-border"
         )}
       />
     );
@@ -405,7 +405,7 @@ function NumberControl({
           disabled={disabled || (min !== undefined && num <= min)}
           aria-label={`Decrease ${t(def.labelKey)}`}
           onClick={() => clampAndCommit((Number.isFinite(num) ? num : 0) - step)}
-          className="toolbar-btn rounded border border-dv-border px-2 py-1 text-xs text-dv-text disabled:opacity-40"
+          className="toolbar-btn rounded border border-tc-border px-2 py-1 text-xs text-tc-text disabled:opacity-40"
         >
           −
         </button>
@@ -430,8 +430,8 @@ function NumberControl({
             }
           }}
           className={clsx(
-            "w-20 rounded-md border bg-dv-bg px-2 py-1 text-right font-mono text-xs text-dv-text outline-none focus:border-dv-blue",
-            isInvalid ? "border-dv-diff" : "border-dv-border"
+            "w-20 rounded-md border bg-tc-bg px-2 py-1 text-right font-mono text-xs text-tc-text outline-none focus:border-tc-blue",
+            isInvalid ? "border-tc-diff" : "border-tc-border"
           )}
         />
         <button
@@ -439,14 +439,14 @@ function NumberControl({
           disabled={disabled || (max !== undefined && num >= max)}
           aria-label={`Increase ${t(def.labelKey)}`}
           onClick={() => clampAndCommit((Number.isFinite(num) ? num : 0) + step)}
-          className="toolbar-btn rounded border border-dv-border px-2 py-1 text-xs text-dv-text disabled:opacity-40"
+          className="toolbar-btn rounded border border-tc-border px-2 py-1 text-xs text-tc-text disabled:opacity-40"
         >
           +
         </button>
-        {unit && <span className="min-w-8 text-xs text-dv-text-muted">{unit}</span>}
+        {unit && <span className="min-w-8 text-xs text-tc-text-muted">{unit}</span>}
       </div>
       {(min !== undefined || max !== undefined) && (
-        <span className="text-[10px] text-dv-text-muted">
+        <span className="text-[10px] text-tc-text-muted">
           {min !== undefined ? min : "−∞"}–{max !== undefined ? max : "∞"}
           {unit ? ` ${unit}` : ""}
         </span>
@@ -474,8 +474,8 @@ function PathControl({
 }) {
   const handleBrowse = async () => {
     try {
-      if (window.divergeDesktop?.fs?.pickFolder) {
-        const picked = await window.divergeDesktop.fs.pickFolder(t(def.labelKey));
+      if (window.twincraftDesktop?.fs?.pickFolder) {
+        const picked = await window.twincraftDesktop.fs.pickFolder(t(def.labelKey));
         if (picked?.rootId) onChange(`desktop://${picked.rootId}/${picked.name}`);
         return;
       }
@@ -504,8 +504,8 @@ function PathControl({
         placeholder="/path/to/folder"
         onChange={(e) => onChange(e.target.value)}
         className={clsx(
-          "w-52 rounded-md border bg-dv-bg px-2.5 py-1.5 font-mono text-xs text-dv-text outline-none focus:border-dv-blue",
-          isInvalid ? "border-dv-diff" : "border-dv-border"
+          "w-52 rounded-md border bg-tc-bg px-2.5 py-1.5 font-mono text-xs text-tc-text outline-none focus:border-tc-blue",
+          isInvalid ? "border-tc-diff" : "border-tc-border"
         )}
       />
       <button
@@ -513,7 +513,7 @@ function PathControl({
         disabled={disabled}
         onClick={() => void handleBrowse()}
         aria-label={`Browse for ${t(def.labelKey)}`}
-        className="toolbar-btn flex items-center gap-1 rounded-md border border-dv-border px-2 py-1.5 text-xs text-dv-text-muted hover:text-dv-text"
+        className="toolbar-btn flex items-center gap-1 rounded-md border border-tc-border px-2 py-1.5 text-xs text-tc-text-muted hover:text-tc-text"
       >
         <FolderOpen size={13} />
       </button>
@@ -554,7 +554,7 @@ function ColorControl({
           disabled={disabled}
           value={pickerHex}
           onChange={(e) => onChange(e.target.value)}
-          className="h-7 w-7 cursor-pointer rounded border border-dv-border bg-transparent p-0.5"
+          className="h-7 w-7 cursor-pointer rounded border border-tc-border bg-transparent p-0.5"
         />
         <input
           type="text"
@@ -566,8 +566,8 @@ function ColorControl({
           value={str}
           onChange={(e) => onChange(e.target.value)}
           className={clsx(
-            "w-24 rounded-md border bg-dv-bg px-2 py-1 font-mono text-xs text-dv-text outline-none focus:border-dv-blue",
-            isInvalid ? "border-dv-diff" : "border-dv-border"
+            "w-24 rounded-md border bg-tc-bg px-2 py-1 font-mono text-xs text-tc-text outline-none focus:border-tc-blue",
+            isInvalid ? "border-tc-diff" : "border-tc-border"
           )}
         />
       </div>
@@ -582,8 +582,8 @@ function ColorControl({
             className={clsx(
               "h-6 w-6 rounded-full border",
               str.toLowerCase() === preset
-                ? "border-dv-text ring-2 ring-dv-blue/40"
-                : "border-dv-border"
+                ? "border-tc-text ring-2 ring-tc-blue/40"
+                : "border-tc-border"
             )}
             style={{ backgroundColor: preset }}
           />
@@ -643,7 +643,7 @@ function FontControl({
           onChange={(e) => {
             if (e.target.value !== "__custom__") update({ family: e.target.value });
           }}
-          className="min-w-0 flex-1 rounded-md border border-dv-border bg-dv-bg px-2 py-1 text-xs text-dv-text outline-none focus:border-dv-blue"
+          className="min-w-0 flex-1 rounded-md border border-tc-border bg-tc-bg px-2 py-1 text-xs text-tc-text outline-none focus:border-tc-blue"
         >
           {FONT_FAMILY_PRESETS.map((fam) => (
             <option key={fam} value={fam}>
@@ -662,14 +662,14 @@ function FontControl({
           max={def.constraints?.max ?? 32}
           value={font.size}
           onChange={(e) => update({ size: Number(e.target.value) })}
-          className="w-16 rounded-md border border-dv-border bg-dv-bg px-2 py-1 text-right font-mono text-xs text-dv-text outline-none focus:border-dv-blue"
+          className="w-16 rounded-md border border-tc-border bg-tc-bg px-2 py-1 text-right font-mono text-xs text-tc-text outline-none focus:border-tc-blue"
         />
         <select
           aria-label={`${t(def.labelKey)} weight`}
           disabled={disabled}
           value={font.weight}
           onChange={(e) => update({ weight: Number(e.target.value) })}
-          className="w-20 rounded-md border border-dv-border bg-dv-bg px-1.5 py-1 text-xs text-dv-text outline-none focus:border-dv-blue"
+          className="w-20 rounded-md border border-tc-border bg-tc-bg px-1.5 py-1 text-xs text-tc-text outline-none focus:border-tc-blue"
         >
           {[300, 400, 500, 600, 700].map((w) => (
             <option key={w} value={w}>
@@ -679,7 +679,7 @@ function FontControl({
         </select>
       </div>
       <div
-        className="truncate rounded border border-dv-border bg-dv-bg px-2.5 py-1.5 text-dv-text"
+        className="truncate rounded border border-tc-border bg-tc-bg px-2.5 py-1.5 text-tc-text"
         style={{
           fontFamily: font.family,
           fontSize: Math.max(10, Math.min(24, font.size)),
@@ -753,8 +753,8 @@ function KeybindingControl({
           className={clsx(
             "min-w-28 rounded-md border px-2.5 py-1 font-mono text-xs transition-colors",
             capturing
-              ? "border-dv-blue bg-dv-blue/10 text-dv-blue"
-              : "border-dv-border bg-dv-bg text-dv-text hover:border-dv-blue/50"
+              ? "border-tc-blue bg-tc-blue/10 text-tc-blue"
+              : "border-tc-border bg-tc-bg text-tc-text hover:border-tc-blue/50"
           )}
         >
           {capturing ? "Press keys…" : chord || "Unbound"}
@@ -765,7 +765,7 @@ function KeybindingControl({
             disabled={disabled}
             aria-label={`Unbind ${t(def.labelKey)}`}
             onClick={() => onChange("")}
-            className="toolbar-btn rounded border border-dv-border p-1 text-dv-text-muted hover:text-dv-text"
+            className="toolbar-btn rounded border border-tc-border p-1 text-tc-text-muted hover:text-tc-text"
             title="Unbind shortcut"
           >
             <X size={12} />
@@ -777,7 +777,7 @@ function KeybindingControl({
             disabled={disabled}
             aria-label={`Reset shortcut ${t(def.labelKey)}`}
             onClick={() => onChange(def.defaultValue)}
-            className="toolbar-btn rounded border border-dv-border p-1 text-dv-text-muted hover:text-dv-text"
+            className="toolbar-btn rounded border border-tc-border p-1 text-tc-text-muted hover:text-tc-text"
             title="Reset shortcut"
           >
             <RotateCcw size={12} />
@@ -850,7 +850,7 @@ function StringListControl({
         {items.map((item, idx) => (
           <span
             key={`${item}-${idx}`}
-            className="inline-flex items-center gap-1 rounded-md border border-dv-border bg-dv-bg px-1.5 py-0.5 font-mono text-[11px] text-dv-text"
+            className="inline-flex items-center gap-1 rounded-md border border-tc-border bg-tc-bg px-1.5 py-0.5 font-mono text-[11px] text-tc-text"
           >
             <span>{item}</span>
             <button
@@ -858,7 +858,7 @@ function StringListControl({
               disabled={disabled || idx === 0}
               aria-label={`Move ${item} up`}
               onClick={() => move(idx, -1)}
-              className="text-dv-text-muted hover:text-dv-text disabled:opacity-30"
+              className="text-tc-text-muted hover:text-tc-text disabled:opacity-30"
             >
               <ArrowUp size={10} />
             </button>
@@ -867,7 +867,7 @@ function StringListControl({
               disabled={disabled || idx === items.length - 1}
               aria-label={`Move ${item} down`}
               onClick={() => move(idx, 1)}
-              className="text-dv-text-muted hover:text-dv-text disabled:opacity-30"
+              className="text-tc-text-muted hover:text-tc-text disabled:opacity-30"
             >
               <ArrowDown size={10} />
             </button>
@@ -876,7 +876,7 @@ function StringListControl({
               disabled={disabled}
               aria-label={`Remove ${item}`}
               onClick={() => removeAt(idx)}
-              className="text-dv-text-muted hover:text-dv-diff"
+              className="text-tc-text-muted hover:text-tc-diff"
             >
               <X size={10} />
             </button>
@@ -899,14 +899,14 @@ function StringListControl({
               addItem();
             }
           }}
-          className="min-w-0 flex-1 rounded-md border border-dv-border bg-dv-bg px-2 py-1 text-xs text-dv-text outline-none focus:border-dv-blue"
+          className="min-w-0 flex-1 rounded-md border border-tc-border bg-tc-bg px-2 py-1 text-xs text-tc-text outline-none focus:border-tc-blue"
         />
         <button
           type="button"
           disabled={disabled || !draft.trim()}
           aria-label={`Add item to ${t(def.labelKey)}`}
           onClick={addItem}
-          className="toolbar-btn flex items-center gap-0.5 rounded-md border border-dv-border px-2 py-1 text-xs text-dv-text disabled:opacity-40"
+          className="toolbar-btn flex items-center gap-0.5 rounded-md border border-tc-border px-2 py-1 text-xs text-tc-text disabled:opacity-40"
         >
           <Plus size={12} /> Add
         </button>

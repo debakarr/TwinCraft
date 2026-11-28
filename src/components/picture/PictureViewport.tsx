@@ -186,7 +186,7 @@ export const PictureViewport = forwardRef<PictureViewportHandle, Props>(function
   return (
     <div
       ref={hostRef}
-      className="relative h-full min-h-0 min-w-0 flex-1 overflow-hidden bg-dv-bg outline-none focus-visible:ring-2 focus-visible:ring-dv-blue/50"
+      className="relative h-full min-h-0 min-w-0 flex-1 overflow-hidden bg-tc-bg outline-none focus-visible:ring-2 focus-visible:ring-tc-blue/50"
       tabIndex={0}
       role="group"
       aria-label={label}

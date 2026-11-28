@@ -53,11 +53,11 @@ export function FolderDeleteDialog({
         aria-modal="true"
         aria-labelledby="folder-delete-dialog-title"
         data-testid="folder-delete-dialog"
-        className="w-full max-w-md rounded-lg border border-dv-border bg-dv-panel p-4 shadow-xl"
+        className="w-full max-w-md rounded-lg border border-tc-border bg-tc-panel p-4 shadow-xl"
       >
         <div className="mb-2 flex items-center gap-2">
           {toTrash ? (
-            <Trash2 size={16} className="text-dv-blue" />
+            <Trash2 size={16} className="text-tc-blue" />
           ) : (
             <AlertTriangle size={16} className="text-red-500" />
           )}
@@ -66,7 +66,7 @@ export function FolderDeleteDialog({
           </h3>
         </div>
 
-        <p className="mb-2 text-sm text-dv-text-muted">
+        <p className="mb-2 text-sm text-tc-text-muted">
           {tr(toTrash ? "folder.delete.introTrash" : "folder.delete.introPermanent", {
             side: sideLabel,
           })}
@@ -74,19 +74,19 @@ export function FolderDeleteDialog({
 
         <div
           data-testid="folder-delete-totals"
-          className="mb-3 rounded border border-dv-border/60 bg-dv-bg/50 px-3 py-2 text-xs font-mono tabular-nums"
+          className="mb-3 rounded border border-tc-border/60 bg-tc-bg/50 px-3 py-2 text-xs font-mono tabular-nums"
         >
           <div>
-            {tr("folder.delete.files")} <span className="text-dv-text font-semibold">{target.files}</span>
+            {tr("folder.delete.files")} <span className="text-tc-text font-semibold">{target.files}</span>
             {target.dirs > 0 && (
               <>
-                {" · "}{tr("folder.delete.folders")} <span className="text-dv-text font-semibold">{target.dirs}</span>
+                {" · "}{tr("folder.delete.folders")} <span className="text-tc-text font-semibold">{target.dirs}</span>
               </>
             )}
             {" · "}{tr("folder.delete.totalSize")}{" "}
-            <span className="text-dv-text font-semibold">{formatBytes(target.bytes)}</span>
+            <span className="text-tc-text font-semibold">{formatBytes(target.bytes)}</span>
           </div>
-          <ul className="mt-1.5 max-h-28 list-disc overflow-auto pl-4 text-dv-text-muted">
+          <ul className="mt-1.5 max-h-28 list-disc overflow-auto pl-4 text-tc-text-muted">
             {visiblePaths.map((p) => (
               <li key={p} className="truncate">
                 {p}
@@ -98,7 +98,7 @@ export function FolderDeleteDialog({
               type="button"
               data-testid="delete-show-all"
               onClick={() => setShowAll((v) => !v)}
-              className="mt-1 text-[11px] font-sans text-dv-blue hover:underline"
+              className="mt-1 text-[11px] font-sans text-tc-blue hover:underline"
             >
               {showAll
                 ? tr("folder.delete.showFewer")
@@ -125,7 +125,7 @@ export function FolderDeleteDialog({
               />
               <span>
                 {tr("folder.delete.modeTrash")}{" "}
-                <span className="text-dv-text-muted">{tr("folder.delete.modeTrashHint")}</span>
+                <span className="text-tc-text-muted">{tr("folder.delete.modeTrashHint")}</span>
               </span>
             </label>
             <label className="flex cursor-pointer items-center gap-2">
@@ -136,7 +136,7 @@ export function FolderDeleteDialog({
                 onChange={() => setToTrash(false)}
                 data-testid="delete-mode-permanent"
               />
-              <span className="text-dv-diff">{tr("folder.delete.modePermanent")}</span>
+              <span className="text-tc-diff">{tr("folder.delete.modePermanent")}</span>
             </label>
           </div>
         )}
@@ -162,7 +162,7 @@ export function FolderDeleteDialog({
               placeholder="DELETE"
               autoFocus
               data-testid="delete-typed-confirm"
-              className="w-full rounded border border-dv-border bg-dv-bg px-2 py-1 font-mono text-xs outline-none focus:border-red-500"
+              className="w-full rounded border border-tc-border bg-tc-bg px-2 py-1 font-mono text-xs outline-none focus:border-red-500"
             />
           </div>
         )}
@@ -171,7 +171,7 @@ export function FolderDeleteDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
+            className="toolbar-btn rounded-md border border-tc-border px-3 py-1.5 text-sm"
           >
             {tr("common.action.cancel")}
           </button>
@@ -182,7 +182,7 @@ export function FolderDeleteDialog({
             onClick={() => onConfirm({ toTrash })}
             className={`rounded-md px-3 py-1.5 text-sm font-medium text-white disabled:opacity-40 ${
               toTrash
-                ? "bg-dv-blue hover:bg-dv-blue/90"
+                ? "bg-tc-blue hover:bg-tc-blue/90"
                 : "bg-red-600 hover:bg-red-700"
             }`}
           >
