@@ -53,6 +53,7 @@ import {
 } from "../index";
 import { VirtualHeightModel, computeScrollMetrics } from "@/components/virtual";
 import type { EntryStatus, FolderCompareResult, FolderEntry } from "@/types";
+import { perfBudget } from "@/test/perfBudget";
 
 function makeFile(
   relPath: string,
@@ -628,8 +629,8 @@ describe("Performance benchmarks (#19): 100k rows flatten/scroll, 10k-child expa
       `[bench #19] collapsed100k=${collapsedMs.toFixed(2)}ms expand10k=${expand10kMs.toFixed(2)}ms flatten100k=${flatten100kMs.toFixed(2)}ms scroll1kSteps=${scroll1kStepsMs.toFixed(2)}ms sort100kSize=${sort100kMs.toFixed(2)}ms`
     );
 
-    expect(collapsedMs).toBeLessThan(50);
-    expect(expand10kMs).toBeLessThan(1500);
-    expect(scroll1kStepsMs).toBeLessThan(50);
+    expect(collapsedMs).toBeLessThan(perfBudget(50));
+    expect(expand10kMs).toBeLessThan(perfBudget(1500));
+    expect(scroll1kStepsMs).toBeLessThan(perfBudget(50));
   }, 30_000);
 });

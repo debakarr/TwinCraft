@@ -27,6 +27,7 @@ import {
 } from "@/lib/fs";
 import { ByteLruCache, JobManager, startFolderScanJob } from "@/lib/jobs";
 import type { FolderEntry } from "@/types";
+import { perfBudget } from "@/test/perfBudget";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 
@@ -312,6 +313,6 @@ describe("Scale, watch invalidation, and performance benchmarks", () => {
     );
     expect(res.stats.equal).toBe(N);
     expect(progressEvents.length).toBeGreaterThan(0);
-    expect(elapsedMs).toBeLessThan(5000);
+    expect(elapsedMs).toBeLessThan(perfBudget(5000));
   }, 30_000);
 });

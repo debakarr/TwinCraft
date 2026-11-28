@@ -1,0 +1,22 @@
+name: Setup
+description: Install pnpm, Node.js and dependencies (shared by every CI job)
+
+runs:
+  using: composite
+  steps:
+    # Version comes from package.json "packageManager".
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: pnpm
+
+    - name: Install dependencies
+      shell: bash
+      env:
+        # The Electron binary isn't needed to type-check, test or bundle the renderer.
+        ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      run: pnpm install --frozen-lockfile

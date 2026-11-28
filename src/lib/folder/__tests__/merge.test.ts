@@ -22,6 +22,7 @@ import {
   readPathText,
 } from "@/lib/fs";
 import { SnapshotProvider, captureSnapshotBlob } from "@/lib/snapshot";
+import { perfBudget } from "@/test/perfBudget";
 
 const enc = (s: string) => new TextEncoder().encode(s);
 
@@ -548,7 +549,7 @@ describe("Three-way folder merge engine & executor (#23)", () => {
 
     expect(plan.actionableCount).toBe(10_000);
     // 10k-entry tree scan+plan should complete well under 5s (typically < 1s)
-    expect(elapsedMs).toBeLessThan(5000);
+    expect(elapsedMs).toBeLessThan(perfBudget(5000));
     console.info(`[bench] 10,000-entry 3-way folder merge scan+plan: ${elapsedMs.toFixed(1)} ms`);
   });
 });

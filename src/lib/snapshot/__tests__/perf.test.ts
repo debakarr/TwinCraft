@@ -18,6 +18,7 @@ import {
   type FsStat,
 } from "@/lib/fs";
 import { captureSnapshot, compareSnapshotWithLive, openSnapshot } from "../index";
+import { perfBudget } from "@/test/perfBudget";
 
 const VIRTUAL_CAPS: ReadonlySet<FsCapability> = new Set(["list", "stat", "read"]);
 
@@ -223,8 +224,8 @@ describe("Snapshot 100k-entry scale & streaming merge-join benchmark (#24)", () 
     expect(cmp.diffs).toHaveLength(14);
 
     // Generous CI-safe ceiling while reporting actual numbers
-    expect(capMs).toBeLessThan(15_000);
-    expect(cmpMs).toBeLessThan(15_000);
+    expect(capMs).toBeLessThan(perfBudget(15_000));
+    expect(cmpMs).toBeLessThan(perfBudget(15_000));
 
     console.info(
       `[snapshot-bench] 100,100 entries: capture=${capMs.toFixed(0)}ms (${(gzBytes.byteLength / 1024).toFixed(0)} KiB gz, heapDelta=${((heapAfterCap - heapBeforeCap) / (1024 * 1024)).toFixed(1)} MiB), merge-join compare=${cmpMs.toFixed(0)}ms (heapAfter=${(heapAfterCmp / (1024 * 1024)).toFixed(1)} MiB)`

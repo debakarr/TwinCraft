@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { mockDirectoryPicker, mockFilePicker } from "./helpers";
+import { perfBudget } from "../src/test/perfBudget";
 
 test.describe("Application Command System (#31)", () => {
   test("opens Command Palette with shortcut even when a text input is focused, searches with keyboard, and runs a command", async ({
@@ -19,7 +20,7 @@ test.describe("Application Command System (#31)", () => {
     const palette = page.getByTestId("command-palette");
     await expect(palette).toBeVisible();
     const elapsed = Date.now() - start;
-    expect(elapsed).toBeLessThan(1500);
+    expect(elapsed).toBeLessThan(perfBudget(1500));
 
     // Search results announce live count and support keyboard navigation
     const input = page.getByTestId("command-palette-input");
