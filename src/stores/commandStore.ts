@@ -16,7 +16,9 @@ import {
   type ConfirmRequest,
   type KeybindingOverrideMap,
 } from "@/lib/commands";
+import { getParentFolderPair } from "@/lib/folder/navigation";
 import { settingsRegistry } from "@/lib/settings";
+import { createSession, makeSessionInput } from "@/lib/views";
 import { activeSessionOf, useAppStore } from "@/stores/appStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 
@@ -217,6 +219,16 @@ let appCommandsWired = false;
  * Wire built-in commands and default app-level handlers once.
  * Safe to call repeatedly (idempotent).
  */
+function lastSegment(path: string): string {
+  return path.split("/").filter(Boolean).pop() ?? path;
+}
+
+/** Parent folders of the active session's left and right inputs, when both have one. */
+function activeParentPair(): { left: string; right: string } | null {
+  const session = activeSessionOf(useAppStore.getState().navigation);
+  return getParentFolderPair(session?.inputs.left?.path, session?.inputs.right?.path);
+}
+
 export function ensureAppCommandsWired(): void {
   if (appCommandsWired) return;
   appCommandsWired = true;
@@ -273,6 +285,23 @@ export function ensureAppCommandsWired(): void {
   commandRegistry.bindHandler(asCommandId("nav.forward"), {
     run: () => {
       useAppStore.getState().goForward();
+    },
+  });
+
+  commandRegistry.bindHandler(asCommandId("session.compareParents"), {
+    enabled: () => (activeParentPair() ? true : "commands.reason.noParents"),
+    run: () => {
+      const pair = activeParentPair();
+      if (!pair) return;
+      useAppStore.getState().openTab(
+        createSession(
+          {
+            left: makeSessionInput("left", pair.left, lastSegment(pair.left), "folder"),
+            right: makeSessionInput("right", pair.right, lastSegment(pair.right), "folder"),
+          },
+          { view: "folder", title: `${lastSegment(pair.left)} ↔ ${lastSegment(pair.right)}` }
+        )
+      );
     },
   });
 

@@ -358,6 +358,7 @@ export {
   createPaneHistory,
   formatLogicalDisplayPath,
   getPaneRootPath,
+  getParentFolderPair,
   getParentFolderPath,
   getRelativeFromRoot,
   goBackPane,
