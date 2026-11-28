@@ -13,7 +13,7 @@ export function WhatsNewBanner() {
     <div
       role="note"
       data-testid="whats-new-banner"
-      className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-bc-border bg-bc-panel/70 px-3 py-2 text-xs"
+      className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-dv-border bg-dv-panel/70 px-3 py-2 text-xs"
     >
       <span>{tr("onboarding.whatsNew.message", { version: __APP_VERSION__ })}</span>
       <span className="flex shrink-0 items-center gap-2">
@@ -23,11 +23,11 @@ export function WhatsNewBanner() {
             useHelpStore.getState().openHelp("whats-new");
             dismiss();
           }}
-          className="text-bc-blue underline"
+          className="text-dv-blue underline"
         >
           {tr("onboarding.whatsNew.open")}
         </button>
-        <button type="button" onClick={dismiss} aria-label={tr("onboarding.hint.dismiss")} className="toolbar-btn rounded p-0.5 text-bc-text-muted">
+        <button type="button" onClick={dismiss} aria-label={tr("onboarding.hint.dismiss")} className="toolbar-btn rounded p-0.5 text-dv-text-muted">
           <X size={13} />
         </button>
       </span>

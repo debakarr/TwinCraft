@@ -45,12 +45,12 @@ export function ViewIcon({
 }
 
 const TILE_BG_BY_COLOR: Record<string, string> = {
-  "text-bc-blue": "bg-bc-blue/10 text-bc-blue",
-  "text-bc-equal": "bg-bc-equal/10 text-bc-equal",
-  "text-bc-diff": "bg-bc-diff/10 text-bc-diff",
-  "text-bc-accent": "bg-bc-accent/10 text-bc-accent",
+  "text-dv-blue": "bg-dv-blue/10 text-dv-blue",
+  "text-dv-equal": "bg-dv-equal/10 text-dv-equal",
+  "text-dv-diff": "bg-dv-diff/10 text-dv-diff",
+  "text-dv-accent": "bg-dv-accent/10 text-dv-accent",
 };
 
 export function viewTileBg(color?: string): string {
-  return (color && TILE_BG_BY_COLOR[color]) ?? "bg-bc-blue/10 text-bc-blue";
+  return (color && TILE_BG_BY_COLOR[color]) ?? "bg-dv-blue/10 text-dv-blue";
 }

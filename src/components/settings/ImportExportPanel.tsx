@@ -131,16 +131,16 @@ export function ImportExportPanel({ onImported }: ImportExportPanelProps) {
   return (
     <div className="space-y-6" data-testid="settings-import-export-panel">
       {/* Export section */}
-      <section className="rounded-lg border border-bc-border bg-bc-panel p-4">
-        <h3 className="text-sm font-semibold text-bc-text">Export settings package</h3>
-        <p className="mt-1 text-xs text-bc-text-muted">
+      <section className="rounded-lg border border-dv-border bg-dv-panel p-4">
+        <h3 className="text-sm font-semibold text-dv-text">Export settings package</h3>
+        <p className="mt-1 text-xs text-dv-text-muted">
           Choose which setting groups to include. Secrets, credentials, and file contents are never exported.
         </p>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {EXPORT_GROUPS.map((group) => (
             <label
               key={group}
-              className="flex cursor-pointer items-center gap-2 rounded-md border border-bc-border bg-bc-bg px-2.5 py-1.5 text-xs text-bc-text"
+              className="flex cursor-pointer items-center gap-2 rounded-md border border-dv-border bg-dv-bg px-2.5 py-1.5 text-xs text-dv-text"
             >
               <input
                 type="checkbox"
@@ -152,7 +152,7 @@ export function ImportExportPanel({ onImported }: ImportExportPanelProps) {
           ))}
         </div>
         <div className="mt-3 flex items-center justify-between">
-          <span className="text-[11px] text-bc-text-muted">
+          <span className="text-[11px] text-dv-text-muted">
             {selectedGroups.size} of {EXPORT_GROUPS.length} groups selected
           </span>
           <button
@@ -168,9 +168,9 @@ export function ImportExportPanel({ onImported }: ImportExportPanelProps) {
       </section>
 
       {/* Import section */}
-      <section className="rounded-lg border border-bc-border bg-bc-panel p-4">
-        <h3 className="text-sm font-semibold text-bc-text">Import settings package</h3>
-        <p className="mt-1 text-xs text-bc-text-muted">
+      <section className="rounded-lg border border-dv-border bg-dv-panel p-4">
+        <h3 className="text-sm font-semibold text-dv-text">Import settings package</h3>
+        <p className="mt-1 text-xs text-dv-text-muted">
           Imported files are validated against the settings schema. A backup is saved automatically before applying.
         </p>
 
@@ -185,7 +185,7 @@ export function ImportExportPanel({ onImported }: ImportExportPanelProps) {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="toolbar-btn inline-flex items-center gap-1.5 rounded-md border border-bc-border px-3 py-1.5 text-xs font-medium text-bc-text"
+            className="toolbar-btn inline-flex items-center gap-1.5 rounded-md border border-dv-border px-3 py-1.5 text-xs font-medium text-dv-text"
           >
             <Upload size={13} /> Choose JSON file…
           </button>
@@ -204,8 +204,8 @@ export function ImportExportPanel({ onImported }: ImportExportPanelProps) {
                 className={clsx(
                   "rounded-lg px-2.5 py-1 text-xs font-medium capitalize",
                   importMode === m
-                    ? "bg-bc-panel text-bc-text shadow-sm ring-1 ring-bc-border"
-                    : "text-bc-text-muted hover:text-bc-text"
+                    ? "bg-dv-panel text-dv-text shadow-sm ring-1 ring-dv-border"
+                    : "text-dv-text-muted hover:text-dv-text"
                 )}
               >
                 {m}
@@ -224,16 +224,16 @@ export function ImportExportPanel({ onImported }: ImportExportPanelProps) {
           }}
           placeholder='Paste a diverge-settings JSON package here…'
           rows={5}
-          className="mt-3 w-full rounded-md border border-bc-border bg-bc-bg p-2.5 font-mono text-xs text-bc-text outline-none focus:border-bc-blue"
+          className="mt-3 w-full rounded-md border border-dv-border bg-dv-bg p-2.5 font-mono text-xs text-dv-text outline-none focus:border-dv-blue"
         />
 
         {preview && (
           <div
             data-testid="settings-import-preview"
-            className="mt-3 rounded-md border border-bc-border bg-bc-bg p-3 text-xs"
+            className="mt-3 rounded-md border border-dv-border bg-dv-bg p-3 text-xs"
           >
             {!preview.ok ? (
-              <div role="alert" className="space-y-1 text-bc-diff">
+              <div role="alert" className="space-y-1 text-dv-diff">
                 <div className="flex items-center gap-1.5 font-semibold">
                   <ShieldAlert size={14} /> Import validation failed
                 </div>
@@ -247,7 +247,7 @@ export function ImportExportPanel({ onImported }: ImportExportPanelProps) {
             ) : (
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-bc-text">
+                  <span className="font-semibold text-dv-text">
                     Preview: {preview.changes.length} change(s),{" "}
                     {preview.changes.filter((c) => c.kind === "conflict").length} conflict(s)
                     {preview.warnings.length > 0 ? `, ${preview.warnings.length} warning(s)` : ""}
@@ -267,19 +267,19 @@ export function ImportExportPanel({ onImported }: ImportExportPanelProps) {
                 )}
 
                 {preview.changes.length === 0 ? (
-                  <p className="text-bc-text-muted">No settings would change.</p>
+                  <p className="text-dv-text-muted">No settings would change.</p>
                 ) : (
                   <ul className="max-h-40 space-y-1 overflow-auto font-mono text-[11px]">
                     {preview.changes.map((c, idx) => (
                       <li
                         key={`${c.view ?? "global"}:${c.id}:${idx}`}
-                        className="flex items-center justify-between gap-2 rounded bg-bc-panel px-2 py-1"
+                        className="flex items-center justify-between gap-2 rounded bg-dv-panel px-2 py-1"
                       >
-                        <span className="truncate font-semibold text-bc-text">
+                        <span className="truncate font-semibold text-dv-text">
                           {c.view ? `[${c.view}] ` : ""}
                           {c.id}
                         </span>
-                        <span className="shrink-0 text-bc-text-muted">
+                        <span className="shrink-0 text-dv-text-muted">
                           {JSON.stringify(c.from)} → {JSON.stringify(c.to)} ({c.kind})
                         </span>
                       </li>
@@ -292,7 +292,7 @@ export function ImportExportPanel({ onImported }: ImportExportPanelProps) {
                     type="button"
                     data-testid="settings-import-cancel-btn"
                     onClick={handleCancelImport}
-                    className="toolbar-btn rounded-md border border-bc-border px-3 py-1 text-xs font-medium text-bc-text"
+                    className="toolbar-btn rounded-md border border-dv-border px-3 py-1 text-xs font-medium text-dv-text"
                   >
                     Cancel
                   </button>
@@ -317,8 +317,8 @@ export function ImportExportPanel({ onImported }: ImportExportPanelProps) {
             className={clsx(
               "mt-3 rounded-md border px-3 py-2 text-xs",
               report.ok
-                ? "border-bc-equal/40 bg-bc-equal/10 text-bc-text"
-                : "border-bc-diff/40 bg-bc-diff/10 text-bc-diff"
+                ? "border-dv-equal/40 bg-dv-equal/10 text-dv-text"
+                : "border-dv-diff/40 bg-dv-diff/10 text-dv-diff"
             )}
           >
             {report.ok
@@ -329,17 +329,17 @@ export function ImportExportPanel({ onImported }: ImportExportPanelProps) {
       </section>
 
       {/* Storage location & backup */}
-      <section className="rounded-lg border border-bc-border bg-bc-panel p-4">
+      <section className="rounded-lg border border-dv-border bg-dv-panel p-4">
         <div className="flex items-center gap-2">
-          <HardDrive size={15} className="text-bc-text-muted" />
-          <h3 className="text-sm font-semibold text-bc-text">Where settings are stored</h3>
+          <HardDrive size={15} className="text-dv-text-muted" />
+          <h3 className="text-sm font-semibold text-dv-text">Where settings are stored</h3>
         </div>
-        <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-bc-border bg-bc-bg px-3 py-2">
-          <code className="truncate font-mono text-xs text-bc-text">{storageLocation}</code>
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-dv-border bg-dv-bg px-3 py-2">
+          <code className="truncate font-mono text-xs text-dv-text">{storageLocation}</code>
           <button
             type="button"
             onClick={() => void handleCopyPath()}
-            className="toolbar-btn inline-flex shrink-0 items-center gap-1 rounded border border-bc-border px-2 py-1 text-xs text-bc-text"
+            className="toolbar-btn inline-flex shrink-0 items-center gap-1 rounded border border-dv-border px-2 py-1 text-xs text-dv-text"
           >
             {copiedPath ? <Check size={12} /> : <Copy size={12} />}
             {copiedPath ? "Copied" : "Copy path"}
@@ -347,7 +347,7 @@ export function ImportExportPanel({ onImported }: ImportExportPanelProps) {
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-2">
-          <span className="text-xs text-bc-text-muted">
+          <span className="text-xs text-dv-text-muted">
             {hasBackup
               ? "A backup snapshot is available from before the last reset or import."
               : "No backup snapshot saved yet."}
@@ -357,13 +357,13 @@ export function ImportExportPanel({ onImported }: ImportExportPanelProps) {
             disabled={!hasBackup}
             data-testid="settings-restore-backup-btn"
             onClick={handleRestoreBackup}
-            className="toolbar-btn inline-flex items-center gap-1.5 rounded-md border border-bc-border px-2.5 py-1 text-xs font-medium text-bc-text disabled:opacity-40"
+            className="toolbar-btn inline-flex items-center gap-1.5 rounded-md border border-dv-border px-2.5 py-1 text-xs font-medium text-dv-text disabled:opacity-40"
           >
             <RotateCcw size={12} /> Restore backup
           </button>
         </div>
         {restoreMsg && (
-          <p role="status" className="mt-2 text-xs text-bc-text-muted">
+          <p role="status" className="mt-2 text-xs text-dv-text-muted">
             {restoreMsg}
           </p>
         )}

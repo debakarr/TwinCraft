@@ -30,7 +30,7 @@ function HighlightedTitle({ text, ranges }: { text: string; ranges: MatchRange[]
     parts.push(
       <mark
         key={`m-${i}`}
-        className="rounded-xs bg-bc-blue/20 px-0.5 text-bc-blue font-semibold"
+        className="rounded-xs bg-dv-blue/20 px-0.5 text-dv-blue font-semibold"
       >
         {text.slice(start, end)}
       </mark>
@@ -214,11 +214,11 @@ export function CommandPalette() {
         aria-label={tc("commands.palette.open.title", "Command Palette")}
         data-testid="command-palette"
         onKeyDown={handleDialogKeyDown}
-        className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-bc-border bg-bc-panel text-bc-text shadow-2xl"
+        className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-dv-border bg-dv-panel text-dv-text shadow-2xl"
       >
         {/* Search bar */}
-        <div className="flex items-center gap-2 border-b border-bc-border px-3 py-2.5">
-          <Search size={15} className="shrink-0 text-bc-text-muted" aria-hidden="true" />
+        <div className="flex items-center gap-2 border-b border-dv-border px-3 py-2.5">
+          <Search size={15} className="shrink-0 text-dv-text-muted" aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
@@ -232,9 +232,9 @@ export function CommandPalette() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={tc("commands.palette.placeholder", "Type a command or search…")}
-            className="min-w-0 flex-1 bg-transparent text-sm text-bc-text placeholder:text-bc-text-muted outline-none"
+            className="min-w-0 flex-1 bg-transparent text-sm text-dv-text placeholder:text-dv-text-muted outline-none"
           />
-          <kbd className="rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 font-mono text-[10px] text-bc-text-muted">
+          <kbd className="rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 font-mono text-[10px] text-dv-text-muted">
             Esc
           </kbd>
         </div>
@@ -244,7 +244,7 @@ export function CommandPalette() {
           role="status"
           aria-live="polite"
           data-testid="command-palette-count"
-          className="flex items-center justify-between border-b border-bc-border/60 bg-bc-bg/40 px-3 py-1 text-[11px] text-bc-text-muted"
+          className="flex items-center justify-between border-b border-dv-border/60 bg-dv-bg/40 px-3 py-1 text-[11px] text-dv-text-muted"
         >
           <span>
             {tc("commands.palette.resultCount", "{count} matching commands", {
@@ -265,13 +265,13 @@ export function CommandPalette() {
           className="min-h-0 flex-1 overflow-y-auto py-1"
         >
           {items.length === 0 ? (
-            <div className="px-4 py-8 text-center text-xs text-bc-text-muted">
+            <div className="px-4 py-8 text-center text-xs text-dv-text-muted">
               {tc("commands.palette.empty", "No matching commands")}
             </div>
           ) : (
             sections.map((section) => (
               <div key={section.label} className="mb-1 last:mb-0">
-                <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-bc-text-muted">
+                <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-dv-text-muted">
                   {section.label}
                 </div>
                 {section.entries.map(({ item, flatIndex }) => {
@@ -300,21 +300,21 @@ export function CommandPalette() {
                         "mx-1.5 flex items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-xs transition-colors",
                         item.enabled ? "cursor-pointer" : "cursor-not-allowed opacity-60",
                         isActive
-                          ? "bg-bc-blue/12 text-bc-text ring-1 ring-bc-blue/25"
-                          : "hover:bg-bc-bg/70"
+                          ? "bg-dv-blue/12 text-dv-text ring-1 ring-dv-blue/25"
+                          : "hover:bg-dv-bg/70"
                       )}
                     >
                       <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center text-bc-text-muted">
+                        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center text-dv-text-muted">
                           {item.checked ? (
-                            <Check size={13} className="text-bc-blue" aria-hidden="true" />
+                            <Check size={13} className="text-dv-blue" aria-hidden="true" />
                           ) : (
                             <CommandIcon name={item.command.icon} size={14} />
                           )}
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <span className="truncate font-medium text-bc-text">
+                            <span className="truncate font-medium text-dv-text">
                               <HighlightedTitle text={item.title} ranges={item.titleRanges} />
                             </span>
                             {item.disabledReason && (
@@ -328,7 +328,7 @@ export function CommandPalette() {
                             )}
                           </div>
                           {item.description && (
-                            <div className="mt-0.5 truncate text-[11px] text-bc-text-muted">
+                            <div className="mt-0.5 truncate text-[11px] text-dv-text-muted">
                               {item.description}
                             </div>
                           )}
@@ -337,7 +337,7 @@ export function CommandPalette() {
                       {item.shortcutDisplay && (
                         <kbd
                           aria-label={item.shortcutScreenReader}
-                          className="shrink-0 rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 font-mono text-[10px] text-bc-text-muted"
+                          className="shrink-0 rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 font-mono text-[10px] text-dv-text-muted"
                         >
                           {item.shortcutDisplay}
                         </kbd>

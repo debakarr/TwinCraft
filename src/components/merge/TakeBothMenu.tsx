@@ -82,9 +82,9 @@ export function TakeBothMenu({
             data-testid="take-both-menu"
             style={{ position: "fixed", top: pos.top, left: pos.left, width: 288 }}
             onClick={(e) => e.stopPropagation()}
-            className="z-50 rounded-md border border-bc-border bg-bc-panel p-1.5 shadow-xl text-left"
+            className="z-50 rounded-md border border-dv-border bg-dv-panel p-1.5 shadow-xl text-left"
           >
-            <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-bc-text-muted">
+            <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-dv-text-muted">
               Choose combined order
             </div>
             <button
@@ -95,10 +95,10 @@ export function TakeBothMenu({
                 setOpen(false);
                 onSelect("left-right");
               }}
-              className="w-full rounded px-2 py-1.5 text-left hover:bg-bc-bg transition-colors"
+              className="w-full rounded px-2 py-1.5 text-left hover:bg-dv-bg transition-colors"
             >
-              <div className="text-xs font-medium text-bc-text">Left then Right (default)</div>
-              <pre className="mt-0.5 max-h-16 overflow-hidden rounded bg-bc-bg/80 p-1 text-[10px] text-bc-text-muted font-mono whitespace-pre-wrap">
+              <div className="text-xs font-medium text-dv-text">Left then Right (default)</div>
+              <pre className="mt-0.5 max-h-16 overflow-hidden rounded bg-dv-bg/80 p-1 text-[10px] text-dv-text-muted font-mono whitespace-pre-wrap">
                 {previewLines(leftLines, rightLines)}
               </pre>
             </button>
@@ -110,10 +110,10 @@ export function TakeBothMenu({
                 setOpen(false);
                 onSelect("right-left");
               }}
-              className="mt-1 w-full rounded px-2 py-1.5 text-left hover:bg-bc-bg transition-colors"
+              className="mt-1 w-full rounded px-2 py-1.5 text-left hover:bg-dv-bg transition-colors"
             >
-              <div className="text-xs font-medium text-bc-text">Right then Left</div>
-              <pre className="mt-0.5 max-h-16 overflow-hidden rounded bg-bc-bg/80 p-1 text-[10px] text-bc-text-muted font-mono whitespace-pre-wrap">
+              <div className="text-xs font-medium text-dv-text">Right then Left</div>
+              <pre className="mt-0.5 max-h-16 overflow-hidden rounded bg-dv-bg/80 p-1 text-[10px] text-dv-text-muted font-mono whitespace-pre-wrap">
                 {previewLines(rightLines, leftLines)}
               </pre>
             </button>
@@ -136,7 +136,7 @@ export function TakeBothMenu({
           if (!disabled) setOpen((v) => !v);
         }}
         className={clsx(
-          "toolbar-btn inline-flex items-center gap-0.5 rounded px-2 py-0.5 text-xs border border-bc-border hover:border-bc-blue disabled:opacity-40 disabled:cursor-not-allowed",
+          "toolbar-btn inline-flex items-center gap-0.5 rounded px-2 py-0.5 text-xs border border-dv-border hover:border-dv-blue disabled:opacity-40 disabled:cursor-not-allowed",
           buttonClassName
         )}
       >

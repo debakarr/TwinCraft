@@ -173,27 +173,27 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
       <div
         role="alert"
         data-testid="error-boundary-fallback"
-        className="flex h-full flex-col items-center justify-center gap-3 bg-bc-bg p-8 text-center text-bc-text"
+        className="flex h-full flex-col items-center justify-center gap-3 bg-dv-bg p-8 text-center text-dv-text"
       >
         <span
           data-testid="error-boundary-code"
-          className="rounded-full border border-bc-border bg-bc-panel px-2.5 py-0.5 font-mono text-[11px] text-bc-text-muted"
+          className="rounded-full border border-dv-border bg-dv-panel px-2.5 py-0.5 font-mono text-[11px] text-dv-text-muted"
         >
           {appErr.code}
         </span>
         <h1 className="text-lg font-semibold">{tf("feedback.boundary.title")}</h1>
-        <p className="max-w-lg text-sm text-bc-text-muted">
+        <p className="max-w-lg text-sm text-dv-text-muted">
           {tf("feedback.boundary.message")}
         </p>
 
         <details
           data-testid="error-boundary-details"
-          className="w-full max-w-2xl rounded border border-bc-border bg-bc-panel p-2.5 text-left text-xs"
+          className="w-full max-w-2xl rounded border border-dv-border bg-dv-panel p-2.5 text-left text-xs"
         >
-          <summary className="cursor-pointer select-none font-medium text-bc-text-muted hover:text-bc-text">
+          <summary className="cursor-pointer select-none font-medium text-dv-text-muted hover:text-dv-text">
             {tf("feedback.panel.technicalDetail")}
           </summary>
-          <pre className="mt-2 overflow-auto whitespace-pre-wrap break-words font-mono text-xs text-bc-text">
+          <pre className="mt-2 overflow-auto whitespace-pre-wrap break-words font-mono text-xs text-dv-text">
             {safeDetail}
           </pre>
         </details>
@@ -212,7 +212,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
               type="button"
               data-testid="error-boundary-retry-btn"
               onClick={this.retry}
-              className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm"
+              className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
             >
               {tf("feedback.action.retry")}
             </button>
@@ -221,7 +221,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
             type="button"
             data-testid="error-boundary-reload-btn"
             onClick={() => window.location.reload()}
-            className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm"
+            className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
           >
             {tf("feedback.action.reload")}
           </button>
@@ -229,7 +229,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
             type="button"
             data-testid="error-boundary-reset-state-btn"
             onClick={this.resetSessionState}
-            className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm"
+            className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
           >
             {tf("feedback.action.resetSession")}
           </button>
@@ -237,7 +237,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
             type="button"
             data-testid="error-boundary-copy-diagnostics-btn"
             onClick={this.copyDiagnostics}
-            className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm"
+            className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
           >
             {copied
               ? tf("feedback.panel.diagnosticsCopied")

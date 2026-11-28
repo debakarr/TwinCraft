@@ -168,7 +168,7 @@ export function FindReplaceBar({
       role="region"
       aria-label="Find and Replace"
       data-testid="find-replace-bar"
-      className="shrink-0 border-b border-bc-border bg-bc-panel px-3 py-1.5 text-xs shadow-xs"
+      className="shrink-0 border-b border-dv-border bg-dv-panel px-3 py-1.5 text-xs shadow-xs"
     >
       {/* Row 1: Find input + toggles + scope + match count + navigation */}
       <div className="flex flex-wrap items-center gap-1.5">
@@ -179,7 +179,7 @@ export function FindReplaceBar({
           aria-label={showReplace ? "Hide replace" : "Show replace"}
           title={showReplace ? "Hide replace" : "Show replace (Ctrl+H)"}
           data-testid="find-toggle-replace"
-          className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-text"
+          className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
         >
           {showReplace ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
         </button>
@@ -198,17 +198,17 @@ export function FindReplaceBar({
             placeholder="Find…"
             spellCheck={false}
             className={clsx(
-              "w-56 rounded border bg-bc-bg px-2 py-1 text-xs text-bc-text outline-none placeholder:text-bc-text-muted",
+              "w-56 rounded border bg-dv-bg px-2 py-1 text-xs text-dv-text outline-none placeholder:text-dv-text-muted",
               error
-                ? "border-bc-diff ring-1 ring-bc-diff"
-                : "border-bc-border focus:border-bc-blue"
+                ? "border-dv-diff ring-1 ring-dv-diff"
+                : "border-dv-border focus:border-dv-blue"
             )}
           />
           {searching && (
             <Loader2
               size={12}
               data-testid="find-searching-spinner"
-              className="pointer-events-none absolute right-2 animate-spin text-bc-blue"
+              className="pointer-events-none absolute right-2 animate-spin text-dv-blue"
             />
           )}
         </div>
@@ -224,8 +224,8 @@ export function FindReplaceBar({
             className={clsx(
               "rounded border px-1.5 py-0.5 font-mono text-[11px] font-medium transition-colors",
               query.caseSensitive
-                ? "border-bc-blue bg-bc-blue/15 text-bc-blue"
-                : "border-bc-border text-bc-text-muted hover:text-bc-text"
+                ? "border-dv-blue bg-dv-blue/15 text-dv-blue"
+                : "border-dv-border text-dv-text-muted hover:text-dv-text"
             )}
           >
             Aa
@@ -239,8 +239,8 @@ export function FindReplaceBar({
             className={clsx(
               "rounded border px-1.5 py-0.5 font-mono text-[11px] font-medium transition-colors",
               query.regex
-                ? "border-bc-blue bg-bc-blue/15 text-bc-blue"
-                : "border-bc-border text-bc-text-muted hover:text-bc-text"
+                ? "border-dv-blue bg-dv-blue/15 text-dv-blue"
+                : "border-dv-border text-dv-text-muted hover:text-dv-text"
             )}
           >
             .*
@@ -254,8 +254,8 @@ export function FindReplaceBar({
             className={clsx(
               "rounded border px-1.5 py-0.5 font-mono text-[11px] font-medium transition-colors",
               query.wholeWord
-                ? "border-bc-blue bg-bc-blue/15 text-bc-blue"
-                : "border-bc-border text-bc-text-muted hover:text-bc-text"
+                ? "border-dv-blue bg-dv-blue/15 text-dv-blue"
+                : "border-dv-border text-dv-text-muted hover:text-dv-text"
             )}
           >
             W
@@ -269,8 +269,8 @@ export function FindReplaceBar({
             className={clsx(
               "rounded border px-1.5 py-0.5 font-mono text-[11px] font-medium transition-colors",
               query.multiline
-                ? "border-bc-blue bg-bc-blue/15 text-bc-blue"
-                : "border-bc-border text-bc-text-muted hover:text-bc-text"
+                ? "border-dv-blue bg-dv-blue/15 text-dv-blue"
+                : "border-dv-border text-dv-text-muted hover:text-dv-text"
             )}
           >
             \n
@@ -284,8 +284,8 @@ export function FindReplaceBar({
             className={clsx(
               "rounded border px-1.5 py-0.5 text-[11px] font-medium transition-colors",
               query.inSelection
-                ? "border-bc-blue bg-bc-blue/15 text-bc-blue"
-                : "border-bc-border text-bc-text-muted hover:text-bc-text"
+                ? "border-dv-blue bg-dv-blue/15 text-dv-blue"
+                : "border-dv-border text-dv-text-muted hover:text-dv-text"
             )}
           >
             Sel
@@ -294,7 +294,7 @@ export function FindReplaceBar({
 
         {/* Pane scope selector */}
         <div
-          className="flex items-center rounded border border-bc-border bg-bc-bg p-0.5"
+          className="flex items-center rounded border border-dv-border bg-dv-bg p-0.5"
           role="group"
           aria-label="Search pane scope"
         >
@@ -308,8 +308,8 @@ export function FindReplaceBar({
               className={clsx(
                 "rounded px-1.5 py-0.5 text-[11px] font-medium transition-colors",
                 query.scope === scope
-                  ? "bg-bc-blue text-white"
-                  : "text-bc-text-muted hover:text-bc-text"
+                  ? "bg-dv-blue text-white"
+                  : "text-dv-text-muted hover:text-dv-text"
               )}
             >
               {SCOPE_LABELS[scope]}
@@ -321,11 +321,11 @@ export function FindReplaceBar({
         <div
           aria-live="polite"
           data-testid="find-status"
-          className="flex items-center gap-2 text-[11px] text-bc-text-muted"
+          className="flex items-center gap-2 text-[11px] text-dv-text-muted"
         >
           {hasQuery && !error && (
             <>
-              <span data-testid="find-index" className="font-mono font-semibold text-bc-text tabular-nums">
+              <span data-testid="find-index" className="font-mono font-semibold text-dv-text tabular-nums">
                 {totalMatches > 0 ? `${activeIndex + 1}/${totalMatches}` : "0/0"}
               </span>
               <span data-testid="find-summary">{summary}</span>
@@ -355,7 +355,7 @@ export function FindReplaceBar({
             title="Previous match (Shift+Enter / Shift+F3)"
             aria-label="Previous match"
             data-testid="find-prev"
-            className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-text disabled:cursor-not-allowed disabled:opacity-40"
+            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ChevronUp size={14} />
           </button>
@@ -366,7 +366,7 @@ export function FindReplaceBar({
             title="Next match (Enter / F3)"
             aria-label="Next match"
             data-testid="find-next"
-            className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-text disabled:cursor-not-allowed disabled:opacity-40"
+            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ChevronDown size={14} />
           </button>
@@ -376,7 +376,7 @@ export function FindReplaceBar({
             title="Close find bar (Escape)"
             aria-label="Close find bar"
             data-testid="find-close"
-            className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-text"
+            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
           >
             <X size={14} />
           </button>
@@ -388,7 +388,7 @@ export function FindReplaceBar({
         <div
           role="alert"
           data-testid="find-error"
-          className="mt-1 flex items-center gap-1.5 pl-6 text-[11px] font-medium text-bc-diff"
+          className="mt-1 flex items-center gap-1.5 pl-6 text-[11px] font-medium text-dv-diff"
         >
           <AlertTriangle size={12} className="shrink-0" />
           <span>{error}</span>
@@ -410,7 +410,7 @@ export function FindReplaceBar({
             placeholder={query.regex ? "Replace (supports $1..$9, $&)…" : "Replace…"}
             spellCheck={false}
             className={clsx(
-              "w-56 rounded border border-bc-border bg-bc-bg px-2 py-1 text-xs text-bc-text outline-none placeholder:text-bc-text-muted focus:border-bc-blue",
+              "w-56 rounded border border-dv-border bg-dv-bg px-2 py-1 text-xs text-dv-text outline-none placeholder:text-dv-text-muted focus:border-dv-blue",
               effectiveReplaceDisabled && "cursor-not-allowed opacity-50"
             )}
           />
@@ -420,7 +420,7 @@ export function FindReplaceBar({
             disabled={effectiveReplaceDisabled || totalMatches === 0 || Boolean(error)}
             title={disabledReason ?? "Replace active match and jump to next"}
             data-testid="replace-one-btn"
-            className="toolbar-btn inline-flex items-center gap-1 rounded border border-bc-border px-2 py-1 text-[11px] font-medium text-bc-text hover:border-bc-blue disabled:cursor-not-allowed disabled:opacity-40"
+            className="toolbar-btn inline-flex items-center gap-1 rounded border border-dv-border px-2 py-1 text-[11px] font-medium text-dv-text hover:border-dv-blue disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Replace size={12} /> Replace
           </button>
@@ -432,7 +432,7 @@ export function FindReplaceBar({
             disabled={effectiveReplaceDisabled || replaceAllCount === 0 || Boolean(error)}
             title={disabledReason ?? "Replace all matches in scope (with confirmation)"}
             data-testid="replace-all-btn"
-            className="toolbar-btn inline-flex items-center gap-1 rounded border border-bc-border px-2 py-1 text-[11px] font-medium text-bc-text hover:border-bc-blue disabled:cursor-not-allowed disabled:opacity-40"
+            className="toolbar-btn inline-flex items-center gap-1 rounded border border-dv-border px-2 py-1 text-[11px] font-medium text-dv-text hover:border-dv-blue disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ReplaceAll size={12} /> Replace All
           </button>
@@ -476,7 +476,7 @@ export function FindReplaceBar({
             type="button"
             data-testid="replace-all-confirm-cancel"
             onClick={() => setConfirmReplaceAll(false)}
-            className="rounded border border-bc-border bg-bc-panel px-2 py-0.5 text-[11px] text-bc-text hover:bg-bc-bg"
+            className="rounded border border-dv-border bg-dv-panel px-2 py-0.5 text-[11px] text-dv-text hover:bg-dv-bg"
           >
             Cancel
           </button>

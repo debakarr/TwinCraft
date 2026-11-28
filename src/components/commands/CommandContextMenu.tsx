@@ -182,14 +182,14 @@ export function CommandContextMenu({
           moveFocus(totalInteractive - 1);
         }
       }}
-      className="fixed z-50 max-h-[calc(100vh-16px)] min-w-[215px] overflow-y-auto rounded-md border border-bc-border bg-bc-panel py-1 text-sm shadow-xl"
+      className="fixed z-50 max-h-[calc(100vh-16px)] min-w-[215px] overflow-y-auto rounded-md border border-dv-border bg-dv-panel py-1 text-sm shadow-xl"
     >
       {header && (
         <>
-          <div className="flex items-center gap-1.5 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-bc-text-muted">
+          <div className="flex items-center gap-1.5 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-dv-text-muted">
             {header}
           </div>
-          <div role="separator" className="my-1 border-t border-bc-border" />
+          <div role="separator" className="my-1 border-t border-dv-border" />
         </>
       )}
 
@@ -203,7 +203,7 @@ export function CommandContextMenu({
             return (
               <div key={extra.id}>
                 {showHeader && (
-                  <div className="px-3 py-1 text-[11px] font-medium text-bc-text-muted">
+                  <div className="px-3 py-1 text-[11px] font-medium text-dv-text-muted">
                     {extra.sectionTitle}
                   </div>
                 )}
@@ -224,7 +224,7 @@ export function CommandContextMenu({
                     extra.onSelect();
                   }}
                   className={clsx(
-                    "flex w-full items-center gap-2 px-3 py-1.5 text-left text-bc-text hover:bg-bc-bg focus:bg-bc-blue/10 focus:outline-none",
+                    "flex w-full items-center gap-2 px-3 py-1.5 text-left text-dv-text hover:bg-dv-bg focus:bg-dv-blue/10 focus:outline-none",
                     extra.sectionTitle && "pl-6",
                     extra.disabled && "cursor-not-allowed opacity-50"
                   )}
@@ -236,7 +236,7 @@ export function CommandContextMenu({
             );
           })}
           {registryItems.length > 0 && (
-            <div role="separator" className="my-1 border-t border-bc-border" />
+            <div role="separator" className="my-1 border-t border-dv-border" />
           )}
         </>
       )}
@@ -248,7 +248,7 @@ export function CommandContextMenu({
         return (
           <div key={item.id}>
             {item.separatorBefore && (
-              <div role="separator" className="my-1 border-t border-bc-border" />
+              <div role="separator" className="my-1 border-t border-dv-border" />
             )}
             <button
               ref={(el) => {
@@ -270,22 +270,22 @@ export function CommandContextMenu({
                 void executeAppCommand(item.commandId, commandArgs);
               }}
               className={clsx(
-                "flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left hover:bg-bc-bg focus:bg-bc-blue/10 focus:outline-none",
-                item.enabled ? "text-bc-text" : "cursor-not-allowed text-bc-text-muted opacity-55"
+                "flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left hover:bg-dv-bg focus:bg-dv-blue/10 focus:outline-none",
+                item.enabled ? "text-dv-text" : "cursor-not-allowed text-dv-text-muted opacity-55"
               )}
             >
               <span className="flex min-w-0 items-center gap-2">
                 {item.checked ? (
-                  <Check size={13} className="shrink-0 text-bc-blue" aria-hidden="true" />
+                  <Check size={13} className="shrink-0 text-dv-blue" aria-hidden="true" />
                 ) : (
-                  <CommandIcon name={item.icon} size={14} className="shrink-0 text-bc-text-muted" />
+                  <CommandIcon name={item.icon} size={14} className="shrink-0 text-dv-text-muted" />
                 )}
                 <span className="truncate">{item.label}</span>
               </span>
               {item.shortcutDisplay && (
                 <kbd
                   aria-label={item.shortcutScreenReader}
-                  className="shrink-0 font-mono text-[10px] text-bc-text-muted"
+                  className="shrink-0 font-mono text-[10px] text-dv-text-muted"
                 >
                   {item.shortcutDisplay}
                 </kbd>

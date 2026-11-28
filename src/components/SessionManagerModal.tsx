@@ -167,10 +167,10 @@ export function SessionManagerModal() {
         aria-labelledby="session-manager-title"
         data-testid="session-manager-modal"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full flex-col overflow-hidden bg-bc-bg text-bc-text shadow-2xl min-[601px]:h-[82vh] min-[601px]:max-w-5xl min-[601px]:rounded-xl min-[601px]:border min-[601px]:border-bc-border"
+        className="flex h-full w-full flex-col overflow-hidden bg-dv-bg text-dv-text shadow-2xl min-[601px]:h-[82vh] min-[601px]:max-w-5xl min-[601px]:rounded-xl min-[601px]:border min-[601px]:border-dv-border"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-bc-border bg-bc-panel px-4 py-3">
+        <div className="flex items-center justify-between border-b border-dv-border bg-dv-panel px-4 py-3">
           <h2 id="session-manager-title" className="text-sm font-semibold">
             Session Manager ({sessions.length})
           </h2>
@@ -194,14 +194,14 @@ export function SessionManagerModal() {
             <button
               type="button"
               onClick={handleExport}
-              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-bc-border px-2.5 py-1 text-xs"
+              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-dv-border px-2.5 py-1 text-xs"
             >
               <Download size={13} /> Export JSON
             </button>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-bc-border px-2.5 py-1 text-xs"
+              className="toolbar-btn inline-flex items-center gap-1 rounded-md border border-dv-border px-2.5 py-1 text-xs"
             >
               <Upload size={13} /> Import JSON
             </button>
@@ -221,7 +221,7 @@ export function SessionManagerModal() {
               type="button"
               aria-label="Close Session Manager"
               onClick={() => setActiveModal(null)}
-              className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-text"
+              className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
             >
               <X size={16} />
             </button>
@@ -229,11 +229,11 @@ export function SessionManagerModal() {
         </div>
 
         {/* Search + import feedback */}
-        <div className="flex items-center gap-3 border-b border-bc-border bg-bc-panel/40 px-4 py-2">
+        <div className="flex items-center gap-3 border-b border-dv-border bg-dv-panel/40 px-4 py-2">
           <div className="relative flex-1">
             <Search
               size={14}
-              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-bc-text-muted"
+              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-dv-text-muted"
             />
             <input
               type="search"
@@ -241,11 +241,11 @@ export function SessionManagerModal() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search sessions by name, path, format, or tag…"
               aria-label="Search sessions"
-              className="w-full rounded-md border border-bc-border bg-bc-bg py-1.5 pl-8 pr-3 text-xs outline-none focus:border-bc-blue"
+              className="w-full rounded-md border border-dv-border bg-dv-bg py-1.5 pl-8 pr-3 text-xs outline-none focus:border-dv-blue"
             />
           </div>
           {importFeedback && (
-            <span role="status" className="text-xs text-bc-blue">
+            <span role="status" className="text-xs text-dv-blue">
               {importFeedback}
             </span>
           )}
@@ -254,8 +254,8 @@ export function SessionManagerModal() {
         {/* Body: Folders tree + Sessions table */}
         <div className="flex flex-1 overflow-hidden">
           {/* Folder tree */}
-          <aside className="flex w-52 shrink-0 flex-col border-r border-bc-border bg-bc-panel/30 p-2 text-xs">
-            <div className="mb-1.5 px-1.5 text-[10px] font-semibold uppercase tracking-wider text-bc-text-muted">
+          <aside className="flex w-52 shrink-0 flex-col border-r border-dv-border bg-dv-panel/30 p-2 text-xs">
+            <div className="mb-1.5 px-1.5 text-[10px] font-semibold uppercase tracking-wider text-dv-text-muted">
               Folders
             </div>
             <button
@@ -264,12 +264,12 @@ export function SessionManagerModal() {
               className={clsx(
                 "flex items-center justify-between rounded px-2 py-1.5 text-left",
                 selectedFolder === "all"
-                  ? "bg-bc-blue/10 font-semibold text-bc-blue"
-                  : "hover:bg-bc-panel"
+                  ? "bg-dv-blue/10 font-semibold text-dv-blue"
+                  : "hover:bg-dv-panel"
               )}
             >
               <span>All Sessions</span>
-              <span className="text-[10px] text-bc-text-muted">{sessions.length}</span>
+              <span className="text-[10px] text-dv-text-muted">{sessions.length}</span>
             </button>
             <button
               type="button"
@@ -284,12 +284,12 @@ export function SessionManagerModal() {
               className={clsx(
                 "flex items-center justify-between rounded px-2 py-1.5 text-left",
                 selectedFolder === "unfiled"
-                  ? "bg-bc-blue/10 font-semibold text-bc-blue"
-                  : "hover:bg-bc-panel"
+                  ? "bg-dv-blue/10 font-semibold text-dv-blue"
+                  : "hover:bg-dv-panel"
               )}
             >
               <span>Unfiled</span>
-              <span className="text-[10px] text-bc-text-muted">
+              <span className="text-[10px] text-dv-text-muted">
                 {sessions.filter((s) => s.folderId === null).length}
               </span>
             </button>
@@ -309,8 +309,8 @@ export function SessionManagerModal() {
                   className={clsx(
                     "group flex items-center gap-1 rounded pr-1 py-1",
                     selectedFolder === folder.id
-                      ? "bg-bc-blue/10 font-semibold text-bc-blue"
-                      : "hover:bg-bc-panel"
+                      ? "bg-dv-blue/10 font-semibold text-dv-blue"
+                      : "hover:bg-dv-panel"
                   )}
                 >
                   <Folder size={12} className="shrink-0" />
@@ -331,7 +331,7 @@ export function SessionManagerModal() {
                           setRenamingFolderId(null);
                         }
                       }}
-                      className="min-w-0 flex-1 rounded border border-bc-blue bg-bc-bg px-1 text-xs outline-none"
+                      className="min-w-0 flex-1 rounded border border-dv-blue bg-dv-bg px-1 text-xs outline-none"
                     />
                   ) : (
                     <button
@@ -349,7 +349,7 @@ export function SessionManagerModal() {
                       setRenamingFolderId(folder.id);
                       setFolderRenameDraft(folder.name);
                     }}
-                    className="rounded p-0.5 text-bc-text-muted opacity-0 hover:text-bc-text group-hover:opacity-100"
+                    className="rounded p-0.5 text-dv-text-muted opacity-0 hover:text-dv-text group-hover:opacity-100"
                   >
                     <Pencil size={10} />
                   </button>
@@ -360,7 +360,7 @@ export function SessionManagerModal() {
                       deleteFolder(folder.id);
                       if (selectedFolder === folder.id) setSelectedFolder("all");
                     }}
-                    className="rounded p-0.5 text-bc-text-muted opacity-0 hover:text-bc-diff group-hover:opacity-100"
+                    className="rounded p-0.5 text-dv-text-muted opacity-0 hover:text-dv-diff group-hover:opacity-100"
                   >
                     <Trash2 size={10} />
                   </button>
@@ -369,7 +369,7 @@ export function SessionManagerModal() {
             </div>
 
             <form
-              className="mt-2 flex gap-1 border-t border-bc-border pt-2"
+              className="mt-2 flex gap-1 border-t border-dv-border pt-2"
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!newFolderName.trim()) return;
@@ -388,13 +388,13 @@ export function SessionManagerModal() {
                 onChange={(e) => setNewFolderName(e.target.value)}
                 placeholder="New folder…"
                 aria-label="New folder name"
-                className="min-w-0 flex-1 rounded border border-bc-border bg-bc-bg px-1.5 py-1 text-xs outline-none focus:border-bc-blue"
+                className="min-w-0 flex-1 rounded border border-dv-border bg-dv-bg px-1.5 py-1 text-xs outline-none focus:border-dv-blue"
               />
               <button
                 type="submit"
                 title="Create folder"
                 aria-label="Create folder"
-                className="toolbar-btn rounded border border-bc-border px-1.5 text-bc-text-muted hover:text-bc-text"
+                className="toolbar-btn rounded border border-dv-border px-1.5 text-dv-text-muted hover:text-dv-text"
               >
                 <FolderPlus size={13} />
               </button>
@@ -404,7 +404,7 @@ export function SessionManagerModal() {
           {/* Table */}
           <div className="flex-1 overflow-auto">
             <table className="w-full border-collapse text-left text-xs">
-              <thead className="sticky top-0 z-10 border-b border-bc-border bg-bc-panel text-[11px] font-semibold uppercase tracking-wide text-bc-text-muted">
+              <thead className="sticky top-0 z-10 border-b border-dv-border bg-dv-panel text-[11px] font-semibold uppercase tracking-wide text-dv-text-muted">
                 <tr>
                   <th className="px-3 py-2">Name</th>
                   <th className="px-2 py-2">View</th>
@@ -416,7 +416,7 @@ export function SessionManagerModal() {
                   <th className="px-3 py-2 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-bc-border/40">
+              <tbody className="divide-y divide-dv-border/40">
                 {filtered.map((s) => {
                   const viewDef = getView(s.descriptor.view, { includeDisabled: true });
                   const fmt = s.descriptor.formatId ? getFormat(s.descriptor.formatId) : undefined;
@@ -430,7 +430,7 @@ export function SessionManagerModal() {
                         e.dataTransfer.setData("text/session-id", s.id);
                       }}
                       onDragEnd={() => setDragSessionId(null)}
-                      className="hover:bg-bc-panel/50"
+                      className="hover:bg-dv-panel/50"
                     >
                       <td className="px-3 py-2 font-medium">
                         {renamingId === s.id ? (
@@ -450,7 +450,7 @@ export function SessionManagerModal() {
                                 setRenamingId(null);
                               }
                             }}
-                            className="w-full rounded border border-bc-blue bg-bc-bg px-1.5 py-0.5 text-xs outline-none"
+                            className="w-full rounded border border-dv-blue bg-dv-bg px-1.5 py-0.5 text-xs outline-none"
                           />
                         ) : (
                           <div className="flex items-center gap-1.5">
@@ -460,7 +460,7 @@ export function SessionManagerModal() {
                                 openSavedSession(s.id);
                                 setActiveModal(null);
                               }}
-                              className="truncate text-left hover:text-bc-blue hover:underline"
+                              className="truncate text-left hover:text-dv-blue hover:underline"
                             >
                               {s.name}
                             </button>
@@ -473,7 +473,7 @@ export function SessionManagerModal() {
                         )}
                       </td>
                       <td className="px-2 py-2 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1 text-bc-text-muted">
+                        <span className="inline-flex items-center gap-1 text-dv-text-muted">
                           <ViewIcon
                             name={viewDef?.icon ?? "FileText"}
                             size={12}
@@ -482,13 +482,13 @@ export function SessionManagerModal() {
                           {viewDef?.label ?? s.descriptor.view}
                         </span>
                       </td>
-                      <td className="px-2 py-2 whitespace-nowrap text-bc-text-muted">
+                      <td className="px-2 py-2 whitespace-nowrap text-dv-text-muted">
                         {fmt?.label ?? s.descriptor.formatId ?? "—"}
                       </td>
-                      <td className="max-w-[200px] truncate px-2 py-2 text-bc-text-muted" title={formatInputsSummary(s)}>
+                      <td className="max-w-[200px] truncate px-2 py-2 text-dv-text-muted" title={formatInputsSummary(s)}>
                         {formatInputsSummary(s)}
                       </td>
-                      <td className="px-2 py-2 whitespace-nowrap text-bc-text-muted">
+                      <td className="px-2 py-2 whitespace-nowrap text-dv-text-muted">
                         {formatDate(s.updatedAt, { dateStyle: "short" })}
                       </td>
                       <td className="px-2 py-2">
@@ -496,14 +496,14 @@ export function SessionManagerModal() {
                           {s.tags.map((t) => (
                             <span
                               key={t}
-                              className="inline-flex items-center gap-0.5 rounded bg-bc-blue/10 px-1.5 py-0.5 text-[10px] text-bc-blue"
+                              className="inline-flex items-center gap-0.5 rounded bg-dv-blue/10 px-1.5 py-0.5 text-[10px] text-dv-blue"
                             >
                               {t}
                               <button
                                 type="button"
                                 aria-label={`Remove tag ${t}`}
                                 onClick={() => removeSessionTag(s.id, t)}
-                                className="hover:text-bc-diff"
+                                className="hover:text-dv-diff"
                               >
                                 <X size={9} />
                               </button>
@@ -530,7 +530,7 @@ export function SessionManagerModal() {
                                   setTagDraft("");
                                 }
                               }}
-                              className="w-16 rounded border border-bc-blue bg-bc-bg px-1 text-[10px] outline-none"
+                              className="w-16 rounded border border-dv-blue bg-dv-bg px-1 text-[10px] outline-none"
                             />
                           ) : (
                             <button
@@ -541,7 +541,7 @@ export function SessionManagerModal() {
                                 setTagTargetId(s.id);
                                 setTagDraft("");
                               }}
-                              className="rounded p-0.5 text-bc-text-muted hover:text-bc-text"
+                              className="rounded p-0.5 text-dv-text-muted hover:text-dv-text"
                             >
                               <Tag size={11} />
                             </button>
@@ -558,7 +558,7 @@ export function SessionManagerModal() {
                             "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px]",
                             s.locked
                               ? "bg-amber-500/15 font-medium text-amber-700 dark:text-amber-300"
-                              : "text-bc-text-muted hover:bg-bc-panel hover:text-bc-text"
+                              : "text-dv-text-muted hover:bg-dv-panel hover:text-dv-text"
                           )}
                         >
                           {s.locked ? <Lock size={11} /> : <Unlock size={11} />}
@@ -574,7 +574,7 @@ export function SessionManagerModal() {
                               onChange={(e) =>
                                 moveSessionToFolder(s.id, e.target.value || null)
                               }
-                              className="max-w-[90px] rounded border border-bc-border bg-bc-bg px-1 py-0.5 text-[10px]"
+                              className="max-w-[90px] rounded border border-dv-border bg-dv-bg px-1 py-0.5 text-[10px]"
                             >
                               <option value="">Unfiled</option>
                               {folders.map((f) => (
@@ -591,7 +591,7 @@ export function SessionManagerModal() {
                               openSavedSession(s.id);
                               setActiveModal(null);
                             }}
-                            className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-blue"
+                            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-blue"
                           >
                             <ExternalLink size={12} />
                           </button>
@@ -602,7 +602,7 @@ export function SessionManagerModal() {
                               setRenamingId(s.id);
                               setRenameDraft(s.name);
                             }}
-                            className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-text"
+                            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
                           >
                             <Pencil size={12} />
                           </button>
@@ -610,7 +610,7 @@ export function SessionManagerModal() {
                             type="button"
                             title="Duplicate session"
                             onClick={() => duplicateSession(s.id)}
-                            className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-text"
+                            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text"
                           >
                             <Copy size={12} />
                           </button>
@@ -630,7 +630,7 @@ export function SessionManagerModal() {
                               type="button"
                               title="Delete session"
                               onClick={() => setConfirmDeleteId(s.id)}
-                              className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-diff"
+                              className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-diff"
                             >
                               <Trash2 size={12} />
                             </button>
@@ -642,7 +642,7 @@ export function SessionManagerModal() {
                 })}
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="px-4 py-10 text-center text-bc-text-muted">
+                    <td colSpan={8} className="px-4 py-10 text-center text-dv-text-muted">
                       No sessions match your filter.
                     </td>
                   </tr>
@@ -653,7 +653,7 @@ export function SessionManagerModal() {
         </div>
 
         {/* Footer: Storage & Auto-Restore Settings */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-bc-border bg-bc-panel/60 px-4 py-2 text-xs text-bc-text-muted">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-dv-border bg-dv-panel/60 px-4 py-2 text-xs text-dv-text-muted">
           <div className="flex items-center gap-2">
             <HardDrive size={13} />
             <span>
@@ -670,7 +670,7 @@ export function SessionManagerModal() {
                 onClick={() => {
                   void requestPersistentStorage().then(setStoragePersisted);
                 }}
-                className="underline hover:text-bc-text"
+                className="underline hover:text-dv-text"
               >
                 Request again
               </button>

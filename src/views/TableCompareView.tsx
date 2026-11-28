@@ -764,7 +764,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
       toolbar={
         <>
           {/* Display mode filter */}
-          <div className="flex items-center rounded border border-bc-border bg-bc-bg p-0.5 text-xs">
+          <div className="flex items-center rounded border border-dv-border bg-dv-bg p-0.5 text-xs">
             {(["all", "diffs", "equal"] as const).map((m) => (
               <button
                 key={m}
@@ -774,8 +774,8 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
                 className={clsx(
                   "rounded px-2 py-0.5 capitalize",
                   displayMode === m
-                    ? "bg-bc-blue/15 font-medium text-bc-blue"
-                    : "text-bc-text-muted hover:text-bc-text"
+                    ? "bg-dv-blue/15 font-medium text-dv-blue"
+                    : "text-dv-text-muted hover:text-dv-text"
                 )}
               >
                 {m}
@@ -801,7 +801,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
           <ToolSeparator />
 
           {/* Column & Row alignment selectors */}
-          <label className="flex items-center gap-1 text-xs text-bc-text-muted">
+          <label className="flex items-center gap-1 text-xs text-dv-text-muted">
             <span>Cols</span>
             <select
               aria-label="Column alignment"
@@ -813,14 +813,14 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
                   alignColumns: e.target.value as ColumnAlignmentMode,
                 }))
               }
-              className="rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs text-bc-text"
+              className="rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs text-dv-text"
             >
               <option value="by-name">By Name</option>
               <option value="by-index">By Index</option>
             </select>
           </label>
 
-          <label className="flex items-center gap-1 text-xs text-bc-text-muted">
+          <label className="flex items-center gap-1 text-xs text-dv-text-muted">
             <span>Rows</span>
             <select
               aria-label="Row alignment"
@@ -832,7 +832,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
                   rowAlignment: e.target.value as RowAlignmentMode,
                 }))
               }
-              className="rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs text-bc-text"
+              className="rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs text-dv-text"
             >
               <option value="position">Position</option>
               <option value="patience">Patience</option>
@@ -841,7 +841,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
           </label>
 
           {result && result.columns.length > 0 && (
-            <label className="flex items-center gap-1 text-xs text-bc-text-muted">
+            <label className="flex items-center gap-1 text-xs text-dv-text-muted">
               <KeyRound size={12} />
               <select
                 aria-label="Key column"
@@ -855,7 +855,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
                     rowAlignment: val && prev.rowAlignment === "position" ? "patience" : prev.rowAlignment,
                   }));
                 }}
-                className="max-w-32 rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs text-bc-text"
+                className="max-w-32 rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs text-dv-text"
               >
                 <option value="">No key</option>
                 {result.columns
@@ -896,7 +896,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
               <>
                 <ToolSeparator />
                 {result.sheetInfo.leftSheets.length > 0 && (
-                  <label className="flex items-center gap-1 text-xs text-bc-text-muted">
+                  <label className="flex items-center gap-1 text-xs text-dv-text-muted">
                     <span>L Sheet</span>
                     <select
                       aria-label="Left sheet"
@@ -912,7 +912,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
                           persistOptions({ leftSheet: s });
                         }
                       }}
-                      className="max-w-32 rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs text-bc-text"
+                      className="max-w-32 rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs text-dv-text"
                     >
                       {result.sheetInfo.leftSheets.map((name) => (
                         <option key={name} value={name}>
@@ -923,7 +923,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
                   </label>
                 )}
                 {result.sheetInfo.rightSheets.length > 0 && (
-                  <label className="flex items-center gap-1 text-xs text-bc-text-muted">
+                  <label className="flex items-center gap-1 text-xs text-dv-text-muted">
                     <span>R Sheet</span>
                     <select
                       aria-label="Right sheet"
@@ -934,7 +934,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
                         setRightSheet(s);
                         persistOptions({ rightSheet: s });
                       }}
-                      className="max-w-32 rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs text-bc-text"
+                      className="max-w-32 rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs text-dv-text"
                     >
                       {result.sheetInfo.rightSheets.map((name) => (
                         <option key={name} value={name}>
@@ -982,7 +982,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
               aria-label="Copy format"
               value={copyFormat}
               onChange={(e) => setCopyFormat(e.target.value as TableCopyFormat)}
-              className="rounded border border-bc-border bg-bc-bg px-1 py-0.5 text-[11px] text-bc-text"
+              className="rounded border border-dv-border bg-dv-bg px-1 py-0.5 text-[11px] text-dv-text"
             >
               <option value="tsv">TSV</option>
               <option value="csv">CSV</option>
@@ -994,7 +994,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
 
           {/* CSV parse options quick delimiter override */}
           {!isXlsxSession && (
-            <label className="flex items-center gap-1 text-xs text-bc-text-muted">
+            <label className="flex items-center gap-1 text-xs text-dv-text-muted">
               <span>Delim</span>
               <select
                 aria-label="Delimiter override"
@@ -1006,7 +1006,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
                   setParseOptions(next);
                   persistOptions({ tableParseOptions: next });
                 }}
-                className="rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs text-bc-text"
+                className="rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs text-dv-text"
               >
                 <option value="auto">Auto</option>
                 <option value=",">Comma (,)</option>
@@ -1026,7 +1026,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
             value={editSide}
             disabled={isLocked}
             onChange={(e) => setEditSide(e.target.value as TableSide)}
-            className="rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs text-bc-text disabled:opacity-40"
+            className="rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs text-dv-text disabled:opacity-40"
           >
             <option value="left">Edit Left</option>
             <option value="right">Edit Right</option>
@@ -1072,8 +1072,8 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
             className={clsx(
               "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
               hasPendingEdits && !isLocked
-                ? "bg-bc-blue text-white"
-                : "text-bc-text-muted opacity-40 cursor-not-allowed"
+                ? "bg-dv-blue text-white"
+                : "text-dv-text-muted opacity-40 cursor-not-allowed"
             )}
           >
             {isLocked ? <Lock size={13} /> : <Save size={13} />}
@@ -1120,7 +1120,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
           <div className="flex flex-wrap items-center gap-3" data-testid="table-stats">
             {result ? (
               <>
-                <span className="text-bc-equal">Equal: {result.stats.equal}</span>
+                <span className="text-dv-equal">Equal: {result.stats.equal}</span>
                 <span className="text-amber-700 dark:text-amber-300">
                   Modified: {result.stats.modified}
                 </span>
@@ -1132,7 +1132,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
                 </span>
                 <span>Cells changed: {result.stats.cellsChanged}</span>
                 {hasActiveFilters && (
-                  <span data-testid="table-filtered-count" className="font-medium text-bc-blue">
+                  <span data-testid="table-filtered-count" className="font-medium text-dv-blue">
                     Showing {visibleRowIndices.length} of {result.rows.length} rows
                   </span>
                 )}
@@ -1142,7 +1142,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
             )}
           </div>
           <div className="flex items-center gap-3">
-            {statusMsg && <span className="text-bc-blue">{statusMsg}</span>}
+            {statusMsg && <span className="text-dv-blue">{statusMsg}</span>}
             {result && (
               <span>
                 {result.leftMeta.sourceFormat.toUpperCase()} ·{" "}
@@ -1165,14 +1165,14 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
         {result && (
           <div
             data-testid="table-summary-bar"
-            className="flex flex-wrap items-center justify-between gap-2 border-b border-bc-border bg-bc-panel/60 px-3 py-1 text-xs"
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-dv-border bg-dv-panel/60 px-3 py-1 text-xs"
           >
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium text-bc-text">{result.summary.summaryText}</span>
+              <span className="font-medium text-dv-text">{result.summary.summaryText}</span>
               {result.sortedByKeys && (
                 <span
                   data-testid="table-sorted-indicator"
-                  className="rounded bg-bc-blue/15 px-1.5 py-0.5 text-[10px] font-medium text-bc-blue"
+                  className="rounded bg-dv-blue/15 px-1.5 py-0.5 text-[10px] font-medium text-dv-blue"
                 >
                   Sorted by key ({rules.keyColumns.join(", ")})
                 </span>
@@ -1195,7 +1195,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
                     rowAlignment: "patience",
                   }))
                 }
-                className="flex items-center gap-1 rounded border border-bc-blue/40 bg-bc-blue/10 px-2 py-0.5 text-[11px] font-medium text-bc-blue hover:bg-bc-blue/20"
+                className="flex items-center gap-1 rounded border border-dv-blue/40 bg-dv-blue/10 px-2 py-0.5 text-[11px] font-medium text-dv-blue hover:bg-dv-blue/20"
               >
                 <KeyRound size={11} /> Align by detected key: {result.suggestedKeyColumns.join(", ")}
               </button>
@@ -1244,9 +1244,9 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
         {showSearch && (
           <div
             data-testid="table-search-bar"
-            className="flex items-center gap-2 border-b border-bc-border bg-bc-panel px-3 py-1.5 text-xs"
+            className="flex items-center gap-2 border-b border-dv-border bg-dv-panel px-3 py-1.5 text-xs"
           >
-            <Search size={13} className="text-bc-text-muted" />
+            <Search size={13} className="text-dv-text-muted" />
             <input
               ref={searchInputRef}
               type="text"
@@ -1265,7 +1265,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
                   setShowSearch(false);
                 }
               }}
-              className="w-56 rounded border border-bc-border bg-bc-bg px-2 py-0.5 font-mono text-xs text-bc-text outline-none focus:border-bc-blue"
+              className="w-56 rounded border border-dv-border bg-dv-bg px-2 py-0.5 font-mono text-xs text-dv-text outline-none focus:border-dv-blue"
             />
             <label className="flex items-center gap-1">
               <input
@@ -1283,7 +1283,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
               />
               <span>Regex</span>
             </label>
-            <span data-testid="table-search-count" className="font-mono text-bc-text-muted">
+            <span data-testid="table-search-count" className="font-mono text-dv-text-muted">
               {searchOutcome.error
                 ? searchOutcome.error
                 : searchQuery
@@ -1295,7 +1295,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
               onClick={() => jumpToSearchMatch(-1)}
               disabled={searchOutcome.matches.length === 0}
               aria-label="Previous match"
-              className="rounded border border-bc-border px-1.5 py-0.5 hover:bg-bc-bg disabled:opacity-40"
+              className="rounded border border-dv-border px-1.5 py-0.5 hover:bg-dv-bg disabled:opacity-40"
             >
               Prev
             </button>
@@ -1304,7 +1304,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
               onClick={() => jumpToSearchMatch(1)}
               disabled={searchOutcome.matches.length === 0}
               aria-label="Next match"
-              className="rounded border border-bc-border px-1.5 py-0.5 hover:bg-bc-bg disabled:opacity-40"
+              className="rounded border border-dv-border px-1.5 py-0.5 hover:bg-dv-bg disabled:opacity-40"
             >
               Next
             </button>
@@ -1312,7 +1312,7 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
               type="button"
               onClick={() => setShowSearch(false)}
               aria-label="Close search"
-              className="ml-auto rounded p-0.5 text-bc-text-muted hover:text-bc-text"
+              className="ml-auto rounded p-0.5 text-dv-text-muted hover:text-dv-text"
             >
               <X size={13} />
             </button>
@@ -1324,12 +1324,12 @@ export function TableCompareView({ session, onUpdateSession, onOpen }: ViewProps
           <div
             role="alert"
             data-testid="table-error"
-            className="flex flex-1 items-center justify-center p-6 text-sm text-bc-diff"
+            className="flex flex-1 items-center justify-center p-6 text-sm text-dv-diff"
           >
             {error}
           </div>
         ) : !result ? (
-          <div className="flex flex-1 items-center justify-center p-6 text-sm text-bc-text-muted">
+          <div className="flex flex-1 items-center justify-center p-6 text-sm text-dv-text-muted">
             {job.running
               ? "Comparing tables…"
               : "Pick Left and Right CSV, TSV, or XLSX files to compare."}

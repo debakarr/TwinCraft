@@ -47,7 +47,7 @@ function AboutDialogBody() {
     <DialogFrame titleId="about-title" title={tr("help.about.title")} testId="about-dialog" onClose={close}>
       <div className="space-y-3 overflow-auto p-5 text-sm" tabIndex={0} role="region" aria-label={tr("help.about.title")}>
         <p>{tr("app.about.description")}</p>
-        <label className="block text-xs font-medium text-bc-text-muted" htmlFor="about-diagnostics">
+        <label className="block text-xs font-medium text-dv-text-muted" htmlFor="about-diagnostics">
           {tr("help.about.diagnostics")}
         </label>
         <textarea
@@ -56,17 +56,17 @@ function AboutDialogBody() {
           readOnly
           rows={8}
           value={text}
-          className="w-full rounded border border-bc-border bg-bc-bg p-2 font-mono text-xs"
+          className="w-full rounded border border-dv-border bg-dv-bg p-2 font-mono text-xs"
         />
-        <p className="text-xs text-bc-text-muted">{tr("help.about.privacy")}</p>
+        <p className="text-xs text-dv-text-muted">{tr("help.about.privacy")}</p>
         <div className="flex flex-wrap gap-2 text-xs">
-          <button type="button" data-testid="about-copy" onClick={copy} className="rounded border border-bc-border px-3 py-1">
+          <button type="button" data-testid="about-copy" onClick={copy} className="rounded border border-dv-border px-3 py-1">
             {copied ? tr("help.shortcuts.copied") : tr("help.about.copy")}
           </button>
-          <a href={`${REPO_URL}/tree/main/docs`} target="_blank" rel="noopener noreferrer" className="rounded border border-bc-border px-3 py-1 text-bc-blue">
+          <a href={`${REPO_URL}/tree/main/docs`} target="_blank" rel="noopener noreferrer" className="rounded border border-dv-border px-3 py-1 text-dv-blue">
             {tr("help.about.docs")}
           </a>
-          <a href={`${REPO_URL}/issues`} target="_blank" rel="noopener noreferrer" className="rounded border border-bc-border px-3 py-1 text-bc-blue">
+          <a href={`${REPO_URL}/issues`} target="_blank" rel="noopener noreferrer" className="rounded border border-dv-border px-3 py-1 text-dv-blue">
             {tr("help.about.issues")}
           </a>
         </div>

@@ -181,8 +181,8 @@ export function LayoutMenuButton({
         data-testid="shell-layout-menu-btn"
         title="Workspace layout & presets"
         className={clsx(
-          "toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text",
-          open && "bg-bc-blue/10 text-bc-blue"
+          "toolbar-btn rounded-md p-1.5 text-dv-text-muted hover:text-dv-text",
+          open && "bg-dv-blue/10 text-dv-blue"
         )}
       >
         <LayoutGrid size={16} />
@@ -195,8 +195,8 @@ export function LayoutMenuButton({
         data-testid="shell-focus-mode-btn"
         title="Focus Mode (Ctrl/Cmd+Alt+Z)"
         className={clsx(
-          "toolbar-btn rounded-md p-1.5 text-bc-text-muted hover:text-bc-text",
-          focusMode && "bg-bc-blue/10 text-bc-blue"
+          "toolbar-btn rounded-md p-1.5 text-dv-text-muted hover:text-dv-text",
+          focusMode && "bg-dv-blue/10 text-dv-blue"
         )}
       >
         {focusMode ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
@@ -207,11 +207,11 @@ export function LayoutMenuButton({
           role="menu"
           aria-label="Workspace layout menu"
           data-testid="shell-layout-menu"
-          className="absolute right-0 top-full z-40 mt-1 w-56 rounded-lg border border-bc-border bg-bc-panel p-1.5 text-xs text-bc-text shadow-xl"
+          className="absolute right-0 top-full z-40 mt-1 w-56 rounded-lg border border-dv-border bg-dv-panel p-1.5 text-xs text-dv-text shadow-xl"
         >
           {presets.length > 1 && (
             <>
-              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-bc-text-muted">
+              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-dv-text-muted">
                 Layout Preset
               </div>
               {presets.map((preset) => (
@@ -226,8 +226,8 @@ export function LayoutMenuButton({
                     setOpen(false);
                   }}
                   className={clsx(
-                    "flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left hover:bg-bc-bg",
-                    activePreset === preset && "bg-bc-blue/10 font-medium text-bc-blue"
+                    "flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left hover:bg-dv-bg",
+                    activePreset === preset && "bg-dv-blue/10 font-medium text-dv-blue"
                   )}
                 >
                   <span>{getPresetLabel(preset)}</span>
@@ -237,18 +237,18 @@ export function LayoutMenuButton({
               {autoSwitchedReason && (
                 <p
                   data-testid="layout-auto-reason"
-                  className="px-2 py-1 text-[11px] text-bc-text-muted"
+                  className="px-2 py-1 text-[11px] text-dv-text-muted"
                 >
                   {autoSwitchedReason}
                 </p>
               )}
-              <div className="my-1 border-t border-bc-border" />
+              <div className="my-1 border-t border-dv-border" />
             </>
           )}
 
           {(hasLeftPanel || hasRightPanel || hasBottomPanel) && (
             <>
-              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-bc-text-muted">
+              <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-dv-text-muted">
                 Panels
               </div>
               {hasLeftPanel && onToggleLeftPanel && (
@@ -261,7 +261,7 @@ export function LayoutMenuButton({
                     onToggleLeftPanel(e.detail === 0);
                     setOpen(false);
                   }}
-                  className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left hover:bg-bc-bg"
+                  className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left hover:bg-dv-bg"
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <PanelLeft size={13} /> Left Panel
@@ -279,7 +279,7 @@ export function LayoutMenuButton({
                     onToggleRightPanel(e.detail === 0);
                     setOpen(false);
                   }}
-                  className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left hover:bg-bc-bg"
+                  className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left hover:bg-dv-bg"
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <PanelRight size={13} /> Right Panel
@@ -297,7 +297,7 @@ export function LayoutMenuButton({
                     onToggleBottomPanel(e.detail === 0);
                     setOpen(false);
                   }}
-                  className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left hover:bg-bc-bg"
+                  className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left hover:bg-dv-bg"
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <PanelBottom size={13} /> Bottom Panel
@@ -305,7 +305,7 @@ export function LayoutMenuButton({
                   {bottomPanelOpen && <span aria-hidden="true">✓</span>}
                 </button>
               )}
-              <div className="my-1 border-t border-bc-border" />
+              <div className="my-1 border-t border-dv-border" />
             </>
           )}
 
@@ -317,12 +317,12 @@ export function LayoutMenuButton({
               onToggleFocusMode();
               setOpen(false);
             }}
-            className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left hover:bg-bc-bg"
+            className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left hover:bg-dv-bg"
           >
             <span className="inline-flex items-center gap-1.5">
               <Maximize2 size={13} /> {focusMode ? "Exit Focus Mode" : "Focus Mode"}
             </span>
-            <span className="text-[10px] text-bc-text-muted">Esc</span>
+            <span className="text-[10px] text-dv-text-muted">Esc</span>
           </button>
 
           <button
@@ -333,7 +333,7 @@ export function LayoutMenuButton({
               onResetLayout();
               setOpen(false);
             }}
-            className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-bc-text hover:bg-bc-bg"
+            className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-dv-text hover:bg-dv-bg"
           >
             <RotateCcw size={13} /> Reset Layout
           </button>
@@ -351,14 +351,14 @@ export function FocusModeRestoreBar({ onExit }: { onExit: () => void }) {
   return (
     <div
       data-testid="focus-mode-restore-bar"
-      className="pointer-events-auto absolute right-3 top-2 z-40 flex items-center gap-1.5 rounded-full border border-bc-border bg-bc-panel/90 px-2.5 py-1 text-xs text-bc-text shadow-lg backdrop-blur-sm"
+      className="pointer-events-auto absolute right-3 top-2 z-40 flex items-center gap-1.5 rounded-full border border-dv-border bg-dv-panel/90 px-2.5 py-1 text-xs text-dv-text shadow-lg backdrop-blur-sm"
     >
       <button
         type="button"
         onClick={onExit}
         data-testid="exit-focus-mode-btn"
         aria-label="Exit Focus Mode"
-        className="inline-flex items-center gap-1 font-medium text-bc-blue hover:underline"
+        className="inline-flex items-center gap-1 font-medium text-dv-blue hover:underline"
       >
         <Minimize2 size={12} /> Exit Focus Mode (Esc)
       </button>
@@ -385,7 +385,7 @@ export function ResponsiveToolbar({
     return (
       <div
         data-testid="shell-toolbar"
-        className="relative z-20 flex flex-wrap items-center gap-1 border-b border-bc-border bg-bc-panel/50 px-3 py-1 backdrop-blur-sm"
+        className="relative z-20 flex flex-wrap items-center gap-1 border-b border-dv-border bg-dv-panel/50 px-3 py-1 backdrop-blur-sm"
       >
         {children}
       </div>
@@ -396,7 +396,7 @@ export function ResponsiveToolbar({
     <div
       data-testid="shell-toolbar"
       data-narrow="true"
-      className="relative z-20 border-b border-bc-border bg-bc-panel/50 px-2 py-1 backdrop-blur-sm"
+      className="relative z-20 border-b border-dv-border bg-dv-panel/50 px-2 py-1 backdrop-blur-sm"
     >
       <div className="flex items-center justify-between gap-1">
         <div
@@ -414,8 +414,8 @@ export function ResponsiveToolbar({
           aria-label={expanded ? "Collapse toolbar overflow" : "Show more toolbar actions"}
           data-testid="toolbar-overflow-btn"
           className={clsx(
-            "toolbar-btn shrink-0 rounded-md border border-bc-border px-1.5 py-1 text-xs text-bc-text-muted hover:text-bc-text",
-            expanded && "bg-bc-blue/10 text-bc-blue border-bc-blue/30"
+            "toolbar-btn shrink-0 rounded-md border border-dv-border px-1.5 py-1 text-xs text-dv-text-muted hover:text-dv-text",
+            expanded && "bg-dv-blue/10 text-dv-blue border-dv-blue/30"
           )}
         >
           <MoreHorizontal size={14} />

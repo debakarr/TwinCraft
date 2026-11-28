@@ -174,11 +174,11 @@ export function CaptureSnapshotModal({
         aria-labelledby="capture-snapshot-title"
         data-testid="capture-snapshot-dialog"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-xl border border-bc-border bg-bc-panel p-5 text-bc-text shadow-2xl"
+        className="w-full max-w-lg rounded-xl border border-dv-border bg-dv-panel p-5 text-dv-text shadow-2xl"
       >
         <div className="mb-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Camera size={18} className="text-bc-blue" />
+            <Camera size={18} className="text-dv-blue" />
             <h2 id="capture-snapshot-title" className="text-base font-semibold">
               Capture Folder Snapshot
             </h2>
@@ -188,7 +188,7 @@ export function CaptureSnapshotModal({
             onClick={onClose}
             disabled={job.running}
             aria-label="Close snapshot dialog"
-            className="toolbar-btn rounded p-1 text-bc-text-muted hover:text-bc-text disabled:opacity-40"
+            className="toolbar-btn rounded p-1 text-dv-text-muted hover:text-dv-text disabled:opacity-40"
           >
             <X size={16} />
           </button>
@@ -204,7 +204,7 @@ export function CaptureSnapshotModal({
 
         <div className="space-y-3">
           <div>
-            <label className="mb-1 block text-xs font-medium text-bc-text-muted">Root folder</label>
+            <label className="mb-1 block text-xs font-medium text-dv-text-muted">Root folder</label>
             <PathPicker
               value={rootPath}
               onChange={handleRootChange}
@@ -216,7 +216,7 @@ export function CaptureSnapshotModal({
           <div>
             <label
               htmlFor="snapshot-output-filename"
-              className="mb-1 block text-xs font-medium text-bc-text-muted"
+              className="mb-1 block text-xs font-medium text-dv-text-muted"
             >
               Output snapshot filename
             </label>
@@ -231,13 +231,13 @@ export function CaptureSnapshotModal({
               }}
               placeholder="folder-YYYYMMDD-HHmmss.dvgsnap"
               disabled={job.running}
-              className="w-full rounded border border-bc-border bg-bc-bg px-2.5 py-1.5 text-sm text-bc-text outline-none focus:border-bc-blue disabled:opacity-50"
+              className="w-full rounded border border-dv-border bg-dv-bg px-2.5 py-1.5 text-sm text-dv-text outline-none focus:border-dv-blue disabled:opacity-50"
               spellCheck={false}
             />
           </div>
 
-          <fieldset className="space-y-2 rounded-lg border border-bc-border bg-bc-bg/50 p-3">
-            <legend className="px-1 text-xs font-semibold text-bc-text-muted">
+          <fieldset className="space-y-2 rounded-lg border border-dv-border bg-dv-bg/50 p-3">
+            <legend className="px-1 text-xs font-semibold text-dv-text-muted">
               Capture options
             </legend>
             <label className="flex cursor-pointer items-start gap-2 text-xs">
@@ -250,8 +250,8 @@ export function CaptureSnapshotModal({
                 className="mt-0.5"
               />
               <span>
-                <span className="font-medium text-bc-text">Include CRC-32 checksums</span>
-                <span className="block text-bc-text-muted">
+                <span className="font-medium text-dv-text">Include CRC-32 checksums</span>
+                <span className="block text-dv-text-muted">
                   Slower — streams every file so content changes can be verified later.
                 </span>
               </span>
@@ -264,7 +264,7 @@ export function CaptureSnapshotModal({
                 onChange={(e) => setFollowSymlinks(e.target.checked)}
                 disabled={job.running}
               />
-              <span className="font-medium text-bc-text">Follow symbolic links</span>
+              <span className="font-medium text-dv-text">Follow symbolic links</span>
             </label>
             <label className="flex cursor-pointer items-center gap-2 text-xs">
               <input
@@ -274,14 +274,14 @@ export function CaptureSnapshotModal({
                 onChange={(e) => setIncludeEmptyDirs(e.target.checked)}
                 disabled={job.running}
               />
-              <span className="font-medium text-bc-text">Include empty directories</span>
+              <span className="font-medium text-dv-text">Include empty directories</span>
             </label>
           </fieldset>
 
           <div>
             <label
               htmlFor="snapshot-annotation-label"
-              className="mb-1 block text-xs font-medium text-bc-text-muted"
+              className="mb-1 block text-xs font-medium text-dv-text-muted"
             >
               Optional label (annotation)
             </label>
@@ -293,7 +293,7 @@ export function CaptureSnapshotModal({
               onChange={(e) => setLabel(e.target.value)}
               placeholder="e.g. Before release v2.0"
               disabled={job.running}
-              className="w-full rounded border border-bc-border bg-bc-bg px-2.5 py-1.5 text-sm text-bc-text outline-none focus:border-bc-blue disabled:opacity-50"
+              className="w-full rounded border border-dv-border bg-dv-bg px-2.5 py-1.5 text-sm text-dv-text outline-none focus:border-dv-blue disabled:opacity-50"
             />
           </div>
         </div>
@@ -301,14 +301,14 @@ export function CaptureSnapshotModal({
         {job.running && (
           <div
             data-testid="snapshot-capture-progress"
-            className="mt-4 rounded-lg border border-bc-blue/30 bg-bc-blue/5 p-3 text-xs"
+            className="mt-4 rounded-lg border border-dv-blue/30 bg-dv-blue/5 p-3 text-xs"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 font-medium text-bc-blue">
+              <span className="flex items-center gap-1.5 font-medium text-dv-blue">
                 <Loader2 size={14} className="animate-spin" />
                 {includeCrc32 ? "Capturing & hashing…" : "Capturing snapshot…"}
               </span>
-              <span className="tabular-nums text-bc-text-muted">
+              <span className="tabular-nums text-dv-text-muted">
                 {job.visibleProgress?.done ?? 0} entries
                 {(job.visibleProgress?.bytesRead ?? 0) > 0
                   ? ` · ${formatBytes(job.visibleProgress!.bytesRead!)}`
@@ -316,7 +316,7 @@ export function CaptureSnapshotModal({
               </span>
             </div>
             {job.visibleProgress?.currentPath && (
-              <div className="mt-1 truncate font-mono text-[11px] text-bc-text-muted">
+              <div className="mt-1 truncate font-mono text-[11px] text-dv-text-muted">
                 {job.visibleProgress.currentPath}
               </div>
             )}
@@ -326,28 +326,28 @@ export function CaptureSnapshotModal({
         {completed && (
           <div
             data-testid="snapshot-capture-summary"
-            className="mt-4 rounded-lg border border-bc-equal/40 bg-bc-equal/10 p-3 text-xs"
+            className="mt-4 rounded-lg border border-dv-equal/40 bg-dv-equal/10 p-3 text-xs"
           >
-            <div className="flex items-center gap-1.5 font-semibold text-bc-equal">
+            <div className="flex items-center gap-1.5 font-semibold text-dv-equal">
               <CheckCircle2 size={14} />
               Snapshot saved ({completed.filename})
             </div>
-            <div className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-bc-text-muted">
+            <div className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 text-dv-text-muted">
               <span>
-                Entries: <strong className="text-bc-text">{completed.summary.entries}</strong> (
+                Entries: <strong className="text-dv-text">{completed.summary.entries}</strong> (
                 {completed.summary.files} files, {completed.summary.dirs} dirs)
               </span>
               <span>
                 Data covered:{" "}
-                <strong className="text-bc-text">{formatBytes(completed.summary.totalBytes)}</strong>
+                <strong className="text-dv-text">{formatBytes(completed.summary.totalBytes)}</strong>
               </span>
               <span>
                 Snapshot size:{" "}
-                <strong className="text-bc-text">{formatBytes(completed.compressedBytes)}</strong>
+                <strong className="text-dv-text">{formatBytes(completed.compressedBytes)}</strong>
               </span>
               <span>
                 Duration:{" "}
-                <strong className="text-bc-text">{completed.summary.durationMs} ms</strong>
+                <strong className="text-dv-text">{completed.summary.durationMs} ms</strong>
               </span>
               {completed.summary.errors > 0 && (
                 <span className="col-span-2 text-amber-700 dark:text-amber-300">
@@ -359,7 +359,7 @@ export function CaptureSnapshotModal({
         )}
 
         {error && (
-          <p role="alert" data-testid="snapshot-capture-error" className="mt-3 text-xs text-bc-diff">
+          <p role="alert" data-testid="snapshot-capture-error" className="mt-3 text-xs text-dv-diff">
             {error}
           </p>
         )}
@@ -370,7 +370,7 @@ export function CaptureSnapshotModal({
               type="button"
               data-testid="snapshot-capture-cancel-btn"
               onClick={job.cancel}
-              className="rounded-md border border-bc-border px-3 py-1.5 text-sm font-medium text-bc-diff hover:bg-bc-bg"
+              className="rounded-md border border-dv-border px-3 py-1.5 text-sm font-medium text-dv-diff hover:bg-dv-bg"
             >
               Cancel capture
             </button>
@@ -388,7 +388,7 @@ export function CaptureSnapshotModal({
                     );
                     onClose();
                   }}
-                  className="toolbar-btn flex items-center gap-1.5 rounded-md border border-bc-border px-3 py-1.5 text-sm font-medium text-bc-text hover:border-bc-blue"
+                  className="toolbar-btn flex items-center gap-1.5 rounded-md border border-dv-border px-3 py-1.5 text-sm font-medium text-dv-text hover:border-dv-blue"
                 >
                   <FolderOpen size={14} /> Compare with live folder
                 </button>
@@ -407,7 +407,7 @@ export function CaptureSnapshotModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="toolbar-btn rounded-md border border-bc-border px-3 py-1.5 text-sm"
+                className="toolbar-btn rounded-md border border-dv-border px-3 py-1.5 text-sm"
               >
                 Cancel
               </button>

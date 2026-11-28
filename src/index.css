@@ -5,47 +5,47 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-bc-blue: #1d4ed8;
-  --color-bc-blue-dark: #1e40af;
-  --color-bc-accent: #7c3aed;
-  --color-bc-equal: #166534;
-  --color-bc-diff: #c81e1e;
-  --color-bc-newer: #a04a07;
-  --color-bc-left: #b84300;
-  --color-bc-right: #0369a1;
-  --color-bc-error: #dc2626;
-  --color-bc-unknown: #475569;
-  --color-bc-link: #1d4ed8;
-  --color-bc-bg: #f6f7f9;
-  --color-bc-bg-dark: #0e1016;
-  --color-bc-panel: #ffffff;
-  --color-bc-panel-dark: #151a26;
-  --color-bc-border: #e4e8ef;
-  --color-bc-border-dark: #262d3f;
-  --color-bc-text: #111827;
-  --color-bc-text-dark: #e5e7ef;
-  --color-bc-text-muted: #565f6e;
-  --color-bc-text-muted-dark: #9aa0b4;
-  --color-bc-diff-bg: #fef1f1;
-  --color-bc-diff-bg-dark: #33191c;
-  --color-bc-add-bg: #effdf3;
-  --color-bc-add-bg-dark: #12291c;
-  --color-bc-del-bg: #f0f2ff;
-  --color-bc-del-bg-dark: #1a1c33;
-  --color-bc-inline-diff: #fde68a;
-  --color-bc-inline-diff-dark: #6b5518;
-  --color-bc-unimportant-bg: #eaf3ff;
-  --color-bc-unimportant-bg-dark: #14263f;
-  --color-bc-unimportant-inline: #bfdbfe;
-  --color-bc-unimportant-inline-dark: #1e3a5f;
-  --color-bc-moved-bg: #f3ecff;
-  --color-bc-moved-bg-dark: #251a3d;
-  --color-bc-selected-bg: #dbeafe;
-  --color-bc-selected-bg-dark: #1e325c;
-  --color-bc-ws-glyph: #9ca3af;
-  --color-bc-ws-glyph-dark: #64748b;
-  --color-bc-eof-hatch: #d5dce6;
-  --color-bc-eof-hatch-dark: #242b3d;
+  --color-dv-blue: #1d4ed8;
+  --color-dv-blue-dark: #1e40af;
+  --color-dv-accent: #7c3aed;
+  --color-dv-equal: #166534;
+  --color-dv-diff: #c81e1e;
+  --color-dv-newer: #a04a07;
+  --color-dv-left: #b84300;
+  --color-dv-right: #0369a1;
+  --color-dv-error: #dc2626;
+  --color-dv-unknown: #475569;
+  --color-dv-link: #1d4ed8;
+  --color-dv-bg: #f6f7f9;
+  --color-dv-bg-dark: #0e1016;
+  --color-dv-panel: #ffffff;
+  --color-dv-panel-dark: #151a26;
+  --color-dv-border: #e4e8ef;
+  --color-dv-border-dark: #262d3f;
+  --color-dv-text: #111827;
+  --color-dv-text-dark: #e5e7ef;
+  --color-dv-text-muted: #565f6e;
+  --color-dv-text-muted-dark: #9aa0b4;
+  --color-dv-diff-bg: #fef1f1;
+  --color-dv-diff-bg-dark: #33191c;
+  --color-dv-add-bg: #effdf3;
+  --color-dv-add-bg-dark: #12291c;
+  --color-dv-del-bg: #f0f2ff;
+  --color-dv-del-bg-dark: #1a1c33;
+  --color-dv-inline-diff: #fde68a;
+  --color-dv-inline-diff-dark: #6b5518;
+  --color-dv-unimportant-bg: #eaf3ff;
+  --color-dv-unimportant-bg-dark: #14263f;
+  --color-dv-unimportant-inline: #bfdbfe;
+  --color-dv-unimportant-inline-dark: #1e3a5f;
+  --color-dv-moved-bg: #f3ecff;
+  --color-dv-moved-bg-dark: #251a3d;
+  --color-dv-selected-bg: #dbeafe;
+  --color-dv-selected-bg-dark: #1e325c;
+  --color-dv-ws-glyph: #9ca3af;
+  --color-dv-ws-glyph-dark: #64748b;
+  --color-dv-eof-hatch: #d5dce6;
+  --color-dv-eof-hatch-dark: #242b3d;
   --color-tok-comment: #5c6573;
   --color-tok-comment-dark: #94a3b8;
   --color-tok-string: #0f6d3f;
@@ -60,9 +60,9 @@
   --color-tok-operator-dark: #7dd3fc;
   --color-tok-other: #374151;
   --color-tok-other-dark: #cbd5e1;
-  --color-bc-conflict: #991b1b;
-  --color-bc-conflict-bg: #fee2e2;
-  --color-bc-conflict-bg-dark: #451a1a;
+  --color-dv-conflict: #991b1b;
+  --color-dv-conflict-bg: #fee2e2;
+  --color-dv-conflict-bg-dark: #451a1a;
   --font-mono: "Cascadia Code", "JetBrains Mono", "Fira Code", "Consolas", monospace;
 }
 
@@ -71,38 +71,38 @@
 }
 
 /* Dark theme: swap the semantic tokens so every bg/text/border utility
-   flips automatically. Utilities reference var(--color-bc-*) at use-site,
+   flips automatically. Utilities reference var(--color-dv-*) at use-site,
    so overriding the variables under .dark is enough. */
 :root.dark {
   /* Bright status colors for dark surfaces (AA on the dark panels). */
-  --color-bc-blue: #60a5fa;
-  --color-bc-blue-dark: #3b82f6;
-  --color-bc-accent: #a78bfa;
-  --color-bc-equal: #22c55e;
-  --color-bc-diff: #f87171;
-  --color-bc-newer: #f59e0b;
-  --color-bc-left: #fb923c;
-  --color-bc-right: #38bdf8;
-  --color-bc-conflict: #f87171;
+  --color-dv-blue: #60a5fa;
+  --color-dv-blue-dark: #3b82f6;
+  --color-dv-accent: #a78bfa;
+  --color-dv-equal: #22c55e;
+  --color-dv-diff: #f87171;
+  --color-dv-newer: #f59e0b;
+  --color-dv-left: #fb923c;
+  --color-dv-right: #38bdf8;
+  --color-dv-conflict: #f87171;
   color-scheme: dark;
-  --color-bc-bg: var(--color-bc-bg-dark);
-  --color-bc-panel: var(--color-bc-panel-dark);
-  --color-bc-border: var(--color-bc-border-dark);
-  --color-bc-text: var(--color-bc-text-dark);
-  --color-bc-text-muted: var(--color-bc-text-muted-dark);
-  --color-bc-error: #f87171;
-  --color-bc-unknown: #94a3b8;
-  --color-bc-link: #60a5fa;
-  --color-bc-diff-bg: var(--color-bc-diff-bg-dark);
-  --color-bc-add-bg: var(--color-bc-add-bg-dark);
-  --color-bc-del-bg: var(--color-bc-del-bg-dark);
-  --color-bc-inline-diff: var(--color-bc-inline-diff-dark);
-  --color-bc-unimportant-bg: var(--color-bc-unimportant-bg-dark);
-  --color-bc-unimportant-inline: var(--color-bc-unimportant-inline-dark);
-  --color-bc-moved-bg: var(--color-bc-moved-bg-dark);
-  --color-bc-selected-bg: var(--color-bc-selected-bg-dark);
-  --color-bc-ws-glyph: var(--color-bc-ws-glyph-dark);
-  --color-bc-eof-hatch: var(--color-bc-eof-hatch-dark);
+  --color-dv-bg: var(--color-dv-bg-dark);
+  --color-dv-panel: var(--color-dv-panel-dark);
+  --color-dv-border: var(--color-dv-border-dark);
+  --color-dv-text: var(--color-dv-text-dark);
+  --color-dv-text-muted: var(--color-dv-text-muted-dark);
+  --color-dv-error: #f87171;
+  --color-dv-unknown: #94a3b8;
+  --color-dv-link: #60a5fa;
+  --color-dv-diff-bg: var(--color-dv-diff-bg-dark);
+  --color-dv-add-bg: var(--color-dv-add-bg-dark);
+  --color-dv-del-bg: var(--color-dv-del-bg-dark);
+  --color-dv-inline-diff: var(--color-dv-inline-diff-dark);
+  --color-dv-unimportant-bg: var(--color-dv-unimportant-bg-dark);
+  --color-dv-unimportant-inline: var(--color-dv-unimportant-inline-dark);
+  --color-dv-moved-bg: var(--color-dv-moved-bg-dark);
+  --color-dv-selected-bg: var(--color-dv-selected-bg-dark);
+  --color-dv-ws-glyph: var(--color-dv-ws-glyph-dark);
+  --color-dv-eof-hatch: var(--color-dv-eof-hatch-dark);
   --color-tok-comment: var(--color-tok-comment-dark);
   --color-tok-string: var(--color-tok-string-dark);
   --color-tok-keyword: var(--color-tok-keyword-dark);
@@ -110,7 +110,7 @@
   --color-tok-identifier: var(--color-tok-identifier-dark);
   --color-tok-operator: var(--color-tok-operator-dark);
   --color-tok-other: var(--color-tok-other-dark);
-  --color-bc-conflict-bg: var(--color-bc-conflict-bg-dark);
+  --color-dv-conflict-bg: var(--color-dv-conflict-bg-dark);
 }
 
 html, body, #root {
@@ -125,13 +125,13 @@ body {
   -moz-osx-font-smoothing: grayscale;
   overflow: hidden;
   /* Inherited text must follow the theme, never the browser default black. */
-  color: var(--color-bc-text);
-  background: var(--color-bc-bg);
+  color: var(--color-dv-text);
+  background: var(--color-dv-bg);
   transition: background-color 0.2s ease;
 }
 
 :root.dark body {
-  background: var(--color-bc-bg-dark);
+  background: var(--color-dv-bg-dark);
 }
 
 /* Custom scrollbar — slim, theme-aware */
@@ -143,20 +143,20 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--color-bc-text) 18%, transparent);
+  background: color-mix(in srgb, var(--color-dv-text) 18%, transparent);
   border-radius: 8px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--color-bc-text) 32%, transparent);
+  background: color-mix(in srgb, var(--color-dv-text) 32%, transparent);
   border: 2px solid transparent;
   background-clip: content-box;
 }
 
 /* Selection */
 ::selection {
-  background: color-mix(in srgb, var(--color-bc-blue) 25%, transparent);
+  background: color-mix(in srgb, var(--color-dv-blue) 25%, transparent);
 }
 
 /* Skip links: visually hidden until focused (WCAG 2.4.1). */
@@ -167,9 +167,9 @@ body {
   z-index: 100;
   padding: 0.375rem 0.75rem;
   border-radius: 0.375rem;
-  background: var(--color-bc-panel);
-  color: var(--color-bc-link);
-  border: 2px solid var(--color-bc-blue);
+  background: var(--color-dv-panel);
+  color: var(--color-dv-link);
+  border: 2px solid var(--color-dv-blue);
   transform: translateY(-300%);
 }
 .skip-links a:focus {
@@ -178,7 +178,7 @@ body {
 
 /* Focus outline: 2px ring (WCAG 2.2 focus appearance), visible on light, dark and forced-colors. */
 :focus-visible {
-  outline: 2px solid var(--color-bc-blue);
+  outline: 2px solid var(--color-dv-blue);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -229,66 +229,66 @@ html {
   background: transparent;
 }
 .diff-modified-left {
-  background: var(--color-bc-diff-bg);
+  background: var(--color-dv-diff-bg);
 }
 .diff-modified-right {
-  background: var(--color-bc-diff-bg);
+  background: var(--color-dv-diff-bg);
 }
 :root.dark .diff-modified-left {
-  background: var(--color-bc-diff-bg-dark);
+  background: var(--color-dv-diff-bg-dark);
 }
 :root.dark .diff-modified-right {
-  background: var(--color-bc-diff-bg-dark);
+  background: var(--color-dv-diff-bg-dark);
 }
 .diff-added-right {
-  background: var(--color-bc-add-bg);
+  background: var(--color-dv-add-bg);
 }
 .diff-deleted-left {
-  background: var(--color-bc-del-bg);
+  background: var(--color-dv-del-bg);
 }
 :root.dark .diff-added-right {
-  background: var(--color-bc-add-bg-dark);
+  background: var(--color-dv-add-bg-dark);
 }
 :root.dark .diff-deleted-left {
-  background: var(--color-bc-del-bg-dark);
+  background: var(--color-dv-del-bg-dark);
 }
 .diff-inline-highlight {
-  background: var(--color-bc-inline-diff);
+  background: var(--color-dv-inline-diff);
   border-radius: 3px;
   padding: 0 1px;
 }
 :root.dark .diff-inline-highlight {
-  background: var(--color-bc-inline-diff-dark);
+  background: var(--color-dv-inline-diff-dark);
 }
 .diff-unimportant-left,
 .diff-unimportant-right {
-  background: var(--color-bc-unimportant-bg);
+  background: var(--color-dv-unimportant-bg);
 }
 :root.dark .diff-unimportant-left,
 :root.dark .diff-unimportant-right {
-  background: var(--color-bc-unimportant-bg-dark);
+  background: var(--color-dv-unimportant-bg-dark);
 }
 .diff-inline-unimportant {
-  background: var(--color-bc-unimportant-inline);
+  background: var(--color-dv-unimportant-inline);
   border-radius: 3px;
   padding: 0 1px;
 }
 :root.dark .diff-inline-unimportant {
-  background: var(--color-bc-unimportant-inline-dark);
+  background: var(--color-dv-unimportant-inline-dark);
 }
 .diff-moved-left,
 .diff-moved-right {
-  background: var(--color-bc-moved-bg);
+  background: var(--color-dv-moved-bg);
 }
 :root.dark .diff-moved-left,
 :root.dark .diff-moved-right {
-  background: var(--color-bc-moved-bg-dark);
+  background: var(--color-dv-moved-bg-dark);
 }
 .diff-selected-row {
-  background: var(--color-bc-selected-bg);
+  background: var(--color-dv-selected-bg);
 }
 :root.dark .diff-selected-row {
-  background: var(--color-bc-selected-bg-dark);
+  background: var(--color-dv-selected-bg-dark);
 }
 
 /* Crosshatch beyond EOF so shorter side is visually distinct */
@@ -297,8 +297,8 @@ html {
     -45deg,
     transparent,
     transparent 5px,
-    color-mix(in srgb, var(--color-bc-eof-hatch) 65%, transparent) 5px,
-    color-mix(in srgb, var(--color-bc-eof-hatch) 65%, transparent) 6px
+    color-mix(in srgb, var(--color-dv-eof-hatch) 65%, transparent) 5px,
+    color-mix(in srgb, var(--color-dv-eof-hatch) 65%, transparent) 6px
   );
 }
 
@@ -321,7 +321,7 @@ html {
   position: absolute;
   inset: 0;
   text-align: center;
-  color: var(--color-bc-ws-glyph);
+  color: var(--color-dv-ws-glyph);
   pointer-events: none;
   user-select: none;
 }
@@ -330,7 +330,7 @@ html {
   position: absolute;
   left: 0;
   top: 0;
-  color: var(--color-bc-ws-glyph);
+  color: var(--color-dv-ws-glyph);
   pointer-events: none;
   user-select: none;
 }
@@ -339,7 +339,7 @@ html {
   position: absolute;
   inset: 0;
   text-align: center;
-  color: var(--color-bc-ws-glyph);
+  color: var(--color-dv-ws-glyph);
   pointer-events: none;
   user-select: none;
 }
@@ -348,11 +348,11 @@ html {
   min-width: 0.45ch;
   height: 0.9em;
   vertical-align: middle;
-  border: 1px dotted var(--color-bc-ws-glyph);
+  border: 1px dotted var(--color-dv-ws-glyph);
   border-radius: 2px;
 }
 .ws-eol {
-  color: var(--color-bc-ws-glyph);
+  color: var(--color-dv-ws-glyph);
   font-size: 0.8em;
   margin-left: 2px;
   user-select: none;
@@ -398,43 +398,43 @@ html {
 
 /* Conflict */
 .conflict-line {
-  background: var(--color-bc-conflict-bg);
+  background: var(--color-dv-conflict-bg);
 }
 :root.dark .conflict-line {
-  background: var(--color-bc-conflict-bg-dark);
+  background: var(--color-dv-conflict-bg-dark);
 }
 
 /* Editor diff decorations */
 .cm-diff-line-modified {
-  background: var(--color-bc-diff-bg);
+  background: var(--color-dv-diff-bg);
 }
 .cm-diff-line-inserted {
-  background: var(--color-bc-add-bg);
+  background: var(--color-dv-add-bg);
 }
 .cm-diff-line-deleted {
-  background: var(--color-bc-del-bg);
+  background: var(--color-dv-del-bg);
 }
 .cm-diff-unimportant {
-  background: color-mix(in srgb, var(--color-bc-text-muted) 10%, transparent);
+  background: color-mix(in srgb, var(--color-dv-text-muted) 10%, transparent);
 }
 .cm-diff-inline {
-  background: var(--color-bc-inline-diff);
+  background: var(--color-dv-inline-diff);
   border-radius: 3px;
 }
 .cm-diff-current {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-bc-blue) 50%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-dv-blue) 50%, transparent);
 }
 :root.dark .cm-diff-line-modified {
-  background: var(--color-bc-diff-bg-dark);
+  background: var(--color-dv-diff-bg-dark);
 }
 :root.dark .cm-diff-line-inserted {
-  background: var(--color-bc-add-bg-dark);
+  background: var(--color-dv-add-bg-dark);
 }
 :root.dark .cm-diff-line-deleted {
-  background: var(--color-bc-del-bg-dark);
+  background: var(--color-dv-del-bg-dark);
 }
 :root.dark .cm-diff-inline {
-  background: var(--color-bc-inline-diff-dark);
+  background: var(--color-dv-inline-diff-dark);
 }
 
 /* Search match highlights */
@@ -483,10 +483,10 @@ html {
   transition: background 0.12s ease, color 0.12s ease, transform 0.1s ease, box-shadow 0.12s ease;
 }
 .toolbar-btn:hover {
-  background: color-mix(in srgb, var(--color-bc-text) 7%, transparent);
+  background: color-mix(in srgb, var(--color-dv-text) 7%, transparent);
 }
 .toolbar-btn:active {
-  background: color-mix(in srgb, var(--color-bc-text) 12%, transparent);
+  background: color-mix(in srgb, var(--color-dv-text) 12%, transparent);
   transform: scale(0.97);
 }
 
@@ -495,7 +495,7 @@ html {
   transition: background 0.1s ease;
 }
 .tree-row:hover {
-  background: color-mix(in srgb, var(--color-bc-text) 4%, transparent);
+  background: color-mix(in srgb, var(--color-dv-text) 4%, transparent);
 }
 
 /* ---- Modern UI helpers ---- */
@@ -515,7 +515,7 @@ html {
 
 /* Gradient accent text */
 .gradient-text {
-  background: linear-gradient(92deg, var(--color-bc-blue) 10%, var(--color-bc-accent) 90%);
+  background: linear-gradient(92deg, var(--color-dv-blue) 10%, var(--color-dv-accent) 90%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -526,21 +526,21 @@ html {
   background: linear-gradient(135deg, #2563eb, #1d4ed8);
   box-shadow:
     0 1px 2px rgb(0 0 0 / 0.12),
-    0 6px 16px -6px color-mix(in srgb, var(--color-bc-blue) 55%, transparent);
+    0 6px 16px -6px color-mix(in srgb, var(--color-dv-blue) 55%, transparent);
   transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease, opacity 0.15s ease;
 }
 .btn-primary:hover:not(:disabled) {
   filter: brightness(1.08);
   box-shadow:
     0 1px 2px rgb(0 0 0 / 0.12),
-    0 8px 22px -6px color-mix(in srgb, var(--color-bc-blue) 65%, transparent);
+    0 8px 22px -6px color-mix(in srgb, var(--color-dv-blue) 65%, transparent);
 }
 .btn-primary:active:not(:disabled) {
   transform: translateY(0.5px);
 }
 .btn-primary:disabled {
-  background: var(--color-bc-border);
-  color: var(--color-bc-text-muted);
+  background: var(--color-dv-border);
+  color: var(--color-dv-text-muted);
   box-shadow: none;
   cursor: not-allowed;
 }
@@ -552,8 +552,8 @@ html {
   gap: 2px;
   border-radius: 10px;
   padding: 2px;
-  background: color-mix(in srgb, var(--color-bc-text) 6%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-bc-border) 70%, transparent);
+  background: color-mix(in srgb, var(--color-dv-text) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-dv-border) 70%, transparent);
 }
 :root.dark .segmented {
   background: rgb(255 255 255 / 0.05);
@@ -584,37 +584,37 @@ html {
 
 /* Hex Compare cell & row styling */
 .hex-row-diff {
-  background: color-mix(in srgb, var(--color-bc-diff) 7%, transparent);
+  background: color-mix(in srgb, var(--color-dv-diff) 7%, transparent);
 }
 .hex-row-shifted {
-  background: color-mix(in srgb, var(--color-bc-accent) 7%, transparent);
+  background: color-mix(in srgb, var(--color-dv-accent) 7%, transparent);
 }
 .hex-byte-diff {
-  background: color-mix(in srgb, var(--color-bc-diff) 28%, transparent);
-  color: var(--color-bc-diff);
+  background: color-mix(in srgb, var(--color-dv-diff) 28%, transparent);
+  color: var(--color-dv-diff);
   font-weight: 600;
   border-radius: 2px;
 }
 .hex-byte-shifted {
-  background: color-mix(in srgb, var(--color-bc-accent) 18%, transparent);
-  border-bottom: 1px dashed var(--color-bc-accent);
+  background: color-mix(in srgb, var(--color-dv-accent) 18%, transparent);
+  border-bottom: 1px dashed var(--color-dv-accent);
   border-radius: 2px;
 }
 .hex-byte-selected {
-  background: color-mix(in srgb, var(--color-bc-blue) 26%, transparent);
+  background: color-mix(in srgb, var(--color-dv-blue) 26%, transparent);
   border-radius: 2px;
 }
 .hex-byte-match {
-  background: var(--color-bc-inline-diff);
+  background: var(--color-dv-inline-diff);
   border-radius: 2px;
 }
 .hex-byte-dirty {
-  background: color-mix(in srgb, var(--color-bc-newer) 28%, transparent);
+  background: color-mix(in srgb, var(--color-dv-newer) 28%, transparent);
   text-decoration: underline;
   border-radius: 2px;
 }
 .hex-byte-cursor {
-  outline: 1.5px solid var(--color-bc-blue);
+  outline: 1.5px solid var(--color-dv-blue);
   outline-offset: -1px;
   border-radius: 2px;
 }
@@ -630,22 +630,22 @@ html {
   --hc-blue: #60a5fa;
   --hc-diff: #ff6b6b;
   --hc-equal: #4ade80;
-  --color-bc-bg: var(--hc-bg);
-  --color-bc-bg-dark: var(--hc-bg);
-  --color-bc-panel: var(--hc-panel);
-  --color-bc-panel-dark: var(--hc-panel);
-  --color-bc-border: var(--hc-border);
-  --color-bc-border-dark: var(--hc-border);
-  --color-bc-text: var(--hc-text);
-  --color-bc-text-dark: var(--hc-text);
-  --color-bc-text-muted: var(--hc-text-muted);
-  --color-bc-text-muted-dark: var(--hc-text-muted);
-  --color-bc-blue: var(--hc-blue);
-  --color-bc-diff: var(--hc-diff);
-  --color-bc-equal: var(--hc-equal);
-  --color-bc-error: var(--hc-diff);
-  --color-bc-unknown: var(--hc-text-muted);
-  --color-bc-link: var(--hc-blue);
+  --color-dv-bg: var(--hc-bg);
+  --color-dv-bg-dark: var(--hc-bg);
+  --color-dv-panel: var(--hc-panel);
+  --color-dv-panel-dark: var(--hc-panel);
+  --color-dv-border: var(--hc-border);
+  --color-dv-border-dark: var(--hc-border);
+  --color-dv-text: var(--hc-text);
+  --color-dv-text-dark: var(--hc-text);
+  --color-dv-text-muted: var(--hc-text-muted);
+  --color-dv-text-muted-dark: var(--hc-text-muted);
+  --color-dv-blue: var(--hc-blue);
+  --color-dv-diff: var(--hc-diff);
+  --color-dv-equal: var(--hc-equal);
+  --color-dv-error: var(--hc-diff);
+  --color-dv-unknown: var(--hc-text-muted);
+  --color-dv-link: var(--hc-blue);
 }
 
 /* Reduced motion: follow the OS unless the user chose "off" in Settings. */

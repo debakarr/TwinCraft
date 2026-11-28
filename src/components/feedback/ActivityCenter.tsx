@@ -59,7 +59,7 @@ function SeverityIcon({ severity, size = 14 }: { severity: EventSeverity; size?:
     case "critical":
       return <OctagonAlert size={size} className="shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />;
     default:
-      return <Info size={size} className="shrink-0 text-bc-blue" aria-hidden="true" />;
+      return <Info size={size} className="shrink-0 text-dv-blue" aria-hidden="true" />;
   }
 }
 
@@ -105,9 +105,9 @@ function ActiveJobsSection() {
   return (
     <div
       data-testid="activity-active-jobs"
-      className="shrink-0 border-b border-bc-border bg-bc-blue/5 px-3 py-2"
+      className="shrink-0 border-b border-dv-border bg-dv-blue/5 px-3 py-2"
     >
-      <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-bc-blue">
+      <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-dv-blue">
         {tf("feedback.panel.activeJobs")} ({activeJobs.length})
       </div>
       <div className="space-y-1.5">
@@ -121,26 +121,26 @@ function ActiveJobsSection() {
             <div
               key={job.id}
               data-testid="activity-job-row"
-              className="flex items-center gap-2 rounded border border-bc-border bg-bc-panel px-2.5 py-1.5 text-xs"
+              className="flex items-center gap-2 rounded border border-dv-border bg-dv-panel px-2.5 py-1.5 text-xs"
             >
-              <Loader2 size={13} className="shrink-0 animate-spin text-bc-blue" aria-hidden="true" />
+              <Loader2 size={13} className="shrink-0 animate-spin text-dv-blue" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate font-medium">{resolveEventTitle(job)}</span>
-                  <span className="shrink-0 font-mono text-[11px] tabular-nums text-bc-text-muted">
+                  <span className="shrink-0 font-mono text-[11px] tabular-nums text-dv-text-muted">
                     {job.progress?.phase ? `${job.progress.phase} · ` : ""}
                     {pct !== null ? `${pct}% · ` : ""}
                     {formatElapsed(job.progress?.startedAt ?? job.timestamp, nowTick)}
                   </span>
                 </div>
-                <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-bc-border">
+                <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-dv-border">
                   {pct !== null ? (
                     <div
-                      className="h-full bg-bc-blue transition-[width] duration-150"
+                      className="h-full bg-dv-blue transition-[width] duration-150"
                       style={{ width: `${pct}%` }}
                     />
                   ) : (
-                    <div className="h-full w-1/3 animate-pulse bg-bc-blue/70" />
+                    <div className="h-full w-1/3 animate-pulse bg-dv-blue/70" />
                   )}
                 </div>
               </div>
@@ -148,7 +148,7 @@ function ActiveJobsSection() {
                 <button
                   type="button"
                   onClick={() => focusActivitySession(job.sessionId!)}
-                  className="toolbar-btn rounded border border-bc-border px-1.5 py-0.5 text-[11px] text-bc-text-muted hover:text-bc-text"
+                  className="toolbar-btn rounded border border-dv-border px-1.5 py-0.5 text-[11px] text-dv-text-muted hover:text-dv-text"
                 >
                   {tf("feedback.action.openSession")}
                 </button>
@@ -163,7 +163,7 @@ function ActiveJobsSection() {
                       eventId: job.id,
                     })
                   }
-                  className="toolbar-btn rounded border border-bc-border px-1.5 py-0.5 text-[11px] text-bc-diff hover:border-bc-diff"
+                  className="toolbar-btn rounded border border-dv-border px-1.5 py-0.5 text-[11px] text-dv-diff hover:border-dv-diff"
                 >
                   {tf("feedback.action.cancel")}
                 </button>
@@ -213,17 +213,17 @@ const ActivityRow = memo(function ActivityRow({
         }
       }}
       className={clsx(
-        "group flex cursor-pointer items-start gap-2 border-b border-bc-border/60 px-3 py-2 text-xs outline-none transition-colors",
+        "group flex cursor-pointer items-start gap-2 border-b border-dv-border/60 px-3 py-2 text-xs outline-none transition-colors",
         selected
-          ? "bg-bc-blue/10"
-          : "hover:bg-bc-bg/70 focus-visible:bg-bc-blue/5"
+          ? "bg-dv-blue/10"
+          : "hover:bg-dv-bg/70 focus-visible:bg-dv-blue/5"
       )}
     >
       <div className="mt-0.5 flex items-center gap-1.5">
         <span
           className={clsx(
             "h-1.5 w-1.5 shrink-0 rounded-full",
-            event.read ? "bg-transparent" : "bg-bc-blue"
+            event.read ? "bg-transparent" : "bg-dv-blue"
           )}
           aria-hidden="true"
         />
@@ -238,7 +238,7 @@ const ActivityRow = memo(function ActivityRow({
           {event.occurrences && event.occurrences > 1 && (
             <span
               data-testid="activity-row-occurrences"
-              className="shrink-0 rounded-full bg-bc-border px-1.5 text-[10px] font-semibold tabular-nums"
+              className="shrink-0 rounded-full bg-dv-border px-1.5 text-[10px] font-semibold tabular-nums"
             >
               ×{event.occurrences}
             </span>
@@ -248,19 +248,19 @@ const ActivityRow = memo(function ActivityRow({
               {event.items.length} items
             </span>
           )}
-          <span className="ml-auto shrink-0 font-mono text-[10px] tabular-nums text-bc-text-muted">
+          <span className="ml-auto shrink-0 font-mono text-[10px] tabular-nums text-dv-text-muted">
             {formatClock(event.timestamp)}
           </span>
         </div>
         {message && (
-          <div className="mt-0.5 truncate text-[11px] text-bc-text-muted">{message}</div>
+          <div className="mt-0.5 truncate text-[11px] text-dv-text-muted">{message}</div>
         )}
-        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-bc-text-muted">
-          <span className="rounded border border-bc-border/80 bg-bc-bg px-1 py-px capitalize">
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-dv-text-muted">
+          <span className="rounded border border-dv-border/80 bg-dv-bg px-1 py-px capitalize">
             {tf(`feedback.category.${event.category}`)}
           </span>
           {event.code && (
-            <span className="font-mono text-[10px] text-bc-text-muted">{event.code}</span>
+            <span className="font-mono text-[10px] text-dv-text-muted">{event.code}</span>
           )}
         </div>
       </div>
@@ -276,7 +276,7 @@ const ActivityRow = memo(function ActivityRow({
                 eventId: event.id,
               });
             }}
-            className="rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-[11px] font-medium text-bc-text hover:border-bc-blue hover:text-bc-blue"
+            className="rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-[11px] font-medium text-dv-text hover:border-dv-blue hover:text-dv-blue"
           >
             {tf(primaryAction.labelKey)}
           </button>
@@ -288,7 +288,7 @@ const ActivityRow = memo(function ActivityRow({
             e.stopPropagation();
             onDismiss(event.id);
           }}
-          className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-text"
+          className="toolbar-btn rounded p-0.5 text-dv-text-muted hover:text-dv-text"
         >
           <X size={12} aria-hidden="true" />
         </button>
@@ -427,14 +427,14 @@ export function ActivityCenter() {
     <div
       data-testid="activity-center"
       onKeyDown={handlePanelKeyDown}
-      className="flex h-full flex-col overflow-hidden bg-bc-panel text-xs text-bc-text"
+      className="flex h-full flex-col overflow-hidden bg-dv-panel text-xs text-dv-text"
     >
       {/* Header controls */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-bc-border bg-bc-bg/50 px-3 py-1.5">
+      <div className="flex flex-wrap items-center gap-2 border-b border-dv-border bg-dv-bg/50 px-3 py-1.5">
         <span
           aria-live="polite"
           data-testid="activity-unread-badge"
-          className="rounded-full bg-bc-blue/15 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-bc-blue"
+          className="rounded-full bg-dv-blue/15 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-dv-blue"
         >
           {tf("feedback.panel.unreadCount", { count: unread })}
         </span>
@@ -444,7 +444,7 @@ export function ActivityCenter() {
           data-testid="activity-severity-filter"
           value={severityFilter}
           onChange={(e) => setSeverityFilter(e.target.value as EventSeverity | "all")}
-          className="rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs outline-none focus:border-bc-blue"
+          className="rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs outline-none focus:border-dv-blue"
         >
           <option value="all">{tf("feedback.panel.allSeverities")}</option>
           {SEVERITIES.map((s) => (
@@ -459,7 +459,7 @@ export function ActivityCenter() {
           data-testid="activity-category-filter"
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value as EventCategory | "all")}
-          className="rounded border border-bc-border bg-bc-bg px-1.5 py-0.5 text-xs outline-none focus:border-bc-blue"
+          className="rounded border border-dv-border bg-dv-bg px-1.5 py-0.5 text-xs outline-none focus:border-dv-blue"
         >
           <option value="all">{tf("feedback.panel.allCategories")}</option>
           {CATEGORIES.map((c) => (
@@ -473,7 +473,7 @@ export function ActivityCenter() {
           <Search
             size={12}
             aria-hidden="true"
-            className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-bc-text-muted"
+            className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-dv-text-muted"
           />
           <input
             ref={searchInputRef}
@@ -483,18 +483,18 @@ export function ActivityCenter() {
             placeholder={tf("feedback.panel.searchPlaceholder")}
             aria-label={tf("feedback.panel.searchPlaceholder")}
             data-testid="activity-search-input"
-            className="w-full rounded border border-bc-border bg-bc-bg py-0.5 pl-6 pr-2 text-xs outline-none focus:border-bc-blue"
+            className="w-full rounded border border-dv-border bg-dv-bg py-0.5 pl-6 pr-2 text-xs outline-none focus:border-dv-blue"
           />
         </div>
 
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          <label className="flex cursor-pointer items-center gap-1 text-[11px] text-bc-text-muted select-none">
+          <label className="flex cursor-pointer items-center gap-1 text-[11px] text-dv-text-muted select-none">
             <input
               type="checkbox"
               checked={includeFullPaths}
               onChange={(e) => setIncludeFullPaths(e.target.checked)}
               data-testid="activity-include-full-paths"
-              className="rounded border-bc-border"
+              className="rounded border-dv-border"
             />
             {tf("feedback.panel.includeFullPaths")}
           </label>
@@ -502,7 +502,7 @@ export function ActivityCenter() {
             type="button"
             data-testid="activity-copy-diagnostics-btn"
             onClick={() => void handleCopyDiagnostics()}
-            className="toolbar-btn inline-flex items-center gap-1 rounded border border-bc-border px-2 py-0.5 text-[11px] font-medium text-bc-text-muted hover:text-bc-text"
+            className="toolbar-btn inline-flex items-center gap-1 rounded border border-dv-border px-2 py-0.5 text-[11px] font-medium text-dv-text-muted hover:text-dv-text"
           >
             {copyFeedback === "diagnostics" ? (
               <Check size={12} className="text-emerald-500" aria-hidden="true" />
@@ -517,7 +517,7 @@ export function ActivityCenter() {
             type="button"
             data-testid="activity-export-btn"
             onClick={() => void exportActivityToFile({ includeFullPaths })}
-            className="toolbar-btn inline-flex items-center gap-1 rounded border border-bc-border px-2 py-0.5 text-[11px] font-medium text-bc-text-muted hover:text-bc-text"
+            className="toolbar-btn inline-flex items-center gap-1 rounded border border-dv-border px-2 py-0.5 text-[11px] font-medium text-dv-text-muted hover:text-dv-text"
           >
             <Download size={12} aria-hidden="true" />
             {tf("feedback.panel.export")}
@@ -527,7 +527,7 @@ export function ActivityCenter() {
             data-testid="activity-mark-all-read-btn"
             disabled={unread === 0}
             onClick={() => activityStore.markAllRead()}
-            className="toolbar-btn inline-flex items-center gap-1 rounded border border-bc-border px-2 py-0.5 text-[11px] font-medium text-bc-text-muted hover:text-bc-text disabled:opacity-40"
+            className="toolbar-btn inline-flex items-center gap-1 rounded border border-dv-border px-2 py-0.5 text-[11px] font-medium text-dv-text-muted hover:text-dv-text disabled:opacity-40"
           >
             <CheckCheck size={12} aria-hidden="true" />
             {tf("feedback.panel.markAllRead")}
@@ -546,7 +546,7 @@ export function ActivityCenter() {
                     }
               )
             }
-            className="toolbar-btn inline-flex items-center gap-1 rounded border border-bc-border px-2 py-0.5 text-[11px] font-medium text-bc-text-muted hover:text-bc-diff disabled:opacity-40"
+            className="toolbar-btn inline-flex items-center gap-1 rounded border border-dv-border px-2 py-0.5 text-[11px] font-medium text-dv-text-muted hover:text-dv-diff disabled:opacity-40"
           >
             <Trash2 size={12} aria-hidden="true" />
             {tf("feedback.panel.clear")}
@@ -559,14 +559,14 @@ export function ActivityCenter() {
         <div
           role="status"
           data-testid="activity-undo-bar"
-          className="flex items-center justify-between gap-2 border-b border-bc-border bg-bc-bg px-3 py-1 text-[11px] text-bc-text-muted"
+          className="flex items-center justify-between gap-2 border-b border-dv-border bg-dv-bg px-3 py-1 text-[11px] text-dv-text-muted"
         >
           <span>{tf("feedback.panel.dismissedUndo")}</span>
           <button
             type="button"
             data-testid="activity-undo-dismiss-btn"
             onClick={() => activityStore.undoLastDismiss()}
-            className="inline-flex items-center gap-1 rounded border border-bc-border px-2 py-0.5 font-medium text-bc-blue hover:bg-bc-blue/10"
+            className="inline-flex items-center gap-1 rounded border border-dv-border px-2 py-0.5 font-medium text-dv-blue hover:bg-dv-blue/10"
           >
             <Undo2 size={11} aria-hidden="true" />
             {tf("feedback.action.undo")}
@@ -584,13 +584,13 @@ export function ActivityCenter() {
           ref={listRef}
           className={clsx(
             "min-h-0 flex-1 overflow-y-auto",
-            selectedEvent && "border-r border-bc-border"
+            selectedEvent && "border-r border-dv-border"
           )}
         >
           {filtered.length === 0 ? (
             <div
               data-testid="activity-empty-state"
-              className="flex h-full items-center justify-center p-6 text-center text-xs text-bc-text-muted"
+              className="flex h-full items-center justify-center p-6 text-center text-xs text-dv-text-muted"
             >
               {history.length === 0
                 ? tf("feedback.panel.empty")
@@ -603,7 +603,7 @@ export function ActivityCenter() {
                 if (items.length === 0) return null;
                 return (
                   <div key={group}>
-                    <div className="sticky top-0 z-10 border-b border-bc-border bg-bc-bg/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-bc-text-muted backdrop-blur-sm">
+                    <div className="sticky top-0 z-10 border-b border-dv-border bg-dv-bg/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-dv-text-muted backdrop-blur-sm">
                       {tf(`feedback.panel.${group}`)} ({items.length})
                     </div>
                     {items.map((ev) => (
@@ -627,7 +627,7 @@ export function ActivityCenter() {
           <div
             data-testid="activity-detail-pane"
             aria-label={tf("feedback.panel.detailsHeading")}
-            className="flex w-96 max-w-[50%] shrink-0 flex-col overflow-y-auto bg-bc-bg/40 p-3"
+            className="flex w-96 max-w-[50%] shrink-0 flex-col overflow-y-auto bg-dv-bg/40 p-3"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-1.5">
@@ -638,29 +638,29 @@ export function ActivityCenter() {
                 type="button"
                 aria-label="Close details"
                 onClick={() => activityStore.selectEvent(null)}
-                className="toolbar-btn rounded p-0.5 text-bc-text-muted hover:text-bc-text"
+                className="toolbar-btn rounded p-0.5 text-dv-text-muted hover:text-dv-text"
               >
                 <X size={13} aria-hidden="true" />
               </button>
             </div>
 
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] text-bc-text-muted">
-              <span className="rounded border border-bc-border bg-bc-panel px-1.5 py-0.5 capitalize">
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] text-dv-text-muted">
+              <span className="rounded border border-dv-border bg-dv-panel px-1.5 py-0.5 capitalize">
                 {tf(`feedback.severity.${selectedEvent.severity}`)}
               </span>
-              <span className="rounded border border-bc-border bg-bc-panel px-1.5 py-0.5 capitalize">
+              <span className="rounded border border-dv-border bg-dv-panel px-1.5 py-0.5 capitalize">
                 {tf(`feedback.category.${selectedEvent.category}`)}
               </span>
               {selectedEvent.code && (
                 <span
                   data-testid="activity-detail-code"
-                  className="rounded border border-bc-border bg-bc-panel px-1.5 py-0.5 font-mono"
+                  className="rounded border border-dv-border bg-dv-panel px-1.5 py-0.5 font-mono"
                 >
                   {selectedEvent.code}
                 </span>
               )}
               {selectedEvent.occurrences && selectedEvent.occurrences > 1 && (
-                <span className="rounded bg-bc-border px-1.5 py-0.5 font-semibold tabular-nums text-bc-text">
+                <span className="rounded bg-dv-border px-1.5 py-0.5 font-semibold tabular-nums text-dv-text">
                   ×{selectedEvent.occurrences}
                 </span>
               )}
@@ -668,18 +668,18 @@ export function ActivityCenter() {
             </div>
 
             {resolveEventMessage(selectedEvent) && (
-              <p className="mt-2 text-xs leading-relaxed text-bc-text">
+              <p className="mt-2 text-xs leading-relaxed text-dv-text">
                 {resolveEventMessage(selectedEvent)}
               </p>
             )}
 
             {selectedEvent.sessionId && (
-              <div className="mt-2 flex items-center gap-2 text-[11px] text-bc-text-muted">
+              <div className="mt-2 flex items-center gap-2 text-[11px] text-dv-text-muted">
                 <span>Session: {selectedEvent.sessionId.slice(0, 12)}</span>
                 <button
                   type="button"
                   onClick={() => focusActivitySession(selectedEvent.sessionId!)}
-                  className="inline-flex items-center gap-1 text-bc-blue hover:underline"
+                  className="inline-flex items-center gap-1 text-dv-blue hover:underline"
                 >
                   <ExternalLink size={11} aria-hidden="true" />
                   {tf("feedback.action.openSession")}
@@ -690,15 +690,15 @@ export function ActivityCenter() {
             {/* Full failed-items list (e.g. failed sync entries — never truncated to 3) */}
             {selectedEvent.items && selectedEvent.items.length > 0 && (
               <div className="mt-3" data-testid="activity-detail-items">
-                <div className="mb-1 text-[11px] font-semibold text-bc-text">
+                <div className="mb-1 text-[11px] font-semibold text-dv-text">
                   {tf("feedback.panel.failedItems", { count: selectedEvent.items.length })}
                 </div>
-                <ul className="max-h-40 space-y-1 overflow-y-auto rounded border border-bc-border bg-bc-panel p-2 font-mono text-[11px]">
+                <ul className="max-h-40 space-y-1 overflow-y-auto rounded border border-dv-border bg-dv-panel p-2 font-mono text-[11px]">
                   {selectedEvent.items.map((item, idx) => (
                     <li
                       key={idx}
                       data-testid="activity-detail-item"
-                      className="break-all text-bc-diff"
+                      className="break-all text-dv-diff"
                     >
                       {item}
                     </li>
@@ -709,13 +709,13 @@ export function ActivityCenter() {
 
             {/* Structured values */}
             {selectedEvent.values && Object.keys(selectedEvent.values).length > 0 && (
-              <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded border border-bc-border bg-bc-panel p-2 text-[11px]">
+              <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded border border-dv-border bg-dv-panel p-2 text-[11px]">
                 {Object.entries(selectedEvent.values)
                   .filter(([k]) => k !== "text")
                   .map(([k, v]) => (
                     <div key={k} className="contents">
-                      <dt className="font-medium text-bc-text-muted">{k}</dt>
-                      <dd className="break-all font-mono text-bc-text">{String(v)}</dd>
+                      <dt className="font-medium text-dv-text-muted">{k}</dt>
+                      <dd className="break-all font-mono text-dv-text">{String(v)}</dd>
                     </div>
                   ))}
               </dl>
@@ -725,19 +725,19 @@ export function ActivityCenter() {
             {selectedEvent.detail && (
               <details
                 data-testid="activity-detail-technical"
-                className="mt-2.5 rounded border border-bc-border bg-bc-panel p-2"
+                className="mt-2.5 rounded border border-dv-border bg-dv-panel p-2"
               >
-                <summary className="cursor-pointer select-none text-[11px] font-medium text-bc-text-muted hover:text-bc-text">
+                <summary className="cursor-pointer select-none text-[11px] font-medium text-dv-text-muted hover:text-dv-text">
                   {tf("feedback.panel.technicalDetail")}
                 </summary>
-                <pre className="mt-1.5 max-h-36 overflow-auto whitespace-pre-wrap break-words font-mono text-[11px] text-bc-text">
+                <pre className="mt-1.5 max-h-36 overflow-auto whitespace-pre-wrap break-words font-mono text-[11px] text-dv-text">
                   {selectedEvent.detail}
                 </pre>
               </details>
             )}
 
             {/* Recovery & detail actions */}
-            <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-bc-border pt-2.5">
+            <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-dv-border pt-2.5">
               {selectedEvent.actions?.map((action) => (
                 <button
                   key={action.id}
@@ -752,10 +752,10 @@ export function ActivityCenter() {
                   className={clsx(
                     "rounded px-2 py-1 text-[11px] font-medium transition-colors",
                     action.kind === "primary"
-                      ? "bg-bc-blue text-white hover:bg-bc-blue-dark"
+                      ? "bg-dv-blue text-white hover:bg-dv-blue-dark"
                       : action.kind === "destructive"
                         ? "bg-red-600 text-white hover:bg-red-700"
-                        : "border border-bc-border bg-bc-panel text-bc-text hover:border-bc-blue"
+                        : "border border-dv-border bg-dv-panel text-dv-text hover:border-dv-blue"
                   )}
                 >
                   {tf(action.labelKey)}
@@ -765,7 +765,7 @@ export function ActivityCenter() {
                 type="button"
                 data-testid="activity-detail-copy-btn"
                 onClick={() => void handleCopyDetails(selectedEvent)}
-                className="rounded border border-bc-border bg-bc-panel px-2 py-1 text-[11px] font-medium text-bc-text-muted hover:text-bc-text"
+                className="rounded border border-dv-border bg-dv-panel px-2 py-1 text-[11px] font-medium text-dv-text-muted hover:text-dv-text"
               >
                 {copyFeedback === "details"
                   ? tf("feedback.panel.detailsCopied")
@@ -775,7 +775,7 @@ export function ActivityCenter() {
                 type="button"
                 data-testid="activity-detail-copy-diagnostics-btn"
                 onClick={() => void handleCopyDiagnostics()}
-                className="rounded border border-bc-border bg-bc-panel px-2 py-1 text-[11px] font-medium text-bc-text-muted hover:text-bc-text"
+                className="rounded border border-dv-border bg-dv-panel px-2 py-1 text-[11px] font-medium text-dv-text-muted hover:text-dv-text"
               >
                 {tf("feedback.action.copyDiagnostics")}
               </button>
@@ -783,7 +783,7 @@ export function ActivityCenter() {
                 type="button"
                 data-testid="activity-detail-dismiss-btn"
                 onClick={() => handleDismiss(selectedEvent.id)}
-                className="ml-auto rounded border border-bc-border bg-bc-panel px-2 py-1 text-[11px] font-medium text-bc-text-muted hover:text-bc-diff"
+                className="ml-auto rounded border border-dv-border bg-dv-panel px-2 py-1 text-[11px] font-medium text-dv-text-muted hover:text-dv-diff"
               >
                 {tf("feedback.action.dismiss")}
               </button>
