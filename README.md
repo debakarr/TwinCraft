@@ -103,7 +103,7 @@ Every core workflow works without a mouse. See the [accessibility notes](docs/AC
 <td width="33%" valign="top">
 
 #### Views
-Folder, text, three-way merge, hex, table (CSV, TSV, XLSX), picture, patch, and archive compare, each chosen automatically from the file format.
+Folder, text, three-way merge, hex, table (CSV, TSV, XLSX), picture, patch, and archive compare, each chosen automatically from the file format. JSON and YAML also get a structure compare that lists changes by key path and ignores formatting and key order.
 
 </td>
 <td width="33%" valign="top">

@@ -9,8 +9,10 @@ import {
   type HexDetailsData,
   type TextDetailsData,
 } from "@/lib/views";
+import { structureLanguageFor } from "@/lib/structure";
+import { StructurePanel } from "@/components/text/StructurePanel";
 
-export type DetailsTabId = "text" | "hex" | "alignment" | "file" | "preview";
+export type DetailsTabId = "text" | "hex" | "alignment" | "file" | "preview" | "structure";
 export type DetailsDock = "bottom" | "right";
 
 export interface DetailsPanelProps {
@@ -29,6 +31,8 @@ export interface DetailsPanelProps {
   leftDoc: string;
   rightDoc: string;
   dark: boolean;
+  /** Jump the text panes to a line; enables click-to-locate in the Structure tab. */
+  onJumpToLine?: (side: "left" | "right", line: number) => void;
   /** Optional externally persisted pixel height (bottom) or width (right). */
   size?: number;
 }
@@ -66,6 +70,7 @@ export function DetailsPanel({
   rightDoc,
   dark,
   size,
+  onJumpToLine,
 }: DetailsPanelProps) {
   const [previewSide, setPreviewSide] = useState<"left" | "right">("right");
   const [allowRemoteResources, setAllowRemoteResources] = useState(false);
@@ -82,6 +87,10 @@ export function DetailsPanel({
     });
   }, [open, activeTab, previewable, previewSide, leftDoc, rightDoc, previewKind, allowRemoteResources, dark]);
 
+  const leftLanguage = structureLanguageFor(leftFileInfo.path, grammarId);
+  const rightLanguage = structureLanguageFor(rightFileInfo.path, grammarId);
+  const structureAvailable = leftLanguage !== null && rightLanguage !== null;
+
   if (!open) return null;
 
   const tabs: Array<{ id: DetailsTabId; label: string; disabled?: boolean }> = [
@@ -90,6 +99,7 @@ export function DetailsPanel({
     { id: "alignment", label: "Alignment" },
     { id: "file", label: "File info" },
     { id: "preview", label: "Preview", disabled: !previewable },
+    { id: "structure", label: "Structure", disabled: !structureAvailable },
   ];
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -145,7 +155,9 @@ export function DetailsPanel({
                 disabled={tab.disabled}
                 title={
                   tab.disabled
-                    ? "Preview is available for HTML, XML, and Markdown files"
+                    ? tab.id === "structure"
+                      ? "Structure compare is available for JSON and YAML files"
+                      : "Preview is available for HTML, XML, and Markdown files"
                     : tab.label
                 }
                 onClick={() => onChangeTab(tab.id)}
@@ -389,6 +401,21 @@ export function DetailsPanel({
             ))}
           </div>
         )}
+
+        {activeTab === "structure" &&
+          (structureAvailable ? (
+            <StructurePanel
+              leftDoc={leftDoc}
+              rightDoc={rightDoc}
+              leftLanguage={leftLanguage}
+              rightLanguage={rightLanguage}
+              onJumpToLine={onJumpToLine}
+            />
+          ) : (
+            <div className="text-tc-text-muted">
+              Structure compare is available only for JSON and YAML files.
+            </div>
+          ))}
 
         {activeTab === "preview" && (
           <div className="flex h-full flex-col gap-2">

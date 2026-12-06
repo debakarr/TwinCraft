@@ -23,6 +23,7 @@ const GUIDES = [
   "help/three-way-merge",
   "help/folder-statuses",
   "help/why-equal",
+  "help/structure-compare",
   "help/read-only-sessions",
   "help/keyboard-shortcuts",
   "help/storage-and-privacy",

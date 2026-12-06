@@ -196,7 +196,9 @@ import {
   Navigation,
   ClipboardPaste,
   Scissors,
+  Braces,
 } from "lucide-react";
+import { structureLanguageFor } from "@/lib/structure";
 
 async function fileIsBinary(key: string): Promise<boolean> {
   if (!key || isEphemeralKey(key)) return false;
@@ -1332,6 +1334,19 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     detailsOpenRef.current = next;
     setDetailsOpen(next);
     onUpdateSession({ options: { detailsOpen: next } });
+  }, [onUpdateSession]);
+
+  const structureAvailable =
+    structureLanguageFor(leftPath, effectiveGrammarId) !== null &&
+    structureLanguageFor(rightPath, effectiveGrammarId) !== null;
+
+  const handleShowStructure = useCallback(() => {
+    setDetailsTab("structure");
+    if (!detailsOpenRef.current) {
+      detailsOpenRef.current = true;
+      setDetailsOpen(true);
+      onUpdateSession({ options: { detailsOpen: true } });
+    }
   }, [onUpdateSession]);
 
   const handleChangeDetailsDock = useCallback(
@@ -3267,6 +3282,16 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
             onToggleDetails={handleToggleDetails}
             disabled={!leftPath || !rightPath}
           />
+          {structureAvailable && (
+            <ToolButton
+              title="Structure compare: changes by key path, ignoring formatting and key order"
+              active={detailsOpen && detailsTab === "structure"}
+              onClick={handleShowStructure}
+              data-testid="structure-compare-btn"
+            >
+              <Braces size={15} />
+            </ToolButton>
+          )}
           <ToolSeparator />
           <EncodingControls
             leftDocState={docMeta.left}
@@ -3737,6 +3762,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
                     leftDoc={leftDoc}
                     rightDoc={rightDoc}
                     dark={isDarkTheme}
+                    onJumpToLine={(side, line) => jumpToPaneLocation(side, line, 1)}
                     size={
                       liveDetailsSize ??
                       (detailsDock === "right"
