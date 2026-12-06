@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { t, useT } from "@/lib/i18n";
 import { clsx } from "clsx";
 import { AlertTriangle, FileCode2, FileOutput, SlidersHorizontal } from "lucide-react";
 import {
@@ -62,7 +63,7 @@ export interface EncodingControlsProps {
 
 function eolShort(eol: LineEnding, mixed: boolean): string {
   const base = eol === "\r\n" ? "CRLF" : eol === "\r" ? "CR" : "LF";
-  return mixed ? `Mixed (${base})` : base;
+  return mixed ? t("text.encoding.mixed", { eol: base }) : base;
 }
 
 export function EncodingControls({
@@ -81,6 +82,7 @@ export function EncodingControls({
   readOnly,
   disabled,
 }: EncodingControlsProps) {
+  const tr = useT();
   const [open, setOpen] = useState(false);
   const [transformSide, setTransformSide] = useState<"left" | "right">("left");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -118,7 +120,7 @@ export function EncodingControls({
         type="button"
         disabled={disabled}
         data-testid="encoding-controls-btn"
-        title="Encoding, line endings, and text transforms"
+        title={tr("text.encoding.buttonTitle")}
         onClick={() => setOpen((v) => !v)}
         className={clsx(
           "toolbar-btn inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
@@ -135,7 +137,7 @@ export function EncodingControls({
             size={12}
             data-testid="mixed-eol-badge"
             className="text-amber-500 shrink-0"
-            aria-label="Mixed line endings detected"
+            aria-label={tr("text.encoding.mixedDetected")}
           />
         )}
       </button>
@@ -144,36 +146,38 @@ export function EncodingControls({
         <span
           data-testid="converted-document-badge"
           className="inline-flex items-center gap-1 rounded bg-tc-blue/15 px-1.5 py-0.5 text-[11px] font-medium text-tc-blue"
-          title="Document was converted to plain text for comparison (read-only)"
+          title={tr("text.encoding.convertedTitle")}
         >
-          Converted from {leftDocState.convertedFrom ?? rightDocState.convertedFrom}
+          {tr("text.encoding.convertedFrom", {
+            format: leftDocState.convertedFrom ?? rightDocState.convertedFrom ?? "",
+          })}
         </span>
       )}
 
       {open && (
         <div
           role="dialog"
-          aria-label="Encoding and line ending controls"
+          aria-label={tr("text.encoding.dialogLabel")}
           data-testid="encoding-controls-popover"
           className="absolute right-0 top-full z-40 mt-1 w-80 rounded-lg border border-tc-border bg-tc-panel p-3 text-xs text-tc-text shadow-lg space-y-3"
         >
           {/* Per-session encoding override */}
           <div className="space-y-2">
             <div className="flex items-center gap-1.5 font-semibold text-tc-text-muted uppercase tracking-wide text-[10px]">
-              <SlidersHorizontal size={11} /> Encoding (Session Override)
+              <SlidersHorizontal size={11} /> {tr("text.encoding.sessionOverride")}
             </div>
             {(
               [
                 {
                   side: "left" as const,
-                  label: "Left",
+                  label: tr("text.encoding.left"),
                   state: leftDocState,
                   value: leftEncodingOverride,
                   onChange: onChangeLeftEncoding,
                 },
                 {
                   side: "right" as const,
-                  label: "Right",
+                  label: tr("text.encoding.right"),
                   state: rightDocState,
                   value: rightEncodingOverride,
                   onChange: onChangeRightEncoding,
@@ -183,7 +187,7 @@ export function EncodingControls({
               <div key={item.side} className="space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <label htmlFor={`enc-select-${item.side}`} className="font-medium">
-                    {item.label}:
+                    {tr("text.encoding.sideLabel", { side: item.label })}
                   </label>
                   <span
                     data-testid={`encoding-detected-${item.side}`}
@@ -201,7 +205,9 @@ export function EncodingControls({
                   className="w-full rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs text-tc-text disabled:opacity-50"
                 >
                   <option value="auto">
-                    Auto ({formatEncodingLabel(item.state.encoding, item.state.bom)})
+                    {tr("text.encoding.auto", {
+                      encoding: formatEncodingLabel(item.state.encoding, item.state.bom),
+                    })}
                   </option>
                   {SUPPORTED_ENCODINGS.map((enc) => (
                     <option key={enc.id} value={enc.id}>
@@ -216,8 +222,11 @@ export function EncodingControls({
                   >
                     <AlertTriangle size={11} />
                     <span>
-                      Mixed line endings (LF: {item.state.lineEndingCounts["\n"]}, CRLF:{" "}
-                      {item.state.lineEndingCounts["\r\n"]}, CR: {item.state.lineEndingCounts["\r"]})
+                      {tr("text.encoding.mixedCounts", {
+                        lf: item.state.lineEndingCounts["\n"],
+                        crlf: item.state.lineEndingCounts["\r\n"],
+                        cr: item.state.lineEndingCounts["\r"],
+                      })}
                     </span>
                   </div>
                 )}
@@ -230,7 +239,7 @@ export function EncodingControls({
           {/* Line ending comparison rule & Save policies */}
           <div className="space-y-1.5">
             <div className="font-semibold text-tc-text-muted uppercase tracking-wide text-[10px]">
-              Line Endings &amp; Save Policy
+              {tr("text.encoding.savePolicy")}
             </div>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -239,10 +248,10 @@ export function EncodingControls({
                 checked={compareLineEndings}
                 onChange={onToggleCompareLineEndings}
               />
-              <span>Compare line endings (CRLF vs LF)</span>
+              <span>{tr("text.encoding.compareEol")}</span>
             </label>
             <div className="flex items-center justify-between gap-2">
-              <span>UTF-8 BOM on save:</span>
+              <span>{tr("text.encoding.bomOnSave")}</span>
               <select
                 data-testid="bom-policy-select"
                 value={savePolicy.bomPolicy}
@@ -251,9 +260,9 @@ export function EncodingControls({
                 }
                 className="rounded border border-tc-border bg-tc-bg px-1.5 py-0.5 text-xs"
               >
-                <option value="preserve">Preserve</option>
-                <option value="strip">Strip</option>
-                <option value="add">Add</option>
+                <option value="preserve">{tr("text.encoding.bomPreserve")}</option>
+                <option value="strip">{tr("text.encoding.bomStrip")}</option>
+                <option value="add">{tr("text.encoding.bomAdd")}</option>
               </select>
             </div>
             <label className="flex items-center gap-2 cursor-pointer">
@@ -265,7 +274,7 @@ export function EncodingControls({
                   onChangeSavePolicy({ trimTrailingWhitespace: e.target.checked })
                 }
               />
-              <span>Trim trailing whitespace on save</span>
+              <span>{tr("text.encoding.trimOnSave")}</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -278,7 +287,7 @@ export function EncodingControls({
                   })
                 }
               />
-              <span>Ensure final newline on save</span>
+              <span>{tr("text.encoding.finalNewlineOnSave")}</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -289,7 +298,7 @@ export function EncodingControls({
                   onChangeSavePolicy({ normalizeLineEndings: e.target.checked })
                 }
               />
-              <span>Normalize line endings on save</span>
+              <span>{tr("text.encoding.normalizeOnSave")}</span>
             </label>
           </div>
 
@@ -299,7 +308,7 @@ export function EncodingControls({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-tc-text-muted uppercase tracking-wide text-[10px]">
-                Text Transforms
+                {tr("text.encoding.transforms")}
               </span>
               <div className="inline-flex rounded border border-tc-border overflow-hidden text-[11px]">
                 <button
@@ -313,7 +322,7 @@ export function EncodingControls({
                       : "text-tc-text-muted"
                   )}
                 >
-                  Left
+                  {tr("text.encoding.left")}
                 </button>
                 <button
                   type="button"
@@ -326,7 +335,7 @@ export function EncodingControls({
                       : "text-tc-text-muted"
                   )}
                 >
-                  Right
+                  {tr("text.encoding.right")}
                 </button>
               </div>
             </div>
@@ -334,20 +343,20 @@ export function EncodingControls({
             <div className="grid grid-cols-2 gap-1">
               {(
                 [
-                  { id: "eol-lf", label: "Convert to LF", action: { kind: "eol", to: "\n" } },
-                  { id: "eol-crlf", label: "Convert to CRLF", action: { kind: "eol", to: "\r\n" } },
-                  { id: "eol-cr", label: "Convert to CR", action: { kind: "eol", to: "\r" } },
-                  { id: "trim", label: "Trim trailing ws", action: { kind: "trim-trailing" } },
-                  { id: "tabs-to-spaces", label: "Tabs → Spaces", action: { kind: "tabs-to-spaces" } },
-                  { id: "spaces-to-tabs", label: "Spaces → Tabs", action: { kind: "spaces-to-tabs" } },
+                  { id: "eol-lf", label: tr("text.encoding.toLf"), action: { kind: "eol", to: "\n" } },
+                  { id: "eol-crlf", label: tr("text.encoding.toCrlf"), action: { kind: "eol", to: "\r\n" } },
+                  { id: "eol-cr", label: tr("text.encoding.toCr"), action: { kind: "eol", to: "\r" } },
+                  { id: "trim", label: tr("text.encoding.trim"), action: { kind: "trim-trailing" } },
+                  { id: "tabs-to-spaces", label: tr("text.encoding.tabsToSpaces"), action: { kind: "tabs-to-spaces" } },
+                  { id: "spaces-to-tabs", label: tr("text.encoding.spacesToTabs"), action: { kind: "spaces-to-tabs" } },
                   {
                     id: "ensure-nl",
-                    label: "Add final newline",
+                    label: tr("text.encoding.addFinalNewline"),
                     action: { kind: "ensure-final-newline", present: true },
                   },
                   {
                     id: "strip-nl",
-                    label: "Strip final newline",
+                    label: tr("text.encoding.stripFinalNewline"),
                     action: { kind: "ensure-final-newline", present: false },
                   },
                 ] as Array<{ id: string; label: string; action: TextTransformAction }>
@@ -374,7 +383,7 @@ export function EncodingControls({
               <hr className="border-tc-border" />
               <div className="space-y-1.5">
                 <div className="font-semibold text-tc-text-muted uppercase tracking-wide text-[10px]">
-                  Converted Document (Read-Only)
+                  {tr("text.encoding.convertedHeading")}
                 </div>
                 <div className="flex gap-1.5">
                   {leftDocState.convertedFrom && (
@@ -387,7 +396,7 @@ export function EncodingControls({
                       }}
                       className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-tc-border bg-tc-bg px-2 py-1 text-[11px] font-medium hover:border-tc-blue"
                     >
-                      <FileOutput size={12} /> Save Left as text
+                      <FileOutput size={12} /> {tr("text.encoding.saveLeftAsText")}
                     </button>
                   )}
                   {rightDocState.convertedFrom && (
@@ -400,7 +409,7 @@ export function EncodingControls({
                       }}
                       className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-tc-border bg-tc-bg px-2 py-1 text-[11px] font-medium hover:border-tc-blue"
                     >
-                      <FileOutput size={12} /> Save Right as text
+                      <FileOutput size={12} /> {tr("text.encoding.saveRightAsText")}
                     </button>
                   )}
                 </div>
