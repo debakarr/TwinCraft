@@ -357,6 +357,7 @@ function buildCompareFolderOptions(
   else if (requestedContent === "crc32") contentTest = "crc32";
   else if (requestedContent === "binary") contentTest = "binary";
   else if (requestedContent === "rules") contentTest = "rules";
+  else if (requestedContent === "structure") contentTest = "structure";
 
   const criteria: FolderCriteria = mergeFolderCriteria(DEFAULT_FOLDER_CRITERIA, {
     quick: {
@@ -365,7 +366,10 @@ function buildCompareFolderOptions(
       caseSensitiveNames: step.ignoreCase ? false : undefined,
     },
     content: contentTest,
-    contentWhen: requestedContent === "none" ? "always" : "if-quick-same",
+    // Structure: reformatted JSON/YAML differs in size, so always parse and let the data decide.
+    contentWhen:
+      requestedContent === "none" ? "always" : contentTest === "structure" ? "always" : "if-quick-same",
+    ...(contentTest === "structure" ? { overrideQuick: true } : {}),
   });
 
   return {

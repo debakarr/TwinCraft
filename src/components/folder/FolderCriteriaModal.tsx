@@ -33,6 +33,11 @@ const CONTENT_OPTIONS: Array<{ value: ContentTest; label: string; hint: string }
     hint: "Resolves format symmetrically, extracts document text when needed, applies comparison rules.",
   },
   {
+    value: "structure",
+    label: "Structure (JSON & YAML data)",
+    hint: "JSON and YAML files are equal when their parsed data matches, ignoring formatting and key order. Other files use the rules-based test.",
+  },
+  {
     value: "version",
     label: "Version info (PE / Info.plist)",
     hint: "Compares selected version fields; files without version info report Unknown.",

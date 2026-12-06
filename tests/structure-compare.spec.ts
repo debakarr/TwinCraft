@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { mockFilePicker, mockSaveFilePicker } from "./helpers";
+import { mockDirectoryPicker, mockFilePicker, mockSaveFilePicker } from "./helpers";
 
 async function openTextFiles(
   page: Page,
@@ -83,5 +83,33 @@ test.describe("Structure compare", () => {
     await expect(page.getByTestId("structure-compare-btn")).toHaveCount(0);
     await page.getByTestId("details-panel-toggle-btn").click();
     await expect(page.getByTestId("details-tab-structure")).toBeDisabled();
+  });
+
+  test("folder compare treats reformatted JSON and YAML as equal in Structure mode", async ({ page }) => {
+    await mockDirectoryPicker(page, [
+      {
+        name: "left-folder",
+        files: { "app.json": '{"a":1,"b":[1,2]}', "deploy.yaml": "replicas: 2\nname: api\n", "x.json": '{"v":1}' },
+      },
+      {
+        name: "right-folder",
+        files: {
+          "app.json": '{\n  "b": [1, 2],\n  "a": 1\n}\n',
+          "deploy.yaml": "name: api\nreplicas: 2\n",
+          "x.json": '{"v":2}',
+        },
+      },
+    ]);
+    await page.goto("/");
+    await page.getByRole("button", { name: /Folder Compare/ }).click();
+    await page.locator("button[title='Browse...']").first().click();
+    await page.locator("button[title='Browse...']").nth(1).click();
+    await page.getByRole("button", { name: "Compare", exact: true }).click();
+
+    await expect(page.locator("text=/Different:\\s*3/")).toBeVisible({ timeout: 10000 });
+    await page.getByTestId("folder-structure-mode-toggle").click();
+    await expect(page.getByTestId("folder-structure-mode-toggle")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("text=/Equal:\\s*2/")).toBeVisible({ timeout: 10000 });
+    await expect(page.locator("text=/Different:\\s*1/")).toBeVisible();
   });
 });

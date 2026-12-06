@@ -88,7 +88,7 @@ export type RecipeSyncPreset =
   | "update-both"
   | "mirror-left"
   | "mirror-right";
-export type RecipeCompareContent = "size" | "crc32" | "binary" | "rules" | "auto" | "none";
+export type RecipeCompareContent = "size" | "crc32" | "binary" | "rules" | "structure" | "auto" | "none";
 export type RecipeCompareView = "auto" | "folder" | "text" | "hex" | "table" | "picture";
 export type RecipeReportFormat = "html" | "md" | "txt" | "csv" | "json";
 export type RecipeReportInclude = "all" | "differences";
@@ -120,7 +120,7 @@ export interface CompareStep extends RecipeStepBase {
   baseline?: string;
   view?: RecipeCompareView;
   content?: RecipeCompareContent;
-  quick?: "size" | "crc32" | "binary" | "rules" | "auto";
+  quick?: "size" | "crc32" | "binary" | "rules" | "structure" | "auto";
   rules?: Partial<ComparisonRules>;
   filters?: {
     include?: string[];
@@ -309,6 +309,7 @@ const VALID_COMPARE_CONTENT = new Set<RecipeCompareContent>([
   "crc32",
   "binary",
   "rules",
+  "structure",
   "auto",
   "none",
 ]);
