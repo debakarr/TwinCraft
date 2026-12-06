@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useT } from "@/lib/i18n";
 import { createPortal } from "react-dom";
 import {
   DEFAULT_DIFF_OPTIONS,
@@ -135,6 +136,7 @@ export function DiffStrategyControls({
   totalRightLines,
   disabled,
 }: DiffStrategyControlsProps) {
+  const tr = useT();
   const [open, setOpen] = useState(false);
   const [popoverPos, setPopoverPos] = useState<{ top: number; left: number } | null>(null);
   const [neverAlignDraft, setNeverAlignDraft] = useState(() =>
@@ -185,7 +187,7 @@ export function DiffStrategyControls({
   const applyAlignmentCommand = (kind: AlignmentCommand["kind"]) => {
     setPanelError(null);
     if (!leftSelection || !rightSelection) {
-      setPanelError("Select a line range on both Left and Right panes first.");
+      setPanelError(tr("text.strategy.selectBothFirst"));
       return;
     }
     const ls = Math.min(leftSelection.start, leftSelection.end) - 1;
@@ -243,9 +245,9 @@ export function DiffStrategyControls({
   return (
     <div ref={containerRef} className="relative flex items-center gap-1">
       <select
-        aria-label="Diff algorithm"
+        aria-label={tr("text.strategy.algorithm")}
         data-testid="diff-algorithm-select"
-        title="Diff algorithm"
+        title={tr("text.strategy.algorithm")}
         disabled={disabled}
         value={diffOptions.algorithm}
         onChange={(e) =>
@@ -256,17 +258,17 @@ export function DiffStrategyControls({
         }
         className="h-7 rounded-md border border-tc-border bg-tc-panel px-2 text-xs text-tc-text focus:outline-none focus:ring-1 focus:ring-tc-blue disabled:opacity-40"
       >
-        <option value="auto">Algo: Auto</option>
-        <option value="patience">Algo: Patience</option>
-        <option value="myers">Algo: Myers</option>
-        <option value="histogram">Algo: Histogram</option>
-        <option value="anchor">Algo: Anchor</option>
+        <option value="auto">{tr("text.strategy.algo.auto")}</option>
+        <option value="patience">{tr("text.strategy.algo.patience")}</option>
+        <option value="myers">{tr("text.strategy.algo.myers")}</option>
+        <option value="histogram">{tr("text.strategy.algo.histogram")}</option>
+        <option value="anchor">{tr("text.strategy.algo.anchor")}</option>
       </select>
 
       <button
         type="button"
-        title="Detect moved blocks"
-        aria-label="Moves: detect moved blocks"
+        title={tr("text.strategy.movesTitle")}
+        aria-label={tr("text.strategy.movesLabel")}
         aria-pressed={diffOptions.detectMoves}
         data-testid="detect-moves-toggle"
         disabled={disabled}
@@ -285,14 +287,14 @@ export function DiffStrategyControls({
         )}
       >
         <MoveVertical size={14} />
-        Moves
+        {tr("text.strategy.moves")}
       </button>
 
       <button
         ref={triggerRef}
         type="button"
-        title="Diff strategy and alignment controls"
-        aria-label="Align: diff strategy and alignment controls"
+        title={tr("text.strategy.alignTitle")}
+        aria-label={tr("text.strategy.alignLabel")}
         aria-expanded={open}
         data-testid="diff-alignment-menu-btn"
         disabled={disabled}
@@ -306,23 +308,23 @@ export function DiffStrategyControls({
         )}
       >
         <SlidersHorizontal size={14} />
-        Align{activeCount > 0 ? ` (${activeCount})` : ""}
+        {activeCount > 0 ? tr("text.strategy.alignCount", { count: activeCount }) : tr("text.strategy.align")}
       </button>
 
       {open && popoverPos && createPortal(
         <div
           ref={popoverRef}
           role="dialog"
-          aria-label="Diff strategy and alignment settings"
+          aria-label={tr("text.strategy.dialogLabel")}
           data-testid="diff-alignment-popover"
           style={{ position: "fixed", top: popoverPos.top, left: popoverPos.left }}
           className="z-50 w-80 rounded-lg border border-tc-border bg-tc-panel p-3 text-xs text-tc-text shadow-xl"
         >
           <div className="mb-2 flex items-center justify-between">
-            <span className="font-semibold">Strategy & Alignment</span>
+            <span className="font-semibold">{tr("text.strategy.heading")}</span>
             <button
               type="button"
-              aria-label="Close alignment settings"
+              aria-label={tr("text.strategy.close")}
               onClick={() => setOpen(false)}
               className="rounded p-0.5 text-tc-text-muted hover:text-tc-text"
             >
@@ -334,11 +336,11 @@ export function DiffStrategyControls({
             <div className="grid grid-cols-2 gap-2">
               <label className="flex flex-col gap-1">
                 <span className="text-tc-text-muted">
-                  Closeness ({diffOptions.closeness.toFixed(2)})
+                  {tr("text.strategy.closenessValue", { value: diffOptions.closeness.toFixed(2) })}
                 </span>
                 <input
                   type="range"
-                  aria-label="Closeness threshold"
+                  aria-label={tr("text.strategy.closeness")}
                   data-testid="diff-closeness-input"
                   min={0}
                   max={1}
@@ -353,10 +355,10 @@ export function DiffStrategyControls({
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-tc-text-muted">Skew tolerance</span>
+                <span className="text-tc-text-muted">{tr("text.strategy.skew")}</span>
                 <input
                   type="number"
-                  aria-label="Skew tolerance"
+                  aria-label={tr("text.strategy.skew")}
                   data-testid="diff-skew-input"
                   min={0}
                   max={64}
@@ -373,9 +375,9 @@ export function DiffStrategyControls({
             </div>
 
             <label className="flex items-center justify-between gap-2">
-              <span className="text-tc-text-muted">Word segmenter</span>
+              <span className="text-tc-text-muted">{tr("text.strategy.segmenter")}</span>
               <select
-                aria-label="Word segmenter"
+                aria-label={tr("text.strategy.segmenter")}
                 data-testid="word-segmenter-select"
                 value={diffOptions.wordSegmenter}
                 onChange={(e) =>
@@ -386,21 +388,21 @@ export function DiffStrategyControls({
                 }
                 className="rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs"
               >
-                <option value="whitespace">Whitespace (Code)</option>
-                <option value="intl">Intl.Segmenter (CJK / Unicode)</option>
+                <option value="whitespace">{tr("text.strategy.segmenterWhitespace")}</option>
+                <option value="intl">{tr("text.strategy.segmenterIntl")}</option>
               </select>
             </label>
 
             <div className="flex flex-col gap-1">
-              <span className="text-tc-text-muted">Never-align regexes (one per line)</span>
+              <span className="text-tc-text-muted">{tr("text.strategy.neverAlignHeading")}</span>
               <div className="flex gap-1">
                 <textarea
-                  aria-label="Never align regexes"
+                  aria-label={tr("text.strategy.neverAlign")}
                   data-testid="never-align-input"
                   rows={2}
                   value={neverAlignDraft}
                   onChange={(e) => setNeverAlignDraft(e.target.value)}
-                  placeholder="e.g. ^\s*[{}]\s*$"
+                  placeholder={tr("text.strategy.neverAlignPlaceholder", { example: "^\\s*[{}]\\s*$" })}
                   className="flex-1 rounded border border-tc-border bg-tc-bg px-2 py-1 font-mono text-[11px]"
                 />
                 <button
@@ -408,26 +410,26 @@ export function DiffStrategyControls({
                   onClick={applyNeverAlign}
                   className="self-end rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs hover:border-tc-blue hover:text-tc-blue"
                 >
-                  Apply
+                  {tr("text.strategy.apply")}
                 </button>
               </div>
             </div>
 
             <div className="border-t border-tc-border pt-2">
               <div className="mb-1.5 font-medium text-tc-text-muted">
-                Manual alignment (1-based line ranges)
+                {tr("text.strategy.manualHeading")}
               </div>
               <div className="mb-2 grid grid-cols-2 gap-2">
                 <div className="flex items-center gap-1">
                   <span className="text-tc-text-muted">L:</span>
                   <input
                     type="number"
-                    aria-label="Left start line"
+                    aria-label={tr("text.strategy.leftStart")}
                     data-testid="align-left-start"
                     min={1}
                     max={Math.max(1, totalLeftLines)}
                     value={leftSelection?.start ?? ""}
-                    placeholder="start"
+                    placeholder={tr("text.strategy.start")}
                     onChange={(e) => {
                       const v = Number(e.target.value);
                       if (!v) {
@@ -444,12 +446,12 @@ export function DiffStrategyControls({
                   <span>–</span>
                   <input
                     type="number"
-                    aria-label="Left end line"
+                    aria-label={tr("text.strategy.leftEnd")}
                     data-testid="align-left-end"
                     min={1}
                     max={Math.max(1, totalLeftLines)}
                     value={leftSelection?.end ?? ""}
-                    placeholder="end"
+                    placeholder={tr("text.strategy.end")}
                     onChange={(e) => {
                       const v = Number(e.target.value);
                       if (!v) {
@@ -468,12 +470,12 @@ export function DiffStrategyControls({
                   <span className="text-tc-text-muted">R:</span>
                   <input
                     type="number"
-                    aria-label="Right start line"
+                    aria-label={tr("text.strategy.rightStart")}
                     data-testid="align-right-start"
                     min={1}
                     max={Math.max(1, totalRightLines)}
                     value={rightSelection?.start ?? ""}
-                    placeholder="start"
+                    placeholder={tr("text.strategy.start")}
                     onChange={(e) => {
                       const v = Number(e.target.value);
                       if (!v) {
@@ -490,12 +492,12 @@ export function DiffStrategyControls({
                   <span>–</span>
                   <input
                     type="number"
-                    aria-label="Right end line"
+                    aria-label={tr("text.strategy.rightEnd")}
                     data-testid="align-right-end"
                     min={1}
                     max={Math.max(1, totalRightLines)}
                     value={rightSelection?.end ?? ""}
-                    placeholder="end"
+                    placeholder={tr("text.strategy.end")}
                     onChange={(e) => {
                       const v = Number(e.target.value);
                       if (!v) {
@@ -520,7 +522,7 @@ export function DiffStrategyControls({
                   onClick={() => applyAlignmentCommand("pair")}
                   className="inline-flex items-center gap-1 rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs hover:border-tc-blue hover:text-tc-blue disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <Link2 size={12} /> Align selection
+                  <Link2 size={12} /> {tr("text.strategy.alignSelection")}
                 </button>
                 <button
                   type="button"
@@ -529,7 +531,7 @@ export function DiffStrategyControls({
                   onClick={() => applyAlignmentCommand("isolate")}
                   className="inline-flex items-center gap-1 rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs hover:border-tc-blue hover:text-tc-blue disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <Focus size={12} /> Isolate selection
+                  <Focus size={12} /> {tr("text.strategy.isolateSelection")}
                 </button>
                 <button
                   type="button"
@@ -544,7 +546,7 @@ export function DiffStrategyControls({
                   }}
                   className="inline-flex items-center gap-1 rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs hover:border-tc-diff hover:text-tc-diff disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <Unlink size={12} /> Unalign
+                  <Unlink size={12} /> {tr("text.strategy.unalign")}
                 </button>
               </div>
 
@@ -567,7 +569,7 @@ export function DiffStrategyControls({
                       </span>
                       <button
                         type="button"
-                        aria-label={`Remove alignment ${idx + 1}`}
+                        aria-label={tr("text.strategy.removeAlignment", { index: idx + 1 })}
                         onClick={() => removeAlignmentAt(idx)}
                         className="rounded p-0.5 text-tc-text-muted hover:text-tc-diff"
                       >
