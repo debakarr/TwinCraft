@@ -5,6 +5,7 @@ import { Copy } from "lucide-react";
 import {
   compareStructuredText,
   formatStructureReport,
+  structureLanguageLabel,
   type ArrayMatchMode,
   type StructureChange,
   type StructureChangeKind,
@@ -193,7 +194,7 @@ export function StructurePanel({
         <div role="alert" data-testid="structure-error" className="text-tc-error">
           {tr("text.structure.parseError", {
             side: outcome.side,
-            language: outcome.language === "yaml" ? "YAML" : "JSON",
+            language: structureLanguageLabel(outcome.language),
             message: outcome.error.message,
             line: outcome.error.line,
             column: outcome.error.column,

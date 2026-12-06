@@ -92,7 +92,7 @@ Compare Options:
   --ignore-blank-lines               Ignore blank lines
   --ignore-comments                  Ignore comments
 
-Structure Options (--view structure, JSON/JSONC/YAML files):
+Structure Options (--view structure, JSON/JSONC/YAML/TOML files):
   --array-match <index|unordered|key> How arrays are compared (default: index)
   --array-key <name>                 Item property for --array-match key (default: id)
   --ignore-key <name>                Skip a property wherever it appears (repeatable)

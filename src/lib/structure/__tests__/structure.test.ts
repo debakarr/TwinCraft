@@ -223,7 +223,8 @@ describe("structureLanguageFor", () => {
   it("picks the language from the path, then the grammar", () => {
     expect(structureLanguageFor("conf/app.yml")).toBe("yaml");
     expect(structureLanguageFor("tsconfig.jsonc")).toBe("json");
-    expect(structureLanguageFor("Cargo.toml", "hash")).toBeNull();
+    expect(structureLanguageFor("Cargo.toml", "hash")).toBe("toml");
+    expect(structureLanguageFor("Gemfile", "hash")).toBeNull();
     expect(structureLanguageFor("data.txt", "json")).toBe("json");
     expect(structureLanguageFor("notes.txt", "none")).toBeNull();
   });

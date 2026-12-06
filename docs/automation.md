@@ -18,7 +18,7 @@ twincraft run recipe.json --list-steps
 twincraft run recipe.json --yes --json --set env=prod --set run.date=2026-05-01
 ```
 
-## Structure compare (JSON and YAML)
+## Structure compare (JSON, YAML and TOML)
 
 ```sh
 # List data changes by key path; exit 0 equal, 1 different, 6 parse error
@@ -26,7 +26,7 @@ twincraft compare old.json new.yaml --view structure
 twincraft compare a.json b.json --view structure --array-match key --array-key id \
   --ignore-key updatedAt --tolerance 0.001 --json
 
-# Folder compare: JSON/YAML files are equal when their data matches
+# Folder compare: JSON/YAML/TOML files are equal when their data matches
 twincraft compare ./config-a ./config-b --quick structure
 
 # Report of structural changes (txt, md, html, csv, json, xml)

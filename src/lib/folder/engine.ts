@@ -9,7 +9,7 @@
  *
  * Zero DOM, window, document, localStorage, React, Zustand, or Electron dependencies.
  */
-import { compareStructuredText, structureLanguageFor } from "@/lib/structure";
+import { compareStructuredText, structureLanguageFor, structureLanguageLabel } from "@/lib/structure";
 import { getGrammar } from "@/lib/compare/grammar";
 import { contentEqual, type ComparisonRules } from "@/lib/compare/rules";
 import { extractDocumentBytes } from "@/lib/convert/registry";
@@ -398,8 +398,8 @@ function bytesEqualLocal(a: Uint8Array, b: Uint8Array): boolean {
 const STRUCTURE_DECODER = new TextDecoder("utf-8", { fatal: false });
 
 /**
- * Structural comparison of a JSON/YAML pair. `applies` is false when either
- * path is not JSON or YAML. When a file does not parse, `result` is absent and
+ * Structural comparison of a JSON/YAML/TOML pair. `applies` is false when either
+ * path is not JSON, YAML or TOML. When a file does not parse, `result` is absent and
  * `note` explains the fallback to the rules test.
  */
 export function compareStructureBytes(
@@ -417,7 +417,7 @@ export function compareStructureBytes(
     { allowComments: true, leftLanguage, rightLanguage, maxChanges: 1 }
   );
   if (!res.ok) {
-    const lang = res.language === "yaml" ? "YAML" : "JSON";
+    const lang = structureLanguageLabel(res.language);
     return {
       applies: true,
       note: `The ${res.side} file is not valid ${lang} (${res.error.message}, line ${res.error.line}); compared as text.`,
