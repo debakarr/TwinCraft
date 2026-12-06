@@ -1006,5 +1006,17 @@
   },
   "text.formattingHint.dismiss": {
     "message": "Ausblenden"
+  },
+  "text.toolbar.previousMoveShortcut": {
+    "message": "Vorheriger verschobener Block ({shortcut})"
+  },
+  "text.toolbar.nextMoveShortcut": {
+    "message": "Nächster verschobener Block ({shortcut})"
+  },
+  "text.toolbar.moveCounterpartShortcut": {
+    "message": "Zum anderen Ende dieser Verschiebung ({shortcut})"
+  },
+  "text.toolbar.moveCounter": {
+    "message": "{count, plural, one {# Verschiebung} other {# Verschiebungen}}"
   }
 }

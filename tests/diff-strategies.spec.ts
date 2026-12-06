@@ -99,6 +99,38 @@ test.describe("Pluggable diff strategies and alignment controls (#9)", () => {
     await expect(page.locator("[data-moved]")).toHaveCount(6);
   });
 
+  test("moved-block navigation jumps between moves and to the other end", async ({ page }) => {
+    const left = ["boot", "warn 1", "warn 2", "warn 3", "step 1", "step 2", "step 3", "step 4", "end"].join("\n");
+    const right = ["boot", "step 1", "step 2", "step 3", "step 4", "warn 1", "warn 2", "warn 3", "end"].join("\n");
+    await openTextFiles(page, { name: "l.log", content: left }, { name: "r.log", content: right });
+    await expect(page.locator("text=/Added:\\s*3/")).toBeVisible({ timeout: 10000 });
+
+    // No move controls until move detection finds something.
+    await expect(page.getByTestId("move-next")).toHaveCount(0);
+    await page.getByTestId("detect-moves-toggle").click();
+    await expect(page.getByTestId("move-count")).toHaveText("1 move");
+
+    const counter = page.locator("text=/\\d+\\/2 differences/");
+    // The first difference is selected on load, and it is the moved-from block.
+    await expect(counter).toHaveText("1/2 differences");
+    await expect(page.getByTestId("move-counterpart")).toBeEnabled();
+
+    await page.getByTestId("move-counterpart").click();
+    await expect(counter).toHaveText("2/2 differences");
+    await page.getByTestId("move-prev").click();
+    await expect(counter).toHaveText("1/2 differences");
+    await page.getByTestId("move-next").click();
+    await expect(counter).toHaveText("2/2 differences");
+
+    // Keyboard: Alt+M returns to the source, Alt+Shift+ArrowDown wraps around.
+    await page.keyboard.press("Alt+M");
+    await expect(counter).toHaveText("1/2 differences");
+    await page.keyboard.press("Alt+Shift+ArrowDown");
+    await expect(counter).toHaveText("2/2 differences");
+    await page.keyboard.press("Alt+Shift+ArrowDown");
+    await expect(counter).toHaveText("1/2 differences");
+  });
+
   test("manual align, isolate, and unalign work and survive reload", async ({ page }) => {
     const left = ["line-one", "alpha-left", "beta-left", "line-end"].join("\n");
     const right = ["line-one", "gamma-right", "delta-right", "line-end"].join("\n");

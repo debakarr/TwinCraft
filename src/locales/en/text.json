@@ -1678,5 +1678,25 @@
     "message": "Dismiss",
     "description": "Accessible label of the banner close button",
     "context": "Text Compare formatting-only banner"
+  },
+  "text.toolbar.previousMoveShortcut": {
+    "message": "Previous moved block ({shortcut})",
+    "description": "Toolbar button tooltip; shortcut is a key combination",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.nextMoveShortcut": {
+    "message": "Next moved block ({shortcut})",
+    "description": "Toolbar button tooltip; shortcut is a key combination",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.moveCounterpartShortcut": {
+    "message": "Go to the other end of this move ({shortcut})",
+    "description": "Toolbar button tooltip; jumps from moved text to where it came from or went to",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.moveCounter": {
+    "message": "{count, plural, one {# move} other {# moves}}",
+    "description": "Toolbar label: number of moved blocks detected",
+    "context": "Text Compare toolbar"
   }
 }
