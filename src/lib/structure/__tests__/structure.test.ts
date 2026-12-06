@@ -228,3 +228,37 @@ describe("structureLanguageFor", () => {
     expect(structureLanguageFor("notes.txt", "none")).toBeNull();
   });
 });
+
+describe("folder engine structure test", () => {
+  it("compares JSON/YAML pairs by data and other files by rules", async () => {
+    const { compareContentFromBuffers } = await import("@/lib/folder/engine");
+    const { mergeFolderCriteria, DEFAULT_FOLDER_CRITERIA } = await import("@/lib/folder/criteria");
+    const criteria = mergeFolderCriteria(DEFAULT_FOLDER_CRITERIA, { content: "structure" });
+    const enc = new TextEncoder();
+    const info = (n: number) => ({ size: n, mtimeMs: 0, kind: "file" as const });
+    const run = (lp: string, rp: string, l: string, r: string) =>
+      compareContentFromBuffers({
+        leftPath: lp,
+        rightPath: rp,
+        leftInfo: info(l.length),
+        rightInfo: info(r.length),
+        leftBytes: enc.encode(l),
+        rightBytes: enc.encode(r),
+        criteria,
+      });
+
+    expect(await run("a.json", "a.json", '{"a":1,"b":2}', '{\n "b": 2,\n "a": 1\n}')).toMatchObject({
+      result: "equal",
+      method: "structure",
+    });
+    const diff = await run("a.json", "a.yaml", '{"a":1}', "a: 2\n");
+    expect(diff).toMatchObject({ result: "different", method: "structure" });
+    expect(diff.reason).toContain("$.a");
+    // Not JSON/YAML: falls through to the rules test.
+    expect(await run("a.txt", "a.txt", "same\n", "same\n")).toMatchObject({ result: "equal" });
+    // Broken JSON: compared as text, with a note.
+    const broken = await run("a.json", "a.json", "{bad", "{bad!");
+    expect(broken.result).toBe("different");
+    expect(broken.reason).toMatch(/not valid JSON/);
+  });
+});

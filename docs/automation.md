@@ -18,6 +18,23 @@ twincraft run recipe.json --list-steps
 twincraft run recipe.json --yes --json --set env=prod --set run.date=2026-05-01
 ```
 
+## Structure compare (JSON and YAML)
+
+```sh
+# List data changes by key path; exit 0 equal, 1 different, 6 parse error
+twincraft compare old.json new.yaml --view structure
+twincraft compare a.json b.json --view structure --array-match key --array-key id \
+  --ignore-key updatedAt --tolerance 0.001 --json
+
+# Folder compare: JSON/YAML files are equal when their data matches
+twincraft compare ./config-a ./config-b --quick structure
+
+# Report of structural changes (txt, md, html, csv, json, xml)
+twincraft report a.json b.json --view structure -o changes.html
+```
+
+`--array-match` is `index` (default), `unordered`, or `key`. In recipes, a compare step accepts `content: "structure"`.
+
 ## Command scripts
 
 For quick chains of CLI commands, a script file is simpler than a recipe. It holds one command per line and runs them in order. Unlike recipes, scripts have no safety model of their own: each line is a normal CLI call, so the usual flags (`--yes`, `--dry-run`, `--fail-on`) apply to it.
