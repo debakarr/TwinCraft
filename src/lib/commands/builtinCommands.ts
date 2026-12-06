@@ -8,6 +8,8 @@ const noop = () => {};
 const isTextLikeView = (ctx: CommandContext) =>
   ctx.view === "text" || ctx.view === "merge" || ctx.view === "hex";
 
+const isTextView = (ctx: CommandContext) => ctx.view === "text";
+
 const isTextOrMergeView = (ctx: CommandContext) =>
   ctx.view === "text" || ctx.view === "merge";
 
@@ -476,6 +478,48 @@ export function createBuiltinCommandDefinitions(
       allowInTextInput: true,
       mutates: "none",
       visible: isTextLikeView,
+      run: noop,
+    },
+    {
+      id: asCommandId("compare.nextMove"),
+      titleKey: "commands.compare.nextMove.title",
+      descriptionKey: "commands.compare.nextMove.description",
+      category: "compare",
+      icon: "ArrowDownToLine",
+      keywords: ["next moved block", "move", "relocated"],
+      defaultKeybindings: { default: ["Alt+Shift+ArrowDown"] },
+      when: { view: ["text"] },
+      allowInTextInput: true,
+      mutates: "none",
+      visible: isTextView,
+      run: noop,
+    },
+    {
+      id: asCommandId("compare.prevMove"),
+      titleKey: "commands.compare.prevMove.title",
+      descriptionKey: "commands.compare.prevMove.description",
+      category: "compare",
+      icon: "ArrowUpToLine",
+      keywords: ["previous moved block", "move", "relocated"],
+      defaultKeybindings: { default: ["Alt+Shift+ArrowUp"] },
+      when: { view: ["text"] },
+      allowInTextInput: true,
+      mutates: "none",
+      visible: isTextView,
+      run: noop,
+    },
+    {
+      id: asCommandId("compare.goToMoveCounterpart"),
+      titleKey: "commands.compare.goToMoveCounterpart.title",
+      descriptionKey: "commands.compare.goToMoveCounterpart.description",
+      category: "compare",
+      icon: "ArrowLeftRight",
+      keywords: ["moved block", "other end", "counterpart", "move source", "move destination"],
+      defaultKeybindings: { default: ["Alt+M"] },
+      when: { view: ["text"] },
+      allowInTextInput: false,
+      mutates: "none",
+      visible: isTextView,
       run: noop,
     },
     {
