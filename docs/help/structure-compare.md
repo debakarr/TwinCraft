@@ -20,4 +20,10 @@ Open it with the **Structure** button (`{ }`) in the Text Compare toolbar, or fr
 
 "Structurally equal" means the data is the same and any text differences are formatting, key order, or values you chose to ignore. If either file does not parse, the panel says which side failed and on which line, and no structural result is shown.
 
+## In folder compare, the CLI and reports
+
+- **Folder compare:** turn on **Structure** in the toolbar (or pick *Structure* under Comparison criteria). JSON and YAML files count as equal when their data matches, so a re-indented config no longer shows as different. Other files use the rules-based test. The method column shows `STRUCT` for files compared this way.
+- **CLI:** `twincraft compare a.json b.yaml --view structure` prints one line per change and exits 1 when the data differs. `--array-match`, `--array-key`, `--ignore-key` and `--tolerance` match the panel's options. For folders, use `--quick structure`.
+- **Reports:** `twincraft report a.json b.json --view structure -o changes.html` writes the change list in any report format.
+
 YAML anchors and aliases are expanded before comparing, and a file with several YAML documents is compared as a list of documents (`$[0]`, `$[1]`, …). Duplicate keys are reported; the last value wins, as in most parsers.

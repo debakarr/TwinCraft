@@ -208,6 +208,7 @@ import {
   GitBranch,
   XCircle,
   Sparkles,
+  Braces,
   MessageSquareOff,
   Lock,
   Download,
@@ -3654,6 +3655,28 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           {(() => {
             const contentMode = resolveFolderContentMode(effectiveOptions);
             const isRulesMode = contentMode === "rules";
+            const isStructureMode = contentMode === "structure";
+            const setContentMode = (target: "rules" | "structure", on: boolean) => {
+              const nextContent = on
+                ? target
+                : effectiveOptions.compare_contents
+                  ? "binary"
+                  : "none";
+              if (sessionCriteria) {
+                applyCriteria({
+                  ...effectiveCriteria,
+                  content: nextContent,
+                  contentWhen: on ? "always" : effectiveCriteria.contentWhen,
+                  overrideQuick: on ? true : effectiveCriteria.overrideQuick,
+                });
+              } else {
+                updateOptions((o) => ({
+                  ...o,
+                  compare_contents: on ? true : o.compare_contents,
+                  content: nextContent,
+                }));
+              }
+            };
             const effRules = mergeRules(DEFAULT_RULES, effectiveOptions.rules);
             const commentsIgnored = resolveImportanceRules(effRules).comments === "ignore";
             return (
@@ -3664,28 +3687,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                   aria-label="Rules-based content comparison"
                   aria-pressed={isRulesMode}
                   data-testid="folder-rules-mode-toggle"
-                  onClick={() => {
-                    const nextRules = !isRulesMode;
-                    const nextContent = nextRules
-                      ? "rules"
-                      : effectiveOptions.compare_contents
-                        ? "binary"
-                        : "none";
-                    if (sessionCriteria) {
-                      applyCriteria({
-                        ...effectiveCriteria,
-                        content: nextContent,
-                        contentWhen: nextRules ? "always" : effectiveCriteria.contentWhen,
-                        overrideQuick: nextRules ? true : effectiveCriteria.overrideQuick,
-                      });
-                    } else {
-                      updateOptions((o) => ({
-                        ...o,
-                        compare_contents: nextRules ? true : o.compare_contents,
-                        content: nextContent,
-                      }));
-                    }
-                  }}
+                  onClick={() => setContentMode("rules", !isRulesMode)}
                   className={clsx(
                     "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
                     isRulesMode
@@ -3695,7 +3697,23 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                 >
                   <Sparkles size={14} /> Rules
                 </button>
-                {isRulesMode && (
+                <button
+                  type="button"
+                  title="Structure comparison: JSON and YAML files are equal when their data matches, ignoring formatting and key order (other files use the rules)"
+                  aria-label="Structure comparison for JSON and YAML"
+                  aria-pressed={isStructureMode}
+                  data-testid="folder-structure-mode-toggle"
+                  onClick={() => setContentMode("structure", !isStructureMode)}
+                  className={clsx(
+                    "toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium",
+                    isStructureMode
+                      ? "bg-tc-blue/10 text-tc-blue ring-1 ring-tc-blue/20"
+                      : "text-tc-text-muted hover:text-tc-text"
+                  )}
+                >
+                  <Braces size={14} /> Structure
+                </button>
+                {(isRulesMode || isStructureMode) && (
                   <button
                     type="button"
                     title="Ignore comments in rules-based folder comparison"

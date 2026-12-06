@@ -9,6 +9,7 @@
  *
  * Zero DOM, window, document, localStorage, React, Zustand, or Electron dependencies.
  */
+import { compareStructuredText, structureLanguageFor } from "@/lib/structure";
 import { getGrammar } from "@/lib/compare/grammar";
 import { contentEqual, type ComparisonRules } from "@/lib/compare/rules";
 import { extractDocumentBytes } from "@/lib/convert/registry";
@@ -48,7 +49,7 @@ export interface QuickTestOutcome {
 
 export interface ContentTestOutcome {
   result: "equal" | "different" | "error" | "unknown";
-  method: "crc32" | "binary" | "rules" | "version";
+  method: "crc32" | "binary" | "rules" | "structure" | "version";
   reason?: string;
   error?: { code: string; message: string };
   leftCrc32?: number;
@@ -394,6 +395,46 @@ function bytesEqualLocal(a: Uint8Array, b: Uint8Array): boolean {
   return true;
 }
 
+const STRUCTURE_DECODER = new TextDecoder("utf-8", { fatal: false });
+
+/**
+ * Structural comparison of a JSON/YAML pair. `applies` is false when either
+ * path is not JSON or YAML. When a file does not parse, `result` is absent and
+ * `note` explains the fallback to the rules test.
+ */
+export function compareStructureBytes(
+  leftPath: string,
+  rightPath: string,
+  leftBytes: Uint8Array,
+  rightBytes: Uint8Array
+): { applies: false } | { applies: true; result?: ContentTestOutcome; note?: string } {
+  const leftLanguage = structureLanguageFor(leftPath);
+  const rightLanguage = structureLanguageFor(rightPath);
+  if (!leftLanguage || !rightLanguage) return { applies: false };
+  const res = compareStructuredText(
+    STRUCTURE_DECODER.decode(leftBytes),
+    STRUCTURE_DECODER.decode(rightBytes),
+    { allowComments: true, leftLanguage, rightLanguage, maxChanges: 1 }
+  );
+  if (!res.ok) {
+    const lang = res.language === "yaml" ? "YAML" : "JSON";
+    return {
+      applies: true,
+      note: `The ${res.side} file is not valid ${lang} (${res.error.message}, line ${res.error.line}); compared as text.`,
+    };
+  }
+  if (res.result.equal) return { applies: true, result: { result: "equal", method: "structure" } };
+  const first = res.result.changes[0];
+  return {
+    applies: true,
+    result: {
+      result: "different",
+      method: "structure",
+      reason: first ? `data differs at ${first.pathText} (${first.kind})` : "data differs",
+    },
+  };
+}
+
 /**
  * Pure in-memory content comparison for worker batches (`FolderFileInput` with `ArrayBuffer`).
  * Supports `binary`, `crc32`, `rules` (symmetric + text extraction fallback), `version`, and `auto`.
@@ -485,6 +526,21 @@ export async function compareContentFromBuffers(args: {
     };
   }
 
+  // method === "structure": JSON/YAML pairs compare by parsed data; others use rules.
+  let structureNote: string | undefined;
+  if (method === "structure") {
+    const structural = compareStructureBytes(leftPath, rightPath, leftBytes, rightBytes);
+    if (structural.applies) {
+      if (structural.result) return structural.result;
+      structureNote = structural.note;
+    }
+  }
+  const rulesMethod = method === "structure" ? "structure" : "rules";
+  const withNote = (outcome: ContentTestOutcome): ContentTestOutcome =>
+    structureNote
+      ? { ...outcome, reason: outcome.reason ? `${structureNote} ${outcome.reason}` : structureNote }
+      : outcome;
+
   // method === "rules" (symmetric format resolution + extraction fallback)
   const leftSample = leftBytes.subarray(0, FORMAT_SAMPLE_BYTES);
   const rightSample = rightBytes.subarray(0, FORMAT_SAMPLE_BYTES);
@@ -493,21 +549,21 @@ export async function compareContentFromBuffers(args: {
 
   if (leftFormat.id !== rightFormat.id) {
     const binEq = leftInfo.size === rightInfo.size && bytesEqualLocal(leftBytes, rightBytes);
-    return {
+    return withNote({
       result: binEq ? "equal" : "different",
-      method: "rules",
+      method: rulesMethod,
       reason: `Format mismatch (${leftFormat.id} vs ${rightFormat.id}); fell back to binary comparison.`,
-    };
+    });
   }
 
   const format = leftFormat;
   if (format.view === "hex" || format.view === "picture") {
     const binEq = leftInfo.size === rightInfo.size && bytesEqualLocal(leftBytes, rightBytes);
-    return {
+    return withNote({
       result: binEq ? "equal" : "different",
-      method: "rules",
+      method: rulesMethod,
       ...(binEq ? {} : { reason: "binary format content differs" }),
-    };
+    });
   }
 
   const effectiveRules = rulesFor(format, rulesOverride ? { rules: rulesOverride } : undefined);
@@ -535,11 +591,11 @@ export async function compareContentFromBuffers(args: {
         effectiveRules,
         grammar
       );
-      return {
+      return withNote({
         result: eq ? "equal" : "different",
-        method: "rules",
+        method: rulesMethod,
         ...(eq ? {} : { reason: "extracted text differs under rules" }),
-      };
+      });
     } catch (err) {
       if (signal?.aborted || (isFsError(err) && err.code === "ECANCELED")) {
         throw err;
@@ -547,21 +603,21 @@ export async function compareContentFromBuffers(args: {
       const errReason = err instanceof Error ? err.message : String(err);
       const binEq = leftInfo.size === rightInfo.size && bytesEqualLocal(leftBytes, rightBytes);
       const fallback = `Text extraction failed (${errReason}); fell back to binary comparison.`;
-      return {
+      return withNote({
         result: binEq ? "equal" : "different",
-        method: "rules",
+        method: rulesMethod,
         reason: fallback,
         conversionFallback: fallback,
-      };
+      });
     }
   }
 
   const eq = contentEqual({ bytes: leftBytes }, { bytes: rightBytes }, effectiveRules, grammar);
-  return {
+  return withNote({
     result: eq ? "equal" : "different",
-    method: "rules",
+    method: rulesMethod,
     ...(eq ? {} : { reason: "text content differs under rules" }),
-  };
+  });
 }
 
 /**
@@ -722,6 +778,32 @@ export async function compareContentFromProviders(args: {
       };
     }
 
+    // method === "structure": JSON/YAML pairs are parsed whole (a JSON file may
+    // be checked against its YAML twin, so skip the format-mismatch shortcut).
+    if (
+      method === "structure" &&
+      structureLanguageFor(leftRelPath) !== null &&
+      structureLanguageFor(rightRelPath) !== null
+    ) {
+      const [la, ra] = await Promise.all([
+        leftProvider.read(leftFsPath, { signal }).then((s) => readStreamBytes(s, { signal })),
+        rightProvider.read(rightFsPath, { signal }).then((s) => readStreamBytes(s, { signal })),
+      ]);
+      onBytesRead?.(la.byteLength + ra.byteLength);
+      return compareContentFromBuffers({
+        leftPath: leftRelPath,
+        rightPath: rightRelPath,
+        leftInfo,
+        rightInfo,
+        leftBytes: la,
+        rightBytes: ra,
+        criteria,
+        rulesOverride,
+        signal,
+      });
+    }
+    const rulesMethod = method === "structure" ? "structure" : "rules";
+
     // method === "rules"
     const [leftSample, rightSample] = await Promise.all([
       leftProvider
@@ -739,7 +821,7 @@ export async function compareContentFromProviders(args: {
       if (leftInfo.size !== rightInfo.size) {
         return {
           result: "different",
-          method: "rules",
+          method: rulesMethod,
           reason: `Format mismatch (${leftFormat.id} vs ${rightFormat.id}); fell back to binary comparison.`,
         };
       }
@@ -751,7 +833,7 @@ export async function compareContentFromProviders(args: {
       onBytesRead?.(leftInfo.size + rightInfo.size);
       return {
         result: binEq ? "equal" : "different",
-        method: "rules",
+        method: rulesMethod,
         reason: `Format mismatch (${leftFormat.id} vs ${rightFormat.id}); fell back to binary comparison.`,
       };
     }
@@ -759,7 +841,7 @@ export async function compareContentFromProviders(args: {
     const format = leftFormat;
     if (format.view === "hex" || format.view === "picture") {
       if (leftInfo.size !== rightInfo.size) {
-        return { result: "different", method: "rules", reason: "binary format sizes differ" };
+        return { result: "different", method: rulesMethod, reason: "binary format sizes differ" };
       }
       const [ls, rs] = await Promise.all([
         leftProvider.read(leftFsPath, { signal }),
@@ -769,7 +851,7 @@ export async function compareContentFromProviders(args: {
       onBytesRead?.(leftInfo.size + rightInfo.size);
       return {
         result: binEq ? "equal" : "different",
-        method: "rules",
+        method: rulesMethod,
         ...(binEq ? {} : { reason: "binary format content differs" }),
       };
     }

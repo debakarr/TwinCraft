@@ -13,6 +13,7 @@ import {
 } from "./compare";
 
 import { escapeXml } from "@/lib/report/render/xml";
+import type { ArrayMatchMode } from "@/lib/structure";
 export type ReportFormat = "html" | "md" | "txt" | "csv" | "json" | "xml";
 export type ReportInclude = "all" | "differences";
 
@@ -49,6 +50,10 @@ export interface ReportCommandOptions {
   ignoreBlankLines?: boolean;
   ignoreComments?: boolean;
   recursive?: boolean;
+  arrayMatch?: ArrayMatchMode;
+  arrayKey?: string;
+  ignoreKeys?: string[];
+  tolerance?: number;
 }
 
 export interface ReportCommandResult {
@@ -150,6 +155,16 @@ function buildReportPayload(
         .map((c, ci) => `${r.left?.cells[ci] ?? ""} -> ${r.right?.cells[ci] ?? ""} (${c})`)
         .join(" | "),
     }));
+  } else if (data.mode === "structure" && data.structureResult) {
+    // Structure reports list only changes; "all" has nothing more to add.
+    rawEntries = data.structureResult.changes.map((c) => ({
+      change: c.kind,
+      path: c.pathText,
+      left: c.leftPreview ?? "",
+      right: c.rightPreview ?? "",
+      leftLine: c.leftLine ?? null,
+      rightLine: c.rightLine ?? null,
+    }));
   } else if (data.mode === "hex" && data.hexResult) {
     rawEntries = data.hexResult.differences.map((d) => ({
       offset: `0x${d.offset.toString(16)}`,
@@ -200,6 +215,11 @@ function renderTextReport(payload: ReturnType<typeof buildReportPayload>): strin
               : " ";
       const text = e.changeType === "deleted" ? e.left : e.right || e.left;
       lines.push(`${marker} [L${e.leftLine ?? "-"}/R${e.rightLine ?? "-"}] ${text}`);
+    } else if (payload.mode === "structure") {
+      const sign = e.change === "added" ? "+" : e.change === "removed" ? "-" : e.change === "type" ? "!" : "~";
+      const value =
+        e.change === "added" ? `= ${e.right}` : e.change === "removed" ? `= ${e.left}` : `${e.left} -> ${e.right}`;
+      lines.push(`${sign} ${e.path} ${value}`);
     } else if (payload.mode === "folder") {
       lines.push(`[${e.status}] ${e.path} (L=${e.leftSize ?? "-"}, R=${e.rightSize ?? "-"})`);
     } else {
@@ -385,6 +405,10 @@ export async function runReportCommand(
       ignoreBlankLines: opts.ignoreBlankLines,
       ignoreComments: opts.ignoreComments,
       recursive: opts.recursive,
+      arrayMatch: opts.arrayMatch,
+      arrayKey: opts.arrayKey,
+      ignoreKeys: opts.ignoreKeys,
+      tolerance: opts.tolerance,
     },
     runtime
   );
