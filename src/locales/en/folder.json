@@ -1113,5 +1113,105 @@
     "message": "Permanently delete",
     "description": "Folder confirm dialogs (#33)",
     "context": "Folder confirm dialogs"
+  },
+  "folder.duplicates.button": {
+    "message": "Duplicates",
+    "description": "Toolbar button that opens the duplicate finder",
+    "context": "Folder Compare duplicate finder"
+  },
+  "folder.duplicates.buttonTitle": {
+    "message": "Find files with identical content on both sides, regardless of name or folder",
+    "description": "Tooltip of the duplicate finder toolbar button",
+    "context": "Folder Compare duplicate finder"
+  },
+  "folder.duplicates.title": {
+    "message": "Duplicate files",
+    "description": "Dialog title",
+    "context": "Folder Compare duplicate finder"
+  },
+  "folder.duplicates.intro": {
+    "message": "Files with identical content, whatever their name or folder. Click a file to show it in the tree.",
+    "description": "Dialog subtitle",
+    "context": "Folder Compare duplicate finder"
+  },
+  "folder.duplicates.close": {
+    "message": "Close duplicate finder",
+    "description": "Accessible label of the dialog close button",
+    "context": "Folder Compare duplicate finder"
+  },
+  "folder.duplicates.scopeLabel": {
+    "message": "Which duplicates to show",
+    "description": "Accessible label of the scope selector",
+    "context": "Folder Compare duplicate finder"
+  },
+  "folder.duplicates.scopeCross": {
+    "message": "Across sides (moved or renamed)",
+    "description": "Scope option: only groups with files on both sides at different paths",
+    "context": "Folder Compare duplicate finder"
+  },
+  "folder.duplicates.scopeAll": {
+    "message": "All duplicates",
+    "description": "Scope option: also copies that exist on one side only",
+    "context": "Folder Compare duplicate finder"
+  },
+  "folder.duplicates.progress": {
+    "message": "Checking {done, number} of {total, number} files…",
+    "description": "Progress while hashing candidate files",
+    "context": "Folder Compare duplicate finder"
+  },
+  "folder.duplicates.summary": {
+    "message": "{groups, plural, one {# group} other {# groups}} · {files, plural, one {# file} other {# files}}",
+    "description": "Result summary: number of duplicate groups and files in them",
+    "context": "Folder Compare duplicate finder"
+  },
+  "folder.duplicates.failed": {
+    "message": "Couldn't finish: {message}",
+    "description": "Error shown when the search fails; message is the error text",
+    "context": "Folder Compare duplicate finder"
+  },
+  "folder.duplicates.noneCross": {
+    "message": "No file appears on both sides under a different name or folder.",
+    "description": "Empty state for the across-sides scope",
+    "context": "Folder Compare duplicate finder"
+  },
+  "folder.duplicates.noneAll": {
+    "message": "No duplicate files found.",
+    "description": "Empty state for the all-duplicates scope",
+    "context": "Folder Compare duplicate finder"
+  },
+  "folder.duplicates.groupHeader": {
+    "message": "{count, plural, one {# identical file} other {# identical files}} · {size}",
+    "description": "Header of a duplicate group; size is a formatted byte size such as 12 KB",
+    "context": "Folder Compare duplicate finder"
+  },
+  "folder.duplicates.pair": {
+    "message": "Pair as rename",
+    "description": "Button that aligns a left-only and right-only file as one row",
+    "context": "Folder Compare duplicate finder"
+  },
+  "folder.duplicates.pairTitle": {
+    "message": "Show these two files as one row in the tree, as if the file was renamed or moved",
+    "description": "Tooltip of the pair button",
+    "context": "Folder Compare duplicate finder"
+  },
+  "folder.duplicates.revealTitle": {
+    "message": "Show in tree",
+    "description": "Tooltip of a file row in the dialog",
+    "context": "Folder Compare duplicate finder"
+  },
+  "folder.duplicates.sideLeft": {
+    "message": "Left",
+    "description": "Side badge for a file on the left side",
+    "context": "Folder Compare duplicate finder"
+  },
+  "folder.duplicates.sideRight": {
+    "message": "Right",
+    "description": "Side badge for a file on the right side",
+    "context": "Folder Compare duplicate finder"
+  },
+  "folder.duplicates.unreadable": {
+    "message": "{count, plural, one {# file couldn't be read and was skipped.} other {# files couldn't be read and were skipped.}}",
+    "description": "Note when some files failed to read",
+    "context": "Folder Compare duplicate finder"
   }
 }
