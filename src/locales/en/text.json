@@ -28,5 +28,930 @@
     "message": "Replaced {count, plural, one {# match} other {# matches}} in {sides}.",
     "description": "Status message after Find and Replace completes",
     "context": "Text Compare footer"
+  },
+  "text.toolbar.copyFileLeftToRight": {
+    "message": "Copy whole file left to right",
+    "description": "Toolbar button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.copyFileRightToLeft": {
+    "message": "Copy whole file right to left",
+    "description": "Toolbar button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.previousDifferenceShortcut": {
+    "message": "Previous difference ({shortcut})",
+    "description": "Toolbar tooltip; shortcut is a key combination",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.nextDifferenceShortcut": {
+    "message": "Next difference ({shortcut})",
+    "description": "Toolbar tooltip; shortcut is a key combination",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.differenceCounter": {
+    "message": "{current}/{total} differences",
+    "description": "Toolbar counter; current is a number or a dash, total is a number",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.noDifferences": {
+    "message": "No differences",
+    "description": "Toolbar counter when the files match",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.copyBlockLeftToRight": {
+    "message": "Copy current block left to right",
+    "description": "Toolbar button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.copyBlockRightToLeft": {
+    "message": "Copy current block right to left",
+    "description": "Toolbar button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.undoPane": {
+    "message": "Undo {side, select, left {left} other {right}} pane ({shortcut})",
+    "description": "Toolbar tooltip; side is left or right",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.redoPane": {
+    "message": "Redo {side, select, left {left} other {right}} pane ({shortcut})",
+    "description": "Toolbar tooltip; side is left or right",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.wordWrap": {
+    "message": "Toggle word wrap",
+    "description": "Toolbar button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.linkHorizontalScroll": {
+    "message": "Link horizontal scroll",
+    "description": "Toolbar button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.ignoreWhitespace": {
+    "message": "Ignore whitespace",
+    "description": "Toolbar toggle tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.ignoreCase": {
+    "message": "Ignore case",
+    "description": "Toolbar toggle tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.ignoreBlankLines": {
+    "message": "Ignore blank lines",
+    "description": "Toolbar toggle tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.structureCompare": {
+    "message": "Structure compare: changes by key path, ignoring formatting and key order",
+    "description": "Toolbar button tooltip for JSON/YAML structure compare",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.findReplace": {
+    "message": "Find / Replace ({shortcut})",
+    "description": "Toolbar button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.goToLine": {
+    "message": "Go to line ({shortcut})",
+    "description": "Toolbar button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.compareWithClipboard": {
+    "message": "Compare with Clipboard",
+    "description": "Toolbar button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.compareSelectionToClipboard": {
+    "message": "Compare Selection to Clipboard",
+    "description": "Toolbar button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.convertedReadOnly": {
+    "message": "Converted document is read-only",
+    "description": "Tooltip on a disabled save button",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.saveLeft": {
+    "message": "Save left",
+    "description": "Toolbar button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.saveRight": {
+    "message": "Save right",
+    "description": "Toolbar button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.visibilityAll": {
+    "message": "All lines",
+    "description": "Option in the diff visibility dropdown",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.visibilityDifferences": {
+    "message": "Differences",
+    "description": "Option in the diff visibility dropdown",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.visibilityContext": {
+    "message": "Context",
+    "description": "Option in the diff visibility dropdown",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.visibilitySame": {
+    "message": "Same only",
+    "description": "Option in the diff visibility dropdown",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.visibilityNone": {
+    "message": "Collapsed",
+    "description": "Option in the diff visibility dropdown",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.visibilityMode": {
+    "message": "Diff visibility mode",
+    "description": "Dropdown label and tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.contextLinesTitle": {
+    "message": "Context lines around differences",
+    "description": "Tooltip of the context lines input",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.contextLines": {
+    "message": "Context lines",
+    "description": "Label of the context lines input",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.switchToOverUnder": {
+    "message": "Switch to Over-Under layout",
+    "description": "Layout toggle tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.switchToSideBySide": {
+    "message": "Switch to Side-by-Side layout{auto, select, yes { (auto over-under on narrow view)} other {}}",
+    "description": "Layout toggle tooltip; auto is yes when narrow screens switch automatically",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.overUnder": {
+    "message": "Over-Under",
+    "description": "Layout name",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.sideBySide": {
+    "message": "Side-by-Side",
+    "description": "Layout name",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.layoutLabel": {
+    "message": "Layout: {layout}",
+    "description": "Accessible label; layout is a translated layout name",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.whitespaceTitle": {
+    "message": "Toggle visible whitespace (spaces, tabs, line endings)",
+    "description": "Button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.whitespaceLabel": {
+    "message": "Toggle visible whitespace",
+    "description": "Button accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.detailsTitle": {
+    "message": "Toggle details panel (Text, Hex, Alignment, File info, Preview)",
+    "description": "Button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.detailsLabel": {
+    "message": "Toggle details panel",
+    "description": "Button accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.details": {
+    "message": "Details",
+    "description": "Button text",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.settingsTitle": {
+    "message": "Display & appearance settings",
+    "description": "Button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.settingsLabel": {
+    "message": "Display and appearance settings",
+    "description": "Button and dialog accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.display": {
+    "message": "Display",
+    "description": "Button text",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.heading": {
+    "message": "Display & Appearance",
+    "description": "Popover heading",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.resetTitle": {
+    "message": "Reset display settings to defaults",
+    "description": "Button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.resetLabel": {
+    "message": "Reset display settings",
+    "description": "Button accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.close": {
+    "message": "Close display settings",
+    "description": "Close button accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.fontFamily": {
+    "message": "Font family",
+    "description": "Setting label",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.fontSizeValue": {
+    "message": "Font size ({size}px)",
+    "description": "Setting label with current value",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.fontSize": {
+    "message": "Font size",
+    "description": "Slider accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.zoomValue": {
+    "message": "Zoom ({zoom}%)",
+    "description": "Setting label with current value",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.zoom": {
+    "message": "Zoom",
+    "description": "Slider accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.lineSpacingValue": {
+    "message": "Extra line spacing (+{spacing}px)",
+    "description": "Setting label with current value",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.lineSpacing": {
+    "message": "Extra line spacing",
+    "description": "Slider accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.columnGuideFor": {
+    "message": "Column guide ({format})",
+    "description": "Setting label; format is a file format name",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.columnGuide": {
+    "message": "Column guide",
+    "description": "Setting label",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.off": {
+    "message": "Off",
+    "description": "Dropdown option",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.chars": {
+    "message": "{count, number} chars",
+    "description": "Dropdown option for a column count",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.minimapMin": {
+    "message": "Overview map min lines",
+    "description": "Setting label",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.minimapAlways": {
+    "message": "Always show",
+    "description": "Dropdown option",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.minimapLines": {
+    "message": "{count, number}+ lines",
+    "description": "Dropdown option",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.minimapLinesDefault": {
+    "message": "{count, number}+ lines (default)",
+    "description": "Dropdown option",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.lineNumbers": {
+    "message": "Show line numbers",
+    "description": "Checkbox label",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.movedMarkers": {
+    "message": "Show moved block markers",
+    "description": "Checkbox label",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.dimInactive": {
+    "message": "Dim inactive pane",
+    "description": "Checkbox label",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.crosshatch": {
+    "message": "Crosshatch beyond EOF",
+    "description": "Checkbox label; EOF means end of file",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.independentHScroll": {
+    "message": "Independent H-scroll (over-under)",
+    "description": "Checkbox label",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.independentHScrollLabel": {
+    "message": "Independent horizontal scroll in over-under mode",
+    "description": "Checkbox accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.display.saveDefaults": {
+    "message": "Save as app defaults",
+    "description": "Button text",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.token.comments": {
+    "message": "Comments",
+    "description": "Token kind in the importance rules",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.token.strings": {
+    "message": "Strings",
+    "description": "Token kind in the importance rules",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.token.keywords": {
+    "message": "Keywords",
+    "description": "Token kind in the importance rules",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.token.numbers": {
+    "message": "Numbers",
+    "description": "Token kind in the importance rules",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.token.identifiers": {
+    "message": "Identifiers",
+    "description": "Token kind in the importance rules",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.token.operators": {
+    "message": "Operators",
+    "description": "Token kind in the importance rules",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.toggleTitle": {
+    "message": "Toggle syntax highlighting",
+    "description": "Button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.toggleLabel": {
+    "message": "Syntax: toggle syntax highlighting",
+    "description": "Button accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.syntax": {
+    "message": "Syntax",
+    "description": "Button text",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.minorTitle": {
+    "message": "Ignore unimportant differences",
+    "description": "Button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.minorLabel": {
+    "message": "Minor: ignore unimportant differences",
+    "description": "Button accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.minor": {
+    "message": "Minor",
+    "description": "Button text; hides minor (unimportant) differences",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.rulesTitle": {
+    "message": "Grammar and token importance rules",
+    "description": "Button tooltip and accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.rules": {
+    "message": "Rules",
+    "description": "Button text",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.rulesCount": {
+    "message": "Rules ({count, number})",
+    "description": "Button text with number of customized rules",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.dialogLabel": {
+    "message": "Grammar and token importance settings",
+    "description": "Dialog accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.heading": {
+    "message": "Grammar & Importance",
+    "description": "Popover heading",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.reset": {
+    "message": "Reset importance rules to defaults",
+    "description": "Button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.close": {
+    "message": "Close importance settings",
+    "description": "Close button accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.grammar": {
+    "message": "Grammar",
+    "description": "Setting label",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.grammarSelect": {
+    "message": "Syntax grammar",
+    "description": "Dropdown accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.auto": {
+    "message": "Auto",
+    "description": "Dropdown option",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.autoDetected": {
+    "message": "Auto ({grammar})",
+    "description": "Dropdown option; grammar is a language name",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.highlightChanged": {
+    "message": "Highlight tokens on changed lines",
+    "description": "Checkbox label",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.tokenImportance": {
+    "message": "Token importance",
+    "description": "Section heading",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.importanceOf": {
+    "message": "{token} importance",
+    "description": "Dropdown accessible label; token is a translated token kind",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.important": {
+    "message": "Important",
+    "description": "Dropdown option",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.unimportant": {
+    "message": "Unimportant",
+    "description": "Dropdown option",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.ignore": {
+    "message": "Ignore",
+    "description": "Dropdown option",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.unimportantLines": {
+    "message": "Unimportant-only lines",
+    "description": "Setting label",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.compareMinor": {
+    "message": "Compare (minor)",
+    "description": "Dropdown option",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.mixed": {
+    "message": "Mixed ({eol})",
+    "description": "Line ending summary; eol is CRLF, LF or CR",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.buttonTitle": {
+    "message": "Encoding, line endings, and text transforms",
+    "description": "Button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.mixedDetected": {
+    "message": "Mixed line endings detected",
+    "description": "Warning icon accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.convertedTitle": {
+    "message": "Document was converted to plain text for comparison (read-only)",
+    "description": "Badge tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.convertedFrom": {
+    "message": "Converted from {format}",
+    "description": "Badge text; format is a document type such as DOCX",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.dialogLabel": {
+    "message": "Encoding and line ending controls",
+    "description": "Dialog accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.sessionOverride": {
+    "message": "Encoding (Session Override)",
+    "description": "Section heading",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.left": {
+    "message": "Left",
+    "description": "Left input slot",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.right": {
+    "message": "Right",
+    "description": "Right input slot",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.sideLabel": {
+    "message": "{side}:",
+    "description": "Label before a side name",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.auto": {
+    "message": "Auto ({encoding})",
+    "description": "Dropdown option; encoding is the detected encoding",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.mixedCounts": {
+    "message": "Mixed line endings (LF: {lf, number}, CRLF: {crlf, number}, CR: {cr, number})",
+    "description": "Warning with counts of each line ending",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.savePolicy": {
+    "message": "Line Endings & Save Policy",
+    "description": "Section heading",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.compareEol": {
+    "message": "Compare line endings (CRLF vs LF)",
+    "description": "Checkbox label",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.bomOnSave": {
+    "message": "UTF-8 BOM on save:",
+    "description": "Dropdown label",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.bomPreserve": {
+    "message": "Preserve",
+    "description": "Dropdown option",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.bomStrip": {
+    "message": "Strip",
+    "description": "Dropdown option",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.bomAdd": {
+    "message": "Add",
+    "description": "Dropdown option",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.trimOnSave": {
+    "message": "Trim trailing whitespace on save",
+    "description": "Checkbox label",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.finalNewlineOnSave": {
+    "message": "Ensure final newline on save",
+    "description": "Checkbox label",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.normalizeOnSave": {
+    "message": "Normalize line endings on save",
+    "description": "Checkbox label",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.transforms": {
+    "message": "Text Transforms",
+    "description": "Section heading",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.toLf": {
+    "message": "Convert to LF",
+    "description": "Transform button",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.toCrlf": {
+    "message": "Convert to CRLF",
+    "description": "Transform button",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.toCr": {
+    "message": "Convert to CR",
+    "description": "Transform button",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.trim": {
+    "message": "Trim trailing ws",
+    "description": "Transform button; ws means whitespace",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.tabsToSpaces": {
+    "message": "Tabs → Spaces",
+    "description": "Transform button",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.spacesToTabs": {
+    "message": "Spaces → Tabs",
+    "description": "Transform button",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.addFinalNewline": {
+    "message": "Add final newline",
+    "description": "Transform button",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.stripFinalNewline": {
+    "message": "Strip final newline",
+    "description": "Transform button",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.convertedHeading": {
+    "message": "Converted Document (Read-Only)",
+    "description": "Section heading",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.saveLeftAsText": {
+    "message": "Save Left as text",
+    "description": "Button text",
+    "context": "Text Compare toolbar"
+  },
+  "text.encoding.saveRightAsText": {
+    "message": "Save Right as text",
+    "description": "Button text",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.algo.auto": {
+    "message": "Algo: Auto",
+    "description": "Diff algorithm dropdown option; algorithm names other than Auto and Anchor are proper names",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.algo.patience": {
+    "message": "Algo: Patience",
+    "description": "Diff algorithm dropdown option; algorithm names other than Auto and Anchor are proper names",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.algo.myers": {
+    "message": "Algo: Myers",
+    "description": "Diff algorithm dropdown option; algorithm names other than Auto and Anchor are proper names",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.algo.histogram": {
+    "message": "Algo: Histogram",
+    "description": "Diff algorithm dropdown option; algorithm names other than Auto and Anchor are proper names",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.algo.anchor": {
+    "message": "Algo: Anchor",
+    "description": "Diff algorithm dropdown option; algorithm names other than Auto and Anchor are proper names",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.algorithm": {
+    "message": "Diff algorithm",
+    "description": "Dropdown label and tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.movesTitle": {
+    "message": "Detect moved blocks",
+    "description": "Button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.movesLabel": {
+    "message": "Moves: detect moved blocks",
+    "description": "Button accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.moves": {
+    "message": "Moves",
+    "description": "Button text",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.alignTitle": {
+    "message": "Diff strategy and alignment controls",
+    "description": "Button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.alignLabel": {
+    "message": "Align: diff strategy and alignment controls",
+    "description": "Button accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.align": {
+    "message": "Align",
+    "description": "Button text",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.alignCount": {
+    "message": "Align ({count, number})",
+    "description": "Button text with number of manual alignments",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.dialogLabel": {
+    "message": "Diff strategy and alignment settings",
+    "description": "Dialog accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.heading": {
+    "message": "Strategy & Alignment",
+    "description": "Popover heading",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.close": {
+    "message": "Close alignment settings",
+    "description": "Close button accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.closenessValue": {
+    "message": "Closeness ({value})",
+    "description": "Slider label; value is a decimal between 0 and 1",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.closeness": {
+    "message": "Closeness threshold",
+    "description": "Slider accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.skew": {
+    "message": "Skew tolerance",
+    "description": "Input label",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.segmenter": {
+    "message": "Word segmenter",
+    "description": "Dropdown label",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.segmenterWhitespace": {
+    "message": "Whitespace (Code)",
+    "description": "Dropdown option",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.segmenterIntl": {
+    "message": "Intl.Segmenter (CJK / Unicode)",
+    "description": "Dropdown option; Intl.Segmenter is an API name",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.neverAlignHeading": {
+    "message": "Never-align regexes (one per line)",
+    "description": "Text area label",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.neverAlign": {
+    "message": "Never align regexes",
+    "description": "Text area accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.neverAlignPlaceholder": {
+    "message": "e.g. {example}",
+    "description": "Placeholder; example is a regular expression",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.apply": {
+    "message": "Apply",
+    "description": "Button text",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.manualHeading": {
+    "message": "Manual alignment (1-based line ranges)",
+    "description": "Section heading",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.leftStart": {
+    "message": "Left start line",
+    "description": "Input accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.leftEnd": {
+    "message": "Left end line",
+    "description": "Input accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.rightStart": {
+    "message": "Right start line",
+    "description": "Input accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.rightEnd": {
+    "message": "Right end line",
+    "description": "Input accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.start": {
+    "message": "start",
+    "description": "Input placeholder",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.end": {
+    "message": "end",
+    "description": "Input placeholder",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.alignSelection": {
+    "message": "Align selection",
+    "description": "Button text",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.isolateSelection": {
+    "message": "Isolate selection",
+    "description": "Button text",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.unalign": {
+    "message": "Unalign",
+    "description": "Button text",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.removeAlignment": {
+    "message": "Remove alignment {index, number}",
+    "description": "Button accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.strategy.selectBothFirst": {
+    "message": "Select a line range on both Left and Right panes first.",
+    "description": "Error message",
+    "context": "Text Compare toolbar"
+  },
+  "text.bookmarks.buttonTitle": {
+    "message": "Bookmarks ({toggle} then 0–9 or Enter to toggle, J/K to cycle)",
+    "description": "Button tooltip; toggle is a key combination",
+    "context": "Text Compare toolbar"
+  },
+  "text.bookmarks.menuLabel": {
+    "message": "Bookmarks",
+    "description": "Menu accessible label",
+    "context": "Text Compare toolbar"
+  },
+  "text.bookmarks.heading": {
+    "message": "Bookmarks ({count, number})",
+    "description": "Menu heading with count",
+    "context": "Text Compare toolbar"
+  },
+  "text.bookmarks.toggleTitle": {
+    "message": "Toggle bookmark on current line ({shortcut})",
+    "description": "Button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.bookmarks.toggle": {
+    "message": "Toggle",
+    "description": "Button text",
+    "context": "Text Compare toolbar"
+  },
+  "text.bookmarks.clearTitle": {
+    "message": "Clear all bookmarks in this session",
+    "description": "Button tooltip",
+    "context": "Text Compare toolbar"
+  },
+  "text.bookmarks.clear": {
+    "message": "Clear bookmarks",
+    "description": "Button text",
+    "context": "Text Compare toolbar"
+  },
+  "text.bookmarks.moved": {
+    "message": "{count, plural, one {# bookmark may have moved after file edits.} other {# bookmarks may have moved after file edits.}}",
+    "description": "Banner text",
+    "context": "Text Compare toolbar"
+  },
+  "text.bookmarks.reanchor": {
+    "message": "Re-anchor",
+    "description": "Button text",
+    "context": "Text Compare toolbar"
+  },
+  "text.bookmarks.empty": {
+    "message": "No bookmarks yet. Press <kbd>Ctrl+K</kbd> then <kbd>0-9</kbd> or <kbd>Enter</kbd>.",
+    "description": "Empty state; keep the kbd tags around key names",
+    "context": "Text Compare toolbar"
+  },
+  "text.bookmarks.emptyLine": {
+    "message": "(empty line)",
+    "description": "Shown for a bookmark on a blank line",
+    "context": "Text Compare toolbar"
+  },
+  "text.bookmarks.movedBadge": {
+    "message": "moved",
+    "description": "Badge on a bookmark that may have moved",
+    "context": "Text Compare toolbar"
+  },
+  "text.syntax.token.whitespace": {
+    "message": "Whitespace",
+    "description": "Token kind in the importance rules",
+    "context": "Text Compare toolbar"
   }
 }

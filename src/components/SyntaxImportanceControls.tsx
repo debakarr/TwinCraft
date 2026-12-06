@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useT, type MessageKey } from "@/lib/i18n";
 import { createPortal } from "react-dom";
 import {
   DEFAULT_IMPORTANCE_RULES,
@@ -63,17 +64,17 @@ export interface SyntaxImportanceControlsProps {
 
 const IMPORTANCE_ROWS: ReadonlyArray<{
   key: keyof Omit<ImportanceRules, "unimportantLines">;
-  label: string;
+  label: MessageKey;
   testId: string;
   allowIgnore: boolean;
 }> = [
-  { key: "comments", label: "Comments", testId: "importance-comments-select", allowIgnore: true },
-  { key: "strings", label: "Strings", testId: "importance-strings-select", allowIgnore: false },
-  { key: "keywords", label: "Keywords", testId: "importance-keywords-select", allowIgnore: false },
-  { key: "numbers", label: "Numbers", testId: "importance-numbers-select", allowIgnore: false },
-  { key: "identifiers", label: "Identifiers", testId: "importance-identifiers-select", allowIgnore: false },
-  { key: "operators", label: "Operators", testId: "importance-operators-select", allowIgnore: false },
-  { key: "whitespace", label: "Whitespace", testId: "importance-whitespace-select", allowIgnore: true },
+  { key: "comments", label: "text.syntax.token.comments", testId: "importance-comments-select", allowIgnore: true },
+  { key: "strings", label: "text.syntax.token.strings", testId: "importance-strings-select", allowIgnore: false },
+  { key: "keywords", label: "text.syntax.token.keywords", testId: "importance-keywords-select", allowIgnore: false },
+  { key: "numbers", label: "text.syntax.token.numbers", testId: "importance-numbers-select", allowIgnore: false },
+  { key: "identifiers", label: "text.syntax.token.identifiers", testId: "importance-identifiers-select", allowIgnore: false },
+  { key: "operators", label: "text.syntax.token.operators", testId: "importance-operators-select", allowIgnore: false },
+  { key: "whitespace", label: "text.syntax.token.whitespace", testId: "importance-whitespace-select", allowIgnore: true },
 ];
 
 function countCustomImportance(imp: ImportanceRules): number {
@@ -132,6 +133,7 @@ export function SyntaxImportanceControls({
     };
   }, [open]);
 
+  const tr = useT();
   const grammars = listGrammars();
   const customCount = countCustomImportance(importance);
 
@@ -139,8 +141,8 @@ export function SyntaxImportanceControls({
     <div ref={containerRef} className="relative flex items-center gap-1">
       <button
         type="button"
-        title="Toggle syntax highlighting"
-        aria-label="Syntax: toggle syntax highlighting"
+        title={tr("text.syntax.toggleTitle")}
+        aria-label={tr("text.syntax.toggleLabel")}
         aria-pressed={syntaxOptions.syntaxHighlighting}
         data-testid="syntax-highlight-toggle"
         disabled={disabled}
@@ -159,13 +161,13 @@ export function SyntaxImportanceControls({
         )}
       >
         <Code2 size={14} />
-        Syntax
+        {tr("text.syntax.syntax")}
       </button>
 
       <button
         type="button"
-        title="Ignore unimportant differences"
-        aria-label="Minor: ignore unimportant differences"
+        title={tr("text.syntax.minorTitle")}
+        aria-label={tr("text.syntax.minorLabel")}
         aria-pressed={syntaxOptions.ignoreUnimportant}
         data-testid="ignore-unimportant-toggle"
         disabled={disabled}
@@ -184,14 +186,14 @@ export function SyntaxImportanceControls({
         )}
       >
         <EyeOff size={14} />
-        Minor
+        {tr("text.syntax.minor")}
       </button>
 
       <button
         ref={triggerRef}
         type="button"
-        title="Grammar and token importance rules"
-        aria-label="Grammar and token importance rules"
+        title={tr("text.syntax.rulesTitle")}
+        aria-label={tr("text.syntax.rulesTitle")}
         aria-expanded={open}
         data-testid="importance-menu-btn"
         disabled={disabled}
@@ -205,25 +207,25 @@ export function SyntaxImportanceControls({
         )}
       >
         <Sparkles size={14} />
-        Rules{customCount > 0 ? ` (${customCount})` : ""}
+        {customCount > 0 ? tr("text.syntax.rulesCount", { count: customCount }) : tr("text.syntax.rules")}
       </button>
 
       {open && popoverPos && createPortal(
         <div
           ref={popoverRef}
           role="dialog"
-          aria-label="Grammar and token importance settings"
+          aria-label={tr("text.syntax.dialogLabel")}
           data-testid="importance-popover"
           style={{ position: "fixed", top: popoverPos.top, left: popoverPos.left }}
           className="z-50 w-[300px] rounded-lg border border-tc-border bg-tc-panel p-3 text-xs text-tc-text shadow-xl"
         >
           <div className="mb-2 flex items-center justify-between">
-            <span className="font-semibold">Grammar &amp; Importance</span>
+            <span className="font-semibold">{tr("text.syntax.heading")}</span>
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                title="Reset importance rules to defaults"
-                aria-label="Reset importance rules to defaults"
+                title={tr("text.syntax.reset")}
+                aria-label={tr("text.syntax.reset")}
                 data-testid="importance-reset-btn"
                 onClick={() => onChangeImportance({ ...DEFAULT_IMPORTANCE_RULES })}
                 className="rounded p-0.5 text-tc-text-muted hover:text-tc-text"
@@ -232,7 +234,7 @@ export function SyntaxImportanceControls({
               </button>
               <button
                 type="button"
-                aria-label="Close importance settings"
+                aria-label={tr("text.syntax.close")}
                 onClick={() => setOpen(false)}
                 className="rounded p-0.5 text-tc-text-muted hover:text-tc-text"
               >
@@ -243,9 +245,9 @@ export function SyntaxImportanceControls({
 
           <div className="space-y-2">
             <label className="flex items-center justify-between gap-2">
-              <span className="text-tc-text-muted">Grammar</span>
+              <span className="text-tc-text-muted">{tr("text.syntax.grammar")}</span>
               <select
-                aria-label="Syntax grammar"
+                aria-label={tr("text.syntax.grammarSelect")}
                 data-testid="grammar-select"
                 value={syntaxOptions.grammarId ?? ""}
                 onChange={(e) =>
@@ -257,7 +259,9 @@ export function SyntaxImportanceControls({
                 className="rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs"
               >
                 <option value="">
-                  Auto{detectedGrammarLabel ? ` (${detectedGrammarLabel})` : ""}
+                  {detectedGrammarLabel
+                    ? tr("text.syntax.autoDetected", { grammar: detectedGrammarLabel })
+                    : tr("text.syntax.auto")}
                 </option>
                 {grammars.map((g) => (
                   <option key={g.id} value={g.id}>
@@ -268,10 +272,10 @@ export function SyntaxImportanceControls({
             </label>
 
             <label className="flex items-center justify-between gap-2">
-              <span className="text-tc-text-muted">Highlight tokens on changed lines</span>
+              <span className="text-tc-text-muted">{tr("text.syntax.highlightChanged")}</span>
               <input
                 type="checkbox"
-                aria-label="Highlight tokens on changed lines"
+                aria-label={tr("text.syntax.highlightChanged")}
                 data-testid="highlight-changed-lines-toggle"
                 checked={syntaxOptions.highlightChangedLines}
                 onChange={(e) =>
@@ -284,12 +288,12 @@ export function SyntaxImportanceControls({
             </label>
 
             <div className="border-t border-tc-border pt-2 space-y-1.5">
-              <div className="font-medium text-tc-text-muted">Token importance</div>
+              <div className="font-medium text-tc-text-muted">{tr("text.syntax.tokenImportance")}</div>
               {IMPORTANCE_ROWS.map((row) => (
                 <label key={row.key} className="flex items-center justify-between gap-2">
-                  <span>{row.label}</span>
+                  <span>{tr(row.label)}</span>
                   <select
-                    aria-label={`${row.label} importance`}
+                    aria-label={tr("text.syntax.importanceOf", { token: tr(row.label) })}
                     data-testid={row.testId}
                     value={importance[row.key]}
                     onChange={(e) => {
@@ -308,17 +312,17 @@ export function SyntaxImportanceControls({
                     }}
                     className="rounded border border-tc-border bg-tc-bg px-2 py-0.5 text-xs"
                   >
-                    <option value="important">Important</option>
-                    <option value="unimportant">Unimportant</option>
-                    {row.allowIgnore && <option value="ignore">Ignore</option>}
+                    <option value="important">{tr("text.syntax.important")}</option>
+                    <option value="unimportant">{tr("text.syntax.unimportant")}</option>
+                    {row.allowIgnore && <option value="ignore">{tr("text.syntax.ignore")}</option>}
                   </select>
                 </label>
               ))}
 
               <label className="flex items-center justify-between gap-2 pt-1 border-t border-tc-border/60">
-                <span>Unimportant-only lines</span>
+                <span>{tr("text.syntax.unimportantLines")}</span>
                 <select
-                  aria-label="Unimportant-only lines"
+                  aria-label={tr("text.syntax.unimportantLines")}
                   data-testid="importance-unimportant-lines-select"
                   value={importance.unimportantLines}
                   onChange={(e) =>
@@ -329,8 +333,8 @@ export function SyntaxImportanceControls({
                   }
                   className="rounded border border-tc-border bg-tc-bg px-2 py-0.5 text-xs"
                 >
-                  <option value="compare">Compare (minor)</option>
-                  <option value="ignore">Ignore</option>
+                  <option value="compare">{tr("text.syntax.compareMinor")}</option>
+                  <option value="ignore">{tr("text.syntax.ignore")}</option>
                 </select>
               </label>
             </div>

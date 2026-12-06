@@ -3175,7 +3175,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       centerActions={
         <>
           <button
-            title="Copy whole file left to right"
+            title={tr("text.toolbar.copyFileLeftToRight")}
             onClick={() => handleCopyAll("left-to-right")}
             disabled={!result}
             className="toolbar-btn rounded-md p-1.5 text-tc-text-muted hover:text-tc-text disabled:cursor-not-allowed disabled:opacity-40"
@@ -3183,7 +3183,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
             <ArrowRightToLine size={16} />
           </button>
           <button
-            title="Copy whole file right to left"
+            title={tr("text.toolbar.copyFileRightToLeft")}
             onClick={() => handleCopyAll("right-to-left")}
             disabled={!result}
             className="toolbar-btn rounded-md p-1.5 text-tc-text-muted hover:text-tc-text disabled:cursor-not-allowed disabled:opacity-40"
@@ -3194,27 +3194,30 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       }
       toolbar={
         <>
-          <ToolButton title="Previous difference (Alt+↑)" onClick={() => goToDiff("prev")}>
+          <ToolButton title={tr("text.toolbar.previousDifferenceShortcut", { shortcut: "Alt+↑" })} onClick={() => goToDiff("prev")}>
             <ChevronUp size={16} />
           </ToolButton>
-          <ToolButton title="Next difference (Alt+↓)" onClick={() => goToDiff("next")}>
+          <ToolButton title={tr("text.toolbar.nextDifferenceShortcut", { shortcut: "Alt+↓" })} onClick={() => goToDiff("next")}>
             <ChevronDown size={16} />
           </ToolButton>
           <span className="text-xs text-tc-text-muted px-1">
             {diffGroups.length > 0
-              ? `${currentGroupIdx >= 0 ? currentGroupIdx + 1 : "–"}/${diffGroups.length} differences`
-              : "No differences"}
+              ? tr("text.toolbar.differenceCounter", {
+                  current: currentGroupIdx >= 0 ? String(currentGroupIdx + 1) : "–",
+                  total: diffGroups.length,
+                })
+              : tr("text.toolbar.noDifferences")}
           </span>
           <ToolSeparator />
           <ToolButton
-            title="Copy current block left to right"
+            title={tr("text.toolbar.copyBlockLeftToRight")}
             onClick={() => handleCopyBlock("left-to-right")}
             disabled={currentDiff < 0}
           >
             <ArrowRight size={16} />
           </ToolButton>
           <ToolButton
-            title="Copy current block right to left"
+            title={tr("text.toolbar.copyBlockRightToLeft")}
             onClick={() => handleCopyBlock("right-to-left")}
             disabled={currentDiff < 0}
           >
@@ -3222,26 +3225,26 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           </ToolButton>
           <ToolSeparator />
           <ToolButton
-            title={`Undo ${activeUndoSide} pane (Ctrl+Z)`}
+            title={tr("text.toolbar.undoPane", { side: activeUndoSide, shortcut: "Ctrl+Z" })}
             onClick={() => handleUndo(activeUndoSide)}
             disabled={!canUndoActive || Boolean(session.readOnly)}
           >
             <Undo2 size={16} />
           </ToolButton>
           <ToolButton
-            title={`Redo ${activeUndoSide} pane (Ctrl+Shift+Z)`}
+            title={tr("text.toolbar.redoPane", { side: activeUndoSide, shortcut: "Ctrl+Shift+Z" })}
             onClick={() => handleRedo(activeUndoSide)}
             disabled={!canRedoActive || Boolean(session.readOnly)}
           >
             <Redo2 size={16} />
           </ToolButton>
           <ToolSeparator />
-          <ToolButton title="Toggle word wrap" active={wordWrap} onClick={toggleWordWrap}>
+          <ToolButton title={tr("text.toolbar.wordWrap")} active={wordWrap} onClick={toggleWordWrap}>
             <WrapText size={16} />
           </ToolButton>
           {!wordWrap && (
             <ToolButton
-              title="Link horizontal scroll"
+              title={tr("text.toolbar.linkHorizontalScroll")}
               active={linkHScroll}
               onClick={() => setLinkHScroll((v) => !v)}
             >
@@ -3249,21 +3252,21 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
             </ToolButton>
           )}
           <ToolButton
-            title="Ignore whitespace"
+            title={tr("text.toolbar.ignoreWhitespace")}
             active={options.ignore_whitespace}
             onClick={guarded(() => updateTextOptions((o) => ({ ...o, ignore_whitespace: !o.ignore_whitespace })))}
           >
             <Space size={16} />
           </ToolButton>
           <ToolButton
-            title="Ignore case"
+            title={tr("text.toolbar.ignoreCase")}
             active={options.ignore_case}
             onClick={guarded(() => updateTextOptions((o) => ({ ...o, ignore_case: !o.ignore_case })))}
           >
             <CaseSensitive size={16} />
           </ToolButton>
           <ToolButton
-            title="Ignore blank lines"
+            title={tr("text.toolbar.ignoreBlankLines")}
             active={options.ignore_blank_lines}
             onClick={guarded(() => updateTextOptions((o) => ({ ...o, ignore_blank_lines: !o.ignore_blank_lines })))}
           >
@@ -3284,7 +3287,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           />
           {structureAvailable && (
             <ToolButton
-              title="Structure compare: changes by key path, ignoring formatting and key order"
+              title={tr("text.toolbar.structureCompare")}
               active={detailsOpen && detailsTab === "structure"}
               onClick={handleShowStructure}
               data-testid="structure-compare-btn"
@@ -3334,7 +3337,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           />
           <ToolSeparator />
           <ToolButton
-            title="Find / Replace (Ctrl+F)"
+            title={tr("text.toolbar.findReplace", { shortcut: "Ctrl+F" })}
             active={search.open}
             onClick={() => {
               search.openFind(false);
@@ -3345,7 +3348,7 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
             <Search size={15} />
           </ToolButton>
           <ToolButton
-            title="Go to line (Ctrl+G)"
+            title={tr("text.toolbar.goToLine", { shortcut: "Ctrl+G" })}
             active={goToOpen}
             onClick={() => setGoToOpen((v) => !v)}
             disabled={!result}
@@ -3361,13 +3364,13 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
             onClearAll={handleClearBookmarks}
           />
           <ToolButton
-            title="Compare with Clipboard"
+            title={tr("text.toolbar.compareWithClipboard")}
             onClick={() => void handleCompareWithClipboard()}
           >
             <ClipboardPaste size={15} />
           </ToolButton>
           <ToolButton
-            title="Compare Selection to Clipboard"
+            title={tr("text.toolbar.compareSelectionToClipboard")}
             onClick={() => void handleCompareSelectionToClipboard()}
             disabled={!result}
           >
@@ -3375,14 +3378,14 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           </ToolButton>
           <ToolSeparator />
           <ToolButton
-            title={docMeta.left.convertedFrom ? "Converted document is read-only" : "Save left"}
+            title={docMeta.left.convertedFrom ? tr("text.toolbar.convertedReadOnly") : tr("text.toolbar.saveLeft")}
             onClick={() => handleSave("left")}
             disabled={!dirty.left || Boolean(docMeta.left.convertedFrom)}
           >
             <Save size={16} /> L{dirty.left ? " •" : ""}
           </ToolButton>
           <ToolButton
-            title={docMeta.right.convertedFrom ? "Converted document is read-only" : "Save right"}
+            title={docMeta.right.convertedFrom ? tr("text.toolbar.convertedReadOnly") : tr("text.toolbar.saveRight")}
             onClick={() => handleSave("right")}
             disabled={!dirty.right || Boolean(docMeta.right.convertedFrom)}
           >

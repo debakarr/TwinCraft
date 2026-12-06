@@ -16,5 +16,560 @@
   },
   "text.status.replacedMatches": {
     "message": "{count, plural, one {# Treffer} other {# Treffer}} in {sides} ersetzt."
+  },
+  "text.toolbar.copyFileLeftToRight": {
+    "message": "Ganze Datei von links nach rechts kopieren"
+  },
+  "text.toolbar.copyFileRightToLeft": {
+    "message": "Ganze Datei von rechts nach links kopieren"
+  },
+  "text.toolbar.previousDifferenceShortcut": {
+    "message": "Vorheriger Unterschied ({shortcut})"
+  },
+  "text.toolbar.nextDifferenceShortcut": {
+    "message": "Nächster Unterschied ({shortcut})"
+  },
+  "text.toolbar.differenceCounter": {
+    "message": "{current}/{total} Unterschiede"
+  },
+  "text.toolbar.noDifferences": {
+    "message": "Keine Unterschiede"
+  },
+  "text.toolbar.copyBlockLeftToRight": {
+    "message": "Aktuellen Block von links nach rechts kopieren"
+  },
+  "text.toolbar.copyBlockRightToLeft": {
+    "message": "Aktuellen Block von rechts nach links kopieren"
+  },
+  "text.toolbar.undoPane": {
+    "message": "{side, select, left {Linken} other {Rechten}} Bereich rückgängig ({shortcut})"
+  },
+  "text.toolbar.redoPane": {
+    "message": "{side, select, left {Linken} other {Rechten}} Bereich wiederherstellen ({shortcut})"
+  },
+  "text.toolbar.wordWrap": {
+    "message": "Zeilenumbruch umschalten"
+  },
+  "text.toolbar.linkHorizontalScroll": {
+    "message": "Horizontales Scrollen koppeln"
+  },
+  "text.toolbar.ignoreWhitespace": {
+    "message": "Leerraum ignorieren"
+  },
+  "text.toolbar.ignoreCase": {
+    "message": "Groß-/Kleinschreibung ignorieren"
+  },
+  "text.toolbar.ignoreBlankLines": {
+    "message": "Leerzeilen ignorieren"
+  },
+  "text.toolbar.structureCompare": {
+    "message": "Strukturvergleich: Änderungen nach Schlüsselpfad, ohne Formatierung und Schlüsselreihenfolge"
+  },
+  "text.toolbar.findReplace": {
+    "message": "Suchen / Ersetzen ({shortcut})"
+  },
+  "text.toolbar.goToLine": {
+    "message": "Gehe zu Zeile ({shortcut})"
+  },
+  "text.toolbar.compareWithClipboard": {
+    "message": "Mit Zwischenablage vergleichen"
+  },
+  "text.toolbar.compareSelectionToClipboard": {
+    "message": "Auswahl mit Zwischenablage vergleichen"
+  },
+  "text.toolbar.convertedReadOnly": {
+    "message": "Konvertiertes Dokument ist schreibgeschützt"
+  },
+  "text.toolbar.saveLeft": {
+    "message": "Links speichern"
+  },
+  "text.toolbar.saveRight": {
+    "message": "Rechts speichern"
+  },
+  "text.display.visibilityAll": {
+    "message": "Alle Zeilen"
+  },
+  "text.display.visibilityDifferences": {
+    "message": "Unterschiede"
+  },
+  "text.display.visibilityContext": {
+    "message": "Kontext"
+  },
+  "text.display.visibilitySame": {
+    "message": "Nur gleiche"
+  },
+  "text.display.visibilityNone": {
+    "message": "Eingeklappt"
+  },
+  "text.display.visibilityMode": {
+    "message": "Anzeigemodus für Unterschiede"
+  },
+  "text.display.contextLinesTitle": {
+    "message": "Kontextzeilen um Unterschiede"
+  },
+  "text.display.contextLines": {
+    "message": "Kontextzeilen"
+  },
+  "text.display.switchToOverUnder": {
+    "message": "Zum Layout Übereinander wechseln"
+  },
+  "text.display.switchToSideBySide": {
+    "message": "Zum Layout Nebeneinander wechseln{auto, select, yes { (bei schmaler Ansicht automatisch übereinander)} other {}}"
+  },
+  "text.display.overUnder": {
+    "message": "Übereinander"
+  },
+  "text.display.sideBySide": {
+    "message": "Nebeneinander"
+  },
+  "text.display.layoutLabel": {
+    "message": "Layout: {layout}"
+  },
+  "text.display.whitespaceTitle": {
+    "message": "Sichtbaren Leerraum umschalten (Leerzeichen, Tabs, Zeilenenden)"
+  },
+  "text.display.whitespaceLabel": {
+    "message": "Sichtbaren Leerraum umschalten"
+  },
+  "text.display.detailsTitle": {
+    "message": "Detailbereich umschalten (Text, Hex, Ausrichtung, Dateiinfo, Vorschau)"
+  },
+  "text.display.detailsLabel": {
+    "message": "Detailbereich umschalten"
+  },
+  "text.display.details": {
+    "message": "Details"
+  },
+  "text.display.settingsTitle": {
+    "message": "Anzeige- und Darstellungseinstellungen"
+  },
+  "text.display.settingsLabel": {
+    "message": "Anzeige- und Darstellungseinstellungen"
+  },
+  "text.display.display": {
+    "message": "Anzeige"
+  },
+  "text.display.heading": {
+    "message": "Anzeige & Darstellung"
+  },
+  "text.display.resetTitle": {
+    "message": "Anzeigeeinstellungen zurücksetzen"
+  },
+  "text.display.resetLabel": {
+    "message": "Anzeigeeinstellungen zurücksetzen"
+  },
+  "text.display.close": {
+    "message": "Anzeigeeinstellungen schließen"
+  },
+  "text.display.fontFamily": {
+    "message": "Schriftart"
+  },
+  "text.display.fontSizeValue": {
+    "message": "Schriftgröße ({size} px)"
+  },
+  "text.display.fontSize": {
+    "message": "Schriftgröße"
+  },
+  "text.display.zoomValue": {
+    "message": "Zoom ({zoom} %)"
+  },
+  "text.display.zoom": {
+    "message": "Zoom"
+  },
+  "text.display.lineSpacingValue": {
+    "message": "Zusätzlicher Zeilenabstand (+{spacing} px)"
+  },
+  "text.display.lineSpacing": {
+    "message": "Zusätzlicher Zeilenabstand"
+  },
+  "text.display.columnGuideFor": {
+    "message": "Spaltenlinie ({format})"
+  },
+  "text.display.columnGuide": {
+    "message": "Spaltenlinie"
+  },
+  "text.display.off": {
+    "message": "Aus"
+  },
+  "text.display.chars": {
+    "message": "{count, number} Zeichen"
+  },
+  "text.display.minimapMin": {
+    "message": "Mindestzeilen für Übersichtskarte"
+  },
+  "text.display.minimapAlways": {
+    "message": "Immer anzeigen"
+  },
+  "text.display.minimapLines": {
+    "message": "ab {count, number} Zeilen"
+  },
+  "text.display.minimapLinesDefault": {
+    "message": "ab {count, number} Zeilen (Standard)"
+  },
+  "text.display.lineNumbers": {
+    "message": "Zeilennummern anzeigen"
+  },
+  "text.display.movedMarkers": {
+    "message": "Markierungen für verschobene Blöcke anzeigen"
+  },
+  "text.display.dimInactive": {
+    "message": "Inaktiven Bereich abblenden"
+  },
+  "text.display.crosshatch": {
+    "message": "Bereich nach Dateiende schraffieren"
+  },
+  "text.display.independentHScroll": {
+    "message": "Unabhängiges horizontales Scrollen (übereinander)"
+  },
+  "text.display.independentHScrollLabel": {
+    "message": "Unabhängiges horizontales Scrollen im Modus Übereinander"
+  },
+  "text.display.saveDefaults": {
+    "message": "Als App-Standard speichern"
+  },
+  "text.syntax.token.comments": {
+    "message": "Kommentare"
+  },
+  "text.syntax.token.strings": {
+    "message": "Zeichenketten"
+  },
+  "text.syntax.token.keywords": {
+    "message": "Schlüsselwörter"
+  },
+  "text.syntax.token.numbers": {
+    "message": "Zahlen"
+  },
+  "text.syntax.token.identifiers": {
+    "message": "Bezeichner"
+  },
+  "text.syntax.token.operators": {
+    "message": "Operatoren"
+  },
+  "text.syntax.toggleTitle": {
+    "message": "Syntaxhervorhebung umschalten"
+  },
+  "text.syntax.toggleLabel": {
+    "message": "Syntax: Syntaxhervorhebung umschalten"
+  },
+  "text.syntax.syntax": {
+    "message": "Syntax"
+  },
+  "text.syntax.minorTitle": {
+    "message": "Unwichtige Unterschiede ignorieren"
+  },
+  "text.syntax.minorLabel": {
+    "message": "Geringfügig: unwichtige Unterschiede ignorieren"
+  },
+  "text.syntax.minor": {
+    "message": "Geringfügig"
+  },
+  "text.syntax.rulesTitle": {
+    "message": "Grammatik- und Token-Wichtigkeitsregeln"
+  },
+  "text.syntax.rules": {
+    "message": "Regeln"
+  },
+  "text.syntax.rulesCount": {
+    "message": "Regeln ({count, number})"
+  },
+  "text.syntax.dialogLabel": {
+    "message": "Grammatik- und Token-Wichtigkeitseinstellungen"
+  },
+  "text.syntax.heading": {
+    "message": "Grammatik & Wichtigkeit"
+  },
+  "text.syntax.reset": {
+    "message": "Wichtigkeitsregeln zurücksetzen"
+  },
+  "text.syntax.close": {
+    "message": "Wichtigkeitseinstellungen schließen"
+  },
+  "text.syntax.grammar": {
+    "message": "Grammatik"
+  },
+  "text.syntax.grammarSelect": {
+    "message": "Syntaxgrammatik"
+  },
+  "text.syntax.auto": {
+    "message": "Automatisch"
+  },
+  "text.syntax.autoDetected": {
+    "message": "Automatisch ({grammar})"
+  },
+  "text.syntax.highlightChanged": {
+    "message": "Tokens in geänderten Zeilen hervorheben"
+  },
+  "text.syntax.tokenImportance": {
+    "message": "Token-Wichtigkeit"
+  },
+  "text.syntax.importanceOf": {
+    "message": "Wichtigkeit: {token}"
+  },
+  "text.syntax.important": {
+    "message": "Wichtig"
+  },
+  "text.syntax.unimportant": {
+    "message": "Unwichtig"
+  },
+  "text.syntax.ignore": {
+    "message": "Ignorieren"
+  },
+  "text.syntax.unimportantLines": {
+    "message": "Zeilen mit nur Unwichtigem"
+  },
+  "text.syntax.compareMinor": {
+    "message": "Vergleichen (geringfügig)"
+  },
+  "text.encoding.mixed": {
+    "message": "Gemischt ({eol})"
+  },
+  "text.encoding.buttonTitle": {
+    "message": "Kodierung, Zeilenenden und Textumwandlungen"
+  },
+  "text.encoding.mixedDetected": {
+    "message": "Gemischte Zeilenenden erkannt"
+  },
+  "text.encoding.convertedTitle": {
+    "message": "Dokument wurde für den Vergleich in Klartext konvertiert (schreibgeschützt)"
+  },
+  "text.encoding.convertedFrom": {
+    "message": "Konvertiert aus {format}"
+  },
+  "text.encoding.dialogLabel": {
+    "message": "Steuerung für Kodierung und Zeilenenden"
+  },
+  "text.encoding.sessionOverride": {
+    "message": "Kodierung (Sitzungsüberschreibung)"
+  },
+  "text.encoding.left": {
+    "message": "Links"
+  },
+  "text.encoding.right": {
+    "message": "Rechts"
+  },
+  "text.encoding.sideLabel": {
+    "message": "{side}:"
+  },
+  "text.encoding.auto": {
+    "message": "Automatisch ({encoding})"
+  },
+  "text.encoding.mixedCounts": {
+    "message": "Gemischte Zeilenenden (LF: {lf, number}, CRLF: {crlf, number}, CR: {cr, number})"
+  },
+  "text.encoding.savePolicy": {
+    "message": "Zeilenenden & Speicherrichtlinie"
+  },
+  "text.encoding.compareEol": {
+    "message": "Zeilenenden vergleichen (CRLF vs. LF)"
+  },
+  "text.encoding.bomOnSave": {
+    "message": "UTF-8-BOM beim Speichern:"
+  },
+  "text.encoding.bomPreserve": {
+    "message": "Beibehalten"
+  },
+  "text.encoding.bomStrip": {
+    "message": "Entfernen"
+  },
+  "text.encoding.bomAdd": {
+    "message": "Hinzufügen"
+  },
+  "text.encoding.trimOnSave": {
+    "message": "Leerraum am Zeilenende beim Speichern entfernen"
+  },
+  "text.encoding.finalNewlineOnSave": {
+    "message": "Abschließenden Zeilenumbruch beim Speichern sicherstellen"
+  },
+  "text.encoding.normalizeOnSave": {
+    "message": "Zeilenenden beim Speichern vereinheitlichen"
+  },
+  "text.encoding.transforms": {
+    "message": "Textumwandlungen"
+  },
+  "text.encoding.toLf": {
+    "message": "In LF umwandeln"
+  },
+  "text.encoding.toCrlf": {
+    "message": "In CRLF umwandeln"
+  },
+  "text.encoding.toCr": {
+    "message": "In CR umwandeln"
+  },
+  "text.encoding.trim": {
+    "message": "Leerraum am Ende entfernen"
+  },
+  "text.encoding.tabsToSpaces": {
+    "message": "Tabs → Leerzeichen"
+  },
+  "text.encoding.spacesToTabs": {
+    "message": "Leerzeichen → Tabs"
+  },
+  "text.encoding.addFinalNewline": {
+    "message": "Abschließenden Zeilenumbruch hinzufügen"
+  },
+  "text.encoding.stripFinalNewline": {
+    "message": "Abschließenden Zeilenumbruch entfernen"
+  },
+  "text.encoding.convertedHeading": {
+    "message": "Konvertiertes Dokument (schreibgeschützt)"
+  },
+  "text.encoding.saveLeftAsText": {
+    "message": "Links als Text speichern"
+  },
+  "text.encoding.saveRightAsText": {
+    "message": "Rechts als Text speichern"
+  },
+  "text.strategy.algo.auto": {
+    "message": "Algo: Automatisch"
+  },
+  "text.strategy.algo.patience": {
+    "message": "Algo: Patience"
+  },
+  "text.strategy.algo.myers": {
+    "message": "Algo: Myers"
+  },
+  "text.strategy.algo.histogram": {
+    "message": "Algo: Histogram"
+  },
+  "text.strategy.algo.anchor": {
+    "message": "Algo: Anker"
+  },
+  "text.strategy.algorithm": {
+    "message": "Diff-Algorithmus"
+  },
+  "text.strategy.movesTitle": {
+    "message": "Verschobene Blöcke erkennen"
+  },
+  "text.strategy.movesLabel": {
+    "message": "Verschiebungen: verschobene Blöcke erkennen"
+  },
+  "text.strategy.moves": {
+    "message": "Verschiebungen"
+  },
+  "text.strategy.alignTitle": {
+    "message": "Diff-Strategie und Ausrichtung"
+  },
+  "text.strategy.alignLabel": {
+    "message": "Ausrichten: Diff-Strategie und Ausrichtung"
+  },
+  "text.strategy.align": {
+    "message": "Ausrichten"
+  },
+  "text.strategy.alignCount": {
+    "message": "Ausrichten ({count, number})"
+  },
+  "text.strategy.dialogLabel": {
+    "message": "Einstellungen für Diff-Strategie und Ausrichtung"
+  },
+  "text.strategy.heading": {
+    "message": "Strategie & Ausrichtung"
+  },
+  "text.strategy.close": {
+    "message": "Ausrichtungseinstellungen schließen"
+  },
+  "text.strategy.closenessValue": {
+    "message": "Ähnlichkeit ({value})"
+  },
+  "text.strategy.closeness": {
+    "message": "Ähnlichkeitsschwelle"
+  },
+  "text.strategy.skew": {
+    "message": "Versatztoleranz"
+  },
+  "text.strategy.segmenter": {
+    "message": "Worttrennung"
+  },
+  "text.strategy.segmenterWhitespace": {
+    "message": "Leerraum (Code)"
+  },
+  "text.strategy.segmenterIntl": {
+    "message": "Intl.Segmenter (CJK / Unicode)"
+  },
+  "text.strategy.neverAlignHeading": {
+    "message": "Nie ausrichten (reguläre Ausdrücke, einer pro Zeile)"
+  },
+  "text.strategy.neverAlign": {
+    "message": "Reguläre Ausdrücke, die nie ausgerichtet werden"
+  },
+  "text.strategy.neverAlignPlaceholder": {
+    "message": "z. B. {example}"
+  },
+  "text.strategy.apply": {
+    "message": "Anwenden"
+  },
+  "text.strategy.manualHeading": {
+    "message": "Manuelle Ausrichtung (Zeilenbereiche ab 1)"
+  },
+  "text.strategy.leftStart": {
+    "message": "Linke Startzeile"
+  },
+  "text.strategy.leftEnd": {
+    "message": "Linke Endzeile"
+  },
+  "text.strategy.rightStart": {
+    "message": "Rechte Startzeile"
+  },
+  "text.strategy.rightEnd": {
+    "message": "Rechte Endzeile"
+  },
+  "text.strategy.start": {
+    "message": "Anfang"
+  },
+  "text.strategy.end": {
+    "message": "Ende"
+  },
+  "text.strategy.alignSelection": {
+    "message": "Auswahl ausrichten"
+  },
+  "text.strategy.isolateSelection": {
+    "message": "Auswahl isolieren"
+  },
+  "text.strategy.unalign": {
+    "message": "Ausrichtung aufheben"
+  },
+  "text.strategy.removeAlignment": {
+    "message": "Ausrichtung {index, number} entfernen"
+  },
+  "text.strategy.selectBothFirst": {
+    "message": "Wählen Sie zuerst in beiden Bereichen (links und rechts) einen Zeilenbereich aus."
+  },
+  "text.bookmarks.buttonTitle": {
+    "message": "Lesezeichen ({toggle}, dann 0–9 oder Enter zum Umschalten, J/K zum Durchlaufen)"
+  },
+  "text.bookmarks.menuLabel": {
+    "message": "Lesezeichen"
+  },
+  "text.bookmarks.heading": {
+    "message": "Lesezeichen ({count, number})"
+  },
+  "text.bookmarks.toggleTitle": {
+    "message": "Lesezeichen in aktueller Zeile umschalten ({shortcut})"
+  },
+  "text.bookmarks.toggle": {
+    "message": "Umschalten"
+  },
+  "text.bookmarks.clearTitle": {
+    "message": "Alle Lesezeichen dieser Sitzung löschen"
+  },
+  "text.bookmarks.clear": {
+    "message": "Lesezeichen löschen"
+  },
+  "text.bookmarks.moved": {
+    "message": "{count, plural, one {# Lesezeichen wurde nach Dateiänderungen möglicherweise verschoben.} other {# Lesezeichen wurden nach Dateiänderungen möglicherweise verschoben.}}"
+  },
+  "text.bookmarks.reanchor": {
+    "message": "Neu verankern"
+  },
+  "text.bookmarks.empty": {
+    "message": "Noch keine Lesezeichen. Drücken Sie <kbd>Ctrl+K</kbd>, dann <kbd>0-9</kbd> oder <kbd>Enter</kbd>."
+  },
+  "text.bookmarks.emptyLine": {
+    "message": "(leere Zeile)"
+  },
+  "text.bookmarks.movedBadge": {
+    "message": "verschoben"
+  },
+  "text.syntax.token.whitespace": {
+    "message": "Leerraum"
   }
 }
