@@ -197,7 +197,17 @@ import {
   ClipboardPaste,
   Scissors,
   Braces,
+  ArrowUpToLine,
+  ArrowDownToLine,
+  ArrowLeftRight,
 } from "lucide-react";
+import {
+  buildMoveBlocks,
+  countMoves,
+  findAdjacentMoveBlock,
+  findMoveCounterpart,
+  moveBlockAt,
+} from "@/lib/diff/moveNav";
 import { structureLanguageFor } from "@/lib/structure";
 
 async function fileIsBinary(key: string): Promise<boolean> {
@@ -1858,23 +1868,9 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     }
   }, [lastEditedSide, searchSelections, openClipboardSession]);
 
-  const goToDiff = useCallback(
-    (dir: "next" | "prev") => {
-      if (diffGroups.length === 0) return;
-      let targetIdx: number;
-      if (dir === "next") {
-        const next = diffGroups.find((g) => g.start > currentDiff);
-        targetIdx = next ? next.start : diffGroups[0].start;
-      } else {
-        let prevIdx = diffGroups[diffGroups.length - 1].start;
-        for (let i = diffGroups.length - 1; i >= 0; i--) {
-          if (diffGroups[i].start < currentDiff) {
-            prevIdx = diffGroups[i].start;
-            break;
-          }
-        }
-        targetIdx = prevIdx;
-      }
+  /** Focus an original row: select it as the current diff, scroll it into view, keep search anchored. */
+  const jumpToRow = useCallback(
+    (targetIdx: number) => {
       setCurrentDiff(targetIdx);
       if (displaySettings.visibility === "context") {
         // Projection will re-center around `targetIdx` on next render; anchor scroll to it.
@@ -1896,8 +1892,54 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         search.followOffset(pane, from);
       }
     },
-    [diffGroups, currentDiff, displaySettings.visibility, search]
+    [displaySettings.visibility, search]
   );
+
+  const goToDiff = useCallback(
+    (dir: "next" | "prev") => {
+      if (diffGroups.length === 0) return;
+      let targetIdx: number;
+      if (dir === "next") {
+        const next = diffGroups.find((g) => g.start > currentDiff);
+        targetIdx = next ? next.start : diffGroups[0].start;
+      } else {
+        let prevIdx = diffGroups[diffGroups.length - 1].start;
+        for (let i = diffGroups.length - 1; i >= 0; i--) {
+          if (diffGroups[i].start < currentDiff) {
+            prevIdx = diffGroups[i].start;
+            break;
+          }
+        }
+        targetIdx = prevIdx;
+      }
+      jumpToRow(targetIdx);
+    },
+    [diffGroups, currentDiff, jumpToRow]
+  );
+
+  const moveBlocks = useMemo(
+    () => (result && displaySettings.showMoved ? buildMoveBlocks(result.lines) : []),
+    [result, displaySettings.showMoved]
+  );
+  const moveCount = useMemo(() => countMoves(moveBlocks), [moveBlocks]);
+  const currentMoveBlock = useMemo(
+    () => moveBlockAt(moveBlocks, currentDiff),
+    [moveBlocks, currentDiff]
+  );
+
+  const goToMove = useCallback(
+    (dir: "next" | "prev") => {
+      const target = findAdjacentMoveBlock(moveBlocks, currentDiff, dir);
+      if (target) jumpToRow(target.start);
+    },
+    [moveBlocks, currentDiff, jumpToRow]
+  );
+
+  const goToMoveCounterpart = useCallback(() => {
+    const target = findMoveCounterpart(moveBlocks, currentDiff);
+    if (target) jumpToRow(target.start);
+  }, [moveBlocks, currentDiff, jumpToRow]);
+
 
   const handleCommitEdit = useCallback(
     (
@@ -2706,6 +2748,18 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       "compare.prevDiff": {
         run: () => goToDiff("prev"),
       },
+      "compare.nextMove": {
+        enabled: () => (moveBlocks.length > 0 ? true : "No moved blocks"),
+        run: () => goToMove("next"),
+      },
+      "compare.prevMove": {
+        enabled: () => (moveBlocks.length > 0 ? true : "No moved blocks"),
+        run: () => goToMove("prev"),
+      },
+      "compare.goToMoveCounterpart": {
+        enabled: () => (currentMoveBlock ? true : "Not on a moved block"),
+        run: goToMoveCounterpart,
+      },
       "compare.copyBlockLeftToRight": {
         enabled: () => (session.readOnly ? "commands.reason.readOnly" : true),
         run: () => handleCopyBlock("left-to-right"),
@@ -3212,6 +3266,36 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
                 })
               : tr("text.toolbar.noDifferences")}
           </span>
+          {moveBlocks.length > 0 && (
+            <>
+              <ToolSeparator />
+              <ToolButton
+                title={tr("text.toolbar.previousMoveShortcut", { shortcut: "Alt+Shift+↑" })}
+                onClick={() => goToMove("prev")}
+                data-testid="move-prev"
+              >
+                <ArrowUpToLine size={16} />
+              </ToolButton>
+              <ToolButton
+                title={tr("text.toolbar.nextMoveShortcut", { shortcut: "Alt+Shift+↓" })}
+                onClick={() => goToMove("next")}
+                data-testid="move-next"
+              >
+                <ArrowDownToLine size={16} />
+              </ToolButton>
+              <ToolButton
+                title={tr("text.toolbar.moveCounterpartShortcut", { shortcut: "Alt+M" })}
+                onClick={goToMoveCounterpart}
+                disabled={!currentMoveBlock}
+                data-testid="move-counterpart"
+              >
+                <ArrowLeftRight size={16} />
+              </ToolButton>
+              <span className="text-xs text-tc-text-muted px-1" data-testid="move-count">
+                {tr("text.toolbar.moveCounter", { count: moveCount })}
+              </span>
+            </>
+          )}
           <ToolSeparator />
           <ToolButton
             title={tr("text.toolbar.copyBlockLeftToRight")}
