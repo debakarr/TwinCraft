@@ -3152,11 +3152,15 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
   const liveAnnouncement =
     diffGroups.length === 0
       ? result
-        ? "No differences"
+        ? tr("text.status.liveNoDifferences")
         : ""
       : currentGroupIdx >= 0
-        ? `Difference ${currentGroupIdx + 1} of ${diffGroups.length}, row ${currentDiff + 1}`
-        : `${diffGroups.length} differences`;
+        ? tr("text.status.liveDifference", {
+            current: currentGroupIdx + 1,
+            total: diffGroups.length,
+            row: currentDiff + 1,
+          })
+        : tr("text.status.liveCount", { count: diffGroups.length });
 
   return (
     <ComparisonShell
@@ -3397,29 +3401,29 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         <div className="flex items-center gap-4">
           {stats && (
             <>
-              <span>Equal: {stats.equal_lines}</span>
-              <span className="text-tc-diff">Modified: {stats.modified_lines}</span>
-              <span className="text-tc-equal">Added: {stats.inserted_lines}</span>
-              <span className="text-tc-left">Deleted: {stats.deleted_lines}</span>
+              <span>{tr("text.status.equal", { count: stats.equal_lines })}</span>
+              <span className="text-tc-diff">{tr("text.status.modified", { count: stats.modified_lines })}</span>
+              <span className="text-tc-equal">{tr("text.status.added", { count: stats.inserted_lines })}</span>
+              <span className="text-tc-left">{tr("text.status.deleted", { count: stats.deleted_lines })}</span>
               {stats.unimportant_lines !== undefined && stats.unimportant_lines > 0 && (
                 <span data-testid="unimportant-lines-count" className="text-tc-blue">
-                  Minor: {stats.unimportant_lines}
+                  {tr("text.status.minor", { count: stats.unimportant_lines })}
                 </span>
               )}
               <span>
-                Lines: {stats.total_left} / {stats.total_right}
+                {tr("text.status.lines", { left: stats.total_left, right: stats.total_right })}
               </span>
               {result?.meta && (
                 <span data-testid="diff-algorithm-used" className="text-tc-text-muted">
-                  Strategy: {result.meta.algorithmUsed}
+                  {tr("text.status.strategy", { algorithm: result.meta.algorithmUsed })}
                 </span>
               )}
               {result?.degraded && (
-                <span className="text-amber-600 dark:text-amber-400">Approximate diff</span>
+                <span className="text-amber-600 dark:text-amber-400">{tr("text.status.approximate")}</span>
               )}
               {diffStale && (
                 <span data-testid="diff-stale-indicator" className="text-amber-600 dark:text-amber-400">
-                  Diff stale
+                  {tr("text.status.stale")}
                 </span>
               )}
               {layoutApproximate && (
@@ -3427,13 +3431,13 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
                   data-testid="layout-approximate-hint"
                   className="text-amber-600 dark:text-amber-400"
                 >
-                  Layout approximate while scrolling
+                  {tr("text.status.layoutApproximate")}
                 </span>
               )}
             </>
           )}
           {statusMsg && <span className="text-tc-equal">{statusMsg}</span>}
-          {error && <span className="text-tc-diff">Error: {error}</span>}
+          {error && <span className="text-tc-diff">{tr("text.status.error", { message: error })}</span>}
         </div>
       }
     >

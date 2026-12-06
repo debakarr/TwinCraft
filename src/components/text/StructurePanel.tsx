@@ -1,4 +1,5 @@
 import { useDeferredValue, useMemo, useState } from "react";
+import { useT, type MessageKey } from "@/lib/i18n";
 import { clsx } from "clsx";
 import { Copy } from "lucide-react";
 import {
@@ -22,11 +23,30 @@ export interface StructurePanelProps {
 /** Rows rendered at once; the summary still counts every change. */
 const RENDER_LIMIT = 1000;
 
-const KIND_META: Record<StructureChangeKind, { label: string; sign: string; className: string }> = {
-  added: { label: "Added", sign: "+", className: "bg-tc-add-bg text-tc-equal" },
-  removed: { label: "Removed", sign: "−", className: "bg-tc-del-bg text-tc-left" },
-  changed: { label: "Changed", sign: "~", className: "bg-tc-diff-bg text-tc-diff" },
-  type: { label: "Type changed", sign: "!", className: "bg-tc-moved-bg text-tc-accent" },
+const KIND_META: Record<StructureChangeKind, { sign: string; className: string }> = {
+  added: { sign: "+", className: "bg-tc-add-bg text-tc-equal" },
+  removed: { sign: "−", className: "bg-tc-del-bg text-tc-left" },
+  changed: { sign: "~", className: "bg-tc-diff-bg text-tc-diff" },
+  type: { sign: "!", className: "bg-tc-moved-bg text-tc-accent" },
+};
+
+const KIND_LABEL: Record<StructureChangeKind, MessageKey> = {
+  added: "text.structure.kind.added",
+  removed: "text.structure.kind.removed",
+  changed: "text.structure.kind.changed",
+  type: "text.structure.kind.type",
+};
+const KIND_CHIP: Record<StructureChangeKind, MessageKey> = {
+  added: "text.structure.chip.added",
+  removed: "text.structure.chip.removed",
+  changed: "text.structure.chip.changed",
+  type: "text.structure.chip.type",
+};
+const KIND_LOWER: Record<StructureChangeKind, MessageKey> = {
+  added: "text.structure.lower.added",
+  removed: "text.structure.lower.removed",
+  changed: "text.structure.lower.changed",
+  type: "text.structure.lower.type",
 };
 
 const KINDS: StructureChangeKind[] = ["added", "removed", "changed", "type"];
@@ -45,6 +65,7 @@ export function StructurePanel({
   rightLanguage,
   onJumpToLine,
 }: StructurePanelProps) {
+  const tr = useT();
   const [arrayMatch, setArrayMatch] = useState<ArrayMatchMode>("index");
   const [arrayKey, setArrayKey] = useState("id");
   const [tolerance, setTolerance] = useState("0");
@@ -103,21 +124,21 @@ export function StructurePanel({
     <div className="flex h-full flex-col gap-2" data-testid="structure-panel">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 shrink-0">
         <label className="flex items-center gap-1.5">
-          <span className="text-tc-text-muted">Arrays</span>
+          <span className="text-tc-text-muted">{tr("text.structure.arrays")}</span>
           <select
             data-testid="structure-array-match"
             value={arrayMatch}
             onChange={(e) => setArrayMatch(e.target.value as ArrayMatchMode)}
             className="rounded border border-tc-border bg-tc-panel px-1 py-0.5 text-xs"
           >
-            <option value="index">By position</option>
-            <option value="unordered">Ignore order</option>
-            <option value="key">Match items by key</option>
+            <option value="index">{tr("text.structure.byPosition")}</option>
+            <option value="unordered">{tr("text.structure.ignoreOrder")}</option>
+            <option value="key">{tr("text.structure.byKey")}</option>
           </select>
         </label>
         {arrayMatch === "key" && (
           <label className="flex items-center gap-1.5">
-            <span className="text-tc-text-muted">Key</span>
+            <span className="text-tc-text-muted">{tr("text.structure.key")}</span>
             <input
               data-testid="structure-array-key"
               value={arrayKey}
@@ -127,7 +148,7 @@ export function StructurePanel({
           </label>
         )}
         <label className="flex items-center gap-1.5">
-          <span className="text-tc-text-muted">Number tolerance</span>
+          <span className="text-tc-text-muted">{tr("text.structure.tolerance")}</span>
           <input
             data-testid="structure-tolerance"
             type="number"
@@ -145,10 +166,10 @@ export function StructurePanel({
             checked={ignoreCase}
             onChange={(e) => setIgnoreCase(e.target.checked)}
           />
-          <span>Ignore case in strings</span>
+          <span>{tr("text.structure.ignoreCase")}</span>
         </label>
         <label className="flex items-center gap-1.5">
-          <span className="text-tc-text-muted">Ignore keys</span>
+          <span className="text-tc-text-muted">{tr("text.structure.ignoreKeys")}</span>
           <input
             data-testid="structure-ignore-keys"
             value={ignoreKeysRaw}
@@ -164,15 +185,19 @@ export function StructurePanel({
           disabled={!outcome.ok}
           className="ml-auto inline-flex items-center gap-1 rounded border border-tc-border px-2 py-0.5 text-xs text-tc-text-muted hover:text-tc-text disabled:opacity-40"
         >
-          <Copy size={12} /> {copied ? "Copied" : "Copy as text"}
+          <Copy size={12} /> {copied ? tr("text.structure.copied") : tr("text.structure.copy")}
         </button>
       </div>
 
       {!outcome.ok ? (
         <div role="alert" data-testid="structure-error" className="text-tc-error">
-          The {outcome.side} file is not valid {outcome.language === "yaml" ? "YAML" : "JSON"}: {outcome.error.message} (line{" "}
-          {outcome.error.line}, column {outcome.error.column}). Structure compare needs both
-          files to parse.
+          {tr("text.structure.parseError", {
+            side: outcome.side,
+            language: outcome.language === "yaml" ? "YAML" : "JSON",
+            message: outcome.error.message,
+            line: outcome.error.line,
+            column: outcome.error.column,
+          })}
         </div>
       ) : (
         <>
@@ -183,15 +208,14 @@ export function StructurePanel({
           >
             {outcome.result.equal ? (
               <span className="font-medium text-tc-equal">
-                Structurally equal
-                {textDiffers ? ": the text differences are formatting, key order or ignored values only." : "."}
+                {textDiffers ? tr("text.structure.equalFormatting") : tr("text.structure.equal")}
               </span>
             ) : (
               <>
                 <span className="font-medium">
-                  {outcome.result.summary.total}
-                  {outcome.result.truncated ? "+" : ""} structural{" "}
-                  {outcome.result.summary.total === 1 ? "change" : "changes"}
+                  {outcome.result.truncated
+                    ? tr("text.structure.totalTruncated", { count: outcome.result.summary.total })
+                    : tr("text.structure.total", { count: outcome.result.summary.total })}
                 </span>
                 {KINDS.map((kind) => {
                   const count = outcome.result.summary[kind];
@@ -204,7 +228,11 @@ export function StructurePanel({
                       type="button"
                       aria-pressed={!off}
                       data-testid={`structure-filter-${kind}`}
-                      title={off ? `Show ${meta.label.toLowerCase()}` : `Hide ${meta.label.toLowerCase()}`}
+                      title={
+                        off
+                          ? tr("text.structure.show", { kind: tr(KIND_LOWER[kind]) })
+                          : tr("text.structure.hide", { kind: tr(KIND_LOWER[kind]) })
+                      }
                       onClick={() => toggleKind(kind)}
                       className={clsx(
                         "rounded px-1.5 py-0.5 font-medium",
@@ -212,7 +240,7 @@ export function StructurePanel({
                         off && "opacity-40 line-through"
                       )}
                     >
-                      {meta.sign} {count} {meta.label.toLowerCase()}
+                      {meta.sign} {tr(KIND_CHIP[kind], { count })}
                     </button>
                   );
                 })}
@@ -220,15 +248,16 @@ export function StructurePanel({
             )}
             {(outcome.duplicateKeys.left.length > 0 || outcome.duplicateKeys.right.length > 0) && (
               <span data-testid="structure-duplicates" className="text-amber-600 dark:text-amber-400">
-                Duplicate keys (last value used):{" "}
-                {[...new Set([...outcome.duplicateKeys.left, ...outcome.duplicateKeys.right])].join(", ")}
+                {tr("text.structure.duplicates", {
+                  keys: [...new Set([...outcome.duplicateKeys.left, ...outcome.duplicateKeys.right])].join(", "),
+                })}
               </span>
             )}
           </div>
 
           {visible.length > 0 && (
             <ul
-              aria-label="Structural changes"
+              aria-label={tr("text.structure.list")}
               data-testid="structure-list"
               className="flex-1 min-h-0 overflow-auto rounded border border-tc-border divide-y divide-tc-border"
             >
@@ -242,11 +271,11 @@ export function StructurePanel({
                       type="button"
                       disabled={!onJumpToLine || jumpLine === undefined}
                       onClick={() => jumpLine !== undefined && onJumpToLine?.(jumpSide, jumpLine)}
-                      title={jumpLine !== undefined ? `Go to ${jumpSide} line ${jumpLine}` : undefined}
+                      title={jumpLine !== undefined ? tr("text.structure.goTo", { side: jumpSide, line: jumpLine }) : undefined}
                       className="flex w-full items-baseline gap-2 px-2 py-1 text-left hover:bg-tc-selected-bg disabled:cursor-default"
                     >
                       <span
-                        aria-label={meta.label}
+                        aria-label={tr(KIND_LABEL[change.kind])}
                         className={clsx("w-4 shrink-0 rounded text-center font-bold", meta.className)}
                       >
                         {meta.sign}
@@ -256,7 +285,7 @@ export function StructurePanel({
                       </span>
                       <span className="ml-auto flex shrink-0 items-baseline gap-1.5 font-mono text-[11px]">
                         {change.leftPreview !== undefined && (
-                          <span className="text-tc-left" title="Left value">
+                          <span className="text-tc-left" title={tr("text.structure.leftValue")}>
                             {change.leftPreview}
                           </span>
                         )}
@@ -266,7 +295,7 @@ export function StructurePanel({
                           </span>
                         )}
                         {change.rightPreview !== undefined && (
-                          <span className="text-tc-right" title="Right value">
+                          <span className="text-tc-right" title={tr("text.structure.rightValue")}>
                             {change.rightPreview}
                           </span>
                         )}
@@ -284,8 +313,7 @@ export function StructurePanel({
           )}
           {visible.length > RENDER_LIMIT && (
             <div className="text-tc-text-muted shrink-0">
-              Showing the first {RENDER_LIMIT} of {visible.length} changes. Use Copy as text for the
-              full list.
+              {tr("text.structure.limited", { shown: RENDER_LIMIT, total: visible.length })}
             </div>
           )}
         </>
