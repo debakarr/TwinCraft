@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useT, type MessageKey } from "@/lib/i18n";
 import { clsx } from "clsx";
 import { CornerDownLeft, X } from "lucide-react";
 import {
@@ -16,10 +17,10 @@ export interface GoToDialogProps {
   onClose: () => void;
 }
 
-const PANE_LABEL: Record<SearchPane, string> = {
-  left: "Left",
-  right: "Right",
-  output: "Output",
+const PANE_LABEL: Record<SearchPane, MessageKey> = {
+  left: "text.pane.left",
+  right: "text.pane.right",
+  output: "text.pane.output",
 };
 
 export function GoToDialog({
@@ -32,6 +33,7 @@ export function GoToDialog({
   const [pane, setPane] = useState<SearchPane>(
     availablePanes.includes(defaultPane) ? defaultPane : availablePanes[0] ?? "left"
   );
+  const tr = useT();
   const [raw, setRaw] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -66,7 +68,7 @@ export function GoToDialog({
   return (
     <div
       role="dialog"
-      aria-label="Go to line"
+      aria-label={tr("text.goto.dialog")}
       data-testid="goto-dialog"
       className="shrink-0 border-b border-tc-border bg-tc-panel px-3 py-2 text-xs shadow-xs"
     >
@@ -77,7 +79,7 @@ export function GoToDialog({
           <div
             className="flex items-center rounded border border-tc-border bg-tc-bg p-0.5"
             role="group"
-            aria-label="Target pane"
+            aria-label={tr("text.goto.pane")}
           >
             {availablePanes.map((p) => (
               <button
@@ -91,7 +93,7 @@ export function GoToDialog({
                   pane === p ? "bg-tc-blue text-white" : "text-tc-text-muted hover:text-tc-text"
                 )}
               >
-                {PANE_LABEL[p]}
+                {tr(PANE_LABEL[p])}
               </button>
             ))}
           </div>
@@ -100,12 +102,12 @@ export function GoToDialog({
         <input
           ref={inputRef}
           type="text"
-          aria-label="Go to line and column"
+          aria-label={tr("text.goto.input")}
           data-testid="goto-input"
           value={raw}
           onChange={(e) => setRaw(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="line, line:col, L123, or 123,45"
+          placeholder={tr("text.goto.placeholder")}
           spellCheck={false}
           className={clsx(
             "w-56 rounded border bg-tc-bg px-2 py-1 font-mono text-xs text-tc-text outline-none placeholder:font-sans placeholder:text-tc-text-muted",
@@ -121,7 +123,7 @@ export function GoToDialog({
           data-testid="goto-submit"
           className="btn-primary inline-flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-semibold text-white"
         >
-          <CornerDownLeft size={12} /> Go
+          <CornerDownLeft size={12} /> {tr("text.goto.go")}
         </button>
 
         {/* Live plain-text line preview (never innerHTML) */}
@@ -131,10 +133,14 @@ export function GoToDialog({
             className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-[11px] text-tc-text-muted"
           >
             <span className="shrink-0 font-mono text-tc-text">
-              Ln {resolution.target.line}, Col {resolution.target.column} / {resolution.target.totalLines}
+              {tr("text.goto.position", {
+                line: resolution.target.line,
+                column: resolution.target.column,
+                total: resolution.target.totalLines,
+              })}
             </span>
             <code className="truncate rounded bg-tc-bg px-1.5 py-0.5 font-mono text-tc-text">
-              {resolution.target.lineText || "(empty line)"}
+              {resolution.target.lineText || tr("text.goto.emptyLine")}
             </code>
           </div>
         )}
@@ -148,8 +154,8 @@ export function GoToDialog({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close go to dialog"
-          title="Close (Escape)"
+          aria-label={tr("text.goto.close")}
+          title={tr("text.goto.closeTitle", { shortcut: "Escape" })}
           className="toolbar-btn ml-auto rounded p-1 text-tc-text-muted hover:text-tc-text"
         >
           <X size={14} />

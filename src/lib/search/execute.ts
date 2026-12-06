@@ -1,4 +1,5 @@
 import { compileQuery, MAX_MATCH_COUNT, PREVIEW_MAX_CHARS } from "./compile";
+import { t } from "@/lib/i18n/runtime";
 import type {
   LineMatchHighlight,
   SearchDocuments,
@@ -276,12 +277,10 @@ export function buildLineMatchMap(
 export function formatSearchSummary(result: SearchResult | null): string {
   if (!result || result.query.text.length === 0) return "";
   const total = result.matches.length;
-  if (total === 0) return "No matches";
+  if (total === 0) return t("text.find.noMatches");
   const panesWithMatches = (["left", "right", "output"] as const).filter(
     (p) => result.counts[p] > 0
   ).length;
-  const matchWord = total === 1 ? "match" : "matches";
-  const paneWord = panesWithMatches === 1 ? "pane" : "panes";
-  const base = `${total.toLocaleString()} ${matchWord} in ${panesWithMatches} ${paneWord}`;
-  return result.truncated ? `${base} (truncated)` : base;
+  const base = t("text.find.summary", { total, panes: panesWithMatches });
+  return result.truncated ? t("text.find.summaryTruncated", { summary: base }) : base;
 }

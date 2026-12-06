@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useT } from "@/lib/i18n";
 import { clsx } from "clsx";
 import { PanelBottom, PanelRight, ShieldAlert, X } from "lucide-react";
 import {
@@ -72,6 +73,7 @@ export function DetailsPanel({
   size,
   onJumpToLine,
 }: DetailsPanelProps) {
+  const tr = useT();
   const [previewSide, setPreviewSide] = useState<"left" | "right">("right");
   const [allowRemoteResources, setAllowRemoteResources] = useState(false);
 
@@ -94,12 +96,12 @@ export function DetailsPanel({
   if (!open) return null;
 
   const tabs: Array<{ id: DetailsTabId; label: string; disabled?: boolean }> = [
-    { id: "text", label: "Text details" },
-    { id: "hex", label: "Hex details" },
-    { id: "alignment", label: "Alignment" },
-    { id: "file", label: "File info" },
-    { id: "preview", label: "Preview", disabled: !previewable },
-    { id: "structure", label: "Structure", disabled: !structureAvailable },
+    { id: "text", label: tr("text.details.tabText") },
+    { id: "hex", label: tr("text.details.tabHex") },
+    { id: "alignment", label: tr("text.details.tabAlignment") },
+    { id: "file", label: tr("text.details.tabFile") },
+    { id: "preview", label: tr("text.details.tabPreview"), disabled: !previewable },
+    { id: "structure", label: tr("text.details.tabStructure"), disabled: !structureAvailable },
   ];
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -117,7 +119,7 @@ export function DetailsPanel({
 
   return (
     <section
-      aria-label="Comparison details panel"
+      aria-label={tr("text.details.panel")}
       data-testid="details-panel"
       data-dock={dock}
       style={
@@ -137,7 +139,7 @@ export function DetailsPanel({
       <div className="flex items-center justify-between gap-2 border-b border-tc-border bg-tc-bg/60 px-2 py-1 shrink-0">
         <div
           role="tablist"
-          aria-label="Details panel tabs"
+          aria-label={tr("text.details.tabs")}
           onKeyDown={handleTabKeyDown}
           className="flex items-center gap-0.5 overflow-x-auto"
         >
@@ -156,8 +158,8 @@ export function DetailsPanel({
                 title={
                   tab.disabled
                     ? tab.id === "structure"
-                      ? "Structure compare is available for JSON and YAML files"
-                      : "Preview is available for HTML, XML, and Markdown files"
+                      ? tr("text.details.structureUnavailable")
+                      : tr("text.details.previewUnavailable")
                     : tab.label
                 }
                 onClick={() => onChangeTab(tab.id)}
@@ -177,8 +179,8 @@ export function DetailsPanel({
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
-            title={dock === "bottom" ? "Dock details to right" : "Dock details to bottom"}
-            aria-label={dock === "bottom" ? "Dock details to right" : "Dock details to bottom"}
+            title={dock === "bottom" ? tr("text.details.dockRight") : tr("text.details.dockBottom")}
+            aria-label={dock === "bottom" ? tr("text.details.dockRight") : tr("text.details.dockBottom")}
             data-testid="details-dock-toggle"
             onClick={() => onChangeDock(dock === "bottom" ? "right" : "bottom")}
             className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text"
@@ -187,8 +189,8 @@ export function DetailsPanel({
           </button>
           <button
             type="button"
-            title="Close details panel"
-            aria-label="Close details panel"
+            title={tr("text.details.close")}
+            aria-label={tr("text.details.close")}
             data-testid="details-close-btn"
             onClick={onClose}
             className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text"
@@ -209,63 +211,82 @@ export function DetailsPanel({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="space-y-1">
               <div className="font-semibold text-tc-text-muted uppercase tracking-wide text-[10px]">
-                Cursor &amp; Format
+                {tr("text.details.cursorFormat")}
               </div>
               <div>
-                Side: <span className="font-mono font-medium">{textDetails.activeSide}</span>
+                {tr("text.details.side")} <span className="font-mono font-medium">{textDetails.activeSide}</span>
               </div>
               <div data-testid="details-cursor-pos">
-                Line {textDetails.line ?? "—"}, Col {textDetails.column ?? "—"}
-                {textDetails.selectionLength > 0 ? ` (${textDetails.selectionLength} selected)` : ""}
+                {tr("text.details.cursor", {
+                  line: String(textDetails.line ?? "—"),
+                  column: String(textDetails.column ?? "—"),
+                })}
+                {textDetails.selectionLength > 0
+                  ? tr("text.details.selected", { count: textDetails.selectionLength })
+                  : ""}
               </div>
               <div>
-                Format: <span className="font-medium">{textDetails.formatLabel}</span>{" "}
+                {tr("text.details.format")} <span className="font-medium">{textDetails.formatLabel}</span>{" "}
                 <span className="text-tc-text-muted font-mono">({textDetails.formatId})</span>
               </div>
               <div className="pt-1 text-tc-text-muted">
-                Rules: {textDetails.rulesSummary.join(" · ")}
+                {tr("text.details.rules", { rules: textDetails.rulesSummary.join(" · ") })}
               </div>
             </div>
 
             <div className="space-y-1">
               <div className="font-semibold text-tc-text-muted uppercase tracking-wide text-[10px]">
-                Left File
+                {tr("text.details.leftFile")}
               </div>
               <div>
-                {textDetails.left.lines} lines · {textDetails.left.words} words ·{" "}
-                {textDetails.left.chars} chars
+                {tr("text.details.counts", {
+                  lines: textDetails.left.lines,
+                  words: textDetails.left.words,
+                  chars: textDetails.left.chars,
+                })}
               </div>
               <div>
-                Size: {formatBytes(textDetails.left.bytes)} · Encoding:{" "}
+                {tr("text.details.size", { size: formatBytes(textDetails.left.bytes) })} ·{" "}
+                {tr("text.details.encoding")}{" "}
                 <span data-testid="details-left-encoding">{textDetails.left.encoding}</span>
               </div>
               <div>
-                Line endings:{" "}
+                {tr("text.details.lineEndings")}{" "}
                 <span data-testid="details-left-eol" className="font-mono">
                   {textDetails.left.lineEndings}
                 </span>{" "}
-                · Trailing newline: {textDetails.left.trailingNewline ? "Yes" : "No"}
+                ·{" "}
+                {tr("text.details.trailingNewline", {
+                  value: textDetails.left.trailingNewline ? "yes" : "no",
+                })}
               </div>
             </div>
 
             <div className="space-y-1">
               <div className="font-semibold text-tc-text-muted uppercase tracking-wide text-[10px]">
-                Right File
+                {tr("text.details.rightFile")}
               </div>
               <div>
-                {textDetails.right.lines} lines · {textDetails.right.words} words ·{" "}
-                {textDetails.right.chars} chars
+                {tr("text.details.counts", {
+                  lines: textDetails.right.lines,
+                  words: textDetails.right.words,
+                  chars: textDetails.right.chars,
+                })}
               </div>
               <div>
-                Size: {formatBytes(textDetails.right.bytes)} · Encoding:{" "}
+                {tr("text.details.size", { size: formatBytes(textDetails.right.bytes) })} ·{" "}
+                {tr("text.details.encoding")}{" "}
                 <span data-testid="details-right-encoding">{textDetails.right.encoding}</span>
               </div>
               <div>
-                Line endings:{" "}
+                {tr("text.details.lineEndings")}{" "}
                 <span data-testid="details-right-eol" className="font-mono">
                   {textDetails.right.lineEndings}
                 </span>{" "}
-                · Trailing newline: {textDetails.right.trailingNewline ? "Yes" : "No"}
+                ·{" "}
+                {tr("text.details.trailingNewline", {
+                  value: textDetails.right.trailingNewline ? "yes" : "no",
+                })}
               </div>
             </div>
           </div>
@@ -275,11 +296,13 @@ export function DetailsPanel({
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div className="font-mono text-[11px] space-y-0.5 overflow-x-auto">
               <div className="font-sans font-semibold text-tc-text-muted uppercase tracking-wide text-[10px] mb-1">
-                Bytes at cursor (offset 0x{hexDetails.cursorOffset.toString(16).padStart(4, "0")} /{" "}
-                {hexDetails.totalBytes} B)
+                {tr("text.details.bytesAtCursor", {
+                  offset: hexDetails.cursorOffset.toString(16).padStart(4, "0"),
+                  total: hexDetails.totalBytes,
+                })}
               </div>
               {hexDetails.rows.length === 0 ? (
-                <div className="text-tc-text-muted font-sans">No bytes available</div>
+                <div className="text-tc-text-muted font-sans">{tr("text.details.noBytes")}</div>
               ) : (
                 hexDetails.rows.map((r) => (
                   <div key={r.offset} className="flex gap-3 whitespace-pre">
@@ -294,7 +317,7 @@ export function DetailsPanel({
             </div>
             <div className="space-y-1">
               <div className="font-semibold text-tc-text-muted uppercase tracking-wide text-[10px]">
-                Inspector (at byte 0x{hexDetails.cursorOffset.toString(16).toUpperCase()})
+                {tr("text.details.inspector", { offset: hexDetails.cursorOffset.toString(16).toUpperCase() })}
               </div>
               <div className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-[11px]">
                 <span>uint8: {hexDetails.uint8 ?? "—"}</span>
@@ -316,17 +339,20 @@ export function DetailsPanel({
                 {alignmentDetails.status}
               </span>
               <span>
-                Lines: L{alignmentDetails.leftLineNo ?? "—"} ↔ R{alignmentDetails.rightLineNo ?? "—"}
+                {tr("text.details.linesPair", {
+                  left: String(alignmentDetails.leftLineNo ?? "—"),
+                  right: String(alignmentDetails.rightLineNo ?? "—"),
+                })}
               </span>
               {alignmentDetails.similarity !== null && (
                 <span data-testid="alignment-similarity">
-                  Similarity: {Math.round(alignmentDetails.similarity * 100)}%
+                  {tr("text.details.similarity", { percent: Math.round(alignmentDetails.similarity * 100) })}
                 </span>
               )}
               <span>
-                Algorithm: <strong className="font-mono">{alignmentDetails.algorithmUsed}</strong>
+                {tr("text.details.algorithm")} <strong className="font-mono">{alignmentDetails.algorithmUsed}</strong>
                 {alignmentDetails.algorithmRequested !== alignmentDetails.algorithmUsed
-                  ? ` (requested ${alignmentDetails.algorithmRequested})`
+                  ? tr("text.details.requested", { algorithm: alignmentDetails.algorithmRequested })
                   : ""}
               </span>
               {alignmentDetails.elapsedMs !== null && (
@@ -337,10 +363,12 @@ export function DetailsPanel({
               {alignmentDetails.reason}
             </p>
             <div className="text-tc-text-muted">
-              Closeness threshold: {Math.round(alignmentDetails.closenessThreshold * 100)}% · Skew
-              tolerance: {alignmentDetails.skewTolerance} lines
+              {tr("text.details.thresholds", {
+                closeness: Math.round(alignmentDetails.closenessThreshold * 100),
+                skew: alignmentDetails.skewTolerance,
+              })}
               {alignmentDetails.degraded
-                ? ` · Degraded (${alignmentDetails.degradedReason ?? "budget"})`
+                ? tr("text.details.degraded", { reason: alignmentDetails.degradedReason ?? "budget" })
                 : ""}
             </div>
           </div>
@@ -356,20 +384,27 @@ export function DetailsPanel({
             ).map(({ label, info }) => (
               <div key={label} className="space-y-1">
                 <div className="font-semibold text-tc-text-muted uppercase tracking-wide text-[10px]">
-                  {label} File
+                  {tr("text.details.sideFile", { side: label.toLowerCase() })}
                 </div>
                 <div className="truncate" title={info.path}>
-                  Path: <span className="font-mono">{info.path}</span>
+                  {tr("text.details.path")} <span className="font-mono">{info.path}</span>
                 </div>
                 <div>
-                  Provider: <span className="font-mono">{info.provider}</span> · Read-only:{" "}
-                  {info.readOnly ? "Yes" : "No"}
+                  {tr("text.details.provider")} <span className="font-mono">{info.provider}</span> ·{" "}
+                  {tr("text.details.readOnly", { value: info.readOnly ? "yes" : "no" })}
                 </div>
                 <div>
-                  Size: {formatBytes(info.size)} · Modified: {formatMtime(info.lastModified)}
+                  {tr("text.details.sizeModified", {
+                    size: formatBytes(info.size),
+                    modified: formatMtime(info.lastModified),
+                  })}
                 </div>
                 <div>
-                  Encoding: {info.encoding} · Format: {info.formatLabel} ({info.formatId})
+                  {tr("text.details.encodingFormat", {
+                    encoding: info.encoding,
+                    format: info.formatLabel,
+                    id: info.formatId,
+                  })}
                 </div>
                 {info.encodingDifferenceNote && (
                   <div
@@ -384,7 +419,7 @@ export function DetailsPanel({
                     data-testid={`file-info-converted-${label.toLowerCase()}`}
                     className="text-tc-blue font-medium"
                   >
-                    Extractor: Converted from {info.convertedFrom} (read-only)
+                    {tr("text.details.extractor", { format: info.convertedFrom })}
                   </div>
                 )}
                 {info.conversionWarnings && info.conversionWarnings.length > 0 && (
@@ -421,7 +456,7 @@ export function DetailsPanel({
           <div className="flex h-full flex-col gap-2">
             {!previewable ? (
               <div className="text-tc-text-muted">
-                Markup preview is available only for HTML, XML, and Markdown files.
+                {tr("text.details.previewOnly")}
               </div>
             ) : (
               <>
@@ -438,7 +473,7 @@ export function DetailsPanel({
                           : "border-tc-border text-tc-text-muted"
                       )}
                     >
-                      Left
+                      {tr("text.pane.left")}
                     </button>
                     <button
                       type="button"
@@ -451,7 +486,7 @@ export function DetailsPanel({
                           : "border-tc-border text-tc-text-muted"
                       )}
                     >
-                      Right
+                      {tr("text.pane.right")}
                     </button>
                   </div>
 
@@ -462,10 +497,10 @@ export function DetailsPanel({
                       checked={allowRemoteResources}
                       onChange={(e) => setAllowRemoteResources(e.target.checked)}
                     />
-                    <span>Load remote resources</span>
+                    <span>{tr("text.details.loadRemote")}</span>
                     {allowRemoteResources && (
                       <span className="inline-flex items-center gap-0.5 text-amber-600 dark:text-amber-400">
-                        <ShieldAlert size={12} /> Remote images/CSS enabled (scripts still blocked)
+                        <ShieldAlert size={12} /> {tr("text.details.remoteEnabled")}
                       </span>
                     )}
                   </label>
@@ -474,7 +509,7 @@ export function DetailsPanel({
                 <iframe
                   sandbox=""
                   srcDoc={previewSrcDoc}
-                  title={`Sanitized ${previewKind} preview (${previewSide})`}
+                  title={tr("text.details.previewTitle", { kind: previewKind, side: previewSide })}
                   data-testid="markup-preview-iframe"
                   className="flex-1 w-full min-h-[120px] rounded border border-tc-border bg-white dark:bg-tc-bg"
                 />
