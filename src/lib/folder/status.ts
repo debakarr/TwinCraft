@@ -52,7 +52,7 @@ export type StatusIconId =
   | "folder_error"
   | "folder_link";
 
-export type ContentMethodBadge = "CRC" | "BIN" | "RULES" | "VER";
+export type ContentMethodBadge = "CRC" | "BIN" | "RULES" | "STRUCT" | "VER";
 
 export interface StatusRegistryEntry {
   status: EntryStatus;
@@ -316,7 +316,7 @@ export function getEntryStatusInfo(entry: FolderEntry): EntryStatusInfo {
 }
 
 /**
- * Returns the compact content-method badge (`CRC`, `BIN`, `RULES`, `VER`) ONLY when
+ * Returns the compact content-method badge (`CRC`, `BIN`, `RULES`, `STRUCT`, `VER`) ONLY when
  * an actual content comparison test ran on this entry.
  */
 export function getContentMethodBadge(entry: FolderEntry): ContentMethodBadge | null {
@@ -328,6 +328,8 @@ export function getContentMethodBadge(entry: FolderEntry): ContentMethodBadge | 
       return "BIN";
     case "rules":
       return "RULES";
+    case "structure":
+      return "STRUCT";
     case "version":
       return "VER";
     default:
@@ -467,6 +469,8 @@ export function formatStatusTooltip(entry: FolderEntry): string {
           ? "binary"
           : content.method === "rules"
             ? "rules"
+            : content.method === "structure"
+              ? "structure"
             : content.method === "version"
               ? "version"
               : content.method;

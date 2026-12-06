@@ -10,4 +10,4 @@ version: 1
 
 This version adds a welcome panel with sample comparisons, a Help Center (`F1`), a searchable keyboard shortcut sheet, clearer empty states, and reasons for disabled buttons.
 
-**Structure compare for JSON and YAML.** Text Compare can now list data changes by key path, ignoring formatting and key order, with options for array order, number tolerance and ignored keys. See "Structure compare for JSON and YAML".
+**Structure compare for JSON and YAML.** Text Compare can now list data changes by key path, ignoring formatting and key order, with options for array order, number tolerance and ignored keys. Folder compare, the CLI (`--view structure`, `--quick structure`) and reports use the same engine. See "Structure compare for JSON and YAML".

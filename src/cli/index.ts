@@ -29,6 +29,7 @@ import {
   type ColorMode,
 } from "./output";
 import { loadCliConfigFile, type CliPolicyConfig } from "./rulesConfig";
+import type { ArrayMatchMode } from "@/lib/structure";
 
 declare const __APP_VERSION__: string | undefined;
 
@@ -43,8 +44,10 @@ const VALID_VIEWS = new Set<CompareViewOption>([
   "folder",
   "merge",
   "patch",
+  "structure",
 ]);
-const VALID_QUICK = new Set<QuickOption>(["size", "crc32", "binary", "rules", "auto"]);
+const VALID_ARRAY_MATCH = new Set<ArrayMatchMode>(["index", "unordered", "key"]);
+const VALID_QUICK = new Set<QuickOption>(["size", "crc32", "binary", "rules", "structure", "auto"]);
 const VALID_CONTENT = new Set<ContentOption>(["always", "if-quick-same", "never"]);
 const VALID_COLORS = new Set<ColorMode>(["auto", "always", "never"]);
 
@@ -67,7 +70,7 @@ Usage:
 Global / Common Options:
   -h, --help                         Show help text and exit 0
   -V, --version                      Print version and exit 0
-  --view <type>                      View: text|hex|table|picture|folder|merge|patch|auto
+  --view <type>                      View: text|hex|table|picture|folder|merge|patch|structure|auto
   --format <id>                      Format override (compare) or html|md|txt|csv|json|xml (report)
   --rules <file.json>                Comparison rules JSON (validated against #1)
   --ignore <pattern>                 Exclude glob pattern (repeatable)
@@ -82,12 +85,18 @@ Global / Common Options:
   --max-entries <n>                  Cap JSON/report entries (default: ${DEFAULT_MAX_ENTRIES})
 
 Compare Options:
-  --quick <size|crc32|binary|rules|auto>
+  --quick <size|crc32|binary|rules|structure|auto>
   --content <always|if-quick-same|never>
   --ignore-whitespace                Ignore whitespace differences
   --ignore-case                      Ignore character / filename case
   --ignore-blank-lines               Ignore blank lines
   --ignore-comments                  Ignore comments
+
+Structure Options (--view structure, JSON/JSONC/YAML files):
+  --array-match <index|unordered|key> How arrays are compared (default: index)
+  --array-key <name>                 Item property for --array-match key (default: id)
+  --ignore-key <name>                Skip a property wherever it appears (repeatable)
+  --tolerance <n>                    Treat numbers within n as equal
   --recursive / --no-recursive       Recurse into subfolders (default: on)
   --baseline <snapshot>              Compare <left> folder against a snapshot baseline
 
@@ -174,6 +183,10 @@ export interface ParsedCliInvocation {
   rulesFile?: string;
   ignore: string[];
   exclude: string[];
+  arrayMatch?: ArrayMatchMode;
+  arrayKey?: string;
+  ignoreKeys: string[];
+  tolerance?: number;
   quick?: QuickOption;
   content?: ContentOption;
   ignoreWhitespace: boolean;
@@ -312,6 +325,10 @@ export async function parseCliArgs(argv: string[]): Promise<ParsedCliInvocation>
         trust: { type: "boolean" },
         bin: { type: "string" },
         "stop-on-error": { type: "boolean" },
+        "array-match": { type: "string" },
+        "array-key": { type: "string" },
+        "ignore-key": { type: "string", multiple: true },
+        tolerance: { type: "string" },
       },
     });
   } catch (err) {
@@ -353,7 +370,7 @@ export async function parseCliArgs(argv: string[]): Promise<ParsedCliInvocation>
     throw new CliError(
       ExitCode.USAGE,
       "ERR_USAGE",
-      `Invalid --view "${rawView}". Expected text|hex|table|picture|folder|merge|patch|auto.`
+      `Invalid --view "${rawView}". Expected text|hex|table|picture|folder|merge|patch|structure|auto.`
     );
   }
 
@@ -362,9 +379,19 @@ export async function parseCliArgs(argv: string[]): Promise<ParsedCliInvocation>
     throw new CliError(
       ExitCode.USAGE,
       "ERR_USAGE",
-      `Invalid --quick "${rawQuick}". Expected size|crc32|binary|rules|auto.`
+      `Invalid --quick "${rawQuick}". Expected size|crc32|binary|rules|structure|auto.`
     );
   }
+
+  const rawArrayMatch = v["array-match"] as string | undefined;
+  if (rawArrayMatch !== undefined && !VALID_ARRAY_MATCH.has(rawArrayMatch as ArrayMatchMode)) {
+    throw new CliError(
+      ExitCode.USAGE,
+      "ERR_USAGE",
+      `Invalid --array-match "${rawArrayMatch}". Expected index|unordered|key.`
+    );
+  }
+  const tolerance = v.tolerance !== undefined ? parseFloatOption(v.tolerance, "--tolerance") : undefined;
 
   const rawContent = (v.content ?? policyConfig?.content) as string | undefined;
   if (rawContent !== undefined && !VALID_CONTENT.has(rawContent as ContentOption)) {
@@ -438,6 +465,10 @@ export async function parseCliArgs(argv: string[]): Promise<ParsedCliInvocation>
     format: v.format ?? policyConfig?.format,
     rulesFile: v.rules ?? policyConfig?.rulesFile,
     ignore: [...(policyConfig?.ignore ?? []), ...(v.ignore ?? [])],
+    arrayMatch: rawArrayMatch as ArrayMatchMode | undefined,
+    arrayKey: v["array-key"],
+    ignoreKeys: v["ignore-key"] ?? [],
+    tolerance,
     exclude: [...(policyConfig?.exclude ?? []), ...(v.exclude ?? [])],
     quick: rawQuick as QuickOption | undefined,
     content: rawContent as ContentOption | undefined,
@@ -677,6 +708,10 @@ export async function runCli(
             ignoreComments: parsed.ignoreComments,
             recursive: parsed.recursive,
             baselineSnapshot: parsed.baselineSnapshot,
+            arrayMatch: parsed.arrayMatch,
+            arrayKey: parsed.arrayKey,
+            ignoreKeys: parsed.ignoreKeys,
+            tolerance: parsed.tolerance,
           },
           runtime
         );
@@ -862,6 +897,10 @@ export async function runCli(
             left: parsed.positionals[0],
             right: parsed.positionals[1],
             format: reportFormat,
+            arrayMatch: parsed.arrayMatch,
+            arrayKey: parsed.arrayKey,
+            ignoreKeys: parsed.ignoreKeys,
+            tolerance: parsed.tolerance,
             include: parsed.include,
             context: parsed.context,
             output: parsed.output,

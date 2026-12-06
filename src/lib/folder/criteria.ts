@@ -5,7 +5,11 @@
 import { hashRules, type ComparisonRules } from "@/lib/compare/rules";
 import type { FolderCompareOptions } from "@/types";
 
-export type ContentTest = "none" | "auto" | "crc32" | "binary" | "rules" | "version";
+/**
+ * `structure` compares JSON and YAML files by parsed data (key order and
+ * formatting ignored) and uses the `rules` test for every other file.
+ */
+export type ContentTest = "none" | "auto" | "crc32" | "binary" | "rules" | "structure" | "version";
 
 export interface TimestampTest {
   enabled: boolean;
@@ -83,7 +87,7 @@ export interface EntrySideInfo {
 }
 
 export interface ComparisonDetail {
-  method: "size" | "mtime" | "crc32" | "binary" | "rules" | "version" | "metadata" | "none";
+  method: "size" | "mtime" | "crc32" | "binary" | "rules" | "structure" | "version" | "metadata" | "none";
   quick: { result: "equal" | "different" | "unknown"; reasons: string[] };
   content?: { result: "equal" | "different" | "error" | "unknown"; method: string; reason?: string };
   metadata?: { result: "equal" | "different" | "unsupported"; fields: string[] };
@@ -226,7 +230,7 @@ export function mergeFolderCriteria(
   return out;
 }
 
-const VALID_CONTENT_TESTS = new Set<string>(["none", "auto", "crc32", "binary", "rules", "version"]);
+const VALID_CONTENT_TESTS = new Set<string>(["none", "auto", "crc32", "binary", "rules", "structure", "version"]);
 const VALID_CONTENT_WHEN = new Set<string>(["always", "if-quick-same", "if-quick-different"]);
 const VALID_SYMLINK_MODES = new Set<string>(["never", "always", "within-root"]);
 

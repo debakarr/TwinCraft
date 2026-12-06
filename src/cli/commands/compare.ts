@@ -33,6 +33,15 @@ import { CliError, ExitCode, resolveFailOnExitCode, type ExitCodeValue } from ".
 import { boundArray } from "../output";
 import { decodePictureInNode } from "../pictureNode";
 import { readAndValidateRulesFile } from "../rulesConfig";
+import {
+  compareStructuredText,
+  formatStructureReport,
+  structureLanguageFor,
+  type ArrayMatchMode,
+  type StructureChange,
+  type StructureLanguage,
+  type StructureSummary,
+} from "@/lib/structure";
 
 export type CompareViewOption =
   | "auto"
@@ -42,9 +51,10 @@ export type CompareViewOption =
   | "picture"
   | "folder"
   | "merge"
-  | "patch";
+  | "patch"
+  | "structure";
 
-export type QuickOption = "size" | "crc32" | "binary" | "rules" | "auto";
+export type QuickOption = "size" | "crc32" | "binary" | "rules" | "structure" | "auto";
 export type ContentOption = "always" | "if-quick-same" | "never";
 
 export interface CompareCommandOptions {
@@ -63,6 +73,14 @@ export interface CompareCommandOptions {
   ignoreBlankLines?: boolean;
   ignoreComments?: boolean;
   recursive?: boolean;
+  /** Structure view: how arrays are matched (default index). */
+  arrayMatch?: ArrayMatchMode;
+  /** Structure view: item property used when arrayMatch is "key" (default id). */
+  arrayKey?: string;
+  /** Structure view: property names skipped wherever they appear. */
+  ignoreKeys?: string[];
+  /** Structure view: absolute numeric tolerance. */
+  tolerance?: number;
 }
 
 export interface FlattenedFolderRecord {
@@ -78,8 +96,8 @@ export interface FlattenedFolderRecord {
 }
 
 export interface CompareExecutionData {
-  mode: "folder" | "text" | "hex" | "table" | "picture";
-  view: ViewKind;
+  mode: "folder" | "text" | "hex" | "table" | "picture" | "structure";
+  view: ViewKind | "structure";
   formatId?: string;
   summary: {
     equal: number;
@@ -94,6 +112,15 @@ export interface CompareExecutionData {
   folderResult?: FolderCompareResult;
   folderRecords?: FlattenedFolderRecord[];
   textResult?: CompareResult;
+  structureResult?: {
+    leftLanguage: StructureLanguage;
+    rightLanguage: StructureLanguage;
+    equal: boolean;
+    summary: StructureSummary;
+    changes: StructureChange[];
+    truncated: boolean;
+    duplicateKeys: { left: string[]; right: string[] };
+  };
   hexResult?: {
     leftSize: number;
     rightSize: number;
@@ -177,6 +204,8 @@ export function buildFolderOptions(opts: {
     contentTest = "binary";
   } else if (quick === "rules") {
     contentTest = "rules";
+  } else if (quick === "structure") {
+    contentTest = "structure";
   } else {
     contentTest = requestedContent === "never" ? "none" : "auto";
   }
@@ -194,6 +223,8 @@ export function buildFolderOptions(opts: {
     },
     content: contentTest,
     contentWhen,
+    // Reformatted JSON/YAML differs in size; let an equal structure decide.
+    ...(contentTest === "structure" ? { overrideQuick: true } : {}),
   });
 
   return {
@@ -341,6 +372,17 @@ export async function runCompareEngine(
   const override = opts.formatId ? { formatId: opts.formatId } : undefined;
   const leftFmt = resolveFormat({ path: leftReg.name, sample: leftSample, override });
   const rightFmt = resolveFormat({ path: rightReg.name, sample: rightSample, override });
+
+  if (opts.view === "structure") {
+    return runStructureCompare(opts, runtime, {
+      leftPath: leftReg.fsPath,
+      rightPath: rightReg.fsPath,
+      leftLanguage: structureLanguageFor(leftReg.name, leftFmt.grammarId) ?? "json",
+      rightLanguage: structureLanguageFor(rightReg.name, rightFmt.grammarId) ?? "json",
+      formatId: opts.formatId ?? leftFmt.id,
+      warnings,
+    });
+  }
 
   let chosenView: ViewKind;
   if (opts.view && opts.view !== "auto") {
@@ -641,6 +683,77 @@ export async function runCompareEngine(
   };
 }
 
+async function runStructureCompare(
+  opts: CompareCommandOptions,
+  runtime: CliRuntime,
+  ctx: {
+    leftPath: string;
+    rightPath: string;
+    leftLanguage: StructureLanguage;
+    rightLanguage: StructureLanguage;
+    formatId: string;
+    warnings: string[];
+  }
+): Promise<CompareExecutionData> {
+  const [leftBytes, rightBytes] = await Promise.all([
+    readPathBytes(ctx.leftPath, { signal: runtime.signal }, runtime.registry),
+    readPathBytes(ctx.rightPath, { signal: runtime.signal }, runtime.registry),
+  ]);
+  const decoder = new TextDecoder("utf-8");
+  const outcome = compareStructuredText(decoder.decode(leftBytes), decoder.decode(rightBytes), {
+    allowComments: true,
+    leftLanguage: ctx.leftLanguage,
+    rightLanguage: ctx.rightLanguage,
+    arrayMatch: opts.arrayMatch,
+    arrayKey: opts.arrayKey,
+    ignoreKeys: opts.ignoreKeys,
+    ignoreCase: opts.ignoreCase,
+    numericTolerance: opts.tolerance,
+    maxChanges: Math.max(1, runtime.maxEntries),
+  });
+  if (!outcome.ok) {
+    const file = outcome.side === "left" ? opts.left : opts.right;
+    throw new CliError(
+      ExitCode.PARSE_ERROR,
+      "ERR_PARSE",
+      `"${file}" is not valid ${outcome.language === "yaml" ? "YAML" : "JSON"}: ${outcome.error.message} (line ${outcome.error.line}, column ${outcome.error.column}).`
+    );
+  }
+  const { result } = outcome;
+  if (result.truncated) {
+    ctx.warnings.push(`Structural changes truncated at --max-entries=${runtime.maxEntries}.`);
+  }
+  for (const [side, keys] of Object.entries(outcome.duplicateKeys)) {
+    if (keys.length > 0) {
+      ctx.warnings.push(`Duplicate keys in the ${side} file (last value used): ${[...new Set(keys)].join(", ")}`);
+    }
+  }
+  return {
+    mode: "structure",
+    view: "structure",
+    formatId: ctx.formatId,
+    summary: {
+      equal: result.equal ? 1 : 0,
+      different: result.summary.changed + result.summary.type,
+      added: result.summary.added,
+      removed: result.summary.removed,
+      errors: 0,
+    },
+    warnings: ctx.warnings,
+    truncated: result.truncated,
+    totalEntries: result.changes.length,
+    structureResult: {
+      leftLanguage: ctx.leftLanguage,
+      rightLanguage: ctx.rightLanguage,
+      equal: result.equal,
+      summary: result.summary,
+      changes: result.changes,
+      truncated: result.truncated,
+      duplicateKeys: outcome.duplicateKeys,
+    },
+  };
+}
+
 export interface CompareCommandResult {
   exitCode: ExitCodeValue;
   summary: Record<string, number | string | boolean>;
@@ -721,6 +834,15 @@ export async function runCompareCommand(
     runtime.output.info(
       `${c.bold(data.mode.toUpperCase())} ${statusLabel}: equal=${data.summary.equal} different=${data.summary.different} added=${data.summary.added} removed=${data.summary.removed} errors=${data.summary.errors}`
     );
+    if (data.structureResult && !data.structureResult.equal) {
+      const lines = formatStructureReport({
+        equal: false,
+        changes: data.structureResult.changes,
+        summary: data.structureResult.summary,
+        truncated: data.structureResult.truncated,
+      }).split("\n");
+      for (const line of lines) runtime.output.info(`  ${line}`);
+    }
     if (runtime.verbose && data.folderRecords) {
       for (const rec of data.folderRecords.slice(0, 50)) {
         if (!rec.isDirectory && rec.status !== "equal") {
@@ -767,6 +889,15 @@ export async function runCompareCommand(
         view: data.view,
         formatId: data.formatId,
         ...data.tableResult,
+        totalEntries: data.totalEntries,
+      };
+      break;
+    case "structure":
+      serializedResult = {
+        mode: "structure",
+        view: data.view,
+        formatId: data.formatId,
+        ...data.structureResult,
         totalEntries: data.totalEntries,
       };
       break;
