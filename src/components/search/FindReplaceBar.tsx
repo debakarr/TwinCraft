@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { FormattedMessage, formatList, t, useT, type MessageKey } from "@/lib/i18n";
 import { clsx } from "clsx";
 import {
   ChevronDown,
@@ -44,17 +45,15 @@ export interface FindReplaceBarProps {
   onClose: () => void;
 }
 
-const SCOPE_LABELS: Record<SearchScope, string> = {
-  both: "Both",
-  left: "Left",
-  right: "Right",
-  output: "Output",
+const SCOPE_LABELS: Record<SearchScope, MessageKey> = {
+  both: "text.pane.both",
+  left: "text.pane.left",
+  right: "text.pane.right",
+  output: "text.pane.output",
 };
 
 function paneLabel(p: SearchPane): string {
-  if (p === "left") return "Left";
-  if (p === "right") return "Right";
-  return "Output";
+  return t(SCOPE_LABELS[p]);
 }
 
 export function FindReplaceBar({
@@ -79,6 +78,7 @@ export function FindReplaceBar({
   onReplaceAll,
   onClose,
 }: FindReplaceBarProps) {
+  const tr = useT();
   const findInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
   const [confirmReplaceAll, setConfirmReplaceAll] = useState(false);
@@ -107,7 +107,7 @@ export function FindReplaceBar({
   const summary = formatSearchSummary(result);
   const effectiveReplaceDisabled = readOnly || Boolean(replaceDisabledReason);
   const disabledReason = readOnly
-    ? "Replace is disabled in read-only (locked) sessions."
+    ? tr("text.find.readOnly")
     : replaceDisabledReason;
 
   // Determine affected panes and counts for Replace All confirmation.
@@ -166,7 +166,7 @@ export function FindReplaceBar({
   return (
     <div
       role="region"
-      aria-label="Find and Replace"
+      aria-label={tr("text.find.region")}
       data-testid="find-replace-bar"
       className="shrink-0 border-b border-tc-border bg-tc-panel px-3 py-1.5 text-xs shadow-xs"
     >
@@ -176,8 +176,12 @@ export function FindReplaceBar({
           type="button"
           onClick={() => onToggleReplace(!showReplace)}
           aria-expanded={showReplace}
-          aria-label={showReplace ? "Hide replace" : "Show replace"}
-          title={showReplace ? "Hide replace" : "Show replace (Ctrl+H)"}
+          aria-label={showReplace ? tr("text.find.hideReplace") : tr("text.find.showReplace")}
+          title={
+            showReplace
+              ? tr("text.find.hideReplace")
+              : tr("text.find.showReplaceShortcut", { shortcut: "Ctrl+H" })
+          }
           data-testid="find-toggle-replace"
           className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text"
         >
@@ -189,13 +193,13 @@ export function FindReplaceBar({
             ref={findInputRef}
             type="text"
             role="searchbox"
-            aria-label="Find"
+            aria-label={tr("text.find.find")}
             aria-invalid={error ? "true" : undefined}
             data-testid="find-input"
             value={query.text}
             onChange={(e) => onQueryChange({ text: e.target.value })}
             onKeyDown={handleFindKeyDown}
-            placeholder="Find…"
+            placeholder={tr("text.find.findPlaceholder")}
             spellCheck={false}
             className={clsx(
               "w-56 rounded border bg-tc-bg px-2 py-1 text-xs text-tc-text outline-none placeholder:text-tc-text-muted",
@@ -218,7 +222,7 @@ export function FindReplaceBar({
           <button
             type="button"
             aria-pressed={query.caseSensitive}
-            title="Match case (Aa)"
+            title={tr("text.find.matchCase")}
             data-testid="find-toggle-case"
             onClick={() => onQueryChange({ caseSensitive: !query.caseSensitive }, true)}
             className={clsx(
@@ -233,7 +237,7 @@ export function FindReplaceBar({
           <button
             type="button"
             aria-pressed={query.regex}
-            title="Use regular expression (.*)"
+            title={tr("text.find.regex")}
             data-testid="find-toggle-regex"
             onClick={() => onQueryChange({ regex: !query.regex }, true)}
             className={clsx(
@@ -248,7 +252,7 @@ export function FindReplaceBar({
           <button
             type="button"
             aria-pressed={query.wholeWord}
-            title="Match whole word (W)"
+            title={tr("text.find.wholeWord")}
             data-testid="find-toggle-word"
             onClick={() => onQueryChange({ wholeWord: !query.wholeWord }, true)}
             className={clsx(
@@ -263,7 +267,7 @@ export function FindReplaceBar({
           <button
             type="button"
             aria-pressed={query.multiline}
-            title="Multiline: treat \\n as line break"
+            title={tr("text.find.multiline")}
             data-testid="find-toggle-multiline"
             onClick={() => onQueryChange({ multiline: !query.multiline }, true)}
             className={clsx(
@@ -278,7 +282,7 @@ export function FindReplaceBar({
           <button
             type="button"
             aria-pressed={query.inSelection}
-            title="Find in selection (Sel)"
+            title={tr("text.find.inSelection")}
             data-testid="find-toggle-selection"
             onClick={() => onQueryChange({ inSelection: !query.inSelection }, true)}
             className={clsx(
@@ -296,7 +300,7 @@ export function FindReplaceBar({
         <div
           className="flex items-center rounded border border-tc-border bg-tc-bg p-0.5"
           role="group"
-          aria-label="Search pane scope"
+          aria-label={tr("text.find.scope")}
         >
           {allowedScopes.map((scope) => (
             <button
@@ -312,7 +316,7 @@ export function FindReplaceBar({
                   : "text-tc-text-muted hover:text-tc-text"
               )}
             >
-              {SCOPE_LABELS[scope]}
+              {tr(SCOPE_LABELS[scope])}
             </button>
           ))}
         </div>
@@ -339,7 +343,7 @@ export function FindReplaceBar({
                   data-testid="find-truncated-warning"
                   className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300"
                 >
-                  <AlertTriangle size={11} /> Results capped
+                  <AlertTriangle size={11} /> {tr("text.find.resultsCapped")}
                 </span>
               )}
             </>
@@ -352,8 +356,8 @@ export function FindReplaceBar({
             type="button"
             onClick={onPrev}
             disabled={totalMatches === 0}
-            title="Previous match (Shift+Enter / Shift+F3)"
-            aria-label="Previous match"
+            title={tr("text.find.previousTitle", { shortcut: "Shift+Enter / Shift+F3" })}
+            aria-label={tr("text.find.previous")}
             data-testid="find-prev"
             className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text disabled:cursor-not-allowed disabled:opacity-40"
           >
@@ -363,8 +367,8 @@ export function FindReplaceBar({
             type="button"
             onClick={onNext}
             disabled={totalMatches === 0}
-            title="Next match (Enter / F3)"
-            aria-label="Next match"
+            title={tr("text.find.nextTitle", { shortcut: "Enter / F3" })}
+            aria-label={tr("text.find.next")}
             data-testid="find-next"
             className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text disabled:cursor-not-allowed disabled:opacity-40"
           >
@@ -373,8 +377,8 @@ export function FindReplaceBar({
           <button
             type="button"
             onClick={onClose}
-            title="Close find bar (Escape)"
-            aria-label="Close find bar"
+            title={tr("text.find.closeTitle", { shortcut: "Escape" })}
+            aria-label={tr("text.find.close")}
             data-testid="find-close"
             className="toolbar-btn rounded p-1 text-tc-text-muted hover:text-tc-text"
           >
@@ -401,13 +405,13 @@ export function FindReplaceBar({
           <input
             ref={replaceInputRef}
             type="text"
-            aria-label="Replace"
+            aria-label={tr("text.find.replace")}
             data-testid="replace-input"
             value={replacement}
             disabled={effectiveReplaceDisabled}
             onChange={(e) => onReplacementChange(e.target.value)}
             onKeyDown={handleReplaceKeyDown}
-            placeholder={query.regex ? "Replace (supports $1..$9, $&)…" : "Replace…"}
+            placeholder={query.regex ? tr("text.find.replaceRegexPlaceholder") : tr("text.find.replacePlaceholder")}
             spellCheck={false}
             className={clsx(
               "w-56 rounded border border-tc-border bg-tc-bg px-2 py-1 text-xs text-tc-text outline-none placeholder:text-tc-text-muted focus:border-tc-blue",
@@ -418,11 +422,11 @@ export function FindReplaceBar({
             type="button"
             onClick={onReplaceOne}
             disabled={effectiveReplaceDisabled || totalMatches === 0 || Boolean(error)}
-            title={disabledReason ?? "Replace active match and jump to next"}
+            title={disabledReason ?? tr("text.find.replaceOneTitle")}
             data-testid="replace-one-btn"
             className="toolbar-btn inline-flex items-center gap-1 rounded border border-tc-border px-2 py-1 text-[11px] font-medium text-tc-text hover:border-tc-blue disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <Replace size={12} /> Replace
+            <Replace size={12} /> {tr("text.find.replace")}
           </button>
           <button
             type="button"
@@ -430,11 +434,11 @@ export function FindReplaceBar({
               if (replaceAllCount > 0) setConfirmReplaceAll(true);
             }}
             disabled={effectiveReplaceDisabled || replaceAllCount === 0 || Boolean(error)}
-            title={disabledReason ?? "Replace all matches in scope (with confirmation)"}
+            title={disabledReason ?? tr("text.find.replaceAllTitle")}
             data-testid="replace-all-btn"
             className="toolbar-btn inline-flex items-center gap-1 rounded border border-tc-border px-2 py-1 text-[11px] font-medium text-tc-text hover:border-tc-blue disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <ReplaceAll size={12} /> Replace All
+            <ReplaceAll size={12} /> {tr("text.find.replaceAll")}
           </button>
 
           {effectiveReplaceDisabled && disabledReason && (
@@ -452,14 +456,21 @@ export function FindReplaceBar({
       {showReplace && confirmReplaceAll && !effectiveReplaceDisabled && replaceAllCount > 0 && (
         <div
           role="alertdialog"
-          aria-label="Confirm replace all"
+          aria-label={tr("text.find.confirmLabel")}
           data-testid="replace-all-confirm"
           className="mt-1.5 ml-6 flex flex-wrap items-center gap-2 rounded border border-amber-400/60 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900 dark:border-amber-600/50 dark:bg-amber-950/40 dark:text-amber-200"
         >
           <span>
-            Replace <strong>{replaceAllCount.toLocaleString()}</strong>{" "}
-            {replaceAllCount === 1 ? "match" : "matches"} in{" "}
-            {affectedPanes.map((a) => `${paneLabel(a.pane)} (${a.count})`).join(" and ")}?
+            <FormattedMessage
+              id="text.find.confirmText"
+              values={{
+                count: replaceAllCount,
+                panes: formatList(
+                  affectedPanes.map((a) => tr("text.find.paneCount", { pane: paneLabel(a.pane), count: a.count }))
+                ),
+              }}
+              components={{ strong: (chunk) => <strong>{chunk}</strong> }}
+            />
           </span>
           <button
             type="button"
@@ -470,7 +481,7 @@ export function FindReplaceBar({
             }}
             className="btn-primary rounded px-2 py-0.5 text-[11px] font-semibold text-white"
           >
-            Confirm Replace All
+            {tr("text.find.confirm")}
           </button>
           <button
             type="button"
@@ -478,7 +489,7 @@ export function FindReplaceBar({
             onClick={() => setConfirmReplaceAll(false)}
             className="rounded border border-tc-border bg-tc-panel px-2 py-0.5 text-[11px] text-tc-text hover:bg-tc-bg"
           >
-            Cancel
+            {tr("text.find.cancel")}
           </button>
         </div>
       )}

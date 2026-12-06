@@ -571,5 +571,431 @@
   },
   "text.syntax.token.whitespace": {
     "message": "Leerraum"
+  },
+  "text.pane.both": {
+    "message": "Beide"
+  },
+  "text.pane.left": {
+    "message": "Links"
+  },
+  "text.pane.right": {
+    "message": "Rechts"
+  },
+  "text.pane.output": {
+    "message": "Ausgabe"
+  },
+  "text.find.readOnly": {
+    "message": "Ersetzen ist in schreibgeschützten (gesperrten) Sitzungen deaktiviert."
+  },
+  "text.find.region": {
+    "message": "Suchen und Ersetzen"
+  },
+  "text.find.hideReplace": {
+    "message": "Ersetzen ausblenden"
+  },
+  "text.find.showReplace": {
+    "message": "Ersetzen einblenden"
+  },
+  "text.find.showReplaceShortcut": {
+    "message": "Ersetzen einblenden ({shortcut})"
+  },
+  "text.find.find": {
+    "message": "Suchen"
+  },
+  "text.find.findPlaceholder": {
+    "message": "Suchen…"
+  },
+  "text.find.matchCase": {
+    "message": "Groß-/Kleinschreibung beachten (Aa)"
+  },
+  "text.find.regex": {
+    "message": "Regulären Ausdruck verwenden (.*)"
+  },
+  "text.find.wholeWord": {
+    "message": "Nur ganzes Wort (W)"
+  },
+  "text.find.multiline": {
+    "message": "Mehrzeilig: \\n als Zeilenumbruch behandeln"
+  },
+  "text.find.inSelection": {
+    "message": "In Auswahl suchen (Sel)"
+  },
+  "text.find.scope": {
+    "message": "Suchbereich"
+  },
+  "text.find.resultsCapped": {
+    "message": "Ergebnisse begrenzt"
+  },
+  "text.find.previous": {
+    "message": "Vorheriger Treffer"
+  },
+  "text.find.previousTitle": {
+    "message": "Vorheriger Treffer ({shortcut})"
+  },
+  "text.find.next": {
+    "message": "Nächster Treffer"
+  },
+  "text.find.nextTitle": {
+    "message": "Nächster Treffer ({shortcut})"
+  },
+  "text.find.close": {
+    "message": "Suchleiste schließen"
+  },
+  "text.find.closeTitle": {
+    "message": "Suchleiste schließen ({shortcut})"
+  },
+  "text.find.replace": {
+    "message": "Ersetzen"
+  },
+  "text.find.replacePlaceholder": {
+    "message": "Ersetzen…"
+  },
+  "text.find.replaceRegexPlaceholder": {
+    "message": "Ersetzen (unterstützt $1..$9, $&)…"
+  },
+  "text.find.replaceOneTitle": {
+    "message": "Aktuellen Treffer ersetzen und zum nächsten springen"
+  },
+  "text.find.replaceAllTitle": {
+    "message": "Alle Treffer im Bereich ersetzen (mit Bestätigung)"
+  },
+  "text.find.replaceAll": {
+    "message": "Alle ersetzen"
+  },
+  "text.find.confirmLabel": {
+    "message": "Alle ersetzen bestätigen"
+  },
+  "text.find.confirmText": {
+    "message": "<strong>{count, number}</strong> {count, plural, one {Treffer} other {Treffer}} in {panes} ersetzen?"
+  },
+  "text.find.paneCount": {
+    "message": "{pane} ({count, number})"
+  },
+  "text.find.confirm": {
+    "message": "Alle ersetzen bestätigen"
+  },
+  "text.find.cancel": {
+    "message": "Abbrechen"
+  },
+  "text.find.noMatches": {
+    "message": "Keine Treffer"
+  },
+  "text.find.summary": {
+    "message": "{total, plural, one {# Treffer} other {# Treffer}} in {panes, plural, one {# Bereich} other {# Bereichen}}"
+  },
+  "text.find.summaryTruncated": {
+    "message": "{summary} (gekürzt)"
+  },
+  "text.goto.dialog": {
+    "message": "Gehe zu Zeile"
+  },
+  "text.goto.pane": {
+    "message": "Zielbereich"
+  },
+  "text.goto.input": {
+    "message": "Gehe zu Zeile und Spalte"
+  },
+  "text.goto.placeholder": {
+    "message": "Zeile, Zeile:Spalte, L123 oder 123,45"
+  },
+  "text.goto.go": {
+    "message": "Los"
+  },
+  "text.goto.position": {
+    "message": "Z. {line, number}, Sp. {column, number} / {total, number}"
+  },
+  "text.goto.emptyLine": {
+    "message": "(leere Zeile)"
+  },
+  "text.goto.close": {
+    "message": "Dialog „Gehe zu“ schließen"
+  },
+  "text.goto.closeTitle": {
+    "message": "Schließen ({shortcut})"
+  },
+  "text.status.equal": {
+    "message": "Gleich: {count, number}"
+  },
+  "text.status.modified": {
+    "message": "Geändert: {count, number}"
+  },
+  "text.status.added": {
+    "message": "Hinzugefügt: {count, number}"
+  },
+  "text.status.deleted": {
+    "message": "Gelöscht: {count, number}"
+  },
+  "text.status.minor": {
+    "message": "Geringfügig: {count, number}"
+  },
+  "text.status.lines": {
+    "message": "Zeilen: {left, number} / {right, number}"
+  },
+  "text.status.strategy": {
+    "message": "Strategie: {algorithm}"
+  },
+  "text.status.approximate": {
+    "message": "Näherungsweiser Vergleich"
+  },
+  "text.status.stale": {
+    "message": "Vergleich veraltet"
+  },
+  "text.status.layoutApproximate": {
+    "message": "Layout beim Scrollen näherungsweise"
+  },
+  "text.status.error": {
+    "message": "Fehler: {message}"
+  },
+  "text.status.liveNoDifferences": {
+    "message": "Keine Unterschiede"
+  },
+  "text.status.liveDifference": {
+    "message": "Unterschied {current, number} von {total, number}, Zeile {row, number}"
+  },
+  "text.status.liveCount": {
+    "message": "{count, plural, one {# Unterschied} other {# Unterschiede}}"
+  },
+  "text.details.tabText": {
+    "message": "Textdetails"
+  },
+  "text.details.tabHex": {
+    "message": "Hex-Details"
+  },
+  "text.details.tabAlignment": {
+    "message": "Ausrichtung"
+  },
+  "text.details.tabFile": {
+    "message": "Dateiinfo"
+  },
+  "text.details.tabPreview": {
+    "message": "Vorschau"
+  },
+  "text.details.tabStructure": {
+    "message": "Struktur"
+  },
+  "text.details.previewUnavailable": {
+    "message": "Die Vorschau ist für HTML-, XML- und Markdown-Dateien verfügbar"
+  },
+  "text.details.structureUnavailable": {
+    "message": "Der Strukturvergleich ist für JSON- und YAML-Dateien verfügbar"
+  },
+  "text.details.panel": {
+    "message": "Bereich mit Vergleichsdetails"
+  },
+  "text.details.tabs": {
+    "message": "Registerkarten des Detailbereichs"
+  },
+  "text.details.dockRight": {
+    "message": "Details rechts andocken"
+  },
+  "text.details.dockBottom": {
+    "message": "Details unten andocken"
+  },
+  "text.details.close": {
+    "message": "Detailbereich schließen"
+  },
+  "text.details.cursorFormat": {
+    "message": "Cursor & Format"
+  },
+  "text.details.side": {
+    "message": "Seite:"
+  },
+  "text.details.cursor": {
+    "message": "Zeile {line}, Spalte {column}"
+  },
+  "text.details.selected": {
+    "message": " ({count, number} ausgewählt)"
+  },
+  "text.details.format": {
+    "message": "Format:"
+  },
+  "text.details.rules": {
+    "message": "Regeln: {rules}"
+  },
+  "text.details.leftFile": {
+    "message": "Linke Datei"
+  },
+  "text.details.rightFile": {
+    "message": "Rechte Datei"
+  },
+  "text.details.counts": {
+    "message": "{lines, number} Zeilen · {words, number} Wörter · {chars, number} Zeichen"
+  },
+  "text.details.size": {
+    "message": "Größe: {size}"
+  },
+  "text.details.encoding": {
+    "message": "Kodierung:"
+  },
+  "text.details.lineEndings": {
+    "message": "Zeilenenden:"
+  },
+  "text.details.trailingNewline": {
+    "message": "Abschließender Zeilenumbruch: {value, select, yes {Ja} other {Nein}}"
+  },
+  "text.details.bytesAtCursor": {
+    "message": "Bytes am Cursor (Offset 0x{offset} / {total, number} B)"
+  },
+  "text.details.noBytes": {
+    "message": "Keine Bytes verfügbar"
+  },
+  "text.details.inspector": {
+    "message": "Inspektor (bei Byte 0x{offset})"
+  },
+  "text.details.linesPair": {
+    "message": "Zeilen: L{left} ↔ R{right}"
+  },
+  "text.details.similarity": {
+    "message": "Ähnlichkeit: {percent, number} %"
+  },
+  "text.details.algorithm": {
+    "message": "Algorithmus:"
+  },
+  "text.details.requested": {
+    "message": " (angefordert: {algorithm})"
+  },
+  "text.details.thresholds": {
+    "message": "Ähnlichkeitsschwelle: {closeness, number} % · Versatztoleranz: {skew, number} Zeilen"
+  },
+  "text.details.degraded": {
+    "message": " · Eingeschränkt ({reason})"
+  },
+  "text.details.sideFile": {
+    "message": "{side, select, left {Linke Datei} other {Rechte Datei}}"
+  },
+  "text.details.path": {
+    "message": "Pfad:"
+  },
+  "text.details.provider": {
+    "message": "Anbieter:"
+  },
+  "text.details.readOnly": {
+    "message": "Schreibgeschützt: {value, select, yes {Ja} other {Nein}}"
+  },
+  "text.details.sizeModified": {
+    "message": "Größe: {size} · Geändert: {modified}"
+  },
+  "text.details.encodingFormat": {
+    "message": "Kodierung: {encoding} · Format: {format} ({id})"
+  },
+  "text.details.extractor": {
+    "message": "Extraktor: Konvertiert aus {format} (schreibgeschützt)"
+  },
+  "text.details.previewOnly": {
+    "message": "Die Markup-Vorschau ist nur für HTML-, XML- und Markdown-Dateien verfügbar."
+  },
+  "text.details.loadRemote": {
+    "message": "Externe Ressourcen laden"
+  },
+  "text.details.remoteEnabled": {
+    "message": "Externe Bilder/CSS aktiviert (Skripte weiterhin blockiert)"
+  },
+  "text.details.previewTitle": {
+    "message": "Bereinigte {kind}-Vorschau ({side})"
+  },
+  "text.structure.kind.added": {
+    "message": "Hinzugefügt"
+  },
+  "text.structure.kind.removed": {
+    "message": "Entfernt"
+  },
+  "text.structure.kind.changed": {
+    "message": "Geändert"
+  },
+  "text.structure.kind.type": {
+    "message": "Typ geändert"
+  },
+  "text.structure.chip.added": {
+    "message": "{count, number} hinzugefügt"
+  },
+  "text.structure.chip.removed": {
+    "message": "{count, number} entfernt"
+  },
+  "text.structure.chip.changed": {
+    "message": "{count, number} geändert"
+  },
+  "text.structure.chip.type": {
+    "message": "{count, number} Typ geändert"
+  },
+  "text.structure.lower.added": {
+    "message": "hinzugefügt"
+  },
+  "text.structure.lower.removed": {
+    "message": "entfernt"
+  },
+  "text.structure.lower.changed": {
+    "message": "geändert"
+  },
+  "text.structure.lower.type": {
+    "message": "Typ geändert"
+  },
+  "text.structure.show": {
+    "message": "{kind} anzeigen"
+  },
+  "text.structure.hide": {
+    "message": "{kind} ausblenden"
+  },
+  "text.structure.arrays": {
+    "message": "Arrays"
+  },
+  "text.structure.byPosition": {
+    "message": "Nach Position"
+  },
+  "text.structure.ignoreOrder": {
+    "message": "Reihenfolge ignorieren"
+  },
+  "text.structure.byKey": {
+    "message": "Elemente per Schlüssel zuordnen"
+  },
+  "text.structure.key": {
+    "message": "Schlüssel"
+  },
+  "text.structure.tolerance": {
+    "message": "Zahlentoleranz"
+  },
+  "text.structure.ignoreCase": {
+    "message": "Groß-/Kleinschreibung in Zeichenketten ignorieren"
+  },
+  "text.structure.ignoreKeys": {
+    "message": "Schlüssel ignorieren"
+  },
+  "text.structure.copied": {
+    "message": "Kopiert"
+  },
+  "text.structure.copy": {
+    "message": "Als Text kopieren"
+  },
+  "text.structure.parseError": {
+    "message": "Die {side, select, left {linke} other {rechte}} Datei ist kein gültiges {language}: {message} (Zeile {line, number}, Spalte {column, number}). Der Strukturvergleich benötigt zwei lesbare Dateien."
+  },
+  "text.structure.equal": {
+    "message": "Strukturell gleich."
+  },
+  "text.structure.equalFormatting": {
+    "message": "Strukturell gleich: Die Textunterschiede betreffen nur Formatierung, Schlüsselreihenfolge oder ignorierte Werte."
+  },
+  "text.structure.total": {
+    "message": "{count, plural, one {# strukturelle Änderung} other {# strukturelle Änderungen}}"
+  },
+  "text.structure.totalTruncated": {
+    "message": "{count, number}+ strukturelle Änderungen"
+  },
+  "text.structure.duplicates": {
+    "message": "Doppelte Schlüssel (letzter Wert gilt): {keys}"
+  },
+  "text.structure.list": {
+    "message": "Strukturelle Änderungen"
+  },
+  "text.structure.goTo": {
+    "message": "Zu {side, select, left {linker} other {rechter}} Zeile {line, number}"
+  },
+  "text.structure.leftValue": {
+    "message": "Linker Wert"
+  },
+  "text.structure.rightValue": {
+    "message": "Rechter Wert"
+  },
+  "text.structure.limited": {
+    "message": "Die ersten {shown, number} von {total, number} Änderungen werden angezeigt. „Als Text kopieren“ liefert die vollständige Liste."
   }
 }

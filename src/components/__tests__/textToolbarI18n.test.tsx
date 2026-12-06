@@ -8,6 +8,7 @@ import { DEFAULT_IMPORTANCE_RULES } from "@/lib/compare/rules";
 import { DEFAULT_DIFF_OPTIONS } from "@/lib/diff/strategy";
 import { setLocale } from "@/lib/i18n";
 import { DEFAULT_TEXT_DISPLAY_SETTINGS } from "@/lib/views/textDisplay";
+import { StructurePanel } from "@/components/text/StructurePanel";
 
 const noop = () => {};
 
@@ -71,5 +72,18 @@ describe("Text Compare toolbar localization", () => {
     expect(html).toContain('title="Syntaxhervorhebung umschalten"');
     expect(html).toContain("Lesezeichen (Ctrl+K, dann 0–9");
     expect(html).not.toContain("Side-by-Side");
+  });
+
+  it("renders the Structure tab in German", async () => {
+    await setLocale("de");
+    const html = renderToStaticMarkup(
+      <StructurePanel leftDoc={'{"a":1}'} rightDoc={'{"a":2,"b":3}'} leftLanguage="json" rightLanguage="json" />
+    );
+    expect(html).toContain("2 strukturelle Änderungen");
+    expect(html).toContain("Als Text kopieren");
+    const broken = renderToStaticMarkup(
+      <StructurePanel leftDoc="{" rightDoc="{}" leftLanguage="json" rightLanguage="json" />
+    );
+    expect(broken).toContain("Die linke Datei ist kein gültiges JSON");
   });
 });

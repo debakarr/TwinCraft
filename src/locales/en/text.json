@@ -953,5 +953,715 @@
     "message": "Whitespace",
     "description": "Token kind in the importance rules",
     "context": "Text Compare toolbar"
+  },
+  "text.pane.both": {
+    "message": "Both",
+    "description": "Pane or search scope name",
+    "context": "Text Compare"
+  },
+  "text.pane.left": {
+    "message": "Left",
+    "description": "Pane or search scope name",
+    "context": "Text Compare"
+  },
+  "text.pane.right": {
+    "message": "Right",
+    "description": "Pane or search scope name",
+    "context": "Text Compare"
+  },
+  "text.pane.output": {
+    "message": "Output",
+    "description": "Pane or search scope name",
+    "context": "Text Compare"
+  },
+  "text.find.readOnly": {
+    "message": "Replace is disabled in read-only (locked) sessions.",
+    "description": "Reason shown when replace is unavailable",
+    "context": "Text Compare"
+  },
+  "text.find.region": {
+    "message": "Find and Replace",
+    "description": "Region accessible label",
+    "context": "Text Compare"
+  },
+  "text.find.hideReplace": {
+    "message": "Hide replace",
+    "description": "Toggle button label",
+    "context": "Text Compare"
+  },
+  "text.find.showReplace": {
+    "message": "Show replace",
+    "description": "Toggle button label",
+    "context": "Text Compare"
+  },
+  "text.find.showReplaceShortcut": {
+    "message": "Show replace ({shortcut})",
+    "description": "Toggle button tooltip",
+    "context": "Text Compare"
+  },
+  "text.find.find": {
+    "message": "Find",
+    "description": "Search box accessible label",
+    "context": "Text Compare"
+  },
+  "text.find.findPlaceholder": {
+    "message": "Find…",
+    "description": "Search box placeholder",
+    "context": "Text Compare"
+  },
+  "text.find.matchCase": {
+    "message": "Match case (Aa)",
+    "description": "Toggle tooltip; Aa is the button text",
+    "context": "Text Compare"
+  },
+  "text.find.regex": {
+    "message": "Use regular expression (.*)",
+    "description": "Toggle tooltip",
+    "context": "Text Compare"
+  },
+  "text.find.wholeWord": {
+    "message": "Match whole word (W)",
+    "description": "Toggle tooltip; W is the button text",
+    "context": "Text Compare"
+  },
+  "text.find.multiline": {
+    "message": "Multiline: treat \\n as line break",
+    "description": "Toggle tooltip; keep \\n as is",
+    "context": "Text Compare"
+  },
+  "text.find.inSelection": {
+    "message": "Find in selection (Sel)",
+    "description": "Toggle tooltip; Sel is the button text",
+    "context": "Text Compare"
+  },
+  "text.find.scope": {
+    "message": "Search pane scope",
+    "description": "Button group accessible label",
+    "context": "Text Compare"
+  },
+  "text.find.resultsCapped": {
+    "message": "Results capped",
+    "description": "Warning when too many matches were found",
+    "context": "Text Compare"
+  },
+  "text.find.previous": {
+    "message": "Previous match",
+    "description": "Button accessible label",
+    "context": "Text Compare"
+  },
+  "text.find.previousTitle": {
+    "message": "Previous match ({shortcut})",
+    "description": "Button tooltip",
+    "context": "Text Compare"
+  },
+  "text.find.next": {
+    "message": "Next match",
+    "description": "Button accessible label",
+    "context": "Text Compare"
+  },
+  "text.find.nextTitle": {
+    "message": "Next match ({shortcut})",
+    "description": "Button tooltip",
+    "context": "Text Compare"
+  },
+  "text.find.close": {
+    "message": "Close find bar",
+    "description": "Button accessible label",
+    "context": "Text Compare"
+  },
+  "text.find.closeTitle": {
+    "message": "Close find bar ({shortcut})",
+    "description": "Button tooltip",
+    "context": "Text Compare"
+  },
+  "text.find.replace": {
+    "message": "Replace",
+    "description": "Replace input label and button text",
+    "context": "Text Compare"
+  },
+  "text.find.replacePlaceholder": {
+    "message": "Replace…",
+    "description": "Replace input placeholder",
+    "context": "Text Compare"
+  },
+  "text.find.replaceRegexPlaceholder": {
+    "message": "Replace (supports $1..$9, $&)…",
+    "description": "Replace input placeholder in regex mode",
+    "context": "Text Compare"
+  },
+  "text.find.replaceOneTitle": {
+    "message": "Replace active match and jump to next",
+    "description": "Button tooltip",
+    "context": "Text Compare"
+  },
+  "text.find.replaceAllTitle": {
+    "message": "Replace all matches in scope (with confirmation)",
+    "description": "Button tooltip",
+    "context": "Text Compare"
+  },
+  "text.find.replaceAll": {
+    "message": "Replace All",
+    "description": "Button text",
+    "context": "Text Compare"
+  },
+  "text.find.confirmLabel": {
+    "message": "Confirm replace all",
+    "description": "Dialog accessible label",
+    "context": "Text Compare"
+  },
+  "text.find.confirmText": {
+    "message": "Replace <strong>{count, number}</strong> {count, plural, one {match} other {matches}} in {panes}?",
+    "description": "Confirmation; panes is a list such as Left (2) and Right (3)",
+    "context": "Text Compare"
+  },
+  "text.find.paneCount": {
+    "message": "{pane} ({count, number})",
+    "description": "Pane name with a match count",
+    "context": "Text Compare"
+  },
+  "text.find.confirm": {
+    "message": "Confirm Replace All",
+    "description": "Button text",
+    "context": "Text Compare"
+  },
+  "text.find.cancel": {
+    "message": "Cancel",
+    "description": "Button text",
+    "context": "Text Compare"
+  },
+  "text.find.noMatches": {
+    "message": "No matches",
+    "description": "Search summary",
+    "context": "Text Compare"
+  },
+  "text.find.summary": {
+    "message": "{total, plural, one {# match} other {# matches}} in {panes, plural, one {# pane} other {# panes}}",
+    "description": "Search summary",
+    "context": "Text Compare"
+  },
+  "text.find.summaryTruncated": {
+    "message": "{summary} (truncated)",
+    "description": "Search summary when results were capped",
+    "context": "Text Compare"
+  },
+  "text.goto.dialog": {
+    "message": "Go to line",
+    "description": "Dialog accessible label",
+    "context": "Text Compare"
+  },
+  "text.goto.pane": {
+    "message": "Target pane",
+    "description": "Button group accessible label",
+    "context": "Text Compare"
+  },
+  "text.goto.input": {
+    "message": "Go to line and column",
+    "description": "Input accessible label",
+    "context": "Text Compare"
+  },
+  "text.goto.placeholder": {
+    "message": "line, line:col, L123, or 123,45",
+    "description": "Input placeholder showing accepted formats",
+    "context": "Text Compare"
+  },
+  "text.goto.go": {
+    "message": "Go",
+    "description": "Submit button text",
+    "context": "Text Compare"
+  },
+  "text.goto.position": {
+    "message": "Ln {line, number}, Col {column, number} / {total, number}",
+    "description": "Preview of the target position",
+    "context": "Text Compare"
+  },
+  "text.goto.emptyLine": {
+    "message": "(empty line)",
+    "description": "Preview for a blank line",
+    "context": "Text Compare"
+  },
+  "text.goto.close": {
+    "message": "Close go to dialog",
+    "description": "Button accessible label",
+    "context": "Text Compare"
+  },
+  "text.goto.closeTitle": {
+    "message": "Close ({shortcut})",
+    "description": "Button tooltip",
+    "context": "Text Compare"
+  },
+  "text.status.equal": {
+    "message": "Equal: {count, number}",
+    "description": "Status bar line count",
+    "context": "Text Compare"
+  },
+  "text.status.modified": {
+    "message": "Modified: {count, number}",
+    "description": "Status bar line count",
+    "context": "Text Compare"
+  },
+  "text.status.added": {
+    "message": "Added: {count, number}",
+    "description": "Status bar line count",
+    "context": "Text Compare"
+  },
+  "text.status.deleted": {
+    "message": "Deleted: {count, number}",
+    "description": "Status bar line count",
+    "context": "Text Compare"
+  },
+  "text.status.minor": {
+    "message": "Minor: {count, number}",
+    "description": "Status bar count of unimportant lines",
+    "context": "Text Compare"
+  },
+  "text.status.lines": {
+    "message": "Lines: {left, number} / {right, number}",
+    "description": "Status bar total lines left / right",
+    "context": "Text Compare"
+  },
+  "text.status.strategy": {
+    "message": "Strategy: {algorithm}",
+    "description": "Status bar; algorithm is a diff algorithm id",
+    "context": "Text Compare"
+  },
+  "text.status.approximate": {
+    "message": "Approximate diff",
+    "description": "Status bar warning",
+    "context": "Text Compare"
+  },
+  "text.status.stale": {
+    "message": "Diff stale",
+    "description": "Status bar warning that the diff needs refreshing",
+    "context": "Text Compare"
+  },
+  "text.status.layoutApproximate": {
+    "message": "Layout approximate while scrolling",
+    "description": "Status bar hint",
+    "context": "Text Compare"
+  },
+  "text.status.error": {
+    "message": "Error: {message}",
+    "description": "Status bar error",
+    "context": "Text Compare"
+  },
+  "text.status.liveNoDifferences": {
+    "message": "No differences",
+    "description": "Screen reader announcement",
+    "context": "Text Compare"
+  },
+  "text.status.liveDifference": {
+    "message": "Difference {current, number} of {total, number}, row {row, number}",
+    "description": "Screen reader announcement",
+    "context": "Text Compare"
+  },
+  "text.status.liveCount": {
+    "message": "{count, plural, one {# difference} other {# differences}}",
+    "description": "Screen reader announcement",
+    "context": "Text Compare"
+  },
+  "text.details.tabText": {
+    "message": "Text details",
+    "description": "Details panel tab",
+    "context": "Text Compare details panel"
+  },
+  "text.details.tabHex": {
+    "message": "Hex details",
+    "description": "Details panel tab",
+    "context": "Text Compare details panel"
+  },
+  "text.details.tabAlignment": {
+    "message": "Alignment",
+    "description": "Details panel tab",
+    "context": "Text Compare details panel"
+  },
+  "text.details.tabFile": {
+    "message": "File info",
+    "description": "Details panel tab",
+    "context": "Text Compare details panel"
+  },
+  "text.details.tabPreview": {
+    "message": "Preview",
+    "description": "Details panel tab",
+    "context": "Text Compare details panel"
+  },
+  "text.details.tabStructure": {
+    "message": "Structure",
+    "description": "Details panel tab",
+    "context": "Text Compare details panel"
+  },
+  "text.details.previewUnavailable": {
+    "message": "Preview is available for HTML, XML, and Markdown files",
+    "description": "Tooltip on a disabled tab",
+    "context": "Text Compare details panel"
+  },
+  "text.details.structureUnavailable": {
+    "message": "Structure compare is available for JSON and YAML files",
+    "description": "Tooltip on a disabled tab",
+    "context": "Text Compare details panel"
+  },
+  "text.details.panel": {
+    "message": "Comparison details panel",
+    "description": "Panel accessible label",
+    "context": "Text Compare details panel"
+  },
+  "text.details.tabs": {
+    "message": "Details panel tabs",
+    "description": "Tab list accessible label",
+    "context": "Text Compare details panel"
+  },
+  "text.details.dockRight": {
+    "message": "Dock details to right",
+    "description": "Button label",
+    "context": "Text Compare details panel"
+  },
+  "text.details.dockBottom": {
+    "message": "Dock details to bottom",
+    "description": "Button label",
+    "context": "Text Compare details panel"
+  },
+  "text.details.close": {
+    "message": "Close details panel",
+    "description": "Button label",
+    "context": "Text Compare details panel"
+  },
+  "text.details.cursorFormat": {
+    "message": "Cursor & Format",
+    "description": "Section heading",
+    "context": "Text Compare details panel"
+  },
+  "text.details.side": {
+    "message": "Side:",
+    "description": "Label before the active side",
+    "context": "Text Compare details panel"
+  },
+  "text.details.cursor": {
+    "message": "Line {line}, Col {column}",
+    "description": "Cursor position; values may be a dash",
+    "context": "Text Compare details panel"
+  },
+  "text.details.selected": {
+    "message": " ({count, number} selected)",
+    "description": "Suffix after the cursor position; keep the leading space",
+    "context": "Text Compare details panel"
+  },
+  "text.details.format": {
+    "message": "Format:",
+    "description": "Label",
+    "context": "Text Compare details panel"
+  },
+  "text.details.rules": {
+    "message": "Rules: {rules}",
+    "description": "Summary of active comparison rules",
+    "context": "Text Compare details panel"
+  },
+  "text.details.leftFile": {
+    "message": "Left File",
+    "description": "Section heading",
+    "context": "Text Compare details panel"
+  },
+  "text.details.rightFile": {
+    "message": "Right File",
+    "description": "Section heading",
+    "context": "Text Compare details panel"
+  },
+  "text.details.counts": {
+    "message": "{lines, number} lines · {words, number} words · {chars, number} chars",
+    "description": "File statistics",
+    "context": "Text Compare details panel"
+  },
+  "text.details.size": {
+    "message": "Size: {size}",
+    "description": "File size",
+    "context": "Text Compare details panel"
+  },
+  "text.details.encoding": {
+    "message": "Encoding:",
+    "description": "Label",
+    "context": "Text Compare details panel"
+  },
+  "text.details.lineEndings": {
+    "message": "Line endings:",
+    "description": "Label",
+    "context": "Text Compare details panel"
+  },
+  "text.details.trailingNewline": {
+    "message": "Trailing newline: {value, select, yes {Yes} other {No}}",
+    "description": "Whether the file ends with a newline",
+    "context": "Text Compare details panel"
+  },
+  "text.details.bytesAtCursor": {
+    "message": "Bytes at cursor (offset 0x{offset} / {total, number} B)",
+    "description": "Section heading; offset is hexadecimal",
+    "context": "Text Compare details panel"
+  },
+  "text.details.noBytes": {
+    "message": "No bytes available",
+    "description": "Empty state",
+    "context": "Text Compare details panel"
+  },
+  "text.details.inspector": {
+    "message": "Inspector (at byte 0x{offset})",
+    "description": "Section heading; offset is hexadecimal",
+    "context": "Text Compare details panel"
+  },
+  "text.details.linesPair": {
+    "message": "Lines: L{left} ↔ R{right}",
+    "description": "Aligned line numbers; values may be a dash",
+    "context": "Text Compare details panel"
+  },
+  "text.details.similarity": {
+    "message": "Similarity: {percent, number}%",
+    "description": "Line similarity",
+    "context": "Text Compare details panel"
+  },
+  "text.details.algorithm": {
+    "message": "Algorithm:",
+    "description": "Label",
+    "context": "Text Compare details panel"
+  },
+  "text.details.requested": {
+    "message": " (requested {algorithm})",
+    "description": "Suffix when a different algorithm was requested; keep the leading space",
+    "context": "Text Compare details panel"
+  },
+  "text.details.thresholds": {
+    "message": "Closeness threshold: {closeness, number}% · Skew tolerance: {skew, number} lines",
+    "description": "Alignment settings summary",
+    "context": "Text Compare details panel"
+  },
+  "text.details.degraded": {
+    "message": " · Degraded ({reason})",
+    "description": "Suffix when alignment was simplified; keep the leading space",
+    "context": "Text Compare details panel"
+  },
+  "text.details.sideFile": {
+    "message": "{side, select, left {Left File} other {Right File}}",
+    "description": "Section heading; side is left or right",
+    "context": "Text Compare details panel"
+  },
+  "text.details.path": {
+    "message": "Path:",
+    "description": "Label",
+    "context": "Text Compare details panel"
+  },
+  "text.details.provider": {
+    "message": "Provider:",
+    "description": "Label for the file source",
+    "context": "Text Compare details panel"
+  },
+  "text.details.readOnly": {
+    "message": "Read-only: {value, select, yes {Yes} other {No}}",
+    "description": "Read-only flag",
+    "context": "Text Compare details panel"
+  },
+  "text.details.sizeModified": {
+    "message": "Size: {size} · Modified: {modified}",
+    "description": "File size and modification time",
+    "context": "Text Compare details panel"
+  },
+  "text.details.encodingFormat": {
+    "message": "Encoding: {encoding} · Format: {format} ({id})",
+    "description": "File encoding and detected format",
+    "context": "Text Compare details panel"
+  },
+  "text.details.extractor": {
+    "message": "Extractor: Converted from {format} (read-only)",
+    "description": "Document conversion note",
+    "context": "Text Compare details panel"
+  },
+  "text.details.previewOnly": {
+    "message": "Markup preview is available only for HTML, XML, and Markdown files.",
+    "description": "Empty state",
+    "context": "Text Compare details panel"
+  },
+  "text.details.loadRemote": {
+    "message": "Load remote resources",
+    "description": "Checkbox label",
+    "context": "Text Compare details panel"
+  },
+  "text.details.remoteEnabled": {
+    "message": "Remote images/CSS enabled (scripts still blocked)",
+    "description": "Warning",
+    "context": "Text Compare details panel"
+  },
+  "text.details.previewTitle": {
+    "message": "Sanitized {kind} preview ({side})",
+    "description": "Iframe title",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.kind.added": {
+    "message": "Added",
+    "description": "Kind of structural change",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.kind.removed": {
+    "message": "Removed",
+    "description": "Kind of structural change",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.kind.changed": {
+    "message": "Changed",
+    "description": "Kind of structural change",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.kind.type": {
+    "message": "Type changed",
+    "description": "Kind of structural change",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.chip.added": {
+    "message": "{count, number} added",
+    "description": "Filter chip with a count of changes",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.chip.removed": {
+    "message": "{count, number} removed",
+    "description": "Filter chip with a count of changes",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.chip.changed": {
+    "message": "{count, number} changed",
+    "description": "Filter chip with a count of changes",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.chip.type": {
+    "message": "{count, number} type changed",
+    "description": "Filter chip with a count of changes",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.lower.added": {
+    "message": "added",
+    "description": "Lowercase kind used inside Show/Hide tooltips",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.lower.removed": {
+    "message": "removed",
+    "description": "Lowercase kind used inside Show/Hide tooltips",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.lower.changed": {
+    "message": "changed",
+    "description": "Lowercase kind used inside Show/Hide tooltips",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.lower.type": {
+    "message": "type changed",
+    "description": "Lowercase kind used inside Show/Hide tooltips",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.show": {
+    "message": "Show {kind}",
+    "description": "Chip tooltip; kind is a lowercase change kind",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.hide": {
+    "message": "Hide {kind}",
+    "description": "Chip tooltip; kind is a lowercase change kind",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.arrays": {
+    "message": "Arrays",
+    "description": "Option label",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.byPosition": {
+    "message": "By position",
+    "description": "Dropdown option",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.ignoreOrder": {
+    "message": "Ignore order",
+    "description": "Dropdown option",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.byKey": {
+    "message": "Match items by key",
+    "description": "Dropdown option",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.key": {
+    "message": "Key",
+    "description": "Input label",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.tolerance": {
+    "message": "Number tolerance",
+    "description": "Input label",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.ignoreCase": {
+    "message": "Ignore case in strings",
+    "description": "Checkbox label",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.ignoreKeys": {
+    "message": "Ignore keys",
+    "description": "Input label",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.copied": {
+    "message": "Copied",
+    "description": "Button text after copying",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.copy": {
+    "message": "Copy as text",
+    "description": "Button text",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.parseError": {
+    "message": "The {side, select, left {left} other {right}} file is not valid {language}: {message} (line {line, number}, column {column, number}). Structure compare needs both files to parse.",
+    "description": "Parse error; language is JSON or YAML; message is the parser error in English",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.equal": {
+    "message": "Structurally equal.",
+    "description": "Summary when data matches",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.equalFormatting": {
+    "message": "Structurally equal: the text differences are formatting, key order or ignored values only.",
+    "description": "Summary when data matches but text differs",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.total": {
+    "message": "{count, plural, one {# structural change} other {# structural changes}}",
+    "description": "Summary count",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.totalTruncated": {
+    "message": "{count, number}+ structural changes",
+    "description": "Summary count when the list was capped",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.duplicates": {
+    "message": "Duplicate keys (last value used): {keys}",
+    "description": "Warning; keys is a comma-separated list",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.list": {
+    "message": "Structural changes",
+    "description": "List accessible label",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.goTo": {
+    "message": "Go to {side, select, left {left} other {right}} line {line, number}",
+    "description": "Row tooltip",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.leftValue": {
+    "message": "Left value",
+    "description": "Tooltip",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.rightValue": {
+    "message": "Right value",
+    "description": "Tooltip",
+    "context": "Text Compare details panel"
+  },
+  "text.structure.limited": {
+    "message": "Showing the first {shown, number} of {total, number} changes. Use Copy as text for the full list.",
+    "description": "Note when the list is truncated",
+    "context": "Text Compare details panel"
   }
 }
