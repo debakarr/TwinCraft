@@ -998,6 +998,15 @@
   "text.structure.limited": {
     "message": "Die ersten {shown, number} von {total, number} Änderungen werden angezeigt. „Als Text kopieren“ liefert die vollständige Liste."
   },
+  "text.formattingHint.message": {
+    "message": "Nur Formatierung oder Schlüsselreihenfolge unterscheiden sich. Die Daten in beiden Dateien sind gleich."
+  },
+  "text.formattingHint.showStructure": {
+    "message": "Strukturvergleich anzeigen"
+  },
+  "text.formattingHint.dismiss": {
+    "message": "Ausblenden"
+  },
   "text.toolbar.previousMoveShortcut": {
     "message": "Vorheriger verschobener Block ({shortcut})"
   },

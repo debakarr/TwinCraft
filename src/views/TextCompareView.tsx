@@ -1,4 +1,13 @@
-import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useId } from "react";
+import {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useMemo,
+  useCallback,
+  useDeferredValue,
+  useId,
+} from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { Splitter } from "@/components/layout";
 import {
@@ -197,6 +206,7 @@ import {
   ClipboardPaste,
   Scissors,
   Braces,
+  X,
   ArrowUpToLine,
   ArrowDownToLine,
   ArrowLeftRight,
@@ -208,7 +218,7 @@ import {
   findMoveCounterpart,
   moveBlockAt,
 } from "@/lib/diff/moveNav";
-import { structureLanguageFor } from "@/lib/structure";
+import { compareStructuredText, structureLanguageFor } from "@/lib/structure";
 
 async function fileIsBinary(key: string): Promise<boolean> {
   if (!key || isEphemeralKey(key)) return false;
@@ -376,6 +386,9 @@ async function inspectStoredFileMeta(
     },
   };
 }
+
+/** Skip the formatting-only check on very large documents (characters, both sides together). */
+const FORMATTING_HINT_MAX_CHARS = 4_000_000;
 
 export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps) {
   const tr = useT();
@@ -1346,9 +1359,36 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     onUpdateSession({ options: { detailsOpen: next } });
   }, [onUpdateSession]);
 
-  const structureAvailable =
-    structureLanguageFor(leftPath, effectiveGrammarId) !== null &&
-    structureLanguageFor(rightPath, effectiveGrammarId) !== null;
+  const leftStructureLanguage = structureLanguageFor(leftPath, effectiveGrammarId);
+  const rightStructureLanguage = structureLanguageFor(rightPath, effectiveGrammarId);
+  const structureAvailable = leftStructureLanguage !== null && rightStructureLanguage !== null;
+
+  // When JSON/YAML text differs but the data is the same, say so and point at the Structure tab.
+  // Deferred so typing re-renders once more at low priority; plain text skips this entirely.
+  const deferredLeftDoc = useDeferredValue(structureAvailable ? leftDoc : "");
+  const deferredRightDoc = useDeferredValue(structureAvailable ? rightDoc : "");
+  const textDiffers = useMemo(
+    () => Boolean(result && result.lines.some((l) => l.change_type !== "equal")),
+    [result]
+  );
+  const formattingOnly = useMemo(() => {
+    if (!structureAvailable || !textDiffers) return false;
+    if (deferredLeftDoc.length + deferredRightDoc.length > FORMATTING_HINT_MAX_CHARS) return false;
+    const outcome = compareStructuredText(deferredLeftDoc, deferredRightDoc, {
+      allowComments: true,
+      leftLanguage: leftStructureLanguage ?? undefined,
+      rightLanguage: rightStructureLanguage ?? undefined,
+    });
+    return outcome.ok && outcome.result.equal;
+  }, [
+    structureAvailable,
+    textDiffers,
+    deferredLeftDoc,
+    deferredRightDoc,
+    leftStructureLanguage,
+    rightStructureLanguage,
+  ]);
+  const [formattingHintDismissed, setFormattingHintDismissed] = useState(false);
 
   const handleShowStructure = useCallback(() => {
     setDetailsTab("structure");
@@ -3534,6 +3574,34 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           sessionId={session.id}
           onRepick={() => void handleRepickMissing()}
         />
+        {formattingOnly && !formattingHintDismissed && !(detailsOpen && detailsTab === "structure") && (
+          <div
+            role="status"
+            data-testid="formatting-only-hint"
+            className="flex flex-wrap items-center gap-2 border-b border-tc-blue/30 bg-tc-blue/5 px-4 py-1.5 text-xs text-tc-text"
+          >
+            <Braces size={14} className="shrink-0 text-tc-blue" aria-hidden="true" />
+            <span className="flex-1">{tr("text.formattingHint.message")}</span>
+            <button
+              type="button"
+              data-testid="formatting-only-show-structure"
+              onClick={handleShowStructure}
+              className="toolbar-btn rounded border border-tc-border px-2 py-0.5 text-tc-text"
+            >
+              {tr("text.formattingHint.showStructure")}
+            </button>
+            <button
+              type="button"
+              aria-label={tr("text.formattingHint.dismiss")}
+              title={tr("text.formattingHint.dismiss")}
+              data-testid="formatting-only-dismiss"
+              onClick={() => setFormattingHintDismissed(true)}
+              className="toolbar-btn rounded p-0.5 text-tc-text-muted hover:text-tc-text"
+            >
+              <X size={13} />
+            </button>
+          </div>
+        )}
         {search.open && result && (
           <FindReplaceBar
             query={search.query}
