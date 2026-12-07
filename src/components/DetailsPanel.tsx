@@ -448,7 +448,7 @@ export function DetailsPanel({
             />
           ) : (
             <div className="text-tc-text-muted">
-              Structure compare is available only for JSON and YAML files.
+              Structure compare is available only for JSON, YAML and TOML files.
             </div>
           ))}
 

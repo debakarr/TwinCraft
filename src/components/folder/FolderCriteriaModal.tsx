@@ -35,7 +35,7 @@ const CONTENT_OPTIONS: Array<{ value: ContentTest; label: string; hint: string }
   {
     value: "structure",
     label: "Structure (JSON & YAML data)",
-    hint: "JSON and YAML files are equal when their parsed data matches, ignoring formatting and key order. Other files use the rules-based test.",
+    hint: "JSON, YAML and TOML files are equal when their parsed data matches, ignoring formatting and key order. Other files use the rules-based test.",
   },
   {
     value: "version",

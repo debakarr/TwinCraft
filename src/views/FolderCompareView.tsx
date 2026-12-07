@@ -3731,8 +3731,8 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
                 </button>
                 <button
                   type="button"
-                  title="Structure comparison: JSON and YAML files are equal when their data matches, ignoring formatting and key order (other files use the rules)"
-                  aria-label="Structure comparison for JSON and YAML"
+                  title="Structure comparison: JSON, YAML and TOML files are equal when their data matches, ignoring formatting and key order (other files use the rules)"
+                  aria-label="Structure comparison for JSON, YAML and TOML"
                   aria-pressed={isStructureMode}
                   data-testid="folder-structure-mode-toggle"
                   onClick={() => setContentMode("structure", !isStructureMode)}

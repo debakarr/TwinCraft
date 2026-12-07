@@ -42,6 +42,7 @@ import {
   compareStructuredText,
   formatStructureReport,
   structureLanguageFor,
+  structureLanguageLabel,
   type ArrayMatchMode,
   type StructureChange,
   type StructureLanguage,
@@ -744,7 +745,7 @@ async function runStructureCompare(
     throw new CliError(
       ExitCode.PARSE_ERROR,
       "ERR_PARSE",
-      `"${file}" is not valid ${outcome.language === "yaml" ? "YAML" : "JSON"}: ${outcome.error.message} (line ${outcome.error.line}, column ${outcome.error.column}).`
+      `"${file}" is not valid ${structureLanguageLabel(outcome.language)}: ${outcome.error.message} (line ${outcome.error.line}, column ${outcome.error.column}).`
     );
   }
   const { result } = outcome;

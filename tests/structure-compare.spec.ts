@@ -64,6 +64,17 @@ test.describe("Structure compare", () => {
     await expect(page.getByTestId("structure-summary")).toContainText("Structurally equal");
   });
 
+  test("compares TOML files by key path", async ({ page }) => {
+    await openTextFiles(
+      page,
+      { name: "pyproject.toml", content: '[project]\nname = "app"\nversion = "1.0"\n\n[tool.ruff]\nline-length = 88\n' },
+      { name: "pyproject.toml", content: '[tool.ruff]\nline-length = 100\n\n[project]\nversion = "1.0"\nname = "app"\n' }
+    );
+    await page.getByTestId("structure-compare-btn").click();
+    await expect(page.getByTestId("structure-summary")).toContainText("1 structural change");
+    await expect(page.getByTestId("structure-path")).toHaveText(['$.tool.ruff["line-length"]']);
+  });
+
   test("hints when JSON differs only in formatting and opens the Structure tab", async ({ page }) => {
     await openTextFiles(
       page,

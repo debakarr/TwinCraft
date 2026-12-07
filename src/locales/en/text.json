@@ -1295,7 +1295,7 @@
     "context": "Text Compare details panel"
   },
   "text.details.structureUnavailable": {
-    "message": "Structure compare is available for JSON and YAML files",
+    "message": "Structure compare is available for JSON, YAML and TOML files",
     "description": "Tooltip on a disabled tab",
     "context": "Text Compare details panel"
   },
@@ -1611,7 +1611,7 @@
   },
   "text.structure.parseError": {
     "message": "The {side, select, left {left} other {right}} file is not valid {language}: {message} (line {line, number}, column {column, number}). Structure compare needs both files to parse.",
-    "description": "Parse error; language is JSON or YAML; message is the parser error in English",
+    "description": "Parse error; language is JSON, YAML or TOML; message is the parser error in English",
     "context": "Text Compare details panel"
   },
   "text.structure.equal": {

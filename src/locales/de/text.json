@@ -777,7 +777,7 @@
     "message": "Die Vorschau ist für HTML-, XML- und Markdown-Dateien verfügbar"
   },
   "text.details.structureUnavailable": {
-    "message": "Der Strukturvergleich ist für JSON- und YAML-Dateien verfügbar"
+    "message": "Der Strukturvergleich ist für JSON-, YAML- und TOML-Dateien verfügbar"
   },
   "text.details.panel": {
     "message": "Bereich mit Vergleichsdetails"

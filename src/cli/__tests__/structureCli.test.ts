@@ -107,6 +107,35 @@ describe("CLI structure compare", () => {
     expect(entries.find((e) => e.relativePath === "c.json")).toMatchObject({ status: "equal" });
   });
 
+  it("compares TOML by path, and treats reordered TOML as equal in folder compare", async () => {
+    const a = await write("pyproject.toml", '[project]\nname = "app"\nversion = "1.0"\n');
+    const b = await write("pyproject.json", '{"project":{"name":"app","version":"1.1"}}');
+    const io = memoryStreams();
+    expect(await runCli(["compare", a, b, "--view", "structure", "--json"], { streams: io.streams })).toBe(
+      ExitCode.DIFFERENT
+    );
+    const result = (JSON.parse(io.out()) as CliJsonEnvelope).result as {
+      leftLanguage: string;
+      changes: Array<{ pathText: string }>;
+    };
+    expect(result.leftLanguage).toBe("toml");
+    expect(result.changes.map((c) => c.pathText)).toEqual(["$.project.version"]);
+
+    await write("left/Cargo.toml", '[package]\nname = "x"\nedition = "2021"\n');
+    await write("right/Cargo.toml", '[package]\nedition = "2021"   # moved\nname = "x"\n');
+    const folder = memoryStreams();
+    expect(
+      await runCli(["compare", path.join(dir, "left"), path.join(dir, "right"), "--quick", "structure"], {
+        streams: folder.streams,
+      })
+    ).toBe(ExitCode.OK);
+
+    const bad = await write("bad.toml", "a = [1,\n");
+    const err = memoryStreams();
+    expect(await runCli(["compare", bad, a, "--view", "structure"], { streams: err.streams })).toBe(6);
+    expect(err.err()).toContain("is not valid TOML");
+  });
+
   it("writes structure reports", async () => {
     const a = await write("a.json", '{"a":1,"b":true}');
     const b = await write("b.yml", "a: 2\nc: x\n");

@@ -6,7 +6,7 @@ import { hashRules, type ComparisonRules } from "@/lib/compare/rules";
 import type { FolderCompareOptions } from "@/types";
 
 /**
- * `structure` compares JSON and YAML files by parsed data (key order and
+ * `structure` compares JSON, YAML and TOML files by parsed data (key order and
  * formatting ignored) and uses the `rules` test for every other file.
  */
 export type ContentTest = "none" | "auto" | "crc32" | "binary" | "rules" | "structure" | "version";
