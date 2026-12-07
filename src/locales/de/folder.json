@@ -667,5 +667,65 @@
   },
   "folder.mergeConfirm.modePermanent": {
     "message": "Endgültig löschen"
+  },
+  "folder.duplicates.button": {
+    "message": "Duplikate"
+  },
+  "folder.duplicates.buttonTitle": {
+    "message": "Dateien mit identischem Inhalt auf beiden Seiten finden, unabhängig von Name oder Ordner"
+  },
+  "folder.duplicates.title": {
+    "message": "Doppelte Dateien"
+  },
+  "folder.duplicates.intro": {
+    "message": "Dateien mit identischem Inhalt, egal welcher Name oder Ordner. Klicken Sie auf eine Datei, um sie im Baum anzuzeigen."
+  },
+  "folder.duplicates.close": {
+    "message": "Duplikatsuche schließen"
+  },
+  "folder.duplicates.scopeLabel": {
+    "message": "Welche Duplikate angezeigt werden"
+  },
+  "folder.duplicates.scopeCross": {
+    "message": "Seitenübergreifend (verschoben oder umbenannt)"
+  },
+  "folder.duplicates.scopeAll": {
+    "message": "Alle Duplikate"
+  },
+  "folder.duplicates.progress": {
+    "message": "Prüfe {done, number} von {total, number} Dateien…"
+  },
+  "folder.duplicates.summary": {
+    "message": "{groups, plural, one {# Gruppe} other {# Gruppen}} · {files, plural, one {# Datei} other {# Dateien}}"
+  },
+  "folder.duplicates.failed": {
+    "message": "Konnte nicht abgeschlossen werden: {message}"
+  },
+  "folder.duplicates.noneCross": {
+    "message": "Keine Datei kommt auf beiden Seiten unter anderem Namen oder Ordner vor."
+  },
+  "folder.duplicates.noneAll": {
+    "message": "Keine doppelten Dateien gefunden."
+  },
+  "folder.duplicates.groupHeader": {
+    "message": "{count, plural, one {# identische Datei} other {# identische Dateien}} · {size}"
+  },
+  "folder.duplicates.pair": {
+    "message": "Als Umbenennung paaren"
+  },
+  "folder.duplicates.pairTitle": {
+    "message": "Diese beiden Dateien als eine Zeile im Baum anzeigen, als wäre die Datei umbenannt oder verschoben worden"
+  },
+  "folder.duplicates.revealTitle": {
+    "message": "Im Baum anzeigen"
+  },
+  "folder.duplicates.sideLeft": {
+    "message": "Links"
+  },
+  "folder.duplicates.sideRight": {
+    "message": "Rechts"
+  },
+  "folder.duplicates.unreadable": {
+    "message": "{count, plural, one {# Datei konnte nicht gelesen werden und wurde übersprungen.} other {# Dateien konnten nicht gelesen werden und wurden übersprungen.}}"
   }
 }

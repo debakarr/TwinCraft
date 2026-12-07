@@ -99,6 +99,8 @@ Structure Options (--view structure, JSON/JSONC/YAML files):
   --tolerance <n>                    Treat numbers within n as equal
   --recursive / --no-recursive       Recurse into subfolders (default: on)
   --baseline <snapshot>              Compare <left> folder against a snapshot baseline
+  --duplicates                       Folder compare: also list files with identical content
+                                     at different paths (moved, renamed or copied)
 
 Merge Options:
   -o, --output <path>                Output file path (required unless --dry-run)
@@ -194,6 +196,7 @@ export interface ParsedCliInvocation {
   ignoreBlankLines: boolean;
   ignoreComments: boolean;
   recursive: boolean;
+  duplicates: boolean;
   baselineSnapshot?: string;
   output?: string;
   favor?: "left" | "right";
@@ -301,6 +304,7 @@ export async function parseCliArgs(argv: string[]): Promise<ParsedCliInvocation>
         "ignore-comments": { type: "boolean" },
         recursive: { type: "boolean" },
         baseline: { type: "string" },
+        duplicates: { type: "boolean" },
         output: { type: "string", short: "o" },
         favor: { type: "string" },
         force: { type: "boolean" },
@@ -477,6 +481,7 @@ export async function parseCliArgs(argv: string[]): Promise<ParsedCliInvocation>
     ignoreBlankLines: Boolean(v["ignore-blank-lines"] ?? policyConfig?.ignoreBlankLines),
     ignoreComments: Boolean(v["ignore-comments"] ?? policyConfig?.ignoreComments),
     recursive,
+    duplicates: Boolean(v.duplicates),
     baselineSnapshot: v.baseline,
     output: v.output,
     favor: v.favor as "left" | "right" | undefined,
@@ -707,6 +712,7 @@ export async function runCli(
             ignoreBlankLines: parsed.ignoreBlankLines,
             ignoreComments: parsed.ignoreComments,
             recursive: parsed.recursive,
+            duplicates: parsed.duplicates,
             baselineSnapshot: parsed.baselineSnapshot,
             arrayMatch: parsed.arrayMatch,
             arrayKey: parsed.arrayKey,
