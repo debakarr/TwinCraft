@@ -75,6 +75,42 @@ test.describe("Structure compare", () => {
     await expect(page.getByTestId("structure-path")).toHaveText(['$.tool.ruff["line-length"]']);
   });
 
+  test("hints when JSON differs only in formatting and opens the Structure tab", async ({ page }) => {
+    await openTextFiles(
+      page,
+      { name: "a.json", content: '{"a":1,"b":[1,2]}\n' },
+      { name: "b.json", content: '{\n  "b": [\n    1,\n    2\n  ],\n  "a": 1\n}\n' }
+    );
+    const hint = page.getByTestId("formatting-only-hint");
+    await expect(hint).toContainText("Only formatting or key order differs");
+    await page.getByTestId("formatting-only-show-structure").click();
+    await expect(page.getByTestId("details-tab-structure")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("structure-summary")).toContainText("Structurally equal");
+    // The hint steps aside while the Structure tab is showing.
+    await expect(hint).toHaveCount(0);
+  });
+
+  test("no formatting hint when the data differs", async ({ page }) => {
+    await openTextFiles(
+      page,
+      { name: "a.yaml", content: "a: 1\nb: 2\n" },
+      { name: "b.yaml", content: "a: 1\nb: 3\n" }
+    );
+    await expect(page.locator("text=/Modified:/")).toBeVisible();
+    await expect(page.getByTestId("formatting-only-hint")).toHaveCount(0);
+  });
+
+  test("formatting hint can be dismissed", async ({ page }) => {
+    await openTextFiles(
+      page,
+      { name: "a.yaml", content: "a: 1\nb: 2\n" },
+      { name: "b.yaml", content: "b: 2\na:   1\n" }
+    );
+    await expect(page.getByTestId("formatting-only-hint")).toBeVisible();
+    await page.getByTestId("formatting-only-dismiss").click();
+    await expect(page.getByTestId("formatting-only-hint")).toHaveCount(0);
+  });
+
   test("compares YAML and explains parse errors", async ({ page }) => {
     await openTextFiles(
       page,

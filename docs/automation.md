@@ -35,6 +35,14 @@ twincraft report a.json b.json --view structure -o changes.html
 
 `--array-match` is `index` (default), `unordered`, or `key`. In recipes, a compare step accepts `content: "structure"`.
 
+## Duplicate files in folder compare
+
+```sh
+# Also list files whose content appears on both sides at different paths
+# (moved, renamed or copied). JSON output gets a "duplicates" array.
+twincraft compare ./release-1 ./release-2 --duplicates
+```
+
 ## Command scripts
 
 For quick chains of CLI commands, a script file is simpler than a recipe. It holds one command per line and runs them in order. Unlike recipes, scripts have no safety model of their own: each line is a normal CLI call, so the usual flags (`--yes`, `--dry-run`, `--fail-on`) apply to it.

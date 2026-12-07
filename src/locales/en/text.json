@@ -1663,5 +1663,40 @@
     "message": "Showing the first {shown, number} of {total, number} changes. Use Copy as text for the full list.",
     "description": "Note when the list is truncated",
     "context": "Text Compare details panel"
+  },
+  "text.formattingHint.message": {
+    "message": "Only formatting or key order differs. The data in both files is the same.",
+    "description": "Banner shown when two JSON/YAML files differ as text but contain the same data",
+    "context": "Text Compare formatting-only banner"
+  },
+  "text.formattingHint.showStructure": {
+    "message": "Show structure compare",
+    "description": "Banner button that opens the Structure tab",
+    "context": "Text Compare formatting-only banner"
+  },
+  "text.formattingHint.dismiss": {
+    "message": "Dismiss",
+    "description": "Accessible label of the banner close button",
+    "context": "Text Compare formatting-only banner"
+  },
+  "text.toolbar.previousMoveShortcut": {
+    "message": "Previous moved block ({shortcut})",
+    "description": "Toolbar button tooltip; shortcut is a key combination",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.nextMoveShortcut": {
+    "message": "Next moved block ({shortcut})",
+    "description": "Toolbar button tooltip; shortcut is a key combination",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.moveCounterpartShortcut": {
+    "message": "Go to the other end of this move ({shortcut})",
+    "description": "Toolbar button tooltip; jumps from moved text to where it came from or went to",
+    "context": "Text Compare toolbar"
+  },
+  "text.toolbar.moveCounter": {
+    "message": "{count, plural, one {# move} other {# moves}}",
+    "description": "Toolbar label: number of moved blocks detected",
+    "context": "Text Compare toolbar"
   }
 }

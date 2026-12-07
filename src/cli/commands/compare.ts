@@ -11,7 +11,12 @@ import {
 } from "@/lib/folder/criteria";
 import { compareFolders } from "@/lib/folderOps";
 import { resolveFormat, type ViewKind } from "@/lib/formats";
-import { readPathBytes, readPathSample } from "@/lib/fs";
+import { joinFsPath, readPathBytes, readPathSample } from "@/lib/fs";
+import {
+  collectDuplicateCandidates,
+  findDuplicates,
+  type DuplicateGroup,
+} from "@/lib/folder/duplicates";
 import { NodeHexSource } from "@/lib/fs/nodeProvider";
 import { diffHexSources } from "@/lib/hex/diff";
 import {
@@ -82,6 +87,8 @@ export interface CompareCommandOptions {
   ignoreKeys?: string[];
   /** Structure view: absolute numeric tolerance. */
   tolerance?: number;
+  /** Folder compare: also find files with identical content at different paths. */
+  duplicates?: boolean;
 }
 
 export interface FlattenedFolderRecord {
@@ -112,6 +119,7 @@ export interface CompareExecutionData {
   totalEntries: number;
   folderResult?: FolderCompareResult;
   folderRecords?: FlattenedFolderRecord[];
+  duplicates?: { groups: DuplicateGroup[]; errors: number };
   textResult?: CompareResult;
   structureResult?: {
     leftLanguage: StructureLanguage;
@@ -352,6 +360,25 @@ export async function runCompareEngine(
       );
     }
 
+    let duplicates: CompareExecutionData["duplicates"];
+    if (opts.duplicates) {
+      runtime.output.progress("Looking for duplicate files…");
+      const found = await findDuplicates(
+        collectDuplicateCandidates(folderResult.entries),
+        (file) =>
+          readPathBytes(
+            joinFsPath(file.side === "left" ? leftReg.fsPath : rightReg.fsPath, file.path),
+            { signal: runtime.signal },
+            runtime.registry
+          ),
+        { scope: "cross", signal: runtime.signal }
+      );
+      duplicates = { groups: found.groups, errors: found.errors.length };
+      if (found.errors.length > 0) {
+        warnings.push(`Duplicate search skipped ${found.errors.length} unreadable file(s).`);
+      }
+    }
+
     return {
       mode: "folder",
       view: "folder",
@@ -361,6 +388,7 @@ export async function runCompareEngine(
       totalEntries: bounded.total,
       folderResult,
       folderRecords: bounded.items,
+      ...(duplicates ? { duplicates } : {}),
     };
   }
 
@@ -844,6 +872,18 @@ export async function runCompareCommand(
       }).split("\n");
       for (const line of lines) runtime.output.info(`  ${line}`);
     }
+    if (data.duplicates) {
+      const { groups } = data.duplicates;
+      runtime.output.info(
+        groups.length === 0
+          ? "No files with identical content at different paths."
+          : `Duplicates (${groups.length} group${groups.length === 1 ? "" : "s"}):`
+      );
+      for (const group of groups) {
+        runtime.output.info(`  ${group.files.length} files, ${group.size} bytes each`);
+        for (const f of group.files) runtime.output.info(`    ${f.side === "left" ? "L" : "R"} ${f.path}`);
+      }
+    }
     if (runtime.verbose && data.folderRecords) {
       for (const rec of data.folderRecords.slice(0, 50)) {
         if (!rec.isDirectory && rec.status !== "equal") {
@@ -862,6 +902,15 @@ export async function runCompareCommand(
         stats: data.folderResult?.stats,
         entries: data.folderRecords ?? [],
         totalEntries: data.totalEntries,
+        ...(data.duplicates
+          ? {
+              duplicates: data.duplicates.groups.map((g) => ({
+                size: g.size,
+                sha256: g.digest,
+                files: g.files.map((f) => ({ side: f.side, path: f.path })),
+              })),
+            }
+          : {}),
       };
       break;
     case "text":

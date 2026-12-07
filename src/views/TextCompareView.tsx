@@ -1,4 +1,13 @@
-import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useId } from "react";
+import {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useMemo,
+  useCallback,
+  useDeferredValue,
+  useId,
+} from "react";
 import { ComparisonShell, ToolButton, ToolSeparator } from "@/components/ComparisonShell";
 import { Splitter } from "@/components/layout";
 import {
@@ -197,8 +206,19 @@ import {
   ClipboardPaste,
   Scissors,
   Braces,
+  X,
+  ArrowUpToLine,
+  ArrowDownToLine,
+  ArrowLeftRight,
 } from "lucide-react";
-import { structureLanguageFor } from "@/lib/structure";
+import {
+  buildMoveBlocks,
+  countMoves,
+  findAdjacentMoveBlock,
+  findMoveCounterpart,
+  moveBlockAt,
+} from "@/lib/diff/moveNav";
+import { compareStructuredText, structureLanguageFor } from "@/lib/structure";
 
 async function fileIsBinary(key: string): Promise<boolean> {
   if (!key || isEphemeralKey(key)) return false;
@@ -366,6 +386,9 @@ async function inspectStoredFileMeta(
     },
   };
 }
+
+/** Skip the formatting-only check on very large documents (characters, both sides together). */
+const FORMATTING_HINT_MAX_CHARS = 4_000_000;
 
 export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps) {
   const tr = useT();
@@ -1336,9 +1359,36 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     onUpdateSession({ options: { detailsOpen: next } });
   }, [onUpdateSession]);
 
-  const structureAvailable =
-    structureLanguageFor(leftPath, effectiveGrammarId) !== null &&
-    structureLanguageFor(rightPath, effectiveGrammarId) !== null;
+  const leftStructureLanguage = structureLanguageFor(leftPath, effectiveGrammarId);
+  const rightStructureLanguage = structureLanguageFor(rightPath, effectiveGrammarId);
+  const structureAvailable = leftStructureLanguage !== null && rightStructureLanguage !== null;
+
+  // When JSON/YAML text differs but the data is the same, say so and point at the Structure tab.
+  // Deferred so typing re-renders once more at low priority; plain text skips this entirely.
+  const deferredLeftDoc = useDeferredValue(structureAvailable ? leftDoc : "");
+  const deferredRightDoc = useDeferredValue(structureAvailable ? rightDoc : "");
+  const textDiffers = useMemo(
+    () => Boolean(result && result.lines.some((l) => l.change_type !== "equal")),
+    [result]
+  );
+  const formattingOnly = useMemo(() => {
+    if (!structureAvailable || !textDiffers) return false;
+    if (deferredLeftDoc.length + deferredRightDoc.length > FORMATTING_HINT_MAX_CHARS) return false;
+    const outcome = compareStructuredText(deferredLeftDoc, deferredRightDoc, {
+      allowComments: true,
+      leftLanguage: leftStructureLanguage ?? undefined,
+      rightLanguage: rightStructureLanguage ?? undefined,
+    });
+    return outcome.ok && outcome.result.equal;
+  }, [
+    structureAvailable,
+    textDiffers,
+    deferredLeftDoc,
+    deferredRightDoc,
+    leftStructureLanguage,
+    rightStructureLanguage,
+  ]);
+  const [formattingHintDismissed, setFormattingHintDismissed] = useState(false);
 
   const handleShowStructure = useCallback(() => {
     setDetailsTab("structure");
@@ -1858,23 +1908,9 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
     }
   }, [lastEditedSide, searchSelections, openClipboardSession]);
 
-  const goToDiff = useCallback(
-    (dir: "next" | "prev") => {
-      if (diffGroups.length === 0) return;
-      let targetIdx: number;
-      if (dir === "next") {
-        const next = diffGroups.find((g) => g.start > currentDiff);
-        targetIdx = next ? next.start : diffGroups[0].start;
-      } else {
-        let prevIdx = diffGroups[diffGroups.length - 1].start;
-        for (let i = diffGroups.length - 1; i >= 0; i--) {
-          if (diffGroups[i].start < currentDiff) {
-            prevIdx = diffGroups[i].start;
-            break;
-          }
-        }
-        targetIdx = prevIdx;
-      }
+  /** Focus an original row: select it as the current diff, scroll it into view, keep search anchored. */
+  const jumpToRow = useCallback(
+    (targetIdx: number) => {
       setCurrentDiff(targetIdx);
       if (displaySettings.visibility === "context") {
         // Projection will re-center around `targetIdx` on next render; anchor scroll to it.
@@ -1896,8 +1932,54 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
         search.followOffset(pane, from);
       }
     },
-    [diffGroups, currentDiff, displaySettings.visibility, search]
+    [displaySettings.visibility, search]
   );
+
+  const goToDiff = useCallback(
+    (dir: "next" | "prev") => {
+      if (diffGroups.length === 0) return;
+      let targetIdx: number;
+      if (dir === "next") {
+        const next = diffGroups.find((g) => g.start > currentDiff);
+        targetIdx = next ? next.start : diffGroups[0].start;
+      } else {
+        let prevIdx = diffGroups[diffGroups.length - 1].start;
+        for (let i = diffGroups.length - 1; i >= 0; i--) {
+          if (diffGroups[i].start < currentDiff) {
+            prevIdx = diffGroups[i].start;
+            break;
+          }
+        }
+        targetIdx = prevIdx;
+      }
+      jumpToRow(targetIdx);
+    },
+    [diffGroups, currentDiff, jumpToRow]
+  );
+
+  const moveBlocks = useMemo(
+    () => (result && displaySettings.showMoved ? buildMoveBlocks(result.lines) : []),
+    [result, displaySettings.showMoved]
+  );
+  const moveCount = useMemo(() => countMoves(moveBlocks), [moveBlocks]);
+  const currentMoveBlock = useMemo(
+    () => moveBlockAt(moveBlocks, currentDiff),
+    [moveBlocks, currentDiff]
+  );
+
+  const goToMove = useCallback(
+    (dir: "next" | "prev") => {
+      const target = findAdjacentMoveBlock(moveBlocks, currentDiff, dir);
+      if (target) jumpToRow(target.start);
+    },
+    [moveBlocks, currentDiff, jumpToRow]
+  );
+
+  const goToMoveCounterpart = useCallback(() => {
+    const target = findMoveCounterpart(moveBlocks, currentDiff);
+    if (target) jumpToRow(target.start);
+  }, [moveBlocks, currentDiff, jumpToRow]);
+
 
   const handleCommitEdit = useCallback(
     (
@@ -2706,6 +2788,18 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
       "compare.prevDiff": {
         run: () => goToDiff("prev"),
       },
+      "compare.nextMove": {
+        enabled: () => (moveBlocks.length > 0 ? true : "No moved blocks"),
+        run: () => goToMove("next"),
+      },
+      "compare.prevMove": {
+        enabled: () => (moveBlocks.length > 0 ? true : "No moved blocks"),
+        run: () => goToMove("prev"),
+      },
+      "compare.goToMoveCounterpart": {
+        enabled: () => (currentMoveBlock ? true : "Not on a moved block"),
+        run: goToMoveCounterpart,
+      },
       "compare.copyBlockLeftToRight": {
         enabled: () => (session.readOnly ? "commands.reason.readOnly" : true),
         run: () => handleCopyBlock("left-to-right"),
@@ -3212,6 +3306,36 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
                 })
               : tr("text.toolbar.noDifferences")}
           </span>
+          {moveBlocks.length > 0 && (
+            <>
+              <ToolSeparator />
+              <ToolButton
+                title={tr("text.toolbar.previousMoveShortcut", { shortcut: "Alt+Shift+↑" })}
+                onClick={() => goToMove("prev")}
+                data-testid="move-prev"
+              >
+                <ArrowUpToLine size={16} />
+              </ToolButton>
+              <ToolButton
+                title={tr("text.toolbar.nextMoveShortcut", { shortcut: "Alt+Shift+↓" })}
+                onClick={() => goToMove("next")}
+                data-testid="move-next"
+              >
+                <ArrowDownToLine size={16} />
+              </ToolButton>
+              <ToolButton
+                title={tr("text.toolbar.moveCounterpartShortcut", { shortcut: "Alt+M" })}
+                onClick={goToMoveCounterpart}
+                disabled={!currentMoveBlock}
+                data-testid="move-counterpart"
+              >
+                <ArrowLeftRight size={16} />
+              </ToolButton>
+              <span className="text-xs text-tc-text-muted px-1" data-testid="move-count">
+                {tr("text.toolbar.moveCounter", { count: moveCount })}
+              </span>
+            </>
+          )}
           <ToolSeparator />
           <ToolButton
             title={tr("text.toolbar.copyBlockLeftToRight")}
@@ -3450,6 +3574,34 @@ export function TextCompareView({ session, onUpdateSession, onOpen }: ViewProps)
           sessionId={session.id}
           onRepick={() => void handleRepickMissing()}
         />
+        {formattingOnly && !formattingHintDismissed && !(detailsOpen && detailsTab === "structure") && (
+          <div
+            role="status"
+            data-testid="formatting-only-hint"
+            className="flex flex-wrap items-center gap-2 border-b border-tc-blue/30 bg-tc-blue/5 px-4 py-1.5 text-xs text-tc-text"
+          >
+            <Braces size={14} className="shrink-0 text-tc-blue" aria-hidden="true" />
+            <span className="flex-1">{tr("text.formattingHint.message")}</span>
+            <button
+              type="button"
+              data-testid="formatting-only-show-structure"
+              onClick={handleShowStructure}
+              className="toolbar-btn rounded border border-tc-border px-2 py-0.5 text-tc-text"
+            >
+              {tr("text.formattingHint.showStructure")}
+            </button>
+            <button
+              type="button"
+              aria-label={tr("text.formattingHint.dismiss")}
+              title={tr("text.formattingHint.dismiss")}
+              data-testid="formatting-only-dismiss"
+              onClick={() => setFormattingHintDismissed(true)}
+              className="toolbar-btn rounded p-0.5 text-tc-text-muted hover:text-tc-text"
+            >
+              <X size={13} />
+            </button>
+          </div>
+        )}
         {search.open && result && (
           <FindReplaceBar
             query={search.query}

@@ -23,6 +23,8 @@ import {
 import { FolderFilterBar } from "@/components/folder/FolderFilterBar";
 import { FolderFilterDialog, type FilterDialogTab } from "@/components/folder/FolderFilterDialog";
 import { FolderLegendModal } from "@/components/folder/FolderLegendModal";
+import { FolderDuplicatesDialog } from "@/components/folder/FolderDuplicatesDialog";
+import type { DuplicateFile } from "@/lib/folder/duplicates";
 import { FolderLogPanel } from "@/components/folder/FolderLogPanel";
 import { FolderProgressPanel } from "@/components/folder/FolderProgressPanel";
 import { FolderPropertiesDialog } from "@/components/folder/FolderPropertiesDialog";
@@ -79,6 +81,7 @@ import {
   isArchivePath,
   isFsError,
   joinFsPath,
+  readPathBytes,
   readPathSample,
   statPath,
   type ExtractConflictPolicy,
@@ -118,6 +121,7 @@ import {
   resizeColumn,
   resolveFolderCriteria,
   resolveVisibleColumns,
+  createAlignmentOverrideId,
   sanitizeAlignmentOverrides,
   sanitizeColumnStates,
   sanitizeFilterPresets,
@@ -217,6 +221,7 @@ import {
   Info,
   Columns3,
   BookOpen,
+  CopyCheck,
   ScrollText,
   FilterX,
   Camera,
@@ -426,6 +431,7 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
   const [showCriteriaModal, setShowCriteriaModal] = useState(false);
   const [showColumnsModal, setShowColumnsModal] = useState(false);
   const [showLegendModal, setShowLegendModal] = useState(false);
+  const [showDuplicates, setShowDuplicates] = useState(false);
   const [statusFilter, setStatusFilter] = useState<EntryStatus | null>(null);
   const [reviewed, setReviewed] = useState<Set<string>>(() => new Set());
   const [showCaptureSnapshot, setShowCaptureSnapshot] = useState(false);
@@ -2984,6 +2990,32 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
     updateAlignmentOverrides,
   ]);
 
+  const readDuplicateCandidate = useCallback(
+    (file: DuplicateFile, signal: AbortSignal) => {
+      const root = file.side === "left" ? leftPath : rightPath;
+      return readPathBytes(joinFsPath(root, file.path), { signal });
+    },
+    [leftPath, rightPath]
+  );
+
+  const handlePairDuplicateAsRename = useCallback(
+    (leftRel: string, rightRel: string) => {
+      updateAlignmentOverrides([
+        ...alignmentOverrides,
+        {
+          id: createAlignmentOverrideId(),
+          leftMask: "",
+          rightMask: "",
+          leftPath: leftRel,
+          rightPath: rightRel,
+          enabled: true,
+        },
+      ]);
+      setStatusMsg(`Paired ${leftRel} ↔ ${rightRel}.`);
+    },
+    [alignmentOverrides, updateAlignmentOverrides]
+  );
+
   const handleUnalignEntry = useCallback(
     (entry: FolderEntry) => {
       if (!entry.alignment) return;
@@ -3990,6 +4022,16 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
             )}
           >
             <BookOpen size={14} /> Legend
+          </button>
+          <button
+            type="button"
+            title={tr("folder.duplicates.buttonTitle")}
+            data-testid="folder-duplicates-button"
+            disabled={!result || !leftPath || !rightPath}
+            onClick={() => setShowDuplicates(true)}
+            className="toolbar-btn flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-tc-text-muted hover:text-tc-text disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <CopyCheck size={14} /> {tr("folder.duplicates.button")}
           </button>
           <button
             type="button"
@@ -5050,6 +5092,15 @@ export function FolderCompareView({ session, onUpdateSession, onOpen }: ViewProp
           activeStatusFilter={statusFilter}
           onSelectStatusFilter={(next) => setStatusFilter(next)}
           onClose={() => setShowLegendModal(false)}
+        />
+      )}
+      {showDuplicates && result && (
+        <FolderDuplicatesDialog
+          entries={result.entries}
+          readFile={readDuplicateCandidate}
+          onReveal={handleSelectLogPath}
+          onPairAsRename={handlePairDuplicateAsRename}
+          onClose={() => setShowDuplicates(false)}
         />
       )}
       {showCaptureSnapshot && (
